@@ -1,4 +1,5 @@
 import { getContext, setContext, tick } from 'svelte';
+import { isComposingKey } from '../../internal/composition.js';
 import {
 	STEPPER_ALL_COMPLETED,
 	STEPPER_CHECK,
@@ -920,7 +921,7 @@ export class StepperContext {
 	handlePanelKeydown = (event: KeyboardEvent) => {
 		const field = event.target;
 		if (event.key !== 'Enter' || event.defaultPrevented) return;
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		if (!(field instanceof HTMLInputElement) || field.form !== this.root?.closest('form')) return;
 		if (!field.form || /^(button|submit|reset|image|file|color)$/.test(field.type)) return;
 		event.preventDefault();
