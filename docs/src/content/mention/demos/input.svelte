@@ -26,7 +26,7 @@
 			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
 				>No people found</Mention.Empty
 			>
-			<Mention.List aria-label="People" class={popupList.touch}>
+			<Mention.List aria-label="People" class={popupList.mention}>
 				{#snippet children(person)}
 					<Mention.Item
 						item={person}
