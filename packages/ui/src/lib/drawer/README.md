@@ -66,17 +66,27 @@
 
 `Drawer.Indent` and `Drawer.IndentBackground` publish `--drawer-indent-progress`.
 
-The resting transform is the sum of the snap point and the drag:
+The resting transform is the sum of the snap point and the drag. The closed position takes the place of
+that sum. Do not add it to the sum. After a swipe the drag stays, and the panel then leaves that much
+further: it goes out of view in one or two frames.
 
 ```css
 .DrawerContent {
-	transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
+	transform: translateY(
+		var(--closed, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)))
+	);
 	transition: transform max(120ms, calc(300ms * var(--drawer-swipe-strength)));
+}
+.DrawerContent[data-state='closed'],
+.DrawerContent[data-starting-style] {
+	--closed: 100%;
 }
 .DrawerContent[data-swiping] {
 	transition: none;
 }
 ```
+
+With reduced motion, leave `--closed` unset and fade the panel where it is.
 
 ## Data attributes
 

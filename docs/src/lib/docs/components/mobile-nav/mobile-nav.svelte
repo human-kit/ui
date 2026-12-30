@@ -51,7 +51,7 @@
 		/>
 		<Drawer.Content
 			class="flex w-72 max-w-[85vw] flex-col border-r border-border bg-background transition-[translate] duration-300 ease-out data-[state=closed]:[--drawer-closed:-100%] data-[starting-style]:[--drawer-closed:-100%] data-[swiping]:transition-none"
-			style="translate: calc(var(--drawer-swipe-movement-x) + var(--drawer-closed, 0px)) 0;"
+			style="translate: var(--drawer-closed, var(--drawer-swipe-movement-x)) 0;"
 		>
 			<div class="flex shrink-0 items-center justify-between border-b border-border p-2.5">
 				<Drawer.Title class="text-sm font-medium text-foreground">Navigation</Drawer.Title>

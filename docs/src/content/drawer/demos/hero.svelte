@@ -18,10 +18,11 @@
 		/>
 
 		<!--
-			The panel's resting place is the snap point offset plus the live drag. The
-			closed position rides in a third variable, so a single inline `translate`
-			covers open, closed and dragging — and dropping the transition while
-			`data-swiping` is what makes the panel track the finger instead of chasing it.
+			The panel's resting place is the snap point offset plus the live drag. While it
+			is closed, `--drawer-closed` takes their place: the exit goes from the finger to
+			just out of view. Added to them, it would take the panel that much further, and
+			out of view in a frame or two. Dropping the transition while `data-swiping` is
+			what makes the panel track the finger instead of chasing it.
 
 			`data-starting-style` sets that same closed value for the first painted frame
 			after the panel mounts. Without it there is nothing for the transition to run
@@ -29,7 +30,7 @@
 		-->
 		<Drawer.Content
 			class="border-t border-neutral-200 bg-white pb-6 transition-[translate] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:data-[state=closed]:[--drawer-closed:100%] motion-safe:data-[starting-style]:[--drawer-closed:100%] data-[swiping]:transition-none motion-reduce:transition-opacity motion-reduce:data-[state=closed]:opacity-0 motion-reduce:data-[starting-style]:opacity-0 dark:border-neutral-800 dark:bg-neutral-900"
-			style="translate: 0 calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px));"
+			style="translate: 0 var(--drawer-closed, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));"
 		>
 			<!-- The grab bar stays OUTSIDE Drawer.Body, so it remains the surface a mouse
 			     can drag the sheet by. Inside the body a mouse drag selects text instead —
