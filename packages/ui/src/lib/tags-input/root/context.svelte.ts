@@ -13,7 +13,12 @@ import {
 	localize
 } from '../../internal/localized-strings.js';
 import { isRtl } from '../../internal/rtl.js';
-import { isArrowToTags, markAfterRemoval, markedTagAction } from '../../internal/tag-keys.js';
+import {
+	isArrowToTags,
+	isShortcut,
+	markAfterRemoval,
+	markedTagAction
+} from '../../internal/tag-keys.js';
 import type { FieldControl } from '../../primitives/field-context.js';
 import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
@@ -525,7 +530,7 @@ export class TagsInputContext {
 
 	onKeydown = (event: KeyboardEvent) => {
 		if (!this.#isField(event) || event.isComposing || event.keyCode === 229) return;
-		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		if (isShortcut(event)) return;
 
 		const field = event.target as HTMLInputElement;
 		const { items, active } = this;
@@ -534,9 +539,9 @@ export class TagsInputContext {
 
 		if (active) {
 			const action = markedTagAction(event, items.indexOf(active), items.length, isRtl(field));
-			if (action?.type === 'mark') this.#active = action.index;
-			else if (action?.type === 'remove') this.removeItem(active.id, true);
-			else if (action?.type === 'leave' || key === 'Escape') this.#active = null;
+			if (typeof action === 'number') this.#active = action;
+			else if (action === 'remove') this.removeItem(active.id, true);
+			else if (action === 'leave' || key === 'Escape') this.#active = null;
 			else if (key === 'Enter' || key === 'F2') this.startEdit(active.id);
 			else {
 				// The key goes to the field, and the user continues there.

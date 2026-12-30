@@ -5,7 +5,12 @@
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
-	import { isArrowToTags, isShortcut, markedTagAction } from '../../internal/tag-keys.js';
+	import {
+		isArrowToTags,
+		isShortcut,
+		markAfterRemoval,
+		markedTagAction
+	} from '../../internal/tag-keys.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -806,13 +811,14 @@
 			const index = selectedIds.indexOf(focusedTagId);
 			const action = markedTagAction(event, index, selectedIds.length, isRtl(inputRef));
 
-			if (action) {
-				if (action.type === 'mark') focusedTagId = selectedIds[action.index];
-				else if (action.type === 'leave') focusedTagId = null;
+			if (action !== null) {
+				if (typeof action === 'number') focusedTagId = selectedIds[action];
+				else if (action === 'leave') focusedTagId = null;
 				else if (!readonly) {
-					const rest = selectedIds.filter((id) => id !== focusedTagId);
 					removeItem(focusedTagId);
-					focusedTagId = action.next === null ? null : rest[action.next];
+					const next = markAfterRemoval(index, selectedIds.length);
+					selectedIds.splice(index, 1);
+					focusedTagId = next === null ? null : selectedIds[next];
 				}
 				event.preventDefault();
 				return;

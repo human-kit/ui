@@ -4,15 +4,6 @@
  */
 import { isRtl } from './rtl.js';
 
-/** What a key does while a tag is marked. */
-export type MarkedTagAction =
-	/** Marks the tag at `index`. */
-	| { type: 'mark'; index: number }
-	/** Removes the marked tag. `next` is the index to mark in the list without it. */
-	| { type: 'remove'; next: number | null }
-	/** Goes back to the field. */
-	| { type: 'leave' };
-
 /** A shortcut of the browser or of the system, such as `Alt` and an arrow: it is not for the tags. */
 export function isShortcut(event: KeyboardEvent): boolean {
 	return event.ctrlKey || event.metaKey || event.altKey;
@@ -24,28 +15,29 @@ export function markAfterRemoval(index: number, count: number): number | null {
 }
 
 /**
- * What the key does with the mark on the tag at `index` of `count`. It returns `null` for a key that
- * is not about the tags: each component says what that key does.
+ * What the key does while the tag at `index` of `count` is marked: the index of the tag to mark,
+ * `'leave'` to go back to the field, or `'remove'`. It returns `null` for a key that is not about the
+ * tags: each component says what that key does.
  */
 export function markedTagAction(
 	event: KeyboardEvent,
 	index: number,
 	count: number,
 	rtl: boolean
-): MarkedTagAction | null {
+): number | 'leave' | 'remove' | null {
 	if (isShortcut(event)) return null;
 	switch (event.key) {
 		case rtl ? 'ArrowRight' : 'ArrowLeft':
-			return { type: 'mark', index: Math.max(index - 1, 0) };
+			return Math.max(index - 1, 0);
 		case rtl ? 'ArrowLeft' : 'ArrowRight':
-			return index < count - 1 ? { type: 'mark', index: index + 1 } : { type: 'leave' };
+			return index < count - 1 ? index + 1 : 'leave';
 		case 'Home':
-			return { type: 'mark', index: 0 };
+			return 0;
 		case 'End':
-			return { type: 'mark', index: count - 1 };
+			return count - 1;
 		case 'Backspace':
 		case 'Delete':
-			return { type: 'remove', next: markAfterRemoval(index, count) };
+			return 'remove';
 		default:
 			return null;
 	}

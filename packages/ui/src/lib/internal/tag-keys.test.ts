@@ -7,29 +7,27 @@ const act = (key: string, index: number, rtl = false) => markedTagAction(press(k
 
 describe('the keys on a marked tag', () => {
 	it('moves to the tag before, and stays on the first one', () => {
-		expect(act('ArrowLeft', 2)).toEqual({ type: 'mark', index: 1 });
-		expect(act('ArrowLeft', 0)).toEqual({ type: 'mark', index: 0 });
+		expect(act('ArrowLeft', 2)).toBe(1);
+		expect(act('ArrowLeft', 0)).toBe(0);
 	});
 
 	it('moves to the tag after, and leaves after the last one', () => {
-		expect(act('ArrowRight', 0)).toEqual({ type: 'mark', index: 1 });
-		expect(act('ArrowRight', 2)).toEqual({ type: 'leave' });
+		expect(act('ArrowRight', 0)).toBe(1);
+		expect(act('ArrowRight', 2)).toBe('leave');
 	});
 
 	it('swaps the arrows right to left', () => {
-		expect(act('ArrowRight', 2, true)).toEqual({ type: 'mark', index: 1 });
-		expect(act('ArrowLeft', 2, true)).toEqual({ type: 'leave' });
+		expect(act('ArrowRight', 2, true)).toBe(1);
+		expect(act('ArrowLeft', 2, true)).toBe('leave');
 	});
 
 	it('goes to the first and to the last tag', () => {
-		expect(act('Home', 2)).toEqual({ type: 'mark', index: 0 });
-		expect(act('End', 0)).toEqual({ type: 'mark', index: 2 });
+		expect(act('Home', 2)).toBe(0);
+		expect(act('End', 0)).toBe(2);
 	});
 
 	it.each(['Backspace', 'Delete'])('removes with %s', (key) => {
-		expect(act(key, 1)).toEqual({ type: 'remove', next: 1 });
-		expect(act(key, 2)).toEqual({ type: 'remove', next: 1 });
-		expect(markedTagAction(press(key), 0, 1, false)).toEqual({ type: 'remove', next: null });
+		expect(act(key, 1)).toBe('remove');
 	});
 
 	it('marks the tag that takes the place, or the one before at the end', () => {
