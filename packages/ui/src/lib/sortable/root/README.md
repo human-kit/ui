@@ -33,6 +33,8 @@ The item of a pointer drag aims, not the pointer: the target is the list that th
 
 The root measures the items at the pick-up. A measure is the box of the layout. The `transform` of the item itself does not count, for example an animation of your own after the last drop. The `translate` property and a transform around the item still count.
 
+A list can move during a drag, for example a centered list that gets longer. The root reads the position of each list again. The target, the line and the item of the drag go with the lists. When a list moved since the last change of the target, the next change waits. The pointer first moves as far as the list did, at most one step. Thus the target cannot go back and forth.
+
 ### Context utilities
 
 Name: `getSortableRootContext` / `useSortableRootContext`  

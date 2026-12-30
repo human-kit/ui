@@ -10,6 +10,8 @@
 		dir = 'ltr',
 		width = 320,
 		justify = 'flex-start',
+		height,
+		transition = true,
 		onMove
 	}: {
 		words?: Word[];
@@ -18,6 +20,9 @@
 		dir?: 'ltr' | 'rtl';
 		width?: number;
 		justify?: string;
+		/** Centers the lists in this height, thus a list that grows also moves. */
+		height?: number;
+		transition?: boolean;
 		onMove?: (move: { to: { listId: unknown; index: number } }) => void;
 	} = $props();
 
@@ -30,7 +35,9 @@
 <div
 	{dir}
 	data-testid="frame"
-	style="position: relative; width: {width}px; font: 14px/20px sans-serif"
+	style="position: relative; width: {width}px; font: 14px/20px sans-serif; {height
+		? `display: flex; flex-direction: column; justify-content: center; height: ${height}px`
+		: ''}"
 >
 	<Sortable.Root {onMove}>
 		{#each [{ id: 'first' }, ...(other ? [{ id: 'second' }] : [])] as list (list.id)}
@@ -44,7 +51,10 @@
 				}
 				getItemKey={(word: Word) => word[0]}
 				data-testid="list-{list.id}"
-				style="display: flex; flex-wrap: wrap; justify-content: {justify}; box-sizing: border-box; gap: 6px 4px; padding: 8px; padding-bottom: calc(8px + max(0px, var(--sortable-list-shift-y, 0px))); margin-bottom: 40px; min-height: 48px"
+				style="display: flex; flex-wrap: wrap; justify-content: {justify}; box-sizing: border-box; gap: 6px 4px; padding: 8px; padding-bottom: calc(8px + max(0px, var(--sortable-list-shift-y, 0px))); margin-bottom: 40px; min-height: 48px; {height &&
+				transition
+					? 'transition: padding 120ms'
+					: ''}"
 			>
 				{#each list.id === 'first' ? first : second as [id, size] (id)}
 					<Sortable.Item

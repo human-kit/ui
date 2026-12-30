@@ -49,6 +49,22 @@ async function drag(cardId: string, grab: number) {
 }
 
 describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir) => {
+	it('aims at the cards where a centered board has them now', async () => {
+		const onMove = vi.fn();
+		render(KanbanDropTest, { dir, height: 500, onMove });
+		const top = rect('board').top;
+		const card = await drag('d', 20);
+		const list = () => rect('list-todo');
+		const x = list().left + list().width / 2;
+		// The tallest column gets one card more, thus the board goes up by half a step.
+		await card.to({ x, y: list().top + 40 });
+		await expect.poll(() => rect('board').top).toBeCloseTo(top - 24, 0);
+		// Just past the middle of "c", where the board has it now.
+		await card.to({ x, y: list().top + 8 + 2 * 48 + 30 });
+		await card.drop();
+		expect(onMove.mock.calls[0][0].to).toEqual({ columnId: 'todo', index: 3 });
+	});
+
 	it('takes a card under a short column, not to the taller column next to it', async () => {
 		render(KanbanDropTest, { dir });
 		const card = await drag('c', 20);

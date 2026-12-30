@@ -270,6 +270,48 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 		expect(onMove.mock.calls[0][0].to).toEqual({ listId: 'second', index: 4 });
 	});
 
+	it('keeps the target when a pointer trembles where the list moves', async () => {
+		// At the end, "lone" fits next to "c". Before "b" it needs a third line.
+		const full: Word[] = [
+			['a', 140],
+			['b', 140],
+			['c', 60]
+		];
+		// No transition: the list moves at once, the hardest case for a loop.
+		render(SortableWrapTest, {
+			words: [['lone', 200]],
+			other: full,
+			dir,
+			height: 360,
+			transition: false
+		});
+		const node = item('lone');
+		const start = middle(rect('lone'));
+		const list = byTestId('list-second');
+		const frame = byTestId('frame').getBoundingClientRect();
+		const bottom = list.getBoundingClientRect().bottom;
+		firePointer(node, 'pointerdown', start);
+		firePointer(node, 'pointermove', { x: start.x, y: start.y + 8 });
+		let opened = 0;
+		for (let y = start.y; y < bottom + 40; y += 5) {
+			for (let x = frame.left + 20; x < frame.right; x += 60) {
+				const seen: string[] = [];
+				for (const dy of [0, 3, 0, -3, 0, 3, 0]) {
+					firePointer(node, 'pointermove', { x, y: y + dy });
+					await tick();
+					const { top } = list.getBoundingClientRect();
+					if (top !== Number(seen.at(-1))) seen.push(String(top));
+				}
+				// The list can move one time, not go and come back.
+				expect(seen.length, `${x} ${y}: ${seen}`).toBeLessThanOrEqual(2);
+				if (list.style.getPropertyValue('--sortable-list-shift-y') === '38px') opened++;
+			}
+		}
+		// The scan did go where the list opens a line, and thus moves.
+		expect(opened).toBeGreaterThan(0);
+		firePointer(node, 'pointercancel', start);
+	}, 30000);
+
 	it('keeps the places with a centered list', async () => {
 		render(SortableWrapTest, { words, dir, justify: 'center' });
 		const drop = await drag('patient', after('cycle', 20));

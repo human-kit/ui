@@ -14,6 +14,8 @@
 		/** The most height of a card list: it scrolls then. */
 		listHeight?: number;
 		boardWidth?: number;
+		/** Centers the board in this height, thus a column that grows also moves it. */
+		height?: number;
 		dir?: 'ltr' | 'rtl';
 		overlay?: boolean;
 		onMove?: (details: KanbanMoveDetails) => void;
@@ -31,13 +33,19 @@
 		room = true,
 		listHeight,
 		boardWidth,
+		height,
 		dir = 'ltr',
 		overlay = true,
 		onMove
 	}: Props = $props();
 </script>
 
-<div {dir} style="font: 14px/1 sans-serif;">
+<div
+	{dir}
+	style="font: 14px/1 sans-serif; {height
+		? `display: flex; flex-direction: column; justify-content: center; height: ${height}px`
+		: ''}"
+>
 	<Kanban.Root bind:columns {onMove}>
 		<Kanban.Board
 			label="Sprint"
