@@ -4,9 +4,10 @@
  *
  * It follows `Sortable`: a mouse moves a few pixels first, a finger stays for a moment first (a
  * swipe still scrolls the page), `Escape` and the loss of the window cancel, and the click that
- * comes after a drag, or after its `Escape`, goes nowhere.
+ * comes after a drag, or after its cancel, goes nowhere.
  */
 
+import { suppressClick, swallowClickAtRelease } from '../drag/release-click.js';
 import { suspendSnap } from './scroll-snap.js';
 
 export type DragPoint = { x: number; y: number };
@@ -153,14 +154,10 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		if (!escaped) options.onCancel?.(started);
 	}
 
-	/** The click of the release is not a click on what was pressed. */
-	function swallowClick() {
-		const swallow = (click: Event) => {
-			click.preventDefault();
-			click.stopPropagation();
-		};
-		view.addEventListener('click', swallow, true);
-		view.setTimeout(() => view.removeEventListener('click', swallow, true));
+	/** A cancel that the press did not make: the pointer can be down still, with its release to come. */
+	function interrupt() {
+		if (started && !controller.signal.aborted) swallowClickAtRelease(view, press.pointerId);
+		cancel();
 	}
 
 	function escape() {
@@ -321,20 +318,20 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		(event) => {
 			if (isOther(event)) return;
 			if (escaped) {
-				swallowClick();
+				suppressClick(view);
 				return stop();
 			}
 			// A long tap is a press, as a short one is: a finger drops only after it moves.
 			if (!started || (waits && !moved)) return cancel();
 			last = { x: event.clientX, y: event.clientY };
 			stop(options.keep?.(last));
-			swallowClick();
+			suppressClick(view);
 			options.onDrop(last, event);
 		},
 		capture
 	);
 	view.addEventListener('pointercancel', (event) => isOther(event) || cancel(), capture);
-	view.addEventListener('blur', cancel, { signal: controller.signal });
+	view.addEventListener('blur', interrupt, { signal: controller.signal });
 	view.addEventListener(
 		'keydown',
 		(event) => {
@@ -362,5 +359,5 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 			options.onMove(last);
 		}, touchDelay);
 	}
-	return cancel;
+	return interrupt;
 }

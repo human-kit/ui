@@ -25,7 +25,15 @@ function start(init: PointerEventInit = {}) {
 	return { source, stop, ...calls };
 }
 
-afterEach(() => document.body.replaceChildren());
+/** A click as a release makes it: its `detail` is 1. A click of a script has 0, and passes. */
+const releaseClick = (on: Element) =>
+	on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
+afterEach(() => {
+	// A new press ends the wait for the click of a release.
+	window.dispatchEvent(new PointerEvent('pointerdown', { isPrimary: true }));
+	document.body.replaceChildren();
+});
 
 describe('startPointerDrag', () => {
 	it('starts after a few pixels, and drops', () => {
@@ -48,16 +56,15 @@ describe('startPointerDrag', () => {
 		expect(onCancel).toHaveBeenCalledWith(false);
 	});
 
-	it('takes the click after a drag, and only that one', async () => {
+	it('takes the click after a drag, and only that one', () => {
 		const { source } = start();
 		const onClick = vi.fn();
 		source.addEventListener('click', onClick);
 		window.dispatchEvent(pointer('pointermove', 20, 0));
 		window.dispatchEvent(pointer('pointerup', 20, 0, { buttons: 0 }));
-		source.click();
+		releaseClick(source);
 		expect(onClick).not.toHaveBeenCalled();
-		await new Promise((resolve) => setTimeout(resolve, 5));
-		source.click();
+		releaseClick(source);
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
@@ -70,7 +77,7 @@ describe('startPointerDrag', () => {
 		window.dispatchEvent(pointer('pointerup', 2, 1, { pointerType: 'touch', buttons: 0 }));
 		expect(onDrop).not.toHaveBeenCalled();
 		expect(onCancel).toHaveBeenCalledWith(true);
-		source.click();
+		releaseClick(source);
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
@@ -89,7 +96,7 @@ describe('startPointerDrag', () => {
 		expect(onStart).not.toHaveBeenCalled();
 	});
 
-	it('does nothing with the rest of the press after Escape, click included', async () => {
+	it('does nothing with the rest of the press after Escape, click included', () => {
 		const { source, onMove, onDrop, onCancel } = start();
 		const onClick = vi.fn();
 		source.addEventListener('click', onClick);
@@ -98,12 +105,11 @@ describe('startPointerDrag', () => {
 		expect(onCancel).toHaveBeenCalledExactlyOnceWith(true);
 		window.dispatchEvent(pointer('pointermove', 40, 0));
 		window.dispatchEvent(pointer('pointerup', 40, 0, { buttons: 0 }));
-		source.click();
+		releaseClick(source);
 		expect(onClick).not.toHaveBeenCalled();
 		expect(onMove).toHaveBeenCalledTimes(1);
 		expect(onDrop).not.toHaveBeenCalled();
-		await new Promise((resolve) => setTimeout(resolve, 5));
-		source.click();
+		releaseClick(source);
 		expect(onClick).toHaveBeenCalledOnce();
 		expect(onCancel).toHaveBeenCalledOnce();
 	});
@@ -116,8 +122,21 @@ describe('startPointerDrag', () => {
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 		window.dispatchEvent(pointer('pointerdown', 0, 0));
 		window.dispatchEvent(pointer('pointerup', 0, 0, { buttons: 0 }));
-		source.click();
+		releaseClick(source);
 		expect(onClick).toHaveBeenCalledOnce();
+	});
+
+	it('takes the click of the release after a stop from the caller, however late', async () => {
+		const { source, stop } = start();
+		const onClick = vi.fn();
+		source.addEventListener('click', onClick);
+		window.dispatchEvent(pointer('pointermove', 20, 0));
+		stop();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		window.dispatchEvent(pointer('pointerup', 20, 0, { buttons: 0 }));
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		releaseClick(source);
+		expect(onClick).not.toHaveBeenCalled();
 	});
 
 	it('cancels when the button went up out of sight', () => {

@@ -994,7 +994,7 @@ describe('Scheduler pointer', () => {
 		const release = (on: HTMLElement, point: { x: number; y: number }) => {
 			fire(window, 'pointerup', point);
 			// The browser clicks the element that both ends of the press are in.
-			fire(on, 'click', point);
+			fire(on, 'click', point, { detail: 1 });
 		};
 		// An event that goes back to empty time, or that stays under the pointer.
 		for (const [end, on] of [
@@ -1082,7 +1082,7 @@ describe('Scheduler pointer', () => {
 		await expect.poll(preview).not.toBeNull();
 		fire(window, 'pointerup', from, touch);
 		expect(preview()).toBeNull();
-		eventOf(1).click();
+		fire(eventOf(1), 'click', from, { detail: 1 });
 		expect(onEventPress).toHaveBeenCalledOnce();
 		expect(onEventChange).not.toHaveBeenCalled();
 	});
