@@ -9,12 +9,7 @@
  */
 
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, TOP_LAYER_SELECTOR } from './click-outside.js';
-import {
-	holdingPanels,
-	isHeldByLeavingPanel,
-	leavingPanels,
-	waitingForPage
-} from './page-release.js';
+import { holdPanel, isHeldByLeavingPanel, leavingPanels, waitingForPage } from './page-release.js';
 
 /**
  * Live regions are exempt from hiding ENTIRELY (neither `aria-hidden` nor `inert` is applied,
@@ -338,7 +333,7 @@ function finishRelease(panels: HTMLElement[]): void {
 		if (pendingReleases.has(panel)) continue;
 		leavingPanels.delete(panel);
 		releasePanelFocus(panel);
-		holdingPanels.delete(panel);
+		holdPanel(panel, false);
 	}
 }
 
@@ -389,7 +384,7 @@ export function ariaHideOutside(node: HTMLElement, enabled: boolean = true) {
 			if (!node.isConnected) return;
 			result?.restore();
 			result = hideOutside([node]);
-			holdingPanels.add(node);
+			holdPanel(node, true);
 		});
 	}
 
