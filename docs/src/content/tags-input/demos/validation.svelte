@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { TagsInput } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
-	import { tagField } from '../../tag-field.js';
+	import { tagField } from '../../demo-classes.js';
 
 	let emails = $state(['ada@example.com']);
 

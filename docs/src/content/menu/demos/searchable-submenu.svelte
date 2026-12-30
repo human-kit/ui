@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Autocomplete, Menu } from '@human-kit/ui';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const banks = [
 		{ id: 'atlas', name: 'Atlas Bank' },
@@ -20,7 +21,7 @@
 
 	const itemClass =
 		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
-		'pointer-coarse:py-2.5 ' +
+		`${listRow.touch} ` +
 		'data-highlighted:bg-neutral-100 ' +
 		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
 		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
@@ -53,7 +54,7 @@
 						<Autocomplete.Input
 							placeholder="Search banks..."
 							aria-label="Search banks"
-							class="h-9 w-full border-b border-neutral-200 bg-transparent px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:border-neutral-800 dark:text-white dark:placeholder:text-neutral-400"
+							class="h-9 pointer-coarse:h-10 pointer-coarse:text-[16px] w-full border-b border-neutral-200 bg-transparent px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:border-neutral-800 dark:text-white dark:placeholder:text-neutral-400"
 						/>
 						<Autocomplete.List
 							aria-label="Banks"
@@ -61,13 +62,13 @@
 							selectionBehavior="replace"
 							value={bank}
 							onChange={(value) => (bank = Array.from(value))}
-							class="max-h-56 overflow-auto p-1"
+							class="max-h-56 overflow-auto p-1 {popupList.underSearch}"
 						>
 							{#each banks as item (item.id)}
 								<Autocomplete.Item
 									id={item.id}
 									textValue={item.name}
-									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
+									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 {listRow.touch} text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
 								>
 									{item.name}
 									<Autocomplete.ItemIndicator />
