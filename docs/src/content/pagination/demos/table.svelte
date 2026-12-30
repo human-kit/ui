@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { LocaleProvider, Pagination, Select, Table } from '@human-kit/ui';
+	import { listRow } from '../../demo-classes.js';
 
 	const orders = Array.from({ length: 47 }, (_, index) => ({
 		id: `A-${1001 + index}`,
@@ -73,7 +74,7 @@
 							{#each sizes as size (size.id)}
 								<Select.Item
 									id={size.id}
-									class="flex h-8 pointer-coarse:h-10 cursor-default items-center px-2 text-sm tabular-nums text-neutral-900 outline-none data-focused:bg-neutral-100 data-selected:font-medium dark:text-white dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]"
+									class="flex h-8 {listRow.touch} cursor-default items-center px-2 text-sm tabular-nums text-neutral-900 outline-none data-focused:bg-neutral-100 {listRow.press} data-selected:font-medium dark:text-white dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]"
 								>
 									{size.label}
 								</Select.Item>

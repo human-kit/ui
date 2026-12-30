@@ -17,6 +17,7 @@
  */
 import type { ApiPart, ApiProp, ComponentApi } from './api-types.js';
 import { parsePageSource } from './markdown/page-source.js';
+import { writeSharedClasses } from './shared-classes.js';
 
 const pages = import.meta.glob('/src/content/**/index.md', {
 	query: '?raw',
@@ -201,7 +202,7 @@ export function pageMarkdown(slug: string): string | null {
 			// survives, which is also the part a reader would copy.
 			.replace(/<Demo\s+source=\{([\w$]+)\}[\s\S]*?<\/Demo>/g, (whole, name: string) => {
 				const code = demos[imports[name]];
-				return code === undefined ? whole : fence('svelte', code);
+				return code === undefined ? whole : fence('svelte', writeSharedClasses(code));
 			})
 			.replace(/<ApiReference\s+api=\{([\w$]+)\}\s*\/>/g, (whole, name: string) => {
 				const api = apis[imports[name]]?.default;

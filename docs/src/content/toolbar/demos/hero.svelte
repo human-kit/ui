@@ -6,6 +6,7 @@
 	import Italic from '@lucide/svelte/icons/italic';
 	import Redo from '@lucide/svelte/icons/redo-2';
 	import Undo from '@lucide/svelte/icons/undo-2';
+	import { listRow } from '../../demo-classes.js';
 
 	const styles = [
 		{ value: 'bold', label: 'Bold', icon: Bold },
@@ -34,8 +35,7 @@
 		'min-w-36 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';
 	const listClass =
 		'origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97';
-	const optionClass =
-		'group flex cursor-default items-center justify-between gap-2 px-2 py-1.5 text-sm text-neutral-700 outline-none data-focused:bg-neutral-100 dark:text-neutral-200 dark:data-focused:bg-neutral-800';
+	const optionClass = `group flex cursor-default items-center justify-between gap-2 px-2 py-1.5 ${listRow.touch} text-sm text-neutral-700 outline-none data-focused:bg-neutral-100 ${listRow.press} dark:text-neutral-200 dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]`;
 	const lineClass = 'mx-1 h-5 w-px shrink-0 bg-neutral-200 dark:bg-neutral-700';
 </script>
 

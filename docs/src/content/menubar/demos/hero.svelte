@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Menubar } from '@human-kit/ui';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { listRow } from '../../demo-classes.js';
 
 	let lastAction = $state('—');
 	let wordWrap = $state(true);
@@ -19,7 +20,7 @@
 		'dark:border-neutral-800 dark:bg-neutral-900 ' +
 		'transition-opacity duration-100 data-ending-style:opacity-0 data-instant:duration-0';
 	const itemClass =
-		'flex cursor-default items-center gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-700 outline-none ' +
+		`flex cursor-default items-center gap-2 px-2 py-1.5 ${listRow.touch} text-sm text-neutral-700 outline-none ` +
 		'data-pressed:opacity-80 data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
 		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
 		'dark:data-highlighted:text-neutral-900';
