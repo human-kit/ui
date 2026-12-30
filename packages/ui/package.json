@@ -119,6 +119,11 @@
 			"svelte": "./dist/toolbar/index.js",
 			"default": "./dist/toolbar/index.js"
 		},
+		"./scheduler": {
+			"types": "./dist/scheduler/index.d.ts",
+			"svelte": "./dist/scheduler/index.js",
+			"default": "./dist/scheduler/index.js"
+		},
 		"./tooltip": {
 			"types": "./dist/tooltip/index.d.ts",
 			"svelte": "./dist/tooltip/index.js",

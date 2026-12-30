@@ -227,6 +227,11 @@
 	background: transparent;
 }
 
+/* Where a horizontal and a vertical scrollbar meet. The default is white, also in dark mode. */
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
 ::-webkit-scrollbar-thumb {
 	/* Transparent at rest, revealed via `--sb-thumb` on hover. The transparent
 	   border + content-box clip makes it read as a slim inset pill. */
