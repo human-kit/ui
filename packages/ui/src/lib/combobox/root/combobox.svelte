@@ -849,7 +849,11 @@
 				}
 				case 'Escape': {
 					focusedTagId = null;
-					break; // Fall through to normal escape handling
+					// This key is done here: a dialog around the field stays open. An open list
+					// closes below.
+					event.preventDefault();
+					event.stopPropagation();
+					break;
 				}
 				default: {
 					// Character keys: clear tag focus, let character go to input
