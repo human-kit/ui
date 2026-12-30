@@ -195,6 +195,7 @@
 		if (didComplete) {
 			dateRangePicker.focusNextSegment(part, segment.type);
 		}
+		return true;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
