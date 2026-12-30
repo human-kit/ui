@@ -6,7 +6,7 @@
 	let ranges = $state<MentionRange[]>([]);
 
 	const fieldClass =
-		'block min-h-28 w-full resize-none border border-neutral-300 px-2 py-1.5 text-sm leading-6 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-white';
+		'block min-h-28 w-full resize-none border border-neutral-300 px-2 py-1.5 text-sm pointer-coarse:text-[16px] leading-6 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-white';
 	const people = [
 		{ id: 'user:42', label: 'Ana Gómez', role: 'Design' },
 		{ id: 'user:7', label: 'Bruno Díaz', role: 'Engineering' },

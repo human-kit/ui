@@ -147,34 +147,6 @@ const outside: Record<string, string> = {
 	'combobox/tags': 'the field with tags'
 };
 
-/**
- * The demos with a field that keeps its small text for now. `app.css` gives it 16 px on the site,
- * but not in the code that a reader copies. A new demo does not go in this list.
- */
-const smallText = new Set([
-	'color-picker/channels',
-	'color-picker/hero',
-	'color-picker/swatches',
-	'combobox/tags',
-	'composer/hero',
-	'composer/inline-images',
-	'composer/markdown',
-	'field/hero',
-	'form/hero',
-	'form/list',
-	'input/hero',
-	'mention/textarea',
-	'meter/password',
-	'numberfield/formatting',
-	'numberfield/hero',
-	'numberfield/scrub',
-	'search-field/hero',
-	'search-field/submit',
-	'timepicker/bounds',
-	'timepicker/hero',
-	'timepicker/twelve-hour'
-]);
-
 const name = (path: string) => path.slice('./'.length, -'.svelte'.length).replace('/demos/', '/');
 const load = async (demo: string) => {
 	const [page, file] = demo.split('/');
@@ -357,7 +329,7 @@ describe('the demos of a family', () => {
 });
 
 // A field can be in a demo of any page, also of one with no family.
-describe.runIf(chromium)('the text fields on a phone', () => {
+describe.runIf(chromium)('the text fields on a touch screen', () => {
 	const withFields = Object.entries(sources)
 		.filter(([, code]) =>
 			/<(input|textarea|Input|[A-Za-z]+\.(Input|Textarea|Segments?|[A-Za-z]*Field)|Composer\.Content)\b/.test(
@@ -365,18 +337,30 @@ describe.runIf(chromium)('the text fields on a phone', () => {
 			)
 		)
 		.map(([path]) => name(path))
-		.filter((demo) => !smallText.has(demo));
+		// The pull request of the field with tags (#292) gives that field its 16px.
+		.filter((demo) => demo !== 'combobox/tags');
 
 	it.each(withFields)('%s: text that does not zoom', async (demo) => {
 		setTheme('light');
 		render(await load(demo));
 		await frame();
 		await frame();
-		const fields = all(
-			'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, [contenteditable="true"]'
-		).filter((field) => !field.closest('[aria-hidden="true"]'));
-		for (const field of fields) {
-			expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
+		try {
+			// A tablet zooms too, and it gets the classes of the wider screens.
+			for (const width of [390, 768]) {
+				await page.viewport(width, 800);
+				const fields = all(
+					'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, [contenteditable="true"]'
+				).filter((field) => !field.closest('[aria-hidden="true"]'));
+				for (const field of fields) {
+					expect(
+						parseFloat(getComputedStyle(field).fontSize),
+						`${field.getAttribute('aria-label') ?? field.tagName} at ${width}px`
+					).toBeGreaterThanOrEqual(16);
+				}
+			}
+		} finally {
+			await page.viewport(390, 800);
 		}
 	});
 });
@@ -386,16 +370,12 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 		it('rows for a finger, text that does not zoom, and a panel on the screen', async () => {
 			setTheme('light');
 			render(await load(demo));
-			if (!smallText.has(demo)) {
-				for (const field of fields()) {
-					expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
-				}
+			for (const field of fields()) {
+				expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
 			}
 			await open(demo, opens);
-			if (!smallText.has(demo)) {
-				for (const field of fields()) {
-					expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
-				}
+			for (const field of fields()) {
+				expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
 			}
 			for (const row of rows()) {
 				expect(row.offsetHeight, row.textContent!.trim()).toBeGreaterThanOrEqual(40);
