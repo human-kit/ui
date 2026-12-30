@@ -84,6 +84,7 @@
 				label={selected.label}
 				remove={selected.remove}
 				disabled={ctx.isDisabled}
+				readonly={ctx.isReadOnly}
 			>
 				{@render renderTag({ item: { value: selected.id, label: selected.label } })}
 			</TagContextProvider>

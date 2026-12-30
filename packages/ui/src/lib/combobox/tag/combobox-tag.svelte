@@ -6,6 +6,8 @@
 		label: string;
 		remove: () => void;
 		disabled: boolean;
+		/** The user cannot change the tags, but can still move through them. */
+		readonly?: boolean;
 	};
 </script>
 

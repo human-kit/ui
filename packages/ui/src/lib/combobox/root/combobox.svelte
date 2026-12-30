@@ -848,6 +848,10 @@
 				}
 				case 'Delete':
 				case 'Backspace': {
+					if (readonly) {
+						event.preventDefault();
+						return;
+					}
 					const prevId = currentIndex > 0 ? selectedIds[currentIndex - 1] : null;
 					const nextId =
 						currentIndex < selectedIds.length - 1 ? selectedIds[currentIndex + 1] : null;
@@ -988,7 +992,12 @@
 				break;
 			case 'Backspace':
 				// In multiple mode, remove last tag when input is empty
-				if (selectionMode === 'multiple' && currentInputValue === '' && currentSelection.size > 0) {
+				if (
+					selectionMode === 'multiple' &&
+					currentInputValue === '' &&
+					currentSelection.size > 0 &&
+					!readonly
+				) {
 					const lastId = Array.from(currentSelection).pop();
 					if (lastId !== undefined) {
 						removeItem(lastId);
