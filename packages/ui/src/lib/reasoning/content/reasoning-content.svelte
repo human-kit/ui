@@ -286,12 +286,14 @@
 		// steps, and each step is not at the end yet.
 		function onScroll() {
 			// A shorter text, or a taller element, moves the position up by itself. A taller element
-			// alone leaves it at the end that was read last: above that, the user moved in the same
-			// frame, as while the content eases open.
+			// moves it to the end of the text that was read last, or not as far, also when new text
+			// came before this event. A position above that end is a move of the user.
 			const top = node.scrollTop;
+			const readEnd = lastHeight - node.clientHeight;
 			const clamped =
-				maxTop() < lastMax &&
-				(node.scrollHeight < lastHeight || top >= lastHeight - node.clientHeight - 1);
+				node.scrollHeight < lastHeight
+					? maxTop() < lastMax
+					: readEnd < lastMax && top >= readEnd - 1;
 			const distance = distanceToBottom(node);
 			if (glide !== undefined) waitForGlide();
 			if (!clamped) lifted = Math.max(0, Math.min(lifted + lastTop - top, distance));

@@ -512,6 +512,23 @@ describe('Reasoning.Content follow', () => {
 		await expectFollowing(content);
 	});
 
+	it('keeps the follow when the content gets taller and the text grows more before the scroll event', async () => {
+		const { content } = await streamingContent({
+			contentStyle: 'height: var(--height, 100px); overflow-y: auto'
+		});
+		await frames(5);
+
+		// Between two frames. In one task: the taller content moves the position up a little, then the
+		// text grows by more than that, thus the end of the scroll is lower than before.
+		await wait(50);
+		content.parentElement!.style.setProperty('--height', '110px');
+		void content.scrollTop;
+		byTestId('text')!.append('\n' + lines(5));
+		await frames(5);
+
+		await expectFollowing(content);
+	});
+
 	it('keeps the finished content at the bottom for a step up inside the threshold', async () => {
 		const { screen, content } = await streamingContent();
 		await screen.rerender({ streaming: false });
