@@ -8,6 +8,7 @@ import { flushSync, getContext, setContext } from 'svelte';
 import type { Snippet } from 'svelte';
 import { asCommand } from '../../internal/as-command.js';
 import { dev } from '../../internal/environment.js';
+import { matchTypeahead } from '../../internal/typeahead.js';
 
 const TREE_KEY = Symbol('tree');
 const TREE_LEVEL_KEY = Symbol('tree-level');
@@ -1874,20 +1875,10 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	}
 
 	function findTypeaheadMatch(query: string, fromId: TreeNodeId | null = focusedId) {
-		const normalizedQuery = query.trim().toLowerCase();
-		if (!normalizedQuery) return null;
 		const visibleNodes = getVisibleNodes().filter((node) => !isDisabled(node.id, node.disabled));
-		if (visibleNodes.length === 0) return null;
-		const startIndex =
+		const from =
 			fromId === null ? -1 : visibleNodes.findIndex((node) => String(node.id) === String(fromId));
-		for (let offset = 1; offset <= visibleNodes.length; offset += 1) {
-			const candidate =
-				visibleNodes[(startIndex + offset + visibleNodes.length) % visibleNodes.length];
-			if (candidate.textValue.toLowerCase().startsWith(normalizedQuery)) {
-				return candidate.id;
-			}
-		}
-		return null;
+		return matchTypeahead(query, visibleNodes, from, (node) => node.textValue)?.id ?? null;
 	}
 
 	function createGeneratedId(prefix: string) {
