@@ -82,11 +82,12 @@
 	{#if children}
 		{@render children()}
 	{:else if !item.milestone}
-		<!-- The title stays in view when the left of the bar is under the names. The browser does it, with no work for each scroll. -->
+		<!-- The title stays in view when the left of the bar is under the names. The browser does it, with no work for each scroll.
+		     Both values come from a custom property: a class cannot win over an inline value, and it can set the property. -->
 		<span
 			class={classes.barTitle}
 			data-gantt-bar-title
-			style="position:sticky;inset-inline-start:var(--gantt-label-width,14rem);"
+			style="position:var(--gantt-bar-title-position,sticky);inset-inline-start:var(--gantt-bar-title-inset,var(--gantt-label-width,14rem));"
 			>{item.task.title}</span
 		>
 	{/if}
