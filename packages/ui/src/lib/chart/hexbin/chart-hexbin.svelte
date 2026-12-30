@@ -8,7 +8,6 @@
 	import { isValue } from '../internal/series.js';
 	import { numberFormatter, pointName, pointTable, type PointRow } from '../internal/texts.js';
 	import { COUNT_WORD, useWords } from '../internal/words.js';
-	import { scaleColor } from '../scales/color.js';
 	import {
 		getChartPoints,
 		useChartContext,
@@ -62,7 +61,7 @@
 		value >= Math.min(a, b) && value <= Math.max(a, b);
 
 	// The hexagons are in pixels, thus they are regular at each size of the chart.
-	const bins = $derived.by(() => {
+	function binRows() {
 		const { left, top } = ctx.margin;
 		const positions = rows.map((row): [number, number] => {
 			const [xv, yv] = [ctx.toX(row.x), ctx.toY(row.y)];
@@ -76,7 +75,8 @@
 			x: hexagon.x + left,
 			y: hexagon.y + top
 		}));
-	});
+	}
+	const bins = $derived.by(binRows);
 
 	/**
 	 * The value at the center of a hexagon. It has no more digits than the size of the hexagon
@@ -126,17 +126,13 @@
 	const words = useWords(ctx, { count: COUNT_WORD }, () => ({ count: valueLabel }));
 	const countLabel = $derived(words().count);
 	const format = $derived(numberFormatter(valueFormat, ctx.locale));
-	const largest = $derived(bins.reduce((most, bin) => Math.max(most, bin.members.length), 0));
 	// A position without a row has the value 0, thus the colors start there.
-	const scale = $derived(colorSteps(domain ?? [0, largest], steps, [largest]));
+	function scaleOf(found: typeof bins) {
+		const largest = found.reduce((most, bin) => Math.max(most, bin.members.length), 0);
+		return colorSteps(domain ?? [0, largest], steps, [largest]);
+	}
+	const scale = $derived(scaleOf(bins));
 	const colors = $derived(scale.colors);
-	// Without a `domain`, the values of the steps come from the size of the plot. The server does not
-	// know it: it draws the chart at a default width, and a part before this mark gave the scales
-	// without its rows. Until the chart has its width, the legend has the same steps with no values,
-	// thus no item of it comes or goes.
-	const unsized = $derived(
-		domain === undefined && rows.length > 0 && (ctx.fluid || (!browser && !largest))
-	);
 
 	const texts = ({ point: p, count }: Cell): ChartTexts => ({
 		key: [ctx.xLabel, ctx.formatX(+p.x)].filter(Boolean).join(' '),
@@ -169,17 +165,9 @@
 				'',
 				channelName(yChannel, 'y')
 			),
-		steps: () => {
-			if (!unsized) return scale.legend(format);
-			const empty = scaleColor([0, 1], steps);
-			return empty.steps.map(({ from, to }, step) => ({
-				step,
-				from: NaN,
-				to: NaN,
-				value: empty((from + to) / 2),
-				label: '–'
-			}));
-		}
+		// A server keeps the first value of a `$derived`, and a legend before the plot reads the mark
+		// of the first render, whose scales can be without these rows. Thus it counts them again.
+		steps: () => (browser ? scale : scaleOf(binRows())).legend(format)
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

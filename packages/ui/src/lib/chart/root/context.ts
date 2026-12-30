@@ -175,10 +175,7 @@ export type ChartMark = {
 export type ChartColorStep = {
 	/** The index of the step, from 0. The cells of the step have it in `data-step`. */
 	step: number;
-	/**
-	 * The smallest and the largest value of the step. They are `NaN` while the chart has no width, if
-	 * the values come from the size of the plot, as in the hexbin mark. The `label` is then a dash.
-	 */
+	/** The smallest and the largest value of the step. */
 	from: number;
 	to: number;
 	/** The place of the middle of the step in the domain, from 0 to 1. */
@@ -316,6 +313,10 @@ export type ChartContext = {
 		need(of: (left: number, right: number) => Partial<ChartMargin>): void;
 		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
 		list(): void;
+		/** Tells that a part adds a text to the names of the points, also of those before it. */
+		note(): void;
+		/** The rules for the name of a point, also the ones that have not started again. */
+		rules(): ReadonlyArray<ChartRule>;
 	};
 	/** The id of the `Chart.Title` element, when one is in the DOM. */
 	titleId: string | null;

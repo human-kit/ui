@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartColorLegendProps } from '../types.js';
 
 	let { children, class: className = '', ...restProps }: ChartColorLegendProps = $props();
 
 	const ctx = useChartContext('Chart.ColorLegend');
+	if (!browser) ctx.server?.list();
 	const steps = $derived(ctx.marks.find((mark) => mark.steps)?.steps?.() ?? []);
 </script>
 

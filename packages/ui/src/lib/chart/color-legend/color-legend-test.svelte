@@ -5,8 +5,21 @@ data is on the mark, the axes come before it, and the chart takes the width of i
 	import { projectionEquirectangular } from '../projections/equirectangular.js';
 	import { scaleBand } from '../scales/band.js';
 
-	let { mark, domain }: { mark: 'Cell' | 'Contour' | 'Geo' | 'Hexbin'; domain?: [number, number] } =
-		$props();
+	let {
+		mark,
+		domain,
+		first = false,
+		bare = false,
+		width = 300
+	}: {
+		mark: 'Cell' | 'Contour' | 'Geo' | 'Hexbin';
+		domain?: [number, number];
+		/** The legend comes before the plot, thus before its mark. */
+		first?: boolean;
+		/** Without axes, as a map has none. */
+		bare?: boolean;
+		width?: number;
+	} = $props();
 
 	const data = Array.from({ length: 300 }, (_, i) => ({
 		x: (i * 37) % 101,
@@ -36,12 +49,15 @@ data is on the mark, the axes come before it, and the chart takes the width of i
 	const band = $derived(mark === 'Cell' ? { type: scaleBand } : undefined);
 </script>
 
-<div style="width: 300px">
+<div style="width: {width}px">
 	<!-- A `figure` has a margin of its own. -->
 	<Chart.Root id="m" data={[]} xScale={band} yScale={band} locale="en-US" style="margin: 0">
+		{#if first}<Chart.ColorLegend />{/if}
 		<Chart.Plot>
-			<Chart.Axis position="bottom" />
-			<Chart.Axis position="left" />
+			{#if !bare}
+				<Chart.Axis position="bottom" />
+				<Chart.Axis position="left" />
+			{/if}
 			{#if mark === 'Cell'}
 				<!-- One row for each cell: 5 days of 7 hours. -->
 				<Chart.Cell data={data.slice(0, 35)} x="hour" y="day" value="value" {domain} />
@@ -58,6 +74,6 @@ data is on the mark, the axes come before it, and the chart takes the width of i
 				<Chart.Hexbin {data} x="x" y="y" {domain} />
 			{/if}
 		</Chart.Plot>
-		<Chart.ColorLegend />
+		{#if !first}<Chart.ColorLegend />{/if}
 	</Chart.Root>
 </div>

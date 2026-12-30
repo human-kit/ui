@@ -512,7 +512,7 @@
 	margin: 0;
 }
 
-/* The numbers of hexagons come with the width of the chart: the items keep their places. */
+/* The numbers of hexagons change with the width of the chart: the items keep their places. */
 .demo-chart:has([data-mark='hexbin']) [data-color-legend] [data-legend-item] {
 	min-width: 6.5rem;
 }

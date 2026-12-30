@@ -33,7 +33,7 @@ export function pointName(ctx: ChartContext, point: ChartPoint, texts: ChartText
 		texts.key,
 		point.series,
 		...texts.values.map((value) => value.join(' ').trim()),
-		...ctx.rules.map((rule) => rule.note(point)),
+		...(ctx.server?.rules() ?? ctx.rules).map((rule) => rule.note(point)),
 		// The values that a different mark adds to this point, for example an interval.
 		...ctx.marks.flatMap((mark) => mark.note?.(point) ?? []).map((note) => note.join(' '))
 	]
