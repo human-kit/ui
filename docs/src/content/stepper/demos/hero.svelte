@@ -31,7 +31,7 @@
 	}
 
 	const field =
-		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 data-[focused=true]:border-neutral-900 data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[focused=true]:border-white dark:data-[invalid=true]:border-red-400';
+		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-2 text-sm pointer-coarse:text-[16px] text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 data-[focused=true]:border-neutral-900 data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[focused=true]:border-white dark:data-[invalid=true]:border-red-400';
 	const label = 'mb-1.5 block text-sm font-medium text-neutral-900 dark:text-white';
 	const button =
 		'h-8 pointer-coarse:h-10 px-3 text-sm font-medium outline-none transition-colors duration-100 data-pressed:duration-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 disabled:opacity-40 dark:focus-visible:outline-white';
