@@ -3,6 +3,7 @@
 	generics="T extends SchedulerEvent = SchedulerEvent, R extends SchedulerResource = SchedulerResource"
 >
 	import { tick, untrack } from 'svelte';
+	import { isDismissKey } from '../../internal/composition.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { followClock } from '../../internal/timeline/clock.js';
@@ -234,7 +235,7 @@
 			},
 			{ capture: true, signal }
 		);
-		view.addEventListener('keydown', (event) => event.key === 'Escape' && scheduler.hideHandles(), {
+		view.addEventListener('keydown', (event) => isDismissKey(event) && scheduler.hideHandles(), {
 			capture: true,
 			signal
 		});

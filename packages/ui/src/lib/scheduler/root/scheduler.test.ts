@@ -1194,6 +1194,19 @@ describe('Scheduler pointer', () => {
 			expect(eventOf(3).dataset.handlesActive).toBeUndefined();
 		});
 
+		// A field on the page can have the focus while the handles show, such as one in a dialog.
+		it('keeps the handles for the Escape of an IME composition', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			tap(eventOf(1));
+			flushSync();
+			for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+				window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', ...init }));
+				flushSync();
+				expect(eventOf(1).dataset.handlesActive, JSON.stringify(init)).toBe('true');
+			}
+		});
+
 		it('does not make a handle for a mouse wait, and does not select with a click', async () => {
 			const { harness } = show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
