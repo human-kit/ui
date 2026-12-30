@@ -36,9 +36,11 @@
 				onValueChange={(_, details) => (ranges = details.ranges)}
 				class="{fieldClass} bg-transparent text-neutral-900 dark:text-white"
 			/>
-			<!-- The text of the layer is transparent: only the backgrounds of the tokens show. -->
+			<!-- The text of the layer is transparent: only the backgrounds of the tokens show. It has
+			     the classes of the field, thus the server HTML can show the tokens in their place. -->
 			<Mention.Highlight
-				class="pointer-events-none absolute inset-0 -z-10 text-transparent [&_[data-mention-token]]:rounded-sm [&_[data-trigger='#']]:bg-emerald-100 [&_[data-trigger='@']]:bg-sky-100 dark:[&_[data-trigger='#']]:bg-emerald-950 dark:[&_[data-trigger='@']]:bg-sky-950"
+				matchesField
+				class="{fieldClass} pointer-events-none absolute inset-0 -z-10 text-transparent [&_[data-mention-token]]:rounded-sm [&_[data-trigger='#']]:bg-emerald-100 [&_[data-trigger='@']]:bg-sky-100 dark:[&_[data-trigger='#']]:bg-emerald-950 dark:[&_[data-trigger='@']]:bg-sky-950"
 			/>
 		</div>
 		<Mention.Popup

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '../../internal/environment.js';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { trackDirection } from '../../internal/rtl.js';
 	import { useMentionContext } from '../root/context.js';
@@ -22,6 +22,13 @@
 		 * @default true
 		 */
 		syncStyles?: boolean;
+		/**
+		 * Says that the classes of the layer already give it the text styles and the size of the
+		 * field. The server HTML then shows the layer, and the tokens are in their place before the
+		 * script runs. The copy of `syncStyles` runs as usual.
+		 * @default false
+		 */
+		matchesField?: boolean;
 		/** The highlight element. */
 		element?: HTMLDivElement | null;
 	};
@@ -29,6 +36,7 @@
 	let {
 		token,
 		syncStyles = true,
+		matchesField = false,
 		element = $bindable(),
 		...restProps
 	}: MentionHighlightProps = $props();
@@ -37,6 +45,13 @@
 	const field = $derived(ctx.textField);
 	const parts = $derived(field ? splitMentionText(field.text, field.ranges) : []);
 	const isInput = $derived(field?.element?.nodeName === 'INPUT');
+
+	// A server does not come back to a layer that it wrote before the field: see `Mention.Root`.
+	if (!browser) {
+		untrack(() => {
+			if ((matchesField || !syncStyles) && !ctx.textField) ctx.awaitTextField?.();
+		});
+	}
 
 	let layer = $state<HTMLDivElement | null>(null);
 
@@ -53,6 +68,9 @@
 		}
 		style.borderColor = 'transparent';
 		style.overflow = 'hidden';
+		// The room of a gutter of the field comes as padding below: a gutter of the layer's own, from
+		// the classes of the field, would take it two times.
+		style.scrollbarGutter = 'auto';
 		style.whiteSpace = source.nodeName === 'INPUT' ? 'pre' : 'pre-wrap';
 		if (source.nodeName !== 'INPUT' && computed.overflowWrap === 'normal') {
 			style.overflowWrap = 'break-word';
@@ -100,14 +118,20 @@
 	});
 </script>
 
-<!-- Hidden in the server HTML: the tokens are not in their place before the first copy of the styles.
+<!-- Hidden in the server HTML, unless it matches the field or has its own styles: else the tokens are
+     not in their place before the first copy of the styles. A layer that matches also gets there what
+     the copy writes with no measure of the field.
      No space between the blocks: a space there would be text in the layer. -->
 <div
 	bind:this={layer}
 	aria-hidden="true"
 	data-mention-highlight=""
 	{...restProps}
-	style:visibility={browser || !syncStyles ? undefined : 'hidden'}
+	style:visibility={browser || !syncStyles || matchesField ? undefined : 'hidden'}
+	style:border-color={matchesField ? 'transparent' : undefined}
+	style:overflow={matchesField ? 'hidden' : undefined}
+	style:overflow-wrap={matchesField ? 'break-word' : undefined}
+	style:white-space={matchesField ? (field?.multiline === false ? 'pre' : 'pre-wrap') : undefined}
 >
 	{#each parts as part (part.start)}{#if part.type === 'text'}{part.text}{:else if token}{@render token(
 				part.range,

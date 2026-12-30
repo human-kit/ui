@@ -284,6 +284,13 @@
 					"description": "Copies the text layout of the field to the layer: the font, the padding, the border widths,\nthe line height and the wrap. It also copies the size of the field."
 				},
 				{
+					"name": "matchesField",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Says that the classes of the layer already give it the text styles and the size of the\nfield. The server HTML then shows the layer, and the tokens are in their place before the\nscript runs. The copy of `syncStyles` runs as usual."
+				},
+				{
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,

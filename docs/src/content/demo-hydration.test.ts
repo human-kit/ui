@@ -53,11 +53,6 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 		reason: 'Only the browser knows that it has an eyedropper. The button moves nothing.'
 	},
 	{
-		demo: /^\.\/mention\/demos\/textarea/,
-		element: '[data-mention-highlight]',
-		reason: 'The layer copies the computed styles of the field. It appears in its final place.'
-	},
-	{
 		demo: /^\.\/scroll-area\/demos\/(both|horizontal)/,
 		element: '[data-scroll-area-scrollbar], [data-scroll-area-corner]',
 		reason:

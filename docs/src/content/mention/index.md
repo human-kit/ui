@@ -106,6 +106,29 @@ The `atomicDelete` prop of this field is on. The first `Backspace` at the end of
 
 `atomicDelete` is off by default. A native field then works as the user expects: a `Backspace` removes one character. The rest of the token becomes plain text.
 
+### Before the script runs
+
+A server does not know the styles of the field. Thus the server HTML hides the layer until it copies them. Set `matchesField` when your classes already give the layer the text of the field. Then the server HTML shows the tokens in their place, and hydration does not move them.
+
+```svelte
+<div class="relative isolate">
+	<Mention.Textarea class="{fieldClass} bg-transparent" />
+	<Mention.Highlight matchesField class="{fieldClass} absolute inset-0 -z-10 text-transparent" />
+</div>
+```
+
+With `matchesField`, the component adds the wrap, the overflow and a transparent border color to the layer. Your classes must give the other styles:
+
+- The font, the line height, the letter spacing and the text alignment of the field.
+- The padding, the border width, the width and the height of the field.
+- Each rule that applies only to `textarea` or `input`, for example a larger font on a touch screen.
+- The `dir` of the field, when you set it.
+- `scrollbar-gutter: stable` on the field and on the layer, when the first value can make a textarea scroll.
+
+A `div` does not center its text as an `input` does. If an input is taller than its line, make the line height equal to its content height.
+
+The layer can be before or after the field in the markup.
+
 ## Async suggestions
 
 Give a function as the `items` of a trigger. It gets the query and an `AbortSignal`, and it gives the items or a promise.
