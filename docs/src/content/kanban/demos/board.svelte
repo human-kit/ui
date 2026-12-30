@@ -2,6 +2,7 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { Kanban, Menu, type KanbanColumnData } from '@human-kit/ui';
+	import { listRow } from '../../demo-classes.js';
 
 	type Card = {
 		id: string;
@@ -94,13 +95,13 @@
 		'data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-800 dark:bg-neutral-800 ' +
 		'dark:text-neutral-100 dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
-		'-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-500 outline-none transition-colors duration-100 ' +
+		'-m-1 flex size-7 shrink-0 items-center justify-center rounded-md pointer-coarse:-mx-2.5 pointer-coarse:-mt-3 pointer-coarse:-mb-2 pointer-coarse:size-10 text-neutral-500 outline-none transition-colors duration-100 ' +
 		'hover:bg-neutral-100 hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-700 dark:data-pressed:bg-neutral-600 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
 		'min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0';
 	const menuItemClass =
-		'flex cursor-default items-center rounded-md px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
+		`flex cursor-default items-center rounded-md px-2 py-1.5 ${listRow.touch} text-sm text-neutral-700 outline-none ` +
 		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
 		'data-highlighted:text-neutral-900 dark:text-neutral-200 dark:data-highlighted:bg-neutral-800 ' +
 		'dark:data-highlighted:text-white';
