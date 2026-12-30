@@ -17,6 +17,7 @@
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	// Per-instance uid threaded into the context so generated DOM ids
 	// (`tree-item-*`, labels, headers) never collide across tree instances.
@@ -435,7 +436,7 @@
 
 	function handleKeyDown(event: KeyboardEvent) {
 		if (consumerPrevents(restProps.onkeydown, event)) return;
-		if (event.defaultPrevented) return;
+		if (event.defaultPrevented || isComposingKey(event)) return;
 
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		ctx.setFocusVisible(true);

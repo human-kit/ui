@@ -27,6 +27,7 @@
 	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	/**
 	 * Menu.Content - The floating menu panel (role="menu").
@@ -217,7 +218,7 @@
 
 	function handleKeydown(event: KeyboardEvent) {
 		// Another layer already consumed this key — one keypress dismisses one thing.
-		if (event.defaultPrevented) return;
+		if (event.defaultPrevented || isComposingKey(event)) return;
 		if (!isOpen || !ownsKeys(layerId)) return;
 		if (event.key === 'Escape' && shouldCloseOnEscape) {
 			event.preventDefault();

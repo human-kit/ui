@@ -6,3 +6,8 @@
 export function isComposingKey(event: KeyboardEvent): boolean {
 	return event.isComposing || event.keyCode === 229;
 }
+
+/** Whether a key asks to dismiss: an `Escape` that is not for a composition. */
+export function isDismissKey(event: KeyboardEvent): boolean {
+	return event.key === 'Escape' && !isComposingKey(event);
+}

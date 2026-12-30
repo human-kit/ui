@@ -24,6 +24,7 @@
 	import { buildSafePolygon, isPointInPolygon, type Point, type Side } from './safe-polygon.js';
 	import { observeTrigger } from './trigger-events.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Tooltip.Root — the open state, the delays, and the interaction with the trigger.
@@ -370,7 +371,7 @@
 	}
 
 	function handleDocumentKeyDown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || !isOpen || event.defaultPrevented) return;
+		if (!isDismissKey(event) || !isOpen || event.defaultPrevented) return;
 		// One Escape dismisses one thing. The tooltip is above everything, thus it goes first,
 		// and the layers under it read `defaultPrevented` and stay.
 		event.preventDefault();

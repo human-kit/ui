@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	let {
 		children,
@@ -63,7 +64,7 @@
 	 * goes before the layers under it, but not when a dialog covers the chart.
 	 */
 	function onEscape(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || event.defaultPrevented || !tip) return;
+		if (!isDismissKey(event) || event.defaultPrevented || !tip) return;
 		if (ctx.plotElement?.closest('[inert]')) return;
 		event.preventDefault();
 		closedAt = hoveredId;

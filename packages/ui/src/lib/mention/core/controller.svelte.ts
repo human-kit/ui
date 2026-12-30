@@ -11,6 +11,7 @@ import { untrack } from 'svelte';
 import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
 import { detectMentionTrigger, type MentionMatch, type MentionTriggerRules } from './trigger.js';
 import type { MentionToken } from './markup.js';
+import { isComposingKey } from '../../internal/composition.js';
 
 /**
  * What a host gives the controller. The controller never reads the DOM of the host: all of it
@@ -428,7 +429,7 @@ export class MentionController<T = unknown> {
 	 * host then stops its default action. Keys of an IME composition are never used.
 	 */
 	handleKeydown(event: KeyboardEvent): boolean {
-		if (event.isComposing || event.keyCode === 229 || this.composing) return false;
+		if (isComposingKey(event) || this.composing) return false;
 		if (!this.open || event.altKey || event.ctrlKey || event.metaKey) return false;
 		switch (event.key) {
 			case 'ArrowDown':
