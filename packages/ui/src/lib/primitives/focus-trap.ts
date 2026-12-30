@@ -244,8 +244,8 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		let { previous, parent } = trap;
 		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
 		if (previous?.isConnected) {
-			if (waitForPage(previous, returnFocus)) return;
-			previous.focus();
+			if (waitForPage(previous, returnFocus, true)) return;
+			previous.focus(FOCUS_WITHOUT_SCROLL);
 		}
 		owesFocus = document.activeElement !== previous;
 	}

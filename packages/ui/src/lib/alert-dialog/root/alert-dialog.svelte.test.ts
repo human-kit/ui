@@ -229,6 +229,8 @@ describe('AlertDialog', () => {
 			render(AlertDialogTest, slow);
 			await openDialog();
 			expect(locked()).toBe(true);
+			// A close in the middle of the enter would turn the transition back, and end too soon.
+			await Promise.all(dialog()!.getAnimations().map((animation) => animation.finished));
 			await userEvent.keyboard('{Escape}');
 			await tick();
 			expect(dialog()?.hasAttribute('data-exiting')).toBe(true);

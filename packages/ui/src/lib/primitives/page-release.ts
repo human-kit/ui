@@ -21,7 +21,7 @@ export const holdingPanels = new VersionedSet<Element>();
 /** The closed panels that did not give the page back, with the elements that each one hides. */
 export const leavingPanels = new Map<Element, Iterable<Element>>();
 
-/** What waits for the page, such as a return of the focus. */
+/** What waits for the page, such as a return of the focus. It runs from the end to the start. */
 export const waitingForPage: (() => void)[] = [];
 
 /** Whether this panel must not be `inert` yet: that would drop the focus on the body. */
@@ -46,25 +46,19 @@ export function isHeldByLeavingPanel(target: Element): boolean {
 	return false;
 }
 
-// The return of the focus can come after the scroll lock let go of the page, and a `focus()` then
-// scrolls to its element. The page stays where the user left it.
-function keepScroll(run: () => void): void {
-	const { scrollX, scrollY } = window;
-	run();
-	if (window.scrollX === scrollX && window.scrollY === scrollY) return;
-	window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
-}
-
 /**
  * Runs `run` when the page comes back, if `target` cannot take the focus until then. It does not
  * run when something else took the focus in the meantime, such as a modal that opened.
  *
+ * Of the returns that wait, the newest one wins. A `fallback`, such as the return of a focus trap,
+ * runs after all of them, and only if none moved the focus.
+ *
  * @returns Whether `run` waits. When not, the caller goes on.
  */
-export function waitForPage(target: Element, run: () => void): boolean {
+export function waitForPage(target: Element, run: () => void, fallback = false): boolean {
 	if (!isHeldByLeavingPanel(target)) return false;
 	const focused = document.activeElement;
-	waitingForPage.push(() => {
+	const step = () => {
 		const active = document.activeElement;
 		if (
 			active === focused ||
@@ -73,19 +67,27 @@ export function waitForPage(target: Element, run: () => void): boolean {
 			isInLeavingPanel(active) ||
 			target === active
 		) {
-			keepScroll(run);
+			run();
 		}
-	});
+	};
+	if (fallback) waitingForPage.unshift(step);
+	else waitingForPage.push(step);
 	return true;
 }
 
 /**
- * `focusWithModality`, as soon as the page lets `target` take the focus.
+ * `focusWithModality`, as soon as the page lets `target` take the focus. A return that waits does
+ * not scroll: the scroll lock let go of the page by then, and the page stays where the user left it.
  *
  * @returns Whether it waits for the page.
  */
-export function focusWhenPageReturns(target: HTMLElement, modality: InputModality): boolean {
-	if (waitForPage(target, () => focusWhenPageReturns(target, modality))) return true;
-	focusWithModality(target, modality);
+export function focusWhenPageReturns(
+	target: HTMLElement,
+	modality: InputModality,
+	options?: FocusOptions
+): boolean {
+	const later = () => focusWhenPageReturns(target, modality, { preventScroll: true });
+	if (waitForPage(target, later)) return true;
+	focusWithModality(target, modality, options);
 	return false;
 }

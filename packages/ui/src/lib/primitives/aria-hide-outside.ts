@@ -332,7 +332,7 @@ function givePageBack(): HTMLElement[] {
 
 /** Returns the focus, and only then lets the templates make the closed panels `inert`. */
 function finishRelease(panels: HTMLElement[]): void {
-	for (const run of waitingForPage.splice(0)) run();
+	for (const run of waitingForPage.splice(0).reverse()) run();
 	for (const panel of panels) {
 		// One of the calls above can open and close it again.
 		if (pendingReleases.has(panel)) continue;

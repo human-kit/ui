@@ -58,6 +58,8 @@ export type ApplyTriggerCloseFocusStateOptions = {
 	 * nothing.
 	 */
 	refocus: boolean;
+	/** Return the focus with no scroll of the page. */
+	preventScroll?: boolean;
 };
 
 export function applyTriggerCloseFocusState(
@@ -66,7 +68,8 @@ export function applyTriggerCloseFocusState(
 	event: Event | undefined,
 	options: ApplyTriggerCloseFocusStateOptions
 ) {
-	const apply = () => applyTriggerCloseFocusState(trigger, reason, event, options);
+	const apply = () =>
+		applyTriggerCloseFocusState(trigger, reason, event, { ...options, preventScroll: true });
 	if (waitForPage(trigger, apply)) return;
 	const closeModality = resolveCloseInteractionModality(reason, event);
 	// An outside press returns the focus only when it fell to the body, which `canReturnFocusTo`
@@ -75,7 +78,7 @@ export function applyTriggerCloseFocusState(
 	const returns =
 		options.refocus || (reason === 'outside-press' && !(event && hasLayerOpenedSince(event)));
 	if (returns && canReturnFocusTo(trigger)) {
-		focusWithModality(trigger, closeModality);
+		focusWithModality(trigger, closeModality, { preventScroll: options.preventScroll });
 	}
 	const holdsFocus = document.activeElement === trigger;
 	if (holdsFocus) {
