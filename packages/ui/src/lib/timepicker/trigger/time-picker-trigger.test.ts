@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import TimePickerTest from '../root/time-picker-test.svelte';
 import TimePickerTriggerForwardingTest from './time-picker-trigger-forwarding-test.svelte';
 
@@ -24,6 +25,20 @@ describe('TimePicker.Trigger', () => {
 		expect(triggerElement?.getAttribute('aria-expanded')).toBe('false');
 		await trigger.click();
 		await expect.poll(() => triggerElement?.getAttribute('aria-expanded')).toBe('true');
+	});
+
+	it('shows the pressed state while the picker is open, as the date pickers do', async () => {
+		const screen = render(TimePickerTest);
+		const trigger = screen.getByRole('button', { name: 'Open time picker' });
+		const element = trigger.element() as HTMLElement;
+
+		await trigger.click();
+		await expect.poll(() => element.getAttribute('aria-expanded')).toBe('true');
+		await expect.poll(() => element.getAttribute('data-pressed')).toBe('true');
+
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => element.getAttribute('aria-expanded')).toBe('false');
+		await expect.poll(() => element.getAttribute('data-pressed')).toBeNull();
 	});
 
 	it('moves focus to last segment with ArrowLeft', async () => {
