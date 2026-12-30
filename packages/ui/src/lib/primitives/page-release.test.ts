@@ -429,6 +429,37 @@ describe.skipIf(server.browser !== 'chromium').each([
 });
 
 describe('layers that follow each other', () => {
+	it('a layer with no trigger returns the focus where the one that it replaced would', async () => {
+		render(ReleaseTest);
+		await open('dialog');
+
+		await userEvent.click(button('Go to the search'));
+		await expect.poll(() => document.activeElement).toBe(field('Field of the search'));
+		await expect.poll(() => panel('The dialog')).toBeNull();
+		await userEvent.keyboard('{Escape}');
+
+		await expect.poll(() => document.activeElement).toBe(button('Open dialog'));
+	});
+
+	it('a layer with no trigger that opens again before the page is back keeps where to return', async () => {
+		const screen = render(ReleaseTest);
+		button('Button of the page').focus();
+		screen.component.openSearch();
+		await expect.poll(isPageInert).toBe(true);
+		await expect.poll(() => document.activeElement).toBe(field('Field of the search'));
+		await entered(panel('The search')!);
+
+		vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+		screen.component.closeAll();
+		await tick();
+		screen.component.openSearch();
+		await tick();
+		vi.restoreAllMocks();
+		await userEvent.keyboard('{Escape}');
+
+		await expect.poll(() => document.activeElement).toBe(button('Button of the page'));
+	});
+
 	it('a dialog in a drawer: each one gives back only its own part', async () => {
 		render(ReleaseTest);
 		await open('drawer');

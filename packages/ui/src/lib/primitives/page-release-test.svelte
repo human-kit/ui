@@ -17,10 +17,15 @@
 	let dialogOpen = $state(false);
 	let drawerOpen = $state(false);
 	let popoverOpen = $state(false);
+	let searchOpen = $state(false);
 	let presses = $state(0);
 
 	export function closeAll() {
-		dialogOpen = drawerOpen = popoverOpen = false;
+		dialogOpen = drawerOpen = popoverOpen = searchOpen = false;
+	}
+
+	export function openSearch() {
+		searchOpen = true;
 	}
 
 	export function openDialog() {
@@ -41,6 +46,15 @@
 			<Dialog.Content class={motion ? 'release-fade' : ''} aria-label="The dialog">
 				<input aria-label="Field of the dialog" />
 				<Dialog.Close>Close dialog</Dialog.Close>
+				<button
+					type="button"
+					onclick={() => {
+						dialogOpen = false;
+						searchOpen = true;
+					}}
+				>
+					Go to the search
+				</button>
 			</Dialog.Content>
 		</Dialog.Portal>
 	</Dialog.Root>
@@ -67,6 +81,15 @@
 			</Drawer.Content>
 		</Drawer.Portal>
 	</Drawer.Root>
+
+	<!-- With no trigger, as a command menu: only its focus trap knows where the focus was. -->
+	<Dialog.Root bind:open={searchOpen}>
+		<Dialog.Portal>
+			<Dialog.Content class={motion ? 'release-fade' : ''} aria-label="The search">
+				<input aria-label="Field of the search" />
+			</Dialog.Content>
+		</Dialog.Portal>
+	</Dialog.Root>
 
 	<Popover.Root bind:open={popoverOpen}>
 		<Popover.Trigger>Open popover</Popover.Trigger>
