@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Select } from '@human-kit/ui';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import { listRow, selectTrigger } from '../../demo-classes.js';
+	import { listRow, popupList, selectTrigger } from '../../demo-classes.js';
 
 	const toppings = [
 		{ id: 'cheese', label: 'Cheese' },
@@ -36,7 +36,7 @@
 		<Select.Popover
 			class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 		>
-			<Select.List class="outline-none">
+			<Select.List class="outline-none {popupList.touch}">
 				{#each toppings as topping (topping.id)}
 					<Select.Item id={topping.id} class={itemClass}>
 						{topping.label}

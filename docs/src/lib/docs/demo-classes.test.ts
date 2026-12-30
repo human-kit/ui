@@ -21,7 +21,7 @@ describe('the code of a demo with the classes of its family', () => {
 	it.each(shared)('%s is complete on its own', (_, source) => {
 		const code = writeSharedClasses(source);
 		expect(code).not.toContain('demo-classes');
-		expect(code).not.toMatch(/\b(listRow|selectTrigger|calendarDay)\b/);
+		expect(code).not.toMatch(/\b(listRow|popupList|selectTrigger|calendarDay)\b/);
 		expect(code).not.toContain('undefined"');
 		expect(code).not.toContain('${undefined}');
 	});

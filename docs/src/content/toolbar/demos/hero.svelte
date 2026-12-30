@@ -6,7 +6,7 @@
 	import Italic from '@lucide/svelte/icons/italic';
 	import Redo from '@lucide/svelte/icons/redo-2';
 	import Undo from '@lucide/svelte/icons/undo-2';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const styles = [
 		{ value: 'bold', label: 'Bold', icon: Bold },
@@ -85,7 +85,7 @@
 				<ChevronDown class="size-3.5" />
 			</Select.Trigger>
 			<Select.Popover class="{panelClass} {listClass}">
-				<Select.List class="outline-none">
+				<Select.List class="outline-none {popupList.touch}">
 					{#each fonts as option (option.id)}
 						<Select.Item id={option.id} class={optionClass}>
 							{option.label}

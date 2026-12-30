@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Autocomplete, Menu } from '@human-kit/ui';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const banks = [
 		{ id: 'atlas', name: 'Atlas Bank' },
@@ -62,7 +62,7 @@
 							selectionBehavior="replace"
 							value={bank}
 							onChange={(value) => (bank = Array.from(value))}
-							class="max-h-56 overflow-auto p-1"
+							class="max-h-56 overflow-auto p-1 {popupList.underSearch}"
 						>
 							{#each banks as item (item.id)}
 								<Autocomplete.Item

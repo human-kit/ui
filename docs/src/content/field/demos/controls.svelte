@@ -15,7 +15,7 @@
 		RadioGroup,
 		Select
 	} from '@human-kit/ui';
-	import { calendarDay, listRow, selectTrigger } from '../../demo-classes.js';
+	import { calendarDay, listRow, popupList, selectTrigger } from '../../demo-classes.js';
 
 	const rooms = [
 		{ id: 'single', label: 'Single room' },
@@ -115,7 +115,7 @@
 					<ChevronDown class="size-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
 				</Select.Trigger>
 				<Select.Popover class="{popoverClass} w-(--trigger-width) p-1">
-					<Select.List class="outline-none">
+					<Select.List class="outline-none {popupList.touch}">
 						{#each rooms as room (room.id)}
 							<Select.Item
 								id={room.id}

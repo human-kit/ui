@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Mention } from '@human-kit/ui';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const people = [
 		{ id: 'user:42', label: 'Ana Gómez', role: 'Design' },
@@ -49,7 +49,7 @@
 					{query ? `No one matches “${query}”` : 'Type a name'}
 				{/snippet}
 			</Mention.Empty>
-			<Mention.List aria-label="People">
+			<Mention.List aria-label="People" class={popupList.touch}>
 				{#snippet children(person)}
 					<Mention.Item
 						item={person}

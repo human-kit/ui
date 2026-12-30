@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Mention } from '@human-kit/ui';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	let value = $state('');
 	const people = [
@@ -26,7 +26,7 @@
 			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
 				>No people found</Mention.Empty
 			>
-			<Mention.List aria-label="People">
+			<Mention.List aria-label="People" class={popupList.touch}>
 				{#snippet children(person)}
 					<Mention.Item
 						item={person}

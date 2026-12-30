@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ComboBox } from '@human-kit/ui';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const countries = [
 		{ id: 'ar', name: 'Argentina' },
@@ -40,7 +40,7 @@
 		<ComboBox.Popover
 			class="mt-1 max-h-60 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<ComboBox.List>
+			<ComboBox.List class={popupList.touch}>
 				{#each countries as country (country.id)}
 					<ComboBox.Item
 						id={country.id}

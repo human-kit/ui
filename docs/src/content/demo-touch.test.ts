@@ -70,6 +70,52 @@ const lists: Record<string, Opens> = {
 	'calendar/locale': 'select'
 };
 
+type Side = 'below' | 'above';
+
+/**
+ * The popups at their first open on a phone of 390x800, and on the 500px that its keyboard
+ * leaves. Each entry has the distance of the field from the top of the screen at that time, as
+ * the docs page shows the demo or as a person scrolls to it, and the side on which the popup
+ * opened when the rows were 27px. `keyboard` is only for a field that takes text.
+ *
+ * `combobox/modes` has no `keyboard` entry: its seven rows of 40px do not fit under a field in
+ * the middle of those 500px, so its popup opens above there.
+ */
+const firstOpen: Record<string, { screen: [number, Side]; keyboard?: [number, Side] }> = {
+	'select/hero': { screen: [406, 'below'] },
+	'select/multiple': { screen: [398, 'below'] },
+	'calendar/locale': { screen: [398, 'below'] },
+	'field/controls': { screen: [398, 'below'] },
+	'pagination/table': { screen: [398, 'below'] },
+	'toolbar/hero': { screen: [339, 'below'] },
+	'combobox/hero': { screen: [421, 'below'], keyboard: [421, 'above'] },
+	'combobox/modes': { screen: [398, 'below'] },
+	'mention/input': { screen: [381, 'below'], keyboard: [381, 'above'] },
+	'mention/textarea': { screen: [359, 'below'], keyboard: [209, 'below'] },
+	'mention/async': { screen: [377, 'below'], keyboard: [227, 'below'] },
+	'composer/mentions': { screen: [398, 'below'], keyboard: [248, 'below'] },
+	'menu/hero': { screen: [379, 'below'] },
+	'menu/groups': { screen: [398, 'below'] },
+	'menu/checkable': { screen: [398, 'below'] },
+	'menu/submenu': { screen: [398, 'below'] },
+	'menu/searchable-submenu': { screen: [398, 'below'], keyboard: [248, 'above'] },
+	'menubar/hero': { screen: [377, 'below'] },
+	'menubar/vertical': { screen: [398, 'below'] },
+	'sortable/move-to': { screen: [398, 'below'] },
+	'kanban/board': { screen: [381, 'below'] }
+};
+
+/** What opens a popup, and what it hangs from. */
+const anchors: Partial<Record<Opens, string>> = {
+	select: '[data-select-trigger]',
+	combobox: 'input',
+	mention: 'textarea, input',
+	menu: '[aria-haspopup="menu"]',
+	submenu: '[aria-haspopup="menu"]',
+	menubar: '[role="menubar"] [role="menuitem"]',
+	composer: '[aria-label="Mention a person"]'
+};
+
 /** The demos with a `Select.Trigger`. The one of the toolbar is a control of the toolbar. */
 const selects = [
 	'select/hero',
@@ -348,6 +394,70 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 		});
 	});
 
+	it('has a first open for each popup', () => {
+		// A context menu opens at the finger and an action sheet at the bottom of the screen.
+		const popups = Object.keys(lists).filter(
+			(demo) => lists[demo] !== 'inline' && !['menu/context', 'menu/action-sheet'].includes(demo)
+		);
+		expect(Object.keys(firstOpen).sort()).toEqual(popups.sort());
+	});
+
+	const openings = Object.entries(firstOpen).flatMap(([demo, { screen, keyboard }]) => [
+		{ demo, height: 800, place: screen },
+		...(keyboard ? [{ demo, height: 500, place: keyboard }] : [])
+	]);
+
+	it.each(openings)(
+		'$demo at $height px: the popup opens on its side and a long list shows a cut row',
+		async ({ demo, height, place: [top, side] }) => {
+			const opens = lists[demo];
+			await page.viewport(390, height);
+			setTheme('light');
+			try {
+				const screen = render(await load(demo));
+				const trigger = await first(anchors[opens]!);
+				screen.container.style.marginTop = `${top - trigger.getBoundingClientRect().top}px`;
+				await frame();
+				await open(demo, opens);
+				const anchor =
+					opens === 'submenu' ? all('[role="menu"] [aria-haspopup]').find(shown)! : trigger;
+				const popup = all('[style*="--available-height"]')
+					.filter((element) => shown(element) && element.style.position === 'fixed')
+					.at(-1)!;
+				const middle = (element: Element) => {
+					const box = element.getBoundingClientRect();
+					return box.top + box.height / 2;
+				};
+				await expect
+					.poll(() => (middle(popup) > middle(anchor) ? 'below' : 'above'), { timeout: 5000 })
+					.toBe(side);
+
+				const box = popup.getBoundingClientRect();
+				expect(box.top).toBeGreaterThanOrEqual(0);
+				expect(box.bottom).toBeLessThanOrEqual(height);
+				// Ten rows of 27px were 280px: a popup that is no taller never changes its side.
+				if (rows().length >= 10) expect(box.height).toBeLessThanOrEqual(280);
+
+				const scroller = [popup, ...all('*', popup)].find(
+					(element) =>
+						element.scrollHeight > element.clientHeight + 1 &&
+						/auto|scroll/.test(getComputedStyle(element).overflowY)
+				);
+				if (!scroller || height < 800) return;
+				const edge = Math.min(scroller.getBoundingClientRect().bottom, box.bottom);
+				const cut = rows()
+					.map((row) => row.getBoundingClientRect())
+					.find((row) => row.top < edge && row.bottom > edge);
+				expect(cut, 'no row is cut').toBeDefined();
+				const seen = (edge - cut!.top) / cut!.height;
+				expect(seen).toBeGreaterThanOrEqual(0.3);
+				expect(seen).toBeLessThanOrEqual(0.7);
+			} finally {
+				await page.viewport(390, 800);
+			}
+		}
+	);
+
 	// The keyboard of a phone takes about half of the screen.
 	it.each(['select/hero', 'combobox/hero', 'mention/input', 'mention/textarea'])(
 		'%s: the list fits and scrolls in a short screen',
@@ -525,7 +635,9 @@ describe.runIf(chromium)('the buttons beside these fields on a phone', () => {
 		'daterangepicker/hero': 'button[aria-haspopup="dialog"]',
 		'daterangepicker/bounds': 'button[aria-haspopup="dialog"]',
 		'field/controls': 'button[aria-haspopup="dialog"]',
-		'transfer-list/filter': 'button'
+		'transfer-list/filter': 'button',
+		'sortable/move-to': 'button[aria-haspopup="menu"]',
+		'kanban/board': 'button[aria-haspopup="menu"]'
 	};
 
 	it.each(Object.entries(buttons))('%s: large, apart and with a press', async (demo, selector) => {

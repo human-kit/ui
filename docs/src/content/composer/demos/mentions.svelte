@@ -12,7 +12,7 @@
 	import Hash from '@lucide/svelte/icons/hash';
 	import Send from '@lucide/svelte/icons/send';
 	import Slash from '@lucide/svelte/icons/slash';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	type Option = { id: string; label: string; hint?: string };
 
@@ -155,7 +155,7 @@
 					{query ? `Nothing matches “${query}”` : 'Nothing to show'}
 				{/snippet}
 			</Mention.Empty>
-			<Mention.List aria-label="Suggestions">
+			<Mention.List aria-label="Suggestions" class={popupList.touch}>
 				{#snippet children(option)}
 					<Mention.Item
 						item={option}

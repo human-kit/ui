@@ -41,7 +41,7 @@
 		'data-[focus-visible=true]:outline-neutral-900 dark:hover:text-neutral-200 dark:data-pressed:text-white ' +
 		'dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
-		'flex size-8 items-center justify-center rounded text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
+		'flex size-8 items-center justify-center rounded pointer-coarse:size-10 text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
 		'hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =

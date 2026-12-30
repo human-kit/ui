@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Mention, type MentionRange } from '@human-kit/ui';
-	import { listRow } from '../../demo-classes.js';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	let value = $state('Ask @[Ana Gómez](user:42) about #[release](topic:release) ');
 	let ranges = $state<MentionRange[]>([]);
@@ -48,7 +48,7 @@
 			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
 				>No match</Mention.Empty
 			>
-			<Mention.List aria-label="Suggestions">
+			<Mention.List aria-label="Suggestions" class={popupList.touch}>
 				{#snippet children(item)}
 					<Mention.Item
 						{item}

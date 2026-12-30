@@ -3,7 +3,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { calendarDay, listRow, selectTrigger } from '../../demo-classes.js';
+	import { calendarDay, listRow, popupList, selectTrigger } from '../../demo-classes.js';
 
 	let locale = $state('es-ES');
 	let value = $state('');
@@ -32,7 +32,7 @@
 		<Select.Popover
 			class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 		>
-			<Select.List class="max-h-60 overflow-auto outline-none">
+			<Select.List class="max-h-60 overflow-auto outline-none {popupList.touch}">
 				{#each locales as option (option.id)}
 					<Select.Item
 						id={option.id}
