@@ -1310,8 +1310,8 @@ export const TAGS_INPUT_ADDED_MANY = {
 	it: '{count} etichette aggiunte'
 } satisfies LocalizedTable;
 
-/** `tagsInput.removed` */
-export const TAGS_INPUT_REMOVED = {
+/** `tag.removed`, for `TagsInput` and for the tags of `ComboBox` */
+export const TAG_REMOVED = {
 	en: '{tag} removed',
 	es: '{tag} quitada',
 	pt: '{tag} removida',

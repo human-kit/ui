@@ -94,7 +94,7 @@ Filter the items yourself only when a server does the search. Set `filter={null}
 
 Set `selectionMode="multiple"`, and show the selected values with `ComboBox.Tags`, `ComboBox.Tag`, and `ComboBox.TagRemove`. The popover stays open after each selection. If the input is empty, the `Backspace` key removes the last tag.
 
-`Left Arrow` at the start of the text goes to the tags. In a right-to-left page, it is `Right Arrow`. On a tag, the arrow keys, `Home` and `End` go to a different tag, and `Backspace` or `Delete` removes it. `Escape` goes out of the tag only, thus a dialog around the field stays open. A read-only `ComboBox` keeps its tags.
+`Left Arrow` at the start of the text goes to the tags. In a right-to-left page, it is `Right Arrow`. On a tag, the arrow keys, `Home` and `End` go to a different tag, and `Backspace` or `Delete` removes it. `Escape` goes out of the tag only, thus a dialog around the field stays open. A read-only `ComboBox` keeps its tags. A screen reader hears the name of each removed tag.
 
 <Demo source={tagsSource}><Tags /></Demo>
 

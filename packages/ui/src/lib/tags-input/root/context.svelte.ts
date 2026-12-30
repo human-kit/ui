@@ -9,7 +9,7 @@ import {
 	TAGS_INPUT_INVALID,
 	TAGS_INPUT_MAX,
 	TAGS_INPUT_NOT_ADDED,
-	TAGS_INPUT_REMOVED,
+	TAG_REMOVED,
 	localize
 } from '../../internal/localized-strings.js';
 import { isRtl } from '../../internal/rtl.js';
@@ -449,7 +449,7 @@ export class TagsInputContext {
 		);
 		this.#active = stay ? markAfterRemoval(index, tags.length) : null;
 		this.rejection = null;
-		this.#announce(localize(locale, TAGS_INPUT_REMOVED, { tag: tags[index] }));
+		this.#announce(localize(locale, TAG_REMOVED, { tag: tags[index] }));
 		// The remove button goes away with its tag, and it can have the focus.
 		if (hadFocus) this.focusField();
 	}
