@@ -1,7 +1,7 @@
 import { pressBack } from '../test-utils/android-back.js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import CloseRequestTest from './close-request-test.svelte';
 
 // The DOM types of TypeScript do not have `CloseWatcher` yet.
@@ -146,6 +146,35 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 		await pressBack();
 		await expectClosed('First');
 	});
+
+	// The platform takes this key for a close request too, thus the watcher must not be there.
+	it.skipIf(server.browser !== 'chromium')(
+		'gets no close request from the Escape of an IME composition',
+		async () => {
+			const screen = render(CloseRequestTest);
+			await press(screen, 'Open dialog', 'First');
+			const field = document.createElement('input');
+			const composing: boolean[] = [];
+			// The dialog does not get the key, thus only a close request can close it.
+			field.addEventListener('keydown', (event) => {
+				composing.push(event.isComposing);
+				event.stopPropagation();
+			});
+			panel('First')!.append(field);
+			field.focus();
+			await cdp().send('Input.imeSetComposition', {
+				text: 'ni',
+				selectionStart: 2,
+				selectionEnd: 2
+			});
+
+			await pressEscape();
+			await nextTask();
+
+			expect(composing).toEqual([true]);
+			expect(isOpen('First')).toBe(true);
+		}
+	);
 
 	it('closes a submenu alone', async () => {
 		const screen = render(CloseRequestTest);
