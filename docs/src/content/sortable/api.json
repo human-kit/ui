@@ -356,7 +356,7 @@
 				},
 				{
 					"name": "data-shifted",
-					"description": "Present while the item moves by `--sortable-shift` to show the target of a drag."
+					"description": "Present while the item moves by `--sortable-shift-x` and `--sortable-shift-y` to show the target of a drag."
 				},
 				{
 					"name": "data-sortable-item",

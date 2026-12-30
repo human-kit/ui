@@ -32,7 +32,8 @@
 	 * a handle only the handle does, and the handle takes the focus. The item stays at its place
 	 * during a drag: it shows `data-dragging`, and `--sortable-drag-x` and `--sortable-drag-y` give
 	 * the distance of the pointer, or in a keyboard drag the distance to the target. The other
-	 * items get the distance to their place with the target in `--sortable-shift`.
+	 * items get the distance to their place with the target in `--sortable-shift`, and on the two
+	 * axes in `--sortable-shift-x` and `--sortable-shift-y`.
 	 */
 	const domId = $props.id();
 
@@ -65,6 +66,8 @@
 	// a change of the drag or of the tab stop reaches only the items that show it.
 	let bits = $state(0);
 	let shift = $state(0);
+	let shiftX = $state(0);
+	let shiftY = $state(0);
 
 	let node: HTMLDivElement | null = null;
 	let handleRef: (() => HTMLElement | null) | null = null;
@@ -117,9 +120,11 @@
 				(focused ? FOCUSED : 0) |
 				(focused && focusVisible ? FOCUS_VISIBLE : 0);
 		},
-		setDrag(next, nextShift) {
+		setDrag(next, move) {
 			bits = (bits & ~DRAG_BITS) | next;
-			shift = nextShift;
+			shift = move.along;
+			shiftX = move.x;
+			shiftY = move.y;
 		},
 		setTabStop(tabStop) {
 			bits = tabStop ? bits | TAB_STOP : bits & ~TAB_STOP;
@@ -254,8 +259,10 @@ not open. The expressions call no function: a call in an attribute makes a deriv
 		: (bits & ITEM_DROP_AFTER) !== 0
 			? 'after'
 			: undefined}
-	data-shifted={shift !== 0 || undefined}
+	data-shifted={shift !== 0 || shiftX !== 0 || shiftY !== 0 || undefined}
 	style:--sortable-shift="{shift}px"
+	style:--sortable-shift-x="{shiftX}px"
+	style:--sortable-shift-y="{shiftY}px"
 	data-disabled={item.disabled || undefined}
 	data-focused={(bits & FOCUSED) !== 0 || undefined}
 	data-focus-visible={(bits & FOCUS_VISIBLE) !== 0 || undefined}

@@ -193,10 +193,12 @@ export type SortableRootContext = {
 	canDrop: (itemId: SortableKey, listId: SortableKey) => boolean;
 	/** The lists, in the order of the document. */
 	getLists: () => SortableListRegistration[];
-	/** The distance in pixels that an item moves along its list to show the target. */
-	getShift: (itemId: SortableKey) => number;
-	/** How many pixels longer a list is with the target. */
+	/** The distances in pixels that an item moves to show the target. */
+	getShift: (itemId: SortableKey) => SortableShift;
+	/** How many pixels longer a list is with the target, along its axis. */
 	getListShift: (listId: SortableKey) => number;
+	/** How many pixels taller a list is with the target. */
+	getListGrowth: (listId: SortableKey) => number;
 	/** Says a message in the polite live region. */
 	announce: (message: string) => void;
 	/** The id of an item that waits for the focus after a move, or null. */
@@ -236,13 +238,19 @@ export const ITEM_DROP_BEFORE = 4;
 export const ITEM_DROP_AFTER = 8;
 
 /**
+ * The move of an item that shows the target: one step `along` its list, and the exact move on the
+ * two axes, which differs in a list that wraps.
+ */
+export type SortableShift = { along: number; x: number; y: number };
+
+/**
  * A `Sortable.Item`, as its list and the root know it. The root and the list write the state of
  * an item on it, thus an item does not read the drag: a change of the drag reaches only the
  * items that show it. Internal: `SortableItemRegistration` is the public type.
  */
 export type SortableItemPart = SortableItemRegistration & {
 	/** Writes what the item shows of the drag: `ITEM_*` bits, and its shift in pixels. */
-	setDrag: (bits: number, shift: number) => void;
+	setDrag: (bits: number, shift: SortableShift) => void;
 	setTabStop: (tabStop: boolean) => void;
 };
 
