@@ -12,7 +12,7 @@ export const listRow = {
 	press: 'data-[pressed=true]:bg-neutral-200 dark:data-[pressed=true]:bg-neutral-700',
 	/** The highlighted row in a contrast theme, which takes the backgrounds away. */
 	forced:
-		'forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]'
+		'forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText] forced-colors:data-[focused=true]:**:text-inherit'
 };
 
 /**

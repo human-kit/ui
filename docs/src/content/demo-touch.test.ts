@@ -458,6 +458,27 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 		}
 	);
 
+	// The highlighted row is painted in the highlight colour, so its second text must be too.
+	it('mention/input: the second text of the highlighted row reads in a contrast theme', async () => {
+		const media = (value: string) =>
+			send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value }] });
+		await media('active');
+		try {
+			setTheme('light');
+			render(await load('mention/input'));
+			await open('mention/input', 'mention');
+			await expect.poll(() => rows().find((row) => row.matches('[data-focused]'))).toBeDefined();
+			const row = rows().find((row) => row.matches('[data-focused]'))!;
+			const parts = all('*', row);
+			expect(parts.length).toBeGreaterThan(0);
+			for (const part of parts) {
+				expect(getComputedStyle(part).color).toBe(getComputedStyle(row).color);
+			}
+		} finally {
+			await media('none');
+		}
+	});
+
 	// The keyboard of a phone takes about half of the screen.
 	it.each(['select/hero', 'combobox/hero', 'mention/input', 'mention/textarea'])(
 		'%s: the list fits and scrolls in a short screen',
