@@ -118,7 +118,7 @@ A horizontal list can have more than one line, for example a row of chips with `
 </Sortable.List>
 ```
 
-The center of the item gives the line, and then its place in the line. The free space after the last item of a line is the end of that line. The space under the last line is the end of the list. The component finds the target in the lines of the pick-up, thus the target does not flicker.
+The center of the item gives the line, and then its place in the line. The free space after the last item of a line is the end of that line. The space under the last line is the end of the list. The component finds the target in the lines of the pick-up, thus the target does not flicker. A list that gets taller can move, for example in a centered box. The target goes with it, and it cannot go back and forth with a pointer that does not move.
 
 Use `gap` for the space between items, not margins. `justify-content` and `align-items` can be at the start, the center or the end. A grid works when all its cells have one size.
 
