@@ -7,25 +7,25 @@
 	// different movement variable and hides itself in a different direction.
 	const geometry: Record<DrawerSide, { translate: string; closed: string; size: string }> = {
 		top: {
-			translate: '0 calc(var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px))',
+			translate: '0 var(--drawer-closed, var(--drawer-swipe-movement-y))',
 			closed:
 				'motion-safe:data-[state=closed]:[--drawer-closed:-100%] motion-safe:data-[starting-style]:[--drawer-closed:-100%]',
 			size: 'border-b'
 		},
 		bottom: {
-			translate: '0 calc(var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px))',
+			translate: '0 var(--drawer-closed, var(--drawer-swipe-movement-y))',
 			closed:
 				'motion-safe:data-[state=closed]:[--drawer-closed:100%] motion-safe:data-[starting-style]:[--drawer-closed:100%]',
 			size: 'border-t'
 		},
 		left: {
-			translate: 'calc(var(--drawer-swipe-movement-x) + var(--drawer-closed, 0px)) 0',
+			translate: 'var(--drawer-closed, var(--drawer-swipe-movement-x)) 0',
 			closed:
 				'motion-safe:data-[state=closed]:[--drawer-closed:-100%] motion-safe:data-[starting-style]:[--drawer-closed:-100%]',
 			size: 'w-64 border-r'
 		},
 		right: {
-			translate: 'calc(var(--drawer-swipe-movement-x) + var(--drawer-closed, 0px)) 0',
+			translate: 'var(--drawer-closed, var(--drawer-swipe-movement-x)) 0',
 			closed:
 				'motion-safe:data-[state=closed]:[--drawer-closed:100%] motion-safe:data-[starting-style]:[--drawer-closed:100%]',
 			size: 'w-64 border-l'

@@ -9,14 +9,16 @@
  * not carry that code.
  */
 
+import { createSubscriber } from 'svelte/reactivity';
 import { focusWithModality, type InputModality } from './input-modality.js';
-import { VersionedSet } from './versioned-collections.svelte.js';
 
-/**
- * The panels that keep the page hidden: the open ones, and the closed ones that did not give it
- * back. The templates of the panels read it.
- */
-export const holdingPanels = new VersionedSet<Element>();
+// The panels that keep the page hidden: the open ones, and the closed ones that did not give it
+// back. No rune here: `primitives` must load in plain Node, with no compiler.
+const holdingPanels = new Set<Element>();
+let changed: (() => void) | undefined;
+const trackHoldingPanels = /* @__PURE__ */ createSubscriber((update) => {
+	changed = update;
+});
 
 /** The closed panels that did not give the page back, with the elements that each one hides. */
 export const leavingPanels = new Map<Element, Iterable<Element>>();
@@ -24,9 +26,19 @@ export const leavingPanels = new Map<Element, Iterable<Element>>();
 /** What waits for the page, such as a return of the focus. It runs from the end to the start. */
 export const waitingForPage: (() => void)[] = [];
 
-/** Whether this panel must not be `inert` yet: that would drop the focus on the body. */
+/**
+ * Whether this panel must not be `inert` yet: that would drop the focus on the body. The templates
+ * of the panels run again when it changes.
+ */
 export function keepsPage(panel: Element | null | undefined): boolean {
+	trackHoldingPanels();
 	return !!panel && holdingPanels.has(panel);
+}
+
+export function holdPanel(panel: Element, holds: boolean): void {
+	if (holds) holdingPanels.add(panel);
+	else holdingPanels.delete(panel);
+	changed?.();
 }
 
 export function isInLeavingPanel(element: Element | null): boolean {
