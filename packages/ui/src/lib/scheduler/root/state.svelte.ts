@@ -308,6 +308,15 @@ export class SchedulerState {
 		return !!this.props.onCreate && !this.props.readonly;
 	}
 
+	/** `false` when your code takes the change of the draft away: `readonly`, or a `disabled` event. */
+	get draftAllowed() {
+		const { draft } = this;
+		if (!draft) return true;
+		if (this.props.readonly) return false;
+		const id = draft.source?.event!.id;
+		return !this.props.events?.some((event) => event.id === id && event.disabled);
+	}
+
 	entryOf(element: Element | null): Entry<SchedulerEvent> | undefined {
 		const id = element?.getAttribute('data-event-id');
 		return this.entries.find(({ event }) => String(event!.id) === id);
