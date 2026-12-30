@@ -93,7 +93,7 @@
 	>
 		<Composer.Content
 			aria-label="Comment"
-			class="inline-images max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
+			class="inline-images max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base pointer-coarse:text-[16px] text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
 		/>
 		<Composer.Attachments
 			role="group"

@@ -145,9 +145,6 @@ const calendars: Record<string, 'inline' | 'picker'> = {
 	'field/controls': 'picker'
 };
 
-/** A field that keeps its small text for now. `app.css` gives it 16 px on the site. */
-const smallText = new Set(['mention/textarea']);
-
 const name = (path: string) => path.slice('./'.length, -'.svelte'.length).replace('/demos/', '/');
 const load = async (demo: string) => {
 	const [page, file] = demo.split('/');
@@ -328,21 +325,52 @@ describe('the demos of a family', () => {
 	});
 });
 
+// A field can be in a demo of any page, also of one with no family.
+describe.runIf(chromium)('the text fields on a touch screen', () => {
+	const withFields = Object.entries(sources)
+		.filter(([, code]) =>
+			/<(input|textarea|Input|[A-Za-z]+\.(Input|Textarea|Segments?|[A-Za-z]*Field)|Composer\.Content)\b/.test(
+				code
+			)
+		)
+		.map(([path]) => name(path));
+
+	it.each(withFields)('%s: text that does not zoom', async (demo) => {
+		setTheme('light');
+		render(await load(demo));
+		await frame();
+		await frame();
+		try {
+			// A tablet zooms too, and it gets the classes of the wider screens.
+			for (const width of [390, 768]) {
+				await page.viewport(width, 800);
+				const fields = all(
+					'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, [contenteditable="true"]'
+				).filter((field) => !field.closest('[aria-hidden="true"]'));
+				for (const field of fields) {
+					expect(
+						parseFloat(getComputedStyle(field).fontSize),
+						`${field.getAttribute('aria-label') ?? field.tagName} at ${width}px`
+					).toBeGreaterThanOrEqual(16);
+				}
+			}
+		} finally {
+			await page.viewport(390, 800);
+		}
+	});
+});
+
 describe.runIf(chromium)('the lists of options on a phone', () => {
 	describe.each(Object.entries(lists))('%s', (demo, opens) => {
 		it('rows for a finger, text that does not zoom, and a panel on the screen', async () => {
 			setTheme('light');
 			render(await load(demo));
-			if (!smallText.has(demo)) {
-				for (const field of fields()) {
-					expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
-				}
+			for (const field of fields()) {
+				expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
 			}
 			await open(demo, opens);
-			if (!smallText.has(demo)) {
-				for (const field of fields()) {
-					expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
-				}
+			for (const field of fields()) {
+				expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
 			}
 			for (const row of rows()) {
 				expect(row.offsetHeight, row.textContent!.trim()).toBeGreaterThanOrEqual(40);
@@ -454,6 +482,27 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 			}
 		}
 	);
+
+	// The highlighted row is painted in the highlight colour, so its second text must be too.
+	it('mention/input: the second text of the highlighted row reads in a contrast theme', async () => {
+		const media = (value: string) =>
+			send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value }] });
+		await media('active');
+		try {
+			setTheme('light');
+			render(await load('mention/input'));
+			await open('mention/input', 'mention');
+			await expect.poll(() => rows().find((row) => row.matches('[data-focused]'))).toBeDefined();
+			const row = rows().find((row) => row.matches('[data-focused]'))!;
+			const parts = all('*', row);
+			expect(parts.length).toBeGreaterThan(0);
+			for (const part of parts) {
+				expect(getComputedStyle(part).color).toBe(getComputedStyle(row).color);
+			}
+		} finally {
+			await media('none');
+		}
+	});
 
 	// The keyboard of a phone takes about half of the screen.
 	it.each(['select/hero', 'combobox/hero', 'mention/input', 'mention/textarea'])(

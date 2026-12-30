@@ -17,7 +17,7 @@
 		<SearchField.Input
 			aria-label="Search the docs"
 			placeholder="Type, then press Enter or Escape"
-			class="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
+			class="min-w-0 flex-1 bg-transparent text-sm pointer-coarse:text-[16px] text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
 		/>
 		<SearchField.Clear
 			class="touch-target flex size-5 items-center justify-center text-neutral-500 data-[empty=true]:invisible"

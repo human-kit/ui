@@ -194,7 +194,7 @@
 			<Composer.Content
 				aria-label="Message"
 				onfocus={() => (linkOpen = false)}
-				class="composer-prose max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
+				class="composer-prose max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base pointer-coarse:text-[16px] text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
 			/>
 
 			<Composer.Attachments
@@ -283,7 +283,7 @@
 						invalid={linkInvalid}
 						oninput={() => (linkInvalid = false)}
 						onkeydown={(event) => event.key === 'Escape' && closeLink()}
-						class="h-8 min-w-0 flex-1 border border-transparent bg-transparent px-2 text-base text-neutral-900 outline-none placeholder:text-neutral-500 data-focused:border-neutral-500 data-invalid:border-red-600 sm:text-sm pointer-coarse:h-10 pointer-coarse:px-3 dark:text-white dark:placeholder:text-neutral-400 dark:data-focused:border-neutral-400 dark:data-invalid:border-red-400"
+						class="h-8 min-w-0 flex-1 border border-transparent bg-transparent px-2 text-base pointer-coarse:text-[16px] text-neutral-900 outline-none placeholder:text-neutral-500 data-focused:border-neutral-500 data-invalid:border-red-600 sm:text-sm pointer-coarse:h-10 pointer-coarse:px-3 dark:text-white dark:placeholder:text-neutral-400 dark:data-focused:border-neutral-400 dark:data-invalid:border-red-400"
 					/>
 					{#if editor.link.active}
 						<Composer.Button
