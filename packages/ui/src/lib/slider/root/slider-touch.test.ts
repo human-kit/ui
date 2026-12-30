@@ -12,6 +12,21 @@ afterEach(() => {
 	window.scrollTo(0, 0);
 });
 
+/**
+ * Waits until the page stays at its top for some frames. `scrollTo` alone is not enough. A scroll
+ * step of the swipe of the test before can still be on its way. It then moves the page after the
+ * reset.
+ */
+async function pageAtRest() {
+	for (let calm = 0; calm < 10; calm++) {
+		if (window.scrollY !== 0) {
+			window.scrollTo(0, 0);
+			calm = 0;
+		}
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+	}
+}
+
 /** A real touch through the browser: a synthetic event cannot start the native scroll. */
 async function touchDrag(target: HTMLElement, [dx, dy]: [number, number]) {
 	const frame = window.frameElement?.getBoundingClientRect();
@@ -38,17 +53,18 @@ async function touchDrag(target: HTMLElement, [dx, dy]: [number, number]) {
 }
 
 describe.skipIf(server.browser !== 'chromium')('Slider, on a real touch', () => {
-	function mount(props: Record<string, unknown>) {
+	async function mount(props: Record<string, unknown>) {
 		render(SliderTest, props);
 		spacer = document.createElement('div');
 		spacer.style.height = '3000px';
 		document.body.append(spacer);
+		await pageAtRest();
 	}
 	const input = () => document.querySelector<HTMLInputElement>('[data-slider-input="true"]')!;
 	const track = () => document.querySelector<HTMLElement>('[data-slider-track="true"]')!;
 
 	it('scrolls the page for a vertical swipe that starts on the track, and keeps the value', async () => {
-		mount({ defaultValue: 30 });
+		await mount({ defaultValue: 30 });
 		await touchDrag(track(), [0, -150]);
 
 		expect(window.scrollY).toBeGreaterThan(20);
@@ -56,7 +72,7 @@ describe.skipIf(server.browser !== 'chromium')('Slider, on a real touch', () => 
 	});
 
 	it('moves the thumb for a horizontal swipe on the track, and does not scroll', async () => {
-		mount({ defaultValue: 30 });
+		await mount({ defaultValue: 30 });
 		await touchDrag(track(), [80, 0]);
 
 		expect(Number(input().value)).toBeGreaterThan(30);
