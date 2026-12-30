@@ -98,3 +98,75 @@ describe.each(PICKERS)('$name segments and IME composition', (picker) => {
 		expect(state.segment.textContent!.trim()).toMatch(/^\d{1,2}$/);
 	});
 });
+
+/**
+ * One step of the keyboard of a phone: `data` is all of its composition. A browser without CDP
+ * cannot compose, thus it writes what a composition writes.
+ */
+async function softKeyboard(segment: HTMLElement, data: string) {
+	if (server.browser === 'chromium') {
+		const composition = { text: data, selectionStart: data.length, selectionEnd: data.length };
+		await cdp().send('Input.imeSetComposition', composition as never);
+	} else {
+		compose(segment, data);
+	}
+	await new Promise((resolve) => setTimeout(resolve, 30));
+}
+
+/** The commit of the keyboard, with the text of its composition. */
+async function commit(segment: HTMLElement, data: string) {
+	if (server.browser === 'chromium') {
+		await cdp().send('Input.insertText', { text: data } as never);
+	} else {
+		segment.dispatchEvent(
+			new InputEvent('beforeinput', {
+				bubbles: true,
+				cancelable: true,
+				inputType: 'insertText',
+				data
+			})
+		);
+	}
+	await new Promise((resolve) => setTimeout(resolve, 30));
+}
+
+describe.each(PICKERS)('$name segments and a keyboard that composes', (picker) => {
+	// A month can show '1' and an hour '01'.
+	const shows = (segment: HTMLElement) => () => Number(segment.textContent);
+
+	it('takes each digit once, also when the keyboard commits it', async () => {
+		const { segment } = await setup(picker);
+		await softKeyboard(segment, '1');
+		await expect.poll(shows(segment)).toBe(1);
+		await commit(segment, '1');
+		// Typed twice, it would be 11.
+		expect(shows(segment)()).toBe(1);
+		expect(document.activeElement).toBe(segment);
+	});
+
+	it('takes the last character of a composition that grows', async () => {
+		const { segment } = await setup(picker);
+		await softKeyboard(segment, '1');
+		await softKeyboard(segment, '12');
+		await expect.poll(shows(segment)).toBe(12);
+	});
+});
+
+describe('the AM/PM segment and a keyboard that composes', () => {
+	it('takes the letters, and no text stays', async () => {
+		render(TimePickerTest, { hourCycle: 12 });
+		const selector = '[role="spinbutton"][data-type="dayPeriod"]';
+		await expect.poll(() => document.querySelector(selector)).not.toBeNull();
+		const segment = document.querySelector<HTMLElement>(selector)!;
+		const shows = () => segment.textContent!.trim();
+		segment.focus();
+
+		await softKeyboard(segment, 'a');
+		await expect.poll(shows).toBe('AM');
+		await softKeyboard(segment, 'ap');
+		await expect.poll(shows).toBe('PM');
+		await commit(segment, 'ap');
+		await expect.poll(shows).toBe('PM');
+		expect(document.activeElement).toBe(segment);
+	});
+});

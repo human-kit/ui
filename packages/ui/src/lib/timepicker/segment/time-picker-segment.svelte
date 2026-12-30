@@ -173,13 +173,14 @@
 			const character = data.toLowerCase();
 			if (character === 'a') timePicker.setSegmentValue('dayPeriod', 'AM');
 			if (character === 'p') timePicker.setSegmentValue('dayPeriod', 'PM');
-			return;
+			return character === 'a' || character === 'p';
 		}
 		if (!/^\d$/.test(data)) return;
 		const didComplete = timePicker.typeSegmentDigit(segment.type, data);
 		if (didComplete) {
 			timePicker.focusNextSegment(segment.type);
 		}
+		return true;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {

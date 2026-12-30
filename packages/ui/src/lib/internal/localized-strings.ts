@@ -20,6 +20,16 @@ export type LocalizedTable = {
 // One constant per string, thus a bundle takes only the strings that its components use.
 // Before, any component with one string pulled the whole table (about 4 kB gzip).
 
+/** `button.pending`, the word after the name of a button. */
+export const BUTTON_PENDING = {
+	en: 'pending',
+	es: 'en curso',
+	pt: 'em andamento',
+	fr: 'en cours',
+	de: 'läuft',
+	it: 'in corso'
+} satisfies LocalizedTable;
+
 /** `calendar.nextPage` */
 export const CALENDAR_NEXT_PAGE = {
 	en: 'Next page',
@@ -1633,6 +1643,7 @@ export const CAROUSEL_PAUSE = {
 // Do not add a string here: each one makes all of these callers larger.
 /** The strings by key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
+	'button.pending': BUTTON_PENDING,
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,
 	'calendar.previousPage': CALENDAR_PREVIOUS_PAGE,
 	'calendar.previousYear': CALENDAR_PREVIOUS_YEAR,

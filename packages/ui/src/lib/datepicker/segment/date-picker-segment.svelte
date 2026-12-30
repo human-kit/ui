@@ -182,6 +182,7 @@
 		if (didComplete) {
 			datePicker.focusNextSegment(segment.type);
 		}
+		return true;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {

@@ -3,6 +3,13 @@ import type { Readable } from 'svelte/store';
 
 const KEY = Symbol('locale-provider');
 
+/**
+ * A context of its own for what a control says when it becomes pending, in the locale of the
+ * provider. A button reads it with `getContext` alone, so it carries no words and no module.
+ */
+export const PENDING_ANNOUNCEMENT = 'hk-pending';
+export type PendingAnnouncement = (name: string | null) => string;
+
 export type LocaleContext = {
 	locale: Readable<string | undefined>;
 };
