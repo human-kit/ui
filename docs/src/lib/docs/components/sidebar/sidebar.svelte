@@ -4,7 +4,8 @@
 	import { Collapsible } from '../collapsible';
 	import { ChevronDown } from '@lucide/svelte';
 	import { buttonVariants } from '../button/recipe';
-	import type { NavGroup } from '../../nav.js';
+	import NewBadge from '../new-badge/new-badge.svelte';
+	import { isNew, type NavGroup } from '../../nav.js';
 
 	interface Props {
 		nav: NavGroup[];
@@ -57,7 +58,10 @@
 								data-pressed={active}
 								class={`${buttonVariants({ variant: 'shadow' })} w-full justify-start text-sm!`}
 							>
-								{item.title}
+								<span class="truncate">{item.title}</span>
+								{#if isNew(item)}
+									<NewBadge class="ml-0.5" />
+								{/if}
 							</a>
 						</li>
 					{/each}
