@@ -412,7 +412,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "true",
-					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover."
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover. When the popover and\nthe `Dialog` or `Drawer` around it close together, the panel stays until that layer has left."
 				},
 				{
 					"name": "open",

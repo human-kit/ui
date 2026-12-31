@@ -63,7 +63,7 @@ A press on a year or on a month never changes the value, and it never closes the
 
 ## On a phone
 
-On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `DatePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `DatePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog. Give the panel an exit as long as the one of the drawer, as the demos do. Without it, the panel goes at once and the sheet becomes smaller while it closes.
+On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `DatePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `DatePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog.
 
 ```svelte
 <script lang="ts">

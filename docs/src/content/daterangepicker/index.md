@@ -62,7 +62,7 @@ The range calendar has the same view parts as the standalone `Calendar`: `DateRa
 
 ## On a phone
 
-On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `DateRangePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `DateRangePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog. Give the panel an exit as long as the one of the drawer, as the demos do. Without it, the panel goes at once and the sheet becomes smaller while it closes.
+On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `DateRangePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `DateRangePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog.
 
 ```svelte
 <script lang="ts">
