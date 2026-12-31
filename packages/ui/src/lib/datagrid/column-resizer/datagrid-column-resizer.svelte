@@ -84,15 +84,16 @@
 		void table.layoutEpoch;
 		return !column.isHidden && table.isColumnResizable(column.id);
 	});
+	// Before `currentWidth`: Svelte 5.31 computes these in order on the server.
+	const minWidth = $derived.by(() => {
+		void table.widthEpoch;
+		return table.getColumnMinWidth(column.id) ?? DEFAULT_DATAGRID_COLUMN_MIN_WIDTH;
+	});
 	const currentWidth = $derived.by(() => {
 		void table.widthEpoch;
 		// A fill column has no px width until the browser measures it. Before the element is
 		// there (on the server) its floor is the nearest true value, not the 0 of no header.
 		return table.getColumnWidth(column.id) ?? (element ? getHeaderWidth() : minWidth);
-	});
-	const minWidth = $derived.by(() => {
-		void table.widthEpoch;
-		return table.getColumnMinWidth(column.id) ?? DEFAULT_DATAGRID_COLUMN_MIN_WIDTH;
 	});
 	const maxWidth = $derived.by(() => {
 		void table.widthEpoch;
