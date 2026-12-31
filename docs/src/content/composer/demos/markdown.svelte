@@ -39,7 +39,8 @@
 		<Composer.Content aria-label="Rich text" class="markdown-prose {field} sm:text-sm" />
 	</Composer.Root>
 	<div class="{pane} -mt-px lg:-ms-px lg:mt-0">
-		<!-- `field-sizing-content` gives the server render its height, before `autoResize` runs. -->
+		<!-- The server cannot see where a line wraps. `field-sizing-content` gives it the height; in a
+		     browser without it, the 8 rows hold the wrapped text on a phone. -->
 		<label for="composer-markdown" class={title}>Markdown</label>
 		<TextArea
 			id="composer-markdown"
@@ -47,6 +48,7 @@
 			oninput={fromText}
 			spellcheck={false}
 			autoResize
+			rows={8}
 			class="{field} field-sizing-content resize-none bg-transparent font-mono sm:text-xs/5"
 		/>
 	</div>
