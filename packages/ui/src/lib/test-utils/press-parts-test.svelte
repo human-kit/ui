@@ -19,6 +19,7 @@
 		NavigationMenu,
 		NumberField,
 		Popover,
+		PreviewCard,
 		RadioGroup,
 		Reasoning,
 		SearchField,
@@ -118,6 +119,13 @@
 				</NavigationMenu.Item>
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
+		<PreviewCard.Root>
+			<PreviewCard.Trigger
+				href="#press"
+				data-testid="preview-link"
+				onclick={(event) => event.preventDefault()}>Ada Lovelace</PreviewCard.Trigger
+			>
+		</PreviewCard.Root>
 		<Dropzone data-testid="dropzone" onclick={(event) => event.preventDefault()} {disabled}>
 			Choose some files
 		</Dropzone>

@@ -25,6 +25,7 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'link',
 		'nav-trigger',
 		'nav-link',
+		'preview-link',
 		'dropzone',
 		'reasoning',
 		'step-retry',
@@ -65,6 +66,7 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 const KEEPS_LONG_PRESS = [
 	'link',
 	'nav-link',
+	'preview-link',
 	'section',
 	'dropzone',
 	'sortable-item',
@@ -283,9 +285,12 @@ describe.skipIf(server.browser !== 'chromium')('Text in a part that a person pre
 		await finger.up();
 	}
 
-	it('leaves the long press of a link to the browser', async () => {
-		await longPressLink(await open('buttons', 'link'));
-	});
+	it.each(['link', 'preview-link'])(
+		'leaves the long press of a %s to the browser',
+		async (name) => {
+			await longPressLink(await open('buttons', name));
+		}
+	);
 
 	it('leaves the long press of a link in a control to the browser', async () => {
 		const option = await open('collections', 'option');

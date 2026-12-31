@@ -3,6 +3,8 @@ import {
 	focusWithModality,
 	getInteractionModality,
 	initInputModality,
+	isFocusFromLibrary,
+	returnFocusTo,
 	shouldShowFocusVisible,
 	trackInteractionModality
 } from './input-modality.js';
@@ -232,6 +234,21 @@ describe('input-modality primitive', () => {
 
 		expect(focusSpy).toHaveBeenCalledWith(expect.objectContaining({ focusVisible: false }));
 
+		button.remove();
+	});
+
+	it('gives a focus back with the options of the caller', () => {
+		const button = document.createElement('button');
+		document.body.appendChild(button);
+		let isReturned = false;
+		const focus = vi.spyOn(button, 'focus').mockImplementation(() => {
+			isReturned = isFocusFromLibrary(button);
+		});
+
+		returnFocusTo(button, { preventScroll: true });
+
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+		expect(isReturned).toBe(true);
 		button.remove();
 	});
 });

@@ -4,7 +4,7 @@
  */
 
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, isTargetInTopLayerAbove } from './click-outside.js';
-import { focusWithModality, getInteractionModality } from './input-modality.js';
+import { focusWithModality, getInteractionModality, returnFocusTo } from './input-modality.js';
 import { waitForPage } from './page-release.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
@@ -268,7 +268,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
 		if (previous?.isConnected) {
 			if (waitForPage(previous, returnFocus, true)) return;
-			previous.focus(FOCUS_WITHOUT_SCROLL);
+			returnFocusTo(previous, FOCUS_WITHOUT_SCROLL);
 		}
 		trap.owesFocus = document.activeElement !== previous;
 	}
