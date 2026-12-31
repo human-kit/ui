@@ -43,7 +43,7 @@
 			class="flex min-h-48 items-center bg-surface p-4 before:m-auto before:content-[''] after:m-auto after:content-[''] sm:p-8"
 			data-demo-stage
 			data-scroll-x
-			use:scrollEdgesX
+			{@attach scrollEdgesX}
 			onpointerdowncapture={onPreviewInteraction}
 			onkeydowncapture={onPreviewInteraction}
 		>

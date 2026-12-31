@@ -970,9 +970,11 @@
 		}
 	}
 
-	function setWrapperAsTrigger(node: HTMLElement) {
+	function bindWrapper(node: HTMLElement | null) {
+		wrapperRef = node;
+		if (!node) return;
 		triggerRef = node;
-		return {};
+		onFormReset(node, reset);
 	}
 
 	const ctx: ComboBoxContext<T> = {
@@ -1154,7 +1156,7 @@
 </script>
 
 <div
-	bind:this={wrapperRef}
+	bind:this={() => wrapperRef, bindWrapper}
 	role="group"
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby}
@@ -1167,8 +1169,6 @@
 	data-readonly={readonly || undefined}
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
-	use:setWrapperAsTrigger
-	use:onFormReset={reset}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 >

@@ -42,8 +42,7 @@
 <a
 	aria-current={active ? 'page' : undefined}
 	{...restProps}
-	bind:this={element}
-	use:pressable={trackPress}
+	bind:this={() => element, (node) => (element = pressable(node, trackPress))}
 	class={className}
 	data-navigation-menu-link="true"
 	data-active={active || undefined}

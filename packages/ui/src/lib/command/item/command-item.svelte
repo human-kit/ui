@@ -32,8 +32,8 @@
 	}
 
 	// A long press on a link opens the menu of the browser. This runs again when the tag changes.
-	function showPress(node: HTMLElement) {
-		pressable(node, node.localName === 'a' ? trackPress : followPress);
+	function bindItem(node: HTMLElement | null) {
+		element = pressable(node, node?.localName === 'a' ? trackPress : followPress);
 	}
 
 	// The list also scrolls under a pointer that does not move, and that must not move the row.
@@ -47,8 +47,7 @@
 <svelte:element
 	this={item.href ? 'a' : 'div'}
 	{...props}
-	bind:this={element}
-	use:showPress
+	bind:this={() => element, bindItem}
 	id={menu.optionId(item)}
 	role="option"
 	tabindex="-1"

@@ -46,8 +46,7 @@
 {#if presence.isMounted}
 	<button
 		{...restProps}
-		bind:this={() => node, (next) => (element = node = next)}
-		use:pressable={followPress}
+		bind:this={() => node, (next) => (element = node = pressable(next, followPress))}
 		type="button"
 		onclick={handleClick}
 		data-message-list-scroll-to-latest="true"

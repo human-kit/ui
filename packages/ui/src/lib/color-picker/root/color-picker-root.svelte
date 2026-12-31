@@ -229,6 +229,11 @@
 		onChange?.(initialText, { reason: 'form-reset' });
 	}
 
+	function bindRoot(node: HTMLDivElement | null) {
+		rootRef = node;
+		if (node) onFormReset(node, reset);
+	}
+
 	// --- Text of the channels -------------------------------------------------------------------
 
 	const CHANNEL_KEYS: Record<ColorChannel, LocalizedTable> = {
@@ -346,8 +351,7 @@
 
 <div
 	{...restProps}
-	bind:this={rootRef}
-	use:onFormReset={reset}
+	bind:this={() => rootRef, bindRoot}
 	id={rootId}
 	role="group"
 	aria-labelledby={labelledBy ?? serverLabel}

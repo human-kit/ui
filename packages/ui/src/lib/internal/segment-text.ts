@@ -6,7 +6,8 @@
  * A soft keyboard for text composes each letter, so the segment reads the last character of a
  * composition as it grows. A character that it takes ends the composition.
  *
- * The element stays the same one, and so do the focus and the refs of the picker.
+ * The element stays the same one, and so do the focus and the refs of the picker. Its listeners go
+ * away with it.
  */
 export function segmentText(
 	node: HTMLElement,
@@ -56,14 +57,4 @@ export function segmentText(
 	node.addEventListener('blur', forget);
 	node.addEventListener('input', onInput);
 	node.addEventListener('compositionend', restore);
-
-	return {
-		destroy() {
-			node.removeEventListener('beforeinput', onBeforeInput);
-			node.removeEventListener('compositionstart', forget);
-			node.removeEventListener('blur', forget);
-			node.removeEventListener('input', onInput);
-			node.removeEventListener('compositionend', restore);
-		}
-	};
 }

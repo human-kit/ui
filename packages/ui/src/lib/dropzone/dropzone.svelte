@@ -262,8 +262,7 @@
 
 <button
 	{...restProps}
-	bind:this={buttonRef}
-	use:pressable={trackPress}
+	bind:this={() => buttonRef, (node) => (buttonRef = pressable(node, trackPress))}
 	id={resolvedId}
 	type="button"
 	{disabled}

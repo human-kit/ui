@@ -492,13 +492,17 @@
 		installWheel: (create) => (wheel ??= create(timeSelection))
 	};
 
+	function bindRoot(node: HTMLDivElement | null) {
+		rootRef = node;
+		if (node) onFormReset(node, timeSelection.reset);
+	}
+
 	setTimePickerContext(context);
 	field?.track(() => timeSelection.value);
 </script>
 
 <div
-	bind:this={rootRef}
-	use:onFormReset={timeSelection.reset}
+	bind:this={() => rootRef, bindRoot}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}

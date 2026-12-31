@@ -87,7 +87,7 @@ function handleReset(event: Event) {
 
 /**
  * Runs `reset` in the reset of the form that `element` is in, or that a field in it belongs to.
- * It is also an action: `use:onFormReset={reset}`. One listener for each window or shadow root
+ * Call it in the setter of a `bind:this`, which costs no effect. One listener for each window or shadow root
  * serves all of the controls, and an element that goes away takes its `reset` with it.
  *
  * With `ownsFields` at `false`, the browser resets the native fields in the element.

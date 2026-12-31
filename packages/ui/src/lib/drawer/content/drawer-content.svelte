@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
@@ -634,17 +635,19 @@
 	data-nested-drawer-open={nestedDrawerOpen || undefined}
 	data-nested-drawer-swiping={nestedDrawerSwiping || undefined}
 	{style}
-	use:clickOutside={{
-		handler: closeIfTopmost,
-		enabled: isOpen && ctx.shouldCloseOnInteractOutside,
-		ignore: [ctx.triggerRef],
-		// A non-modal drawer lets the user operate the page, thus the press goes through.
-		consumePress: ctx.modal !== false
-	}}
-	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }}
-	use:scrollLock={shouldLockScroll}
-	use:ariaHideOutside={isOpen && isModal}
-	use:swipeGesture={swipeOptions}
+	{@attach attachActions((use) => {
+		use(clickOutside, () => ({
+			handler: closeIfTopmost,
+			enabled: isOpen && ctx.shouldCloseOnInteractOutside,
+			ignore: [ctx.triggerRef],
+			// A non-modal drawer lets the user operate the page, thus the press goes through.
+			consumePress: ctx.modal !== false
+		}));
+		use(focusTrap, () => ({ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }));
+		use(scrollLock, () => shouldLockScroll);
+		use(ariaHideOutside, () => isOpen && isModal);
+		use(swipeGesture, () => swipeOptions);
+	})}
 	{...restProps}
 >
 	<div
