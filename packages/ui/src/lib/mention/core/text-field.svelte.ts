@@ -65,6 +65,8 @@ export class MentionTextField implements MentionHostAdapter {
 	#emitted: string | undefined;
 	readonly #initial: string;
 	#pending: Pending | null = null;
+	/** The text that the last `input` of the element gave. Null after a value from outside. */
+	#read: string | null = null;
 	/** Where the delete of a late cut was: the caret is where the app put it, and says nothing. */
 	#cutAt: number | null = null;
 	#history = new MentionHistory();
@@ -117,9 +119,19 @@ export class MentionTextField implements MentionHostAdapter {
 		);
 		// An undo can bring back the text that this value replaces.
 		this.#history.record({ text, ranges });
+		this.#read = null;
 		this.text = text;
 		this.ranges = ranges;
 		this.#emitted = value;
+	}
+
+	/**
+	 * The text for the binding of the element. A text that came from the element is there
+	 * already, so the binding must not write it: what the app wrote after it, with no event, stays.
+	 */
+	get shownText(): string {
+		const { element, text } = this;
+		return element && text === this.#read ? element.value : text;
 	}
 
 	/** The serialized value of the current text. */
@@ -284,6 +296,7 @@ export class MentionTextField implements MentionHostAdapter {
 		} else {
 			this.#history.record(after);
 		}
+		this.#read = next;
 		this.text = next;
 		this.ranges = ranges;
 		this.#emit();

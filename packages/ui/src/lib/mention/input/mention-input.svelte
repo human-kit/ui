@@ -111,7 +111,7 @@
 	data-mention-field=""
 	data-open={open || undefined}
 	data-trigger={controller.match?.trigger}
-	bind:value={() => typed.read(host.text), typed.adopt}
+	bind:value={() => typed.read(host.shownText), typed.adopt}
 	oninput={composeEventHandlers(host.handleInput, oninput ?? undefined)}
 	onbeforeinput={composeEventHandlers(host.handleBeforeInput, onbeforeinput ?? undefined)}
 	onkeydown={composeEventHandlers(host.handleKeydown, onkeydown ?? undefined)}

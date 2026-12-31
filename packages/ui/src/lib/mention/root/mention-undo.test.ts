@@ -486,6 +486,26 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		expect(field('First').value).toBe('something else, and longer than before');
 	});
 
+	// The browser cuts this one itself, thus the field hears the `input` inside the command, and
+	// the write of the app that comes after it has no event.
+	it('keeps a new text that the app writes after a cut with no mention', async () => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await userEvent.click(field('First'));
+		const button = document.body.appendChild(document.createElement('button'));
+		button.textContent = 'Cut the last word';
+		button.onclick = () => {
+			field('First').focus();
+			field('First').setSelectionRange(22, 26);
+			document.execCommand('cut');
+			field('First').value = 'something else, and longer than before';
+		};
+		await userEvent.click(button);
+		button.remove();
+		await expect.poll(() => valueOf('first')).toBe(`hola ${LUCIA} `);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(field('First').value).toBe('something else, and longer than before');
+	});
+
 	it('leaves a copy without a whole mention to the browser', async () => {
 		render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 10);
