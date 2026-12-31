@@ -479,11 +479,13 @@
 		return `${rootId}-thumb-${index}`;
 	}
 
-	const thumbInputIds = $derived(
-		Array.from(thumbs.keys())
+	function listThumbInputIds() {
+		return Array.from(thumbs.keys())
 			.sort((a, b) => a - b)
-			.map(getThumbInputId)
-	);
+			.map(getThumbInputId);
+	}
+
+	const thumbInputIds = $derived(listThumbInputIds());
 
 	const formatter = $derived.by(() => {
 		try {
@@ -608,7 +610,8 @@
 		},
 		getThumbInputId,
 		get thumbInputIds() {
-			return thumbInputIds;
+			// A server of Svelte before 5.52 computes the `$derived` before the thumbs register.
+			return browser ? thumbInputIds : listThumbInputIds();
 		},
 		getPercent(val) {
 			return getSliderPercent(val, getMin(), getMax()) * 100;

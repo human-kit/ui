@@ -755,13 +755,13 @@
 
 	let titleId: string | null = $state(null);
 	// A name from the root wins over the title, as `aria-label` wins over `aria-labelledby`.
-	const labels = $derived({
+	const labels = live(() => ({
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabel ? undefined : (ariaLabelledBy ?? titleId ?? undefined),
 		// The description of each rule comes after the description from the consumer.
 		'aria-describedby':
 			[ariaDescribedBy, ...ruleList().map((rule) => rule.id)].join(' ').trim() || undefined
-	});
+	}));
 
 	const ctx: ChartContext = {
 		instanceId,
@@ -929,7 +929,7 @@
 			return out as typeof out & StateAttributes;
 		},
 		get labels() {
-			return labels;
+			return labels();
 		},
 		plotHandlers
 	};

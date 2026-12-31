@@ -24,4 +24,10 @@ describe('DataGrid.Root SSR', () => {
 		// gap up-front.
 		expect(tableTag).toContain('min-width: 1058px');
 	});
+
+	it('writes the rules of the column widths after the columns', () => {
+		const { body } = render(DataGridSsrMinWidthTest);
+
+		expect(body).toMatch(/<style>\[data-column-token="[^"]+"\]\{flex:/);
+	});
 });

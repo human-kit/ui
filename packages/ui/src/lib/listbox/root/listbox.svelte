@@ -706,10 +706,6 @@
 		return () => ctx.setCollection(null);
 	});
 
-	const shouldShowEmptyPlaceholder = $derived(
-		hasDynamicItems ? itemsArray.length === 0 : !children || itemCount === 0
-	);
-
 	let focusWithin = $state(false);
 
 	function syncFocusWithin() {
@@ -829,7 +825,8 @@
 		{@render (children as Snippet)()}
 	{/if}
 
-	{#if shouldShowEmptyPlaceholder}
+	<!-- Not a `$derived`: a server of Svelte before 5.52 computes it before the items register. -->
+	{#if hasDynamicItems ? itemsArray.length === 0 : !children || itemCount === 0}
 		{#if typeof emptyPlaceholder === 'string'}
 			<div role="option" aria-selected="false" aria-disabled="true" data-empty-placeholder>
 				{emptyPlaceholder}

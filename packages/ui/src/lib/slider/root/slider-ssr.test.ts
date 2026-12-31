@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
+import SliderOutputLastTest from './slider-output-last-test.svelte';
 import SliderTest from './slider-test.svelte';
 
 function getTag(source: string, marker: string) {
@@ -46,5 +47,11 @@ describe('Slider SSR', () => {
 		});
 
 		expect(changes).toEqual([]);
+	});
+
+	it('gives an output after the thumbs the ids of their inputs', () => {
+		const { body } = render(SliderOutputLastTest);
+
+		expect(getTag(body, 'data-testid="output"')).toMatch(/for="\S+-thumb-0 \S+-thumb-1"/);
 	});
 });

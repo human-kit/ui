@@ -543,8 +543,9 @@
 	let scrollPadding = $state(0);
 	let rowGap = $state(0);
 
-	const flatNodes = $derived(isVirtual ? getRenderedVisibleNodes() : []);
-	const treeWindow = $derived.by(() => {
+	let flatNodes = $derived(isVirtual ? getRenderedVisibleNodes() : []);
+
+	function measureWindow() {
 		if (!isVirtual || !virtualizer) return undefined;
 		const count = flatNodes.length;
 		if (viewportHeight <= 0) {
@@ -561,10 +562,24 @@
 			overscan: virtualizer.overscan ?? 8,
 			padding: scrollPadding
 		});
-	});
-	const windowNodes = $derived(
-		treeWindow ? flatNodes.slice(treeWindow.from, treeWindow.to + 1) : []
-	);
+	}
+
+	let treeWindow = $derived.by(measureWindow);
+	let windowNodes = $derived(treeWindow ? flatNodes.slice(treeWindow.from, treeWindow.to + 1) : []);
+
+	// A server of Svelte before 5.52 computes a `$derived` where it is declared, thus before the
+	// items register. On a server the markup reads this, after the items: it makes the three values
+	// again. A browser build drops it.
+	const server = browser
+		? undefined
+		: {
+				get windowMade() {
+					flatNodes = getRenderedVisibleNodes();
+					treeWindow = measureWindow();
+					windowNodes = treeWindow ? flatNodes.slice(treeWindow.from, treeWindow.to + 1) : [];
+					return true;
+				}
+			};
 
 	function scrollNodeIntoView(id: TreeNodeId) {
 		const element = treeElement;
@@ -667,7 +682,7 @@
 		{/if}
 	</div>
 
-	{#if isVirtual && treeWindow}
+	{#if isVirtual && (browser || server!.windowMade) && treeWindow}
 		<!-- `flex: 0 0 auto` keeps a flex-column tree from shrinking the spacer to the viewport. -->
 		<div
 			data-tree-spacer
