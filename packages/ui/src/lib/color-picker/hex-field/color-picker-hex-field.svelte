@@ -68,6 +68,11 @@
 		}
 	}
 
+	function bindInput(node: HTMLInputElement | null) {
+		inputRef = node;
+		if (node) onFormReset(node, () => (draft = null));
+	}
+
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
 		onfocus?.(event as never);
 		focused = true;
@@ -82,8 +87,7 @@
 
 <input
 	{...restProps}
-	bind:this={inputRef}
-	use:onFormReset={() => (draft = null)}
+	bind:this={() => inputRef, bindInput}
 	type="text"
 	value={shown}
 	disabled={ctx.isDisabled}

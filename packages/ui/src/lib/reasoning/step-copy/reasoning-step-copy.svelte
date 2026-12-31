@@ -26,8 +26,7 @@
 
 <button
 	{...restProps}
-	bind:this={element}
-	use:pressable={followPress}
+	bind:this={() => element, (node) => (element = pressable(node, followPress))}
 	type="button"
 	onclick={handleClick}
 	data-reasoning-step-copy="true">{@render children?.()}</button

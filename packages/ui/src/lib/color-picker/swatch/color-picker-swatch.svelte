@@ -115,10 +115,11 @@
 		focusVisible = false;
 	}
 
-	// Outside a list the swatch only shows a color.
-	const press = (node: HTMLElement) => {
+	function bindSwatch(node: HTMLDivElement | null) {
+		swatchRef = node;
+		// Outside a list the swatch only shows a color.
 		if (list) pressable(node, followPress);
-	};
+	}
 
 	const inlineStyle = $derived(
 		`--color-picker-swatch-color: ${cssColor};${style ? ` ${style}` : ''}`
@@ -130,8 +131,7 @@ decides. Outside a list it takes no tabindex at all. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	{...restProps}
-	bind:this={swatchRef}
-	use:press
+	bind:this={() => swatchRef, bindSwatch}
 	role={list ? 'option' : undefined}
 	tabindex={list ? tabIndex : undefined}
 	aria-selected={list ? selected : undefined}

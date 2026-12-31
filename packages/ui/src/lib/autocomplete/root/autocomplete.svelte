@@ -116,6 +116,11 @@
 		listboxCtxRef?.resetSelection();
 	}
 
+	function bindRoot(node: HTMLElement | undefined) {
+		rootElement = node;
+		if (node) onFormReset(node, reset);
+	}
+
 	let focusVisible = $state(false);
 	let inputRef = $state<HTMLElement | null>(null);
 	let listboxCtxRef = $state<ListBoxContext | null>(null);
@@ -380,8 +385,7 @@
 </script>
 
 <div
-	bind:this={rootElement}
-	use:onFormReset={reset}
+	bind:this={() => rootElement, bindRoot}
 	role={ariaLabel || ariaLabelledby ? 'group' : undefined}
 	class={className}
 	data-disabled={disabled || undefined}

@@ -47,8 +47,7 @@
      arrow keys still reach it and a screen reader can tell why it does nothing. -->
 <button
 	{...rest}
-	bind:this={element}
-	use:pressable={followPress}
+	bind:this={() => element, (node) => (element = pressable(node, followPress))}
 	type="button"
 	class={className}
 	tabindex={toolbar ? (toolbar.tabStop === id ? 0 : -1) : undefined}

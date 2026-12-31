@@ -315,6 +315,11 @@
 
 		event.preventDefault();
 	}
+
+	function bindSegment(node: HTMLSpanElement | null) {
+		segmentRef = node;
+		if (node) segmentText(node, { text: () => segment.text, insert: insertText });
+	}
 </script>
 
 {#if segment.type === 'literal'}
@@ -330,7 +335,7 @@
 	</span>
 {:else}
 	<span
-		bind:this={segmentRef}
+		bind:this={() => segmentRef, bindSegment}
 		id={segmentId}
 		class={className}
 		{...restProps}
@@ -364,7 +369,6 @@
 		onclick={handleClick}
 		onselectstart={handleSelectStart}
 		onkeydown={handleKeydown}
-		use:segmentText={{ text: () => segment.text, insert: insertText }}
 	>
 		{segment.text}
 	</span>

@@ -66,8 +66,7 @@
 
 <a
 	{...restProps}
-	bind:this={() => element, (node) => (elementProp = element = node)}
-	use:pressable={trackPress}
+	bind:this={() => element, (node) => (elementProp = element = pressable(node, trackPress))}
 	{id}
 	class={className}
 	aria-details={isShown ? card.contentId : undefined}

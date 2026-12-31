@@ -174,9 +174,13 @@ export function showPress(event: Event, follow: Follow, shown = event.currentTar
 	});
 }
 
-/** An action that gives a `<button>` or a link its `data-pressed`. See `showPress`. */
-export function pressable(element: HTMLElement, follow: Follow) {
+/**
+ * Gives a `<button>` or a link its `data-pressed` (see `showPress`), and returns the element. It is
+ * for the setter of a `bind:this`, which costs no effect: `(node) => (element = pressable(node, …))`.
+ */
+export function pressable<Node extends HTMLElement>(element: Node | null, follow: Follow) {
 	const handle = (event: Event) => showPress(event, follow);
-	element.addEventListener('pointerdown', handle);
-	element.addEventListener('keydown', handle);
+	element?.addEventListener('pointerdown', handle);
+	element?.addEventListener('keydown', handle);
+	return element;
 }

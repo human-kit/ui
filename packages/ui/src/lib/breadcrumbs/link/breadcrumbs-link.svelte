@@ -23,8 +23,9 @@
 	const isLink = $derived(Boolean(href) && !disabled);
 
 	// The element is a new one when the tag changes, so this runs again for it.
-	function press(node: HTMLElement) {
-		if (node.localName === 'a') pressable(node, trackPress);
+	function bindLink(node: HTMLAnchorElement | HTMLSpanElement | null) {
+		linkRef = node;
+		if (node?.localName === 'a') pressable(node, trackPress);
 	}
 
 	$effect(() => {
@@ -40,8 +41,7 @@
 <svelte:element
 	this={isLink ? 'a' : 'span'}
 	{...restProps}
-	bind:this={linkRef}
-	use:press
+	bind:this={() => linkRef, bindLink}
 	href={isLink ? href : undefined}
 	aria-current={current ? 'page' : undefined}
 	aria-disabled={disabled ? 'true' : undefined}
