@@ -57,4 +57,29 @@ describe('Reasoning.JumpToLatest', () => {
 		await screen.rerender({ text: lines(90) });
 		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
 	});
+
+	it('keeps the follow when text arrives before the scroll event of the jump', async () => {
+		render(ReasoningTest, {
+			defaultOpen: true,
+			streaming: true,
+			text: lines(30),
+			contentStyle: SCROLLER
+		});
+		const content = byTestId('content')!;
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		content.scrollTop = 0;
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+
+		byTestId('jump')!.click();
+		// Only microtasks: no frame, thus no scroll event, comes before the new text.
+		for (let count = 0; count < 10; count++) await null;
+		expect(byTestId('jump')).toBeNull();
+		// The layout without the button moves the position up.
+		expect(distance(content)).toBeLessThanOrEqual(1);
+		byTestId('text')!.append(`\n${lines(10)}`);
+
+		for (let count = 0; count < 3; count++) await new Promise(requestAnimationFrame);
+		expect(content.getAttribute('data-at-bottom')).toBe('true');
+		expect(distance(content)).toBeLessThanOrEqual(1);
+	});
 });

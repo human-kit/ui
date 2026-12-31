@@ -305,6 +305,125 @@ describe('Reasoning.Root, auto open and collapse', () => {
 		});
 	});
 
+	describe('the auto close while the user reads the content', () => {
+		const steps = [{ id: 's1', label: 'Search', detail: 'The result of the search.' }];
+		const text = Array.from({ length: 30 }, (_, index) => `Line ${index}`).join('\n');
+
+		const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+		const content = () => byTestId<HTMLElement>('content')!;
+
+		async function inARun(props: Record<string, unknown> = {}) {
+			const screen = render(ReasoningTest, {
+				autoOpen: true,
+				autoCollapse: true,
+				collapseDelay: 500,
+				streaming: true,
+				contentStyle: 'height: 100px; overflow-y: auto',
+				text,
+				steps,
+				...props
+			});
+			// The panel and its observers need some frames before the text is at its end for good.
+			for (let count = 0; count < 6; count++) await frame();
+			return screen;
+		}
+
+		async function endTheRun(screen: Awaited<ReturnType<typeof inARun>>) {
+			await screen.rerender({ streaming: false });
+			await advance(1000);
+		}
+
+		async function scrollUp() {
+			content().scrollTop -= 60;
+			await frame();
+			await frame();
+			expect(content().hasAttribute('data-at-bottom')).toBe(false);
+		}
+
+		it('closes a content that the user did not touch', async () => {
+			const screen = await inARun();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
+		it('stays open after the user scrolled up', async () => {
+			const screen = await inARun();
+			await scrollUp();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('stays open after the user scrolled up and came back to the end', async () => {
+			const screen = await inARun();
+			await scrollUp();
+			content().scrollTop = content().scrollHeight;
+			await expect.poll(() => content().hasAttribute('data-at-bottom')).toBe(true);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('stays open after a scroll up in the delay', async () => {
+			const screen = await inARun();
+			await screen.rerender({ streaming: false });
+			await scrollUp();
+			await advance(1000);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('stays open while the user has a text selection in it', async () => {
+			const screen = await inARun();
+			getSelection()!.selectAllChildren(byTestId('text')!);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+			getSelection()!.removeAllRanges();
+		});
+
+		it('closes with a text selection outside of it', async () => {
+			const screen = await inARun();
+			getSelection()!.selectAllChildren(byTestId('status-text')!);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+			getSelection()!.removeAllRanges();
+		});
+
+		it('stays open after the user opened a step in it', async () => {
+			const screen = await inARun();
+			// Safari and iOS give no focus to a button that the user presses.
+			byTestId('step-trigger-s1')!.click();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('closes after a press on text, also in an open part around the content', async () => {
+			const screen = await inARun();
+			screen.container.setAttribute('aria-expanded', 'true');
+			byTestId('text')!.click();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
+		it('gives the auto close back with the next run', async () => {
+			const screen = await inARun();
+			byTestId('step-trigger-s1')!.click();
+			await endTheRun(screen);
+			await screen.rerender({ streaming: true });
+			await frame();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
+		it('stays open for a run after the user opened it by hand', async () => {
+			const screen = await inARun({ streaming: false });
+			trigger().click();
+			await tick();
+			trigger().blur();
+			await screen.rerender({ streaming: true });
+			await frame();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+	});
+
 	it('clears its timers when it goes', async () => {
 		const screen = render(ReasoningTest, {
 			autoCollapse: true,
