@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import {
 		floating,
@@ -7,7 +7,11 @@
 		type VirtualElement
 	} from '../../primitives/floating.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
-	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
+	import {
+		getFloatingLayerZIndex,
+		layerStyle,
+		pushCloseRequest
+	} from '../../primitives/layer-stack.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMentionContext } from '../root/context.js';
 
@@ -57,6 +61,13 @@
 
 	$effect(() => {
 		element = popupRef;
+	});
+
+	// Back on Android closes the suggestions, as `Escape` does, and not a layer around the field.
+	const isOpen = $derived(controller.open);
+	$effect(() => {
+		if (!isOpen) return;
+		return untrack(() => pushCloseRequest(() => () => controller.dismiss()));
 	});
 
 	const presence = createPresence(

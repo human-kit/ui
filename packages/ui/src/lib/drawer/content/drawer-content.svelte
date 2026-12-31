@@ -26,6 +26,7 @@
 	} from '../root/snap-points.js';
 	import {
 		pushLayer,
+		updateCloseRequest,
 		removeLayer,
 		isTopmostLayer,
 		ownsKeys,
@@ -552,13 +553,31 @@
 		}
 	}
 
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (ctx.shouldCloseOnEscape) close('escape-key', event);
+	}
+
+	// The layer stays in the stack through the exit, and Back is no longer for it.
+	$effect(() => {
+		void isOpen;
+		void ctx.modal;
+		void ctx.shouldCloseOnEscape;
+		updateCloseRequest();
+	});
+
 	let unsubscribeStack: (() => void) | null = null;
 
 	onMount(() => {
 		if (!browser) return;
 		// Registered as a modal layer, the same kind dialogs use, so Escape ordering
 		// and z-index interleave correctly between the two.
-		layerId = pushLayer('dialog', () => !isOpen);
+		layerId = pushLayer(
+			'dialog',
+			() => !isOpen,
+			// A non-modal drawer that does not close is a part of the page, such as a fixed sheet.
+			() => (ctx.modal === false && !ctx.shouldCloseOnEscape ? undefined : closeOnRequest)
+		);
 		layerLevel = getLayerKindIndex(layerId);
 		ctx.setStackLevel(layerLevel);
 		stackId = registerDrawer();

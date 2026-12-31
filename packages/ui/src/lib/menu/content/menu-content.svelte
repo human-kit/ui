@@ -252,6 +252,11 @@
 		}
 	}
 
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (shouldCloseOnEscape) ctx.close('escape-key', event);
+	}
+
 	function handleDocumentFocusIn(event: FocusEvent) {
 		// Only the topmost menu arbitrates focus-out, then closes the whole chain.
 		if (!isOpen || !isTopmost()) return;
@@ -377,7 +382,7 @@
 			onOpen: () => {
 				if (layerId === null) {
 					holdHover();
-					layerId = pushMenuLayer();
+					layerId = pushMenuLayer(() => closeOnRequest);
 					zIndex = getFloatingLayerZIndex();
 				}
 			},
