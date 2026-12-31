@@ -2,6 +2,8 @@
 '@human-kit/ui': patch
 ---
 
+pr: #399
+
 Make the charts faster and lighter, most of all with many points. The elements, their attributes and their names stay the same, with one exception. A dot of `Chart.Dot` has its place in its `d` attribute, and no `transform` attribute.
 
 - The points of a series have no reactive block of their own. An update writes only the attributes with a new value, and a move of the focus writes only two points.

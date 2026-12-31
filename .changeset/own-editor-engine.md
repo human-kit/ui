@@ -2,6 +2,8 @@
 '@human-kit/ui': minor
 ---
 
+pr: #297
+
 Remove the eight ProseMirror packages. The composer now has its own editor code, thus `@human-kit/ui` has no runtime dependencies. The keys, the HTML and the JSON of the value do not change, except for the fixes below.
 
 - A long document opens faster and uses less memory, and a format change on a long selection is faster.

@@ -2,6 +2,8 @@
 '@human-kit/ui': patch
 ---
 
+pr: #399
+
 fix(chart): a chart from a server moves less when the browser measures it.
 
 The server guesses the space of the axes from the texts of their labels. Before, it used the smallest margins, and a chart with long labels moved to the side at the start.

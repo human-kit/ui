@@ -2,6 +2,8 @@
 '@human-kit/ui': minor
 ---
 
+pr: #286
+
 Add `MessageList`, the transcript of a chat. It starts at the latest message, also in the HTML of the server, and it follows an answer that streams until the user scrolls up.
 
 - Only the messages near the viewport are in the page. The messages can have any height, and the line at the top stays in place when a height changes, when the phone turns, or when older messages come.

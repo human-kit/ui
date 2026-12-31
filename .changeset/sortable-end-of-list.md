@@ -2,6 +2,8 @@
 '@human-kit/ui': patch
 ---
 
+pr: #401
+
 Fix the end of a list in a drag of `Sortable` and `Kanban`, mostly seen with a finger.
 
 - A card under a short column now goes to that column, not to a taller column next to it. In a list of lists, a list takes the whole of its column.

@@ -2,6 +2,8 @@
 '@human-kit/ui': minor
 ---
 
+pr: #398
+
 On Android, the Back button or gesture now closes the open Dialog, Drawer, Popover, Menu, Select, ComboBox or Mention list, and the page stays. Before, it went to the previous page. Each Back closes one layer, the top one first.
 
 Back follows the rules of `Escape`: `shouldCloseOnEscape`, a refused or canceled close, and the reason `escape-key` where `onOpenChange` gives a reason. A ComboBox closed by Back drops the text that was not committed, as with `Escape`. When a layer refuses to close, the browser lets the page keep Back only one time for each user action. A step that a part does with `Escape` inside a layer, such as a SearchField that clears its text, is not done by Back: Back closes the layer.

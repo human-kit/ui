@@ -2,6 +2,8 @@
 '@human-kit/ui': patch
 ---
 
+pr: #292
+
 The keys of the tags of a `ComboBox` are now the same as in `TagsInput`:
 
 - On a tag, `Home` and `End` go to the first and to the last tag.
