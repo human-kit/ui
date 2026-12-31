@@ -1,5 +1,14 @@
 # @human-kit/ui
 
+## 1.22.4
+
+### Patch Changes
+
+- fix(composer): security. Update if you use `toHTML` or the server render of `Composer.Content` with documents from other people.
+
+  - `toHTML`, and the server render of `Composer.Content`, always keep the text of a link out of the attributes of its tag.
+  - `fromMarkdown` and a paste of HTML read a long text with many openers and no closers in a time that grows with its length. A very deep nest of quotes or lists gives no error.
+
 ## 1.22.3
 
 ### Patch Changes
