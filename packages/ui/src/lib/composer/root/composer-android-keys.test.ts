@@ -4,6 +4,7 @@ import { setupComposer, textDoc } from '../../test-utils/composer.js';
 import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerValue } from './context.svelte.js';
+import { TEXT_END } from '../../test-utils/keys.js';
 
 // A hardware keyboard on a phone or a tablet with Chrome for Android. The editor reads the name of
 // the browser when it loads.
@@ -53,7 +54,7 @@ async function setup(
 		...props
 	});
 	await userEvent.click(content);
-	await userEvent.keyboard(`{Control>}{End}{/Control}${typed}`);
+	await userEvent.keyboard(`${TEXT_END}${typed}`);
 	// The keys that the editor keeps from the browser.
 	const kept: string[] = [];
 	content.addEventListener('keydown', (event) => {

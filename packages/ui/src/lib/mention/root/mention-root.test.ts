@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import MentionTest from './mention-test.svelte';
 import { axeViolations } from '../../test-utils/axe.js';
+import { LINE_END } from '../../test-utils/keys.js';
 
 function field(): HTMLTextAreaElement {
 	return document.querySelector('[data-mention-field]') as HTMLTextAreaElement;
@@ -364,7 +365,7 @@ describe('Mention.Root', () => {
 			expect(field().value).toBe('Hi @Ana Gómez, see #design');
 
 			await userEvent.click(field());
-			await userEvent.keyboard('{End}!');
+			await userEvent.keyboard(`${LINE_END}!`);
 			expect(onValueChange).toHaveBeenLastCalledWith(
 				'Hi @[Ana Gómez](user:1), see #[design](topic:1)!',
 				expect.objectContaining({

@@ -6,6 +6,7 @@ import { createComposerSchema, mentionNodeSpec } from '../core/schema.js';
 import { byTestId, setupComposer, textDoc } from '../../test-utils/composer.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerSubmitDetail, ComposerValue } from './context.svelte.js';
+import { mod } from '../../test-utils/keys.js';
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -117,7 +118,7 @@ describe('Composer.Root', () => {
 			expect(onSubmit).not.toHaveBeenCalled();
 			expect(composer.state.doc.lastChild?.firstChild?.type.name).toBe('hardBreak');
 
-			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await userEvent.keyboard(mod('{Enter}'));
 			expect(onSubmit).toHaveBeenCalledTimes(1);
 		});
 
@@ -129,7 +130,7 @@ describe('Composer.Root', () => {
 			});
 			await userEvent.click(content);
 			await userEvent.keyboard('{Enter}');
-			await userEvent.keyboard('{Control>}{Enter}{/Control}');
+			await userEvent.keyboard(mod('{Enter}'));
 			expect(onSubmit).not.toHaveBeenCalled();
 			expect(composer.state.doc.childCount).toBeGreaterThan(1);
 		});

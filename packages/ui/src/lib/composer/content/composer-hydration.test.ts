@@ -4,6 +4,7 @@ import { cdp, commands, userEvent } from 'vitest/browser';
 import ComposerTest from '../root/composer-test.svelte';
 import type { ComposerContext, ComposerValue } from '../root/context.svelte.js';
 import { textDoc } from '../../test-utils/composer.js';
+import { LINE_END } from '../../test-utils/keys.js';
 
 const FIXTURE = 'src/lib/composer/root/composer-test.svelte';
 
@@ -210,7 +211,7 @@ describe('Composer.Content, hydrated', () => {
 		it('keeps text typed before a late mount, after the focus left', async () => {
 			const content = await serverRender({ defaultValue: textDoc('Hi') });
 			await userEvent.click(content);
-			await userEvent.keyboard('{End} you');
+			await userEvent.keyboard(`${LINE_END} you`);
 			(document.activeElement as HTMLElement).blur();
 			await new Promise((resolve) => setTimeout(resolve, 50));
 			const { composer } = await hydrateWith({ defaultValue: textDoc('Hi') });

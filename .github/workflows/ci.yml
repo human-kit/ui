@@ -431,8 +431,18 @@ jobs:
 
       - name: Check for changeset
         run: |
-          # Skip check if PR doesn't touch library source
-          CHANGED=$(git diff --name-only origin/main...HEAD -- 'packages/ui/src/**' || true)
+          # Skip check if PR doesn't touch library source that a user gets. The tests and
+          # their helpers are left out. Keep this list the same as the one in
+          # scripts/changeset-auto.mjs.
+          CHANGED=$(git diff --name-only origin/main...HEAD -- \
+            'packages/ui/src/**' \
+            ':(exclude,glob)packages/ui/src/**/*.test.*' \
+            ':(exclude,glob)packages/ui/src/**/*.spec.*' \
+            ':(exclude,glob)packages/ui/src/**/*-test.svelte' \
+            ':(exclude)packages/ui/src/lib/test-utils' \
+            ':(exclude)packages/ui/src/lib/test-mocks' \
+            ':(exclude)packages/ui/src/lib/composer/parity' \
+            ':(exclude)packages/ui/src/lib/internal/floating/parity' || true)
           if [ -z "$CHANGED" ]; then
             echo "No library source changes detected, skipping changeset check."
             exit 0

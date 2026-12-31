@@ -4,6 +4,7 @@ import { commands, userEvent } from 'vitest/browser';
 import type { ComposerContext } from '../root/context.svelte.js';
 import ComposerMentionTest from './composer-mention-test.svelte';
 import { mentionPluginKey } from './plugin.js';
+import { LINE_END } from '../../test-utils/keys.js';
 
 const FIXTURE = 'src/lib/composer/mention/composer-mention-test.svelte';
 
@@ -78,7 +79,7 @@ describe('Composer.Mention, hydrated', () => {
 		expect(after.width).toBe(before.width);
 
 		await userEvent.click(content);
-		await userEvent.keyboard('{End} @');
+		await userEvent.keyboard(`${LINE_END} @`);
 		await expect
 			.poll(() => document.querySelector('[data-mention-popup][data-state="open"]'))
 			.toBeTruthy();
