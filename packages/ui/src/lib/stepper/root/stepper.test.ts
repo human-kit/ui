@@ -509,12 +509,16 @@ describe('Stepper.Root', () => {
 
 		it('does not scroll to a step whose start is in view', async () => {
 			document.body.style.paddingBottom = '2000px';
+			// The indicator of a complete step moves the text of the list by 2px, and the scroll
+			// anchoring of the browser can follow it. This test is about the scroll of the stepper.
+			document.documentElement.style.overflowAnchor = 'none';
 			render(Fixture, { props: {} });
 			window.scrollTo(0, 20);
 			await next().click();
 			await new Promise((resolve) => setTimeout(resolve, 100));
 			expect(Math.round(window.scrollY)).toBe(20);
 			document.body.style.paddingBottom = '';
+			document.documentElement.style.overflowAnchor = '';
 		});
 
 		it('brings the item into view in a vertical list', async () => {
