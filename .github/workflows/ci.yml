@@ -384,6 +384,37 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The server tests with the lowest Svelte of the peer range. An old compiler computes some values
+  # before a new one does, thus the server HTML can lack parts, with no error.
+  ssr-lowest:
+    name: SSR (lowest Svelte)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set the lowest Svelte of the range
+        run: node scripts/use-lowest-svelte.mjs
+
+      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+
+      - name: Check the installed Svelte
+        run: node scripts/use-lowest-svelte.mjs --check
+
+      - name: Run the SSR tests
+        working-directory: packages/ui
+        run: |
+          pnpm exec svelte-kit sync
+          pnpm exec vitest run --config vitest.ssr.config.ts
+
   build:
     name: Build
     runs-on: ubuntu-latest

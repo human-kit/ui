@@ -68,10 +68,30 @@ const SERVER =
 	`${PENDING}: auto']>[data-orientation=horizontal]{animation-timeline:--scroll-area-x}` +
 	'}</style>';
 
-type ServerRenderer = { global?: object; head?: (write: (head: ServerHead) => void) => void };
+// What a server snippet gets. It changed two times in the range of Svelte that the package accepts:
+// before 5.39, `head` holds the HTML; from 5.39 to 5.42, `child` makes a part of the head; from
+// 5.43, `head` is a method.
+type ServerRenderer = {
+	global?: object;
+	head?: { out: string } | ((write: (head: ServerHead) => void) => void);
+	child?: (write: (head: ServerHead) => void, type: 'head') => void;
+};
 type ServerHead = { push: (html: string) => void };
 
 const written = new WeakSet<object>();
+
+function writeServerStyles(renderer: ServerRenderer) {
+	const { global, head } = renderer;
+	if (typeof head === 'object') {
+		// Svelte can drop a copy of this HTML, thus only the HTML tells whether the rules are there.
+		if (!head.out.includes(NO_SCRIPT)) head.out += SERVER + NO_SCRIPT;
+	} else if (global && !written.has(global)) {
+		written.add(global);
+		const write = (to: ServerHead) => to.push(SERVER + NO_SCRIPT);
+		if (head) head.call(renderer, write);
+		else renderer.child?.(write, 'head');
+	}
+}
 
 /**
  * The server snippet of the root, which also writes the rules above in the head of the page, one
@@ -81,11 +101,7 @@ const written = new WeakSet<object>();
 export function withServerStyles<Part>(snippet: Snippet<[Part]>): Snippet<[Part]> {
 	const render = snippet as unknown as (renderer: ServerRenderer, part: Part) => void;
 	return ((renderer: ServerRenderer, part: Part) => {
-		const { global } = renderer;
-		if (global && !written.has(global)) {
-			written.add(global);
-			renderer.head?.((head) => head.push(SERVER + NO_SCRIPT));
-		}
+		writeServerStyles(renderer);
 		render(renderer, part);
 	}) as unknown as Snippet<[Part]>;
 }

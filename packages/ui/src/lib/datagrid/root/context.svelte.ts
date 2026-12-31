@@ -1,6 +1,7 @@
 import { flushSync, getContext, setContext } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
+import { browser } from '../../internal/environment.js';
 import { isRtl } from '../../internal/rtl.js';
 
 const DATAGRID_KEY = Symbol('datagrid');
@@ -1248,7 +1249,12 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	// without a resolved width (fr or % before it is measured) shares what is left, as its rule
 	// does: `grow` counts those, and `floor` is the width the filler keeps so it is never narrower
 	// than the cells it replaces would have been.
-	const columnTotals = $derived.by(() => {
+	const columnTotals = $derived.by(measureColumnTotals);
+	// A server of Svelte before 5.52 computes a `$derived` where it is declared, thus before the
+	// columns register. A server makes the totals at the first filler instead.
+	let serverTotals: ReturnType<typeof measureColumnTotals> | undefined;
+
+	function measureColumnTotals() {
 		void layoutEpoch;
 		void widthEpoch;
 		const resolved = getResolvedVisibleColumnWidths();
@@ -1276,11 +1282,13 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			floor.push(floor[floor.length - 1] + f);
 		}
 		return { width, grow, floor };
-	});
+	}
 
 	// The style of a cell standing in for `count` columns from `first`.
 	function getColumnSpanStyle(first: number, count: number) {
-		const { width, grow, floor } = columnTotals;
+		const { width, grow, floor } = browser
+			? columnTotals
+			: (serverTotals ??= measureColumnTotals());
 		const end = Math.min(first + count, width.length - 1);
 		const start = Math.min(first, end);
 		return `box-sizing:border-box;flex:${grow[end] - grow[start]} 0 ${width[end] - width[start]}px;min-width:${floor[end] - floor[start]}px`;
