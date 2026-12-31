@@ -39,6 +39,11 @@ export type PresenceOptions = {
 	 * stack while the exit animation still plays). Must be idempotent.
 	 */
 	onClose?: () => void;
+	/**
+	 * While true, the node stays after the end of its exit, as that exit left it: a layer around
+	 * it still leaves, and takes it. `isExiting` stays true. Must read reactive state.
+	 */
+	isHeld?: () => boolean;
 };
 
 export type Presence = {
@@ -59,6 +64,16 @@ export type Presence = {
 type Phase = 'enter' | 'turn-back' | 'exit';
 
 /**
+ * Keeps the last frame of the keyframe animations of the element. Without it a node that stays
+ * after its exit shows again as it was before that exit.
+ */
+function keepLastFrame(element: HTMLElement) {
+	for (const animation of element.getAnimations?.() ?? []) {
+		if ('animationName' in animation) animation.effect?.updateTiming({ fill: 'both' });
+	}
+}
+
+/**
  * Follows a phase of the element: calls `release` when its start values can go, and `done` when
  * the motion of the phase ends. Returns a function that cancels it.
  *
@@ -69,7 +84,8 @@ export function trackPhase(
 	element: HTMLElement,
 	phase: Phase,
 	release: () => void,
-	done: () => void
+	done: () => void,
+	isHeld?: () => boolean
 ): () => void {
 	let live = true;
 	let frame: number | undefined;
@@ -88,8 +104,10 @@ export function trackPhase(
 		if (phase === 'exit') {
 			// With no motion, the exit ends here. A frame more would show the node that goes next to
 			// the one that takes its place, and the page around them would jump.
-			if (isMotionDeclared) frame = requestAnimationFrame(watch);
-			else done();
+			if (isMotionDeclared) {
+				if (isHeld?.()) keepLastFrame(element);
+				frame = requestAnimationFrame(watch);
+			} else done();
 		} else if (isMotionDeclared && hasEnterMotion(element, phase === 'turn-back') === false) {
 			// The enter started no motion: a transition is written on `isEntering`, and it waits for
 			// that state to go. It goes now, so the transition runs.
@@ -136,10 +154,13 @@ export function createPresence(
 	// play backwards before it plays forwards. So the enter state starts here, at creation.
 	let isStarting = $state(!options.initiallyMounted && untrack(getOpen));
 	let phase = $state<Phase | undefined>(untrack(() => isStarting) ? 'enter' : undefined);
+	/** The exit ended, and the node waits for the layer around it. */
+	let isWaiting = $state(false);
 
 	// Mount on open; flip to the exit phase on close while staying mounted for the animation.
 	$effect(() => {
 		if (getOpen()) {
+			isWaiting = false;
 			options.onOpen?.();
 			if (!isMounted || phase === 'exit') {
 				isStarting = !isMounted;
@@ -162,6 +183,10 @@ export function createPresence(
 
 		function done() {
 			if (phase === 'exit') {
+				if (options.isHeld?.()) {
+					isWaiting = true;
+					return;
+				}
 				// An exit can end before the page is back, such as one with no motion.
 				if (element) releaseBeforeRemoval(element);
 				isMounted = false;
@@ -176,12 +201,21 @@ export function createPresence(
 				() => {
 					isStarting = false;
 				},
-				done
+				done,
+				options.isHeld
 			);
 		}
 		// Without an element there is no motion to measure — resolve the exit
 		// immediately so the node doesn't stay mounted forever.
 		if (phase === 'exit') done();
+	});
+
+	// The layer around the node opened again and the node did not: its exit ends now.
+	$effect(() => {
+		if (!isWaiting || options.isHeld?.()) return;
+		isWaiting = false;
+		isMounted = false;
+		phase = undefined;
 	});
 
 	return {

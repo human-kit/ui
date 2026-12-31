@@ -17,6 +17,7 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { trackLeavingLayer } from '../../primitives/leaving-layer.js';
 	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { Portal } from '../../portal/index.js';
 	import { closeMenuChain, useMenuContext } from '../root/context.js';
@@ -62,7 +63,8 @@
 		 * Positions the panel against the trigger, in a portal. Set `false` to render the panel in
 		 * place, for example as an action sheet in a `Drawer.Content`. Then the panel has no position
 		 * style, no portal and no scroll lock. An overlay around it is part of the menu. A press or the
-		 * focus in that overlay does not close the menu, and `Tab` goes to its focus trap.
+		 * focus in that overlay does not close the menu, and `Tab` goes to its focus trap. When the menu
+		 * and the `Dialog` or `Drawer` around it close together, the panel stays until that layer has left.
 		 * @default true
 		 */
 		positioning?: boolean;
@@ -365,6 +367,10 @@
 		}
 	});
 
+	// A panel in place is part of the dialog or the drawer around it: without this it goes at once
+	// when both close, and that layer shrinks while it leaves.
+	const isLayerLeaving = trackLeavingLayer();
+
 	// Presence: mounted through the exit animation, phases timed from the panel's own CSS motion.
 	// The layer is pushed (and the z-index resolved above the topmost dialog) as soon as the menu
 	// opens, and popped as soon as it starts closing — while the exit still plays. Closing also
@@ -383,7 +389,8 @@
 			onClose: () => {
 				removeLayer();
 				hasAppliedOpenFocus = false;
-			}
+			},
+			isHeld: () => !positioning && isLayerLeaving()
 		}
 	);
 

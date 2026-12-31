@@ -38,6 +38,7 @@
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { keepsPage } from '../../primitives/page-release.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { trackLeavingLayer } from '../../primitives/leaving-layer.js';
 	import { Portal } from '../../portal/index.js';
 	import {
 		getPopoverContext,
@@ -114,7 +115,8 @@
 		 * Positions the panel against the trigger, in a portal. Set `false` to render the panel in
 		 * place, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position
 		 * style and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay
-		 * around it does that. A press in that overlay does not close the popover.
+		 * around it does that. A press in that overlay does not close the popover. When the popover and
+		 * the `Dialog` or `Drawer` around it close together, the panel stays until that layer has left.
 		 * @default true
 		 */
 		positioning?: boolean;
@@ -487,6 +489,10 @@
 		}
 	});
 
+	// A panel in place is part of the dialog or the drawer around it: without this it goes at once
+	// when both close, and that layer shrinks while it leaves.
+	const isLayerLeaving = trackLeavingLayer();
+
 	// Presence: mounted through the exit animation, phases timed from the panel's own CSS motion.
 	// The layer is pushed (and the z-index resolved above the topmost dialog) as soon as the
 	// popover opens, and popped as soon as it starts closing — while the exit still plays.
@@ -503,7 +509,8 @@
 			},
 			onClose: () => {
 				removeLayer();
-			}
+			},
+			isHeld: () => !positioning && isLayerLeaving()
 		}
 	);
 

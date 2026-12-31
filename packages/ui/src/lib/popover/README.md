@@ -9,6 +9,7 @@
 - Use `Popover.Root` to share open state and trigger reference.
 - Use `Popover.Trigger` as the opener button.
 - Use `Popover.Content` inside `Popover.Root`, or in standalone mode with `open`, `triggerRef`, and `onOpenChange`.
+- Set `positioning={false}` to render the panel in place, for example as a sheet in a `Drawer.Content`. When the popover and the drawer close together, the panel stays until the drawer has left.
 - Configure `nonModal`, `shouldCloseOnInteractOutside`, and `shouldCloseOnBlur` to match your interaction model.
 
 ## onOpenChange details

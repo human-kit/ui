@@ -154,7 +154,7 @@ On a telephone, a menu is frequently a sheet at the bottom of the screen. Put `M
 - When the menu opens, it puts the focus on the menu or on an item. The focus trap of the drawer does not move it again.
 - The `Escape` key closes the menu, and the shared value closes the drawer. Then the focus goes back to the trigger. An item and a press outside the drawer do the same.
 - A press in the drawer, outside the menu, does not close the menu. Thus the user can drag the sheet.
-- Give `Menu.Content` an exit as long as the one of the drawer, as the demo does. Without it, the items go at once and the sheet becomes smaller while it closes.
+- When the menu and the drawer close together, the items stay until the drawer has left. They do not need an exit of their own.
 - The arrow keys, the typeahead and the submenus operate as in a usual menu. A submenu opens at a position against its trigger.
 - `Popover.Content` has the same `positioning` prop, for a popover that becomes a bottom sheet.
 

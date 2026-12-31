@@ -38,12 +38,8 @@
 					>
 						Photo actions
 					</Drawer.Title>
-					<!-- No floating position: the menu is the content of the sheet. Its exit lasts as long
-					     as the one of the sheet: without it, the items go at once and the sheet shrinks. -->
-					<Menu.Content
-						positioning={false}
-						class="mx-auto w-full max-w-sm outline-none transition-[visibility] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] data-[exiting]:invisible"
-					>
+					<!-- No floating position: the menu is the content of the sheet. -->
+					<Menu.Content positioning={false} class="mx-auto w-full max-w-sm outline-none">
 						<Menu.Item class={itemClass} onAction={() => (lastAction = 'Share')}>Share</Menu.Item>
 						<Menu.Item class={itemClass} onAction={() => (lastAction = 'Copy link')}>
 							Copy link
