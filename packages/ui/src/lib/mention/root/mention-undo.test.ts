@@ -13,7 +13,9 @@ const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigat
 // The WebKit of Playwright on Windows empties the clipboard when a page writes to a `copy` event.
 const NO_CLIPBOARD = WEBKIT && /Win/.test(navigator.platform);
 
-// The clipboard of a headless Firefox keeps `text/plain` and drops our type: give it back.
+// The clipboard of a headless Firefox, and of WebKit on Linux, keeps `text/plain` and drops our
+// type: give it back. WebKit on macOS keeps it, on the pasteboard that Safari uses.
+const DROPS_TYPE = FIREFOX || (WEBKIT && /Linux/.test(navigator.platform));
 let carried = '';
 const keep = (event: Event) => {
 	carried = (event as ClipboardEvent).clipboardData?.getData(TYPE) ?? '';
@@ -31,7 +33,7 @@ const giveBack = (event: Event) => {
 };
 
 beforeAll(() => {
-	if (!FIREFOX) return;
+	if (!DROPS_TYPE) return;
 	// `keep` runs after the handlers of the field, `giveBack` before them.
 	for (const type of ['copy', 'cut']) window.addEventListener(type, keep);
 	window.addEventListener('paste', giveBack, true);
