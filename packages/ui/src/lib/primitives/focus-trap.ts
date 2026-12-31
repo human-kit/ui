@@ -8,7 +8,8 @@ import { focusWithModality, getInteractionModality } from './input-modality.js';
 import { waitForPage } from './page-release.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
-// the place of its first control, which can be at the end of a long text.
+// the place of its first control, which can be at the end of a long text. At the close, it would
+// move the page to an element that the user scrolled away from.
 const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
 
 const FOCUSABLE_SELECTOR = [

@@ -1030,6 +1030,46 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
+/** `command.label` */
+export const COMMAND_LABEL = {
+	en: 'Command menu',
+	es: 'Menú de comandos',
+	pt: 'Menu de comandos',
+	fr: 'Menu de commandes',
+	de: 'Befehlsmenü',
+	it: 'Menu dei comandi'
+} satisfies LocalizedTable;
+
+/** `command.back` */
+export const COMMAND_BACK = {
+	en: 'Back',
+	es: 'Atrás',
+	pt: 'Voltar',
+	fr: 'Retour',
+	de: 'Zurück',
+	it: 'Indietro'
+} satisfies LocalizedTable;
+
+/** `command.loading` */
+export const COMMAND_LOADING = {
+	en: 'Loading…',
+	es: 'Cargando…',
+	pt: 'Carregando…',
+	fr: 'Chargement…',
+	de: 'Wird geladen…',
+	it: 'Caricamento…'
+} satisfies LocalizedTable;
+
+/** `command.error` */
+export const COMMAND_ERROR = {
+	en: 'The results did not load',
+	es: 'No se pudieron cargar los resultados',
+	pt: 'Não foi possível carregar os resultados',
+	fr: 'Impossible de charger les résultats',
+	de: 'Die Ergebnisse konnten nicht geladen werden',
+	it: 'Impossibile caricare i risultati'
+} satisfies LocalizedTable;
+
 /** `fileUpload.label` */
 export const FILE_UPLOAD_LABEL = {
 	en: 'Files',
