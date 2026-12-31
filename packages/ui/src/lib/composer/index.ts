@@ -1,5 +1,5 @@
 // The composer has its own entry point, `@human-kit/ui/composer`, because it carries
-// ProseMirror. The root entry of the library does not export it.
+// an editor. The root entry of the library does not export it.
 export * as Composer from './index.parts.js';
 
 export type {
@@ -19,7 +19,9 @@ export {
 	type ComposerAttachment,
 	type ComposerAttachmentMode,
 	type ComposerAttachmentStatus,
+	type ComposerFileRejection,
 	type ComposerFormatName,
+	type ComposerPlugin,
 	type ComposerSubmitDetail,
 	type ComposerUpload,
 	type ComposerUploadOptions,
@@ -58,3 +60,15 @@ export {
 	type MentionPluginController,
 	type MentionPluginOptions
 } from './mention/plugin.js';
+// To write a plugin, or to move the selection, without another package.
+export {
+	AllSelection,
+	NodeSelection,
+	Plugin,
+	PluginKey,
+	TextSelection,
+	type EditorState,
+	type Transaction
+} from '../internal/editor/state/index.js';
+export { Decoration, DecorationSet, type EditorView } from '../internal/editor/view/index.js';
+export type { Schema } from '../internal/editor/model/index.js';

@@ -12,6 +12,7 @@
 	import { CheckboxGroup } from '../checkbox-group/index.js';
 	import { ColorPicker } from '../color-picker/index.js';
 	import { ComboBox } from '../combobox/index.js';
+	import { Command } from '../command/index.js';
 	import { DatePicker } from '../datepicker/index.js';
 	import { DateRangePicker } from '../daterangepicker/index.js';
 	import { Field } from '../field/index.js';
@@ -26,6 +27,7 @@
 	import { Select } from '../select/index.js';
 	import { Slider } from '../slider/index.js';
 	import { Switch } from '../switch/index.js';
+	import { TagsInput } from '../tags-input/index.js';
 	import TextArea from '../textarea/index.js';
 	import { TimePicker } from '../timepicker/index.js';
 	import { TransferList } from '../transfer-list/index.js';
@@ -93,6 +95,7 @@
 
 {#snippet number()}<NumberField.Input aria-label="Number" />{/snippet}
 {#snippet search()}<SearchField.Input aria-label="Search" />{/snippet}
+{#snippet command()}<Command.Input name="value" aria-label="Search" />{/snippet}
 {#snippet select()}
 	<Select.Trigger aria-label="Fruit"><Select.Value placeholder="Choose" /></Select.Trigger>
 	<Select.Popover><Select.List>{@render items(Select.Item)}</Select.List></Select.Popover>
@@ -124,6 +127,14 @@
 {#snippet cells()}{#each { length: 4 } as _, index (index)}<PinInput.Cell />{/each}{/snippet}
 {#snippet stars()}
 	{#each { length: 3 } as _, index (index)}<Rating.Item style={box} />{/each}
+{/snippet}
+{#snippet tags()}
+	<TagsInput.Control>
+		<TagsInput.Tags>
+			{#snippet children({ item })}<TagsInput.Tag>{item.label}</TagsInput.Tag>{/snippet}
+		</TagsInput.Tags>
+		<TagsInput.Input aria-label="Tags" />
+	</TagsInput.Control>
 {/snippet}
 {#snippet hex()}<ColorPicker.HexField />{/snippet}
 {#snippet lists()}
@@ -193,6 +204,9 @@
 					</Autocomplete.List>
 				</Autocomplete.Root>
 			{/if}
+		{:else if control === 'Command'}
+			{#if bound}<Command.Root bind:query={value} children={command} />
+			{:else}<Command.Root query={first} {...more} children={command} />{/if}
 		{:else if control === 'Checkbox'}
 			{#if bound}
 				<Checkbox.Root {name} aria-label="Yes" style={box} bind:checked={value} {disabled} />
@@ -264,6 +278,9 @@
 				{#if bound}<Mention.Input name="value" aria-label="Text" bind:value {disabled} />
 				{:else}<Mention.Input name="value" aria-label="Text" {...uncontrolled} />{/if}
 			</Mention.Root>
+		{:else if control === 'TagsInput'}
+			{#if bound}<TagsInput.Root name="value" bind:value {disabled} children={tags} />
+			{:else}<TagsInput.Root name="value" {...uncontrolled} children={tags} />{/if}
 		{/if}
 	</div>
 {/snippet}

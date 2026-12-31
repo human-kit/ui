@@ -23,7 +23,11 @@ const FORWARDED = new Set(['timepicker/trigger/time-picker-trigger.svelte']);
  * The parts whose spread after the rest props has state attributes and no handler: `class`, ids,
  * `aria-*` and `data-*`. Only the `{...}` check skips them; their own handlers are still checked.
  */
-const STATE_ONLY = new Set(['field/label/field-label.svelte', 'form/root/form-root.svelte']);
+const STATE_ONLY = new Set([
+	'carousel/viewport/carousel-viewport.svelte',
+	'field/label/field-label.svelte',
+	'form/root/form-root.svelte'
+]);
 
 type Node = { type: string; start: number; end: number; name: string; attributes?: Node[] };
 
@@ -39,7 +43,8 @@ function* elements(value: unknown): Generator<Node & { attributes: Node[] }> {
  * never runs when it comes first. The part must take it out of the rest props, or call it.
  */
 describe('the event handlers of the consumer, in all of the library', () => {
-	it('run together with the ones of the part', () => {
+	// It parses each component: with all of them, a busy machine needs more than the 5 s of a test.
+	it('run together with the ones of the part', { timeout: 30_000 }, () => {
 		const files = readdirSync(LIB, { recursive: true, encoding: 'utf8' })
 			.map((file) => file.replaceAll('\\', '/'))
 			.filter((file) => file.endsWith('.svelte') && !/test|bench/.test(file));

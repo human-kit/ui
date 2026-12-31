@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { dev } from '../../internal/environment.js';
+	import { untrack } from 'svelte';
+	import { browser, dev } from '../../internal/environment.js';
 	import { round } from '../internal/path.js';
 	import { isValue } from '../internal/series.js';
 	import { useChartContext } from '../root/context.js';
@@ -32,6 +33,7 @@
 	const across = $derived(vertical ? ctx.yScale.range : ctx.xScale.range);
 	const top = $derived(Math.min(...across));
 
+	if (!browser && untrack(() => compare)) ctx.server?.note();
 	const unregister = ctx.rule({
 		id,
 		get label() {
@@ -46,16 +48,19 @@
 	});
 	$effect(() => unregister);
 
-	$effect(() => {
-		if (dev && !text) console.warn(`Chart.Rule: "${label}" has no place on the ${axis} scale.`);
-	});
+	// The warning is for development: a build for production has no effect for it.
+	if (dev) {
+		$effect(() => {
+			if (!text) console.warn(`Chart.Rule: "${label}" has no place on the ${axis} scale.`);
+		});
+	}
 </script>
 
 <!--
 	A rule is a reference for the values, not a value: it takes no focus, and it is hidden from
 	assistive technology. The plot gives its description, and the data table gives its row.
 -->
-<g class={className} data-rule="" data-axis={axis} aria-hidden="true">
+<g class={className} data-rule="" data-axis={axis} direction="ltr" aria-hidden="true">
 	{#if text}
 		<line
 			x1={vertical ? position : across[0]}
@@ -67,6 +72,10 @@
 		<text
 			x={vertical ? position : across[1]}
 			y={vertical ? top : position}
+			style:transform-origin={ctx.origin(
+				vertical ? position : across[1],
+				vertical ? top : position
+			)}
 			dx={vertical ? '0.32em' : undefined}
 			dy={vertical ? '0.71em' : '-0.32em'}
 			text-anchor={vertical ? undefined : 'end'}

@@ -59,6 +59,17 @@ describe('Autocomplete', () => {
 			await expect.poll(() => screen.getByText('Apple').query()).toBeNull();
 		});
 
+		it.each([
+			['tulua', 'Tuluá'],
+			['jalapeño', 'Jalapeno pepper']
+		])('ignores the accents: "%s" finds "%s"', async (query, name) => {
+			const screen = render(AutocompleteTest, { extra: name });
+			await screen.getByRole('searchbox').fill(query);
+
+			await expect.poll(() => screen.getByText('Apple').query()).toBeNull();
+			await expect.poll(() => screen.getByText(name).query()).not.toBeNull();
+		});
+
 		it('shows the Empty part when nothing matches', async () => {
 			const screen = render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');

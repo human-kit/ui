@@ -13,6 +13,8 @@ description: Accessible drag and drop for Svelte lists. Reorder items and move t
 	import horizontalSource from './demos/horizontal.svelte?highlight';
 	import Handle from './demos/handle.svelte';
 	import handleSource from './demos/handle.svelte?highlight';
+	import Wrap from './demos/wrap.svelte';
+	import wrapSource from './demos/wrap.svelte?highlight';
 	import Constrained from './demos/constrained.svelte';
 	import constrainedSource from './demos/constrained.svelte?highlight';
 	import MoveTo from './demos/move-to.svelte';
@@ -50,11 +52,8 @@ description: Accessible drag and drop for Svelte lists. Reorder items and move t
 		{/each}
 		<Sortable.DropIndicator class="h-0.5 bg-blue-500" />
 	</Sortable.List>
-	<Sortable.Overlay>
-		{#snippet children({ itemId })}
-			{tasks.find((task) => task.id === itemId)?.title}
-		{/snippet}
-	</Sortable.Overlay>
+	<!-- a copy of the item follows the pointer -->
+	<Sortable.Overlay />
 </Sortable.Root>
 ```
 
@@ -98,6 +97,32 @@ A drag can go from one list to a different list in the same root. The list under
 Give `orientation="horizontal"` for a row. The shift is then on the horizontal axis, the drop line is vertical, and the left and right arrows move the item. The arrows follow the text direction. A board is a row of vertical lists, and each list can have a different orientation.
 
 <Demo source={horizontalSource}><Horizontal /></Demo>
+
+## A list that wraps
+
+A horizontal list can have more than one line, for example a row of chips with `flex-wrap: wrap`. An item can then change its line, thus move each item on both axes, with `--sortable-shift-x` and `--sortable-shift-y`. A new line makes the list taller. Add `--sortable-list-shift-y` to the padding under the items. `--sortable-list-shift` is `0px` in such a list, as room along the lines would change them.
+
+```svelte
+<Sortable.List
+	id="columns"
+	label="Columns"
+	orientation="horizontal"
+	class="flex flex-wrap gap-2 pb-[max(0px,var(--sortable-list-shift-y,0px))]"
+>
+	<Sortable.Item
+		id="doctor"
+		class="translate-x-(--sortable-shift-x) translate-y-(--sortable-shift-y)"
+	>
+		Doctor
+	</Sortable.Item>
+</Sortable.List>
+```
+
+The center of the item gives the line, and then its place in the line. The free space after the last item of a line is the end of that line. The space under the last line is the end of the list. The component finds the target in the lines of the pick-up, thus the target does not flicker. A list that gets taller can move, for example in a centered box. The target goes with it, and it cannot go back and forth with a pointer that does not move.
+
+Use `gap` for the space between items, not margins. `justify-content` and `align-items` can be at the start, the center or the end. A grid works when all its cells have one size.
+
+<Demo source={wrapSource}><Wrap /></Demo>
 
 ## A handle
 
@@ -190,10 +215,12 @@ The component uses pointer events. It does not use the native drag of the browse
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
 - The item aims, not the pointer. The target list is the list that the item covers most. The center of the item gives the position in that list. Thus a card that you hold at its edge goes to the column that holds most of it.
+- The pointer also puts the item at the end of a list. It must be past the middle of the last item, and the center of the dragged item must be on that item.
+- In a list of lists, such as a board, a list takes its whole column, from one side of the board to the other. An item under a short column, or over its header, is in that column. A list also takes the room that it opens for the item.
 - The target stays in its list until a different list covers clearly more of the item. Thus the target does not jump between two lists that cover the item equally.
-- An item over no list, for example in the gap between two columns or under a short column, aims at the nearest list. This occurs only inside the area of the lists.
+- An item over no list, for example in the gap between two columns, aims at the nearest list. This occurs only while the item or the pointer is inside the area of the lists.
 - Near an edge, the nearest container under the center of the item scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. The scroll stops where the item would leave the lists. The room that a list adds to take the item is no room to scroll to. A list that loads more items gives more room. Set `autoScroll` to `false` to stop it.
-- `Escape` cancels a pointer drag, and the item stays at its first position.
+- `Escape` cancels a pointer drag, and the item stays at its first position. The release that follows clicks nothing.
 - A release with the item outside the area of the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
 - Set `haptics` for a short vibration when a finger picks up an item. It is off by default. A browser without the Vibration API ignores it, and some browsers vibrate only after a first tap on the page.
 
@@ -206,14 +233,15 @@ The component moves nothing in the document during a drag. It measures the items
 - The item of the drag shows `data-dragging`. With an overlay, it also shows `data-placeholder`.
 - The item next to the line shows `data-drop-position`, with the value `before` or `after`.
 - At the place of the item, a drop moves nothing. The line and `data-drop-position` do not show there, and the item of the drag shows the place. The slots just before and just after the item are that place too.
-- During a drag, each other item carries `--sortable-shift`: the distance in pixels to move it along its list, with `translate`. The items after the item of the drag close its place, and the items from the target on open a place. The value is negative for a move up, or to the left. An item with a shift shows `data-shifted`. At the place of the item, and without a target, there is no shift. Then the value is `0px`, thus a Sortable inside the item does not get its shift.
+- During a drag, each other item carries `--sortable-shift`: the distance in pixels to move it along its list, with `translate`. It also carries `--sortable-shift-x` and `--sortable-shift-y`, the exact move on the two axes. A [list that wraps](#a-list-that-wraps) needs both. The items after the item of the drag close its place, and the items from the target on open a place. The value is negative for a move up, or to the left. An item with a shift shows `data-shifted`. At the place of the item, and without a target, there is no shift. Then the value is `0px`, thus a Sortable inside the item does not get its shift.
 - The step of a shift is the size of the item of the drag along the list, and the `gap` of the list. A margin on the items is not in the step: use `gap` for the space between items.
 - During a pointer drag, the item carries `--sortable-drag-x` and `--sortable-drag-y`, the distance of the pointer from the press. Use them with `translate` for an item that follows the pointer without an overlay.
 - During a keyboard drag, the item carries the same two variables, with the distance to its target. With `translate`, the item goes to the place that the other items open for it.
-- A list that takes an item from a different list carries `--sortable-list-shift`, one step. The list that gives the item carries the negative step. Add it to the padding of the list to make room for the item. The other lists carry `0px`.
+- A list carries `--sortable-list-shift-y`, the height that the target adds to it. A horizontal list with one line has `0px` there.
+- A list that takes an item from a different list carries `--sortable-list-shift`, one step. The list that gives the item carries the negative step. Add it to the padding of the list to make room for the item. Without this, a list shows no room at its end. The other lists carry `0px`.
 - The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`.
 
-The overlay has `position: fixed`. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:
+The overlay has `position: fixed` and the `z-index` of a popover, thus it shows over the page and no scroller cuts it. Set the `z-index` in its `style` to change it. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:
 
 ```svelte
 <script lang="ts">
@@ -233,6 +261,8 @@ The overlay has `position: fixed`. An ancestor with a `transform`, a `filter` or
 ```
 
 Give `target` to the portal for a different container. Without a transformed ancestor, an overlay needs no portal.
+
+Without `children`, the overlay holds a copy of the element of the item: the same markup and classes, thus the same size and content. The copy has `data-sortable-copy`: style the lifted item with it, for example `data-sortable-copy:shadow-lg`. A style that needs a selector from outside the item does not reach the copy. Give `children` for a different view, at the size of the overlay.
 
 ## Motion
 

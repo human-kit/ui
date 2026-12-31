@@ -52,6 +52,8 @@
 	// The run that the auto behavior follows, and the toggle of the user in it.
 	let running = untrack(() => streaming);
 	let manual = false;
+	// The user opened the content outside a run, and it stayed open since then.
+	let openedByHand = false;
 	let collapseTimer: ReturnType<typeof setTimeout> | undefined;
 	// Set while the auto close waits for the focus to leave the content.
 	let stopWaitingForFocus: (() => void) | undefined;
@@ -73,11 +75,13 @@
 	}
 
 	/**
-	 * The auto close, once the delay is over. Content that holds the focus (the retry of a step, a
-	 * step trigger) does not close: the focus would fall to the body. It closes when the focus
-	 * leaves, and a toggle of the user, or a new run, cancels it.
+	 * The auto close, once the delay is over. Content that the user reads does not close. Content
+	 * that holds the focus (the retry of a step, a step trigger) does not close either: the focus
+	 * would fall to the body. It closes when the focus leaves, and a toggle of the user, or a new
+	 * run, cancels it.
 	 */
 	function collapse() {
+		if (openedByHand || scroller?.reading) return;
 		const node = element;
 		// The trigger stays in the page when the content goes: only the content holds the focus.
 		const focusInContent = () =>
@@ -91,7 +95,7 @@
 			setTimeout(() => {
 				if (!stopWaitingForFocus || focusInContent()) return;
 				stopWaitingForFocus();
-				if (!manual && !running) openState.set(false);
+				if (!manual && !running && !scroller?.reading) openState.set(false);
 			}, 0);
 		};
 		node.addEventListener('focusout', onFocusOut);
@@ -105,7 +109,10 @@
 	function userSetOpen(next: boolean) {
 		if (running || collapseTimer !== undefined || stopWaitingForFocus) {
 			manual = true;
+			openedByHand &&= next;
 			cancelCollapse();
+		} else {
+			openedByHand = next;
 		}
 		openState.set(next);
 	}
@@ -116,6 +123,7 @@
 		cancelCollapse();
 		if (next) {
 			manual = false;
+			openedByHand &&= openState.current;
 			if (autoOpen) openState.set(true);
 		} else if (autoCollapse && !manual) {
 			collapseTimer = setTimeout(

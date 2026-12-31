@@ -1,8 +1,9 @@
 /**
- * The ProseMirror side of mentions in the composer: a host adapter for a mention controller, the
+ * The editor side of mentions in the composer: a host adapter for a mention controller, the
  * keys of the suggestions before the keys of the composer, chips that act as one character, and
  * the paste of the mention markup.
  */
+import { untrack } from 'svelte';
 import {
 	DOMSerializer,
 	Fragment,
@@ -10,11 +11,19 @@ import {
 	type Node as ProseMirrorNode,
 	type NodeType,
 	type ResolvedPos
-} from 'prosemirror-model';
-import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
-import type { EditorView, NodeViewConstructor } from 'prosemirror-view';
+} from '../../internal/editor/model/index.js';
+import {
+	Plugin,
+	PluginKey,
+	TextSelection,
+	isTextSelection,
+	type EditorState
+} from '../../internal/editor/state/index.js';
+import { ownHistoryEvent } from '../../internal/editor/history.js';
+import type { EditorView, NodeViewConstructor } from '../../internal/editor/view/index.js';
 import type { MentionHostAdapter } from '../../mention/core/controller.svelte.js';
 import { parseMentions, type MentionToken } from '../../mention/core/markup.js';
+import { watchKeyboard } from '../core/keyboard.js';
 
 /** The part of a mention controller that the plugin uses. */
 export type MentionPluginController = {
@@ -61,7 +70,7 @@ export function mentionTokenOf(node: ProseMirrorNode): MentionToken {
 /** The text of the text block before the caret, from the start or from the last inline leaf. */
 function textBeforeCaret(state: EditorState): string | null {
 	const { selection } = state;
-	if (!(selection instanceof TextSelection) || !selection.empty) return null;
+	if (!isTextSelection(selection) || !selection.empty) return null;
 	const $head = selection.$head;
 	const parent = $head.parent;
 	if (!parent.isTextblock || parent.type.spec.code) return null;
@@ -116,7 +125,8 @@ function createAdapter(view: EditorView, type: NodeType): MentionHostAdapter {
 				end += suffix.length;
 			}
 			tr.setSelection(TextSelection.create(tr.doc, end));
-			view.dispatch(tr.scrollIntoView());
+			// Its own step of the undo: a chip that the user removes at once comes back as a chip.
+			view.dispatch(ownHistoryEvent(tr).scrollIntoView());
 		}
 	};
 }
@@ -128,7 +138,7 @@ function createAdapter(view: EditorView, type: NodeType): MentionHostAdapter {
 function handleChipKey(view: EditorView, event: KeyboardEvent, type: NodeType): boolean {
 	if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
 	const { selection } = view.state;
-	if (!(selection instanceof TextSelection) || !selection.empty) return false;
+	if (!isTextSelection(selection) || !selection.empty) return false;
 	const $head = selection.$head;
 	const back = event.key === 'Backspace' || event.key === 'ArrowLeft';
 	if (!back && event.key !== 'Delete' && event.key !== 'ArrowRight') return false;
@@ -200,7 +210,7 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 			const remove = renderChip(dom, mentionTokenOf(node));
 			return {
 				dom,
-				// The chip is not editable, and its content is the app's: ProseMirror leaves it alone.
+				// The chip is not editable, and its content is the app's: the editor leaves it alone.
 				ignoreMutation: () => true,
 				stopEvent: () => false,
 				destroy: remove
@@ -208,10 +218,13 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 		};
 	}
 
+	const keyboard = watchKeyboard();
+
 	return new Plugin({
 		key: mentionPluginKey,
 		view(view) {
 			const disconnect = controller.connect(createAdapter(view, typeOf(view.state)));
+			const unlisten = keyboard.listen();
 			return {
 				update(view, previous) {
 					if (view.composing || controller.composing) return;
@@ -222,16 +235,30 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 					if (view.hasFocus()) controller.update();
 					else controller.close();
 				},
-				destroy: disconnect
+				destroy: () => {
+					unlisten();
+					disconnect();
+				}
 			};
 		},
 		props: {
 			// The list takes its keys before the composer: Enter picks an option, not a send.
 			handleKeyDown(view, event) {
-				if (controller.handleKeydown(event)) return true;
+				// iOS gives the Enter to the editor after the press, with no Shift: ask the keyboard.
+				// The Shift of an on-screen keyboard is on by itself, thus it does not count.
+				const newLine = event.key === 'Enter' && keyboard.isShift() && !keyboard.isOnScreen();
+				if (!newLine && controller.handleKeydown(event)) return true;
 				return handleChipKey(view, event, typeOf(view.state));
 			},
 			handleDOMEvents: {
+				keydown: (_view, event) => {
+					keyboard.see(event);
+					return false;
+				},
+				keyup: (_view, event) => {
+					keyboard.see(event);
+					return false;
+				},
 				compositionstart: () => {
 					controller.compositionStart();
 					return false;
@@ -245,8 +272,9 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 					queueMicrotask(() => controller.update());
 					return false;
 				},
+				// `untrack`: the editor can get `blur` while Svelte takes it out of the page.
 				blur: () => {
-					controller.close();
+					untrack(() => controller.close());
 					return false;
 				}
 			},

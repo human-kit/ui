@@ -14,6 +14,13 @@
 					"description": "The content. It receives the point, and the x and y values as text. Without it, the tooltip\nshows the x value, the series and the y value."
 				},
 				{
+					"name": "mode",
+					"type": "'point' | 'x'",
+					"required": false,
+					"default": "'point'",
+					"description": "What the tooltip shows. `point` is the point nearest to the pointer, within 40 pixels. `x` is\nall of the series at the nearest x value, at any height of the pointer, with a vertical rule\nthere. For horizontal bars, `x` goes along the categories. A mark without a common x value,\nas `Chart.Dot` and `Chart.Arc`, always uses `point`. The default is `point`."
+				},
+				{
 					"name": "offset",
 					"type": "number",
 					"required": false,
@@ -42,7 +49,7 @@
 				},
 				{
 					"name": "data-series",
-					"description": "On the box. The value is the name of the series of the point."
+					"description": "On the box. The value is the name of the series of the point. With `mode=\"x\"`, on the line of each series."
 				},
 				{
 					"name": "data-tooltip-key",
@@ -55,6 +62,18 @@
 				{
 					"name": "data-tooltip-series",
 					"description": "On the name of the series."
+				},
+				{
+					"name": "data-active",
+					"description": "With `mode=\"x\"`, on the line of the point that has the keyboard focus."
+				},
+				{
+					"name": "data-swatch",
+					"description": "With `mode=\"x\"`, on the empty box before the name of a series."
+				},
+				{
+					"name": "data-tooltip-rule",
+					"description": "With `mode=\"x\"`, on the vertical line at the x value. It is in the plot, not in the box."
 				}
 			]
 		},
@@ -104,6 +123,56 @@
 					"required": true,
 					"default": null,
 					"description": "Whether the categories of the mark are on the y axis, as in a horizontal bar chart. Then\n`yText` names the category and `xText` is the value."
+				},
+				{
+					"name": "values",
+					"type": "[label: string, text: string][]",
+					"required": true,
+					"default": null,
+					"description": "The label and the text of each value of the point. The label is the series, or a field."
+				},
+				{
+					"name": "points",
+					"type": "ChartTooltipPoint<T>[]",
+					"required": true,
+					"default": null,
+					"description": "With `mode=\"x\"`, the points of all of the series at the x value, in the order of the legend.\n`point` is the one nearest to the pointer. In the other mode, it has only `point`."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "ChartTooltipPoint",
+			"description": "One item of `points` in the value that the children snippet receives.",
+			"element": null,
+			"props": [
+				{
+					"name": "point",
+					"type": "ChartPoint<T>",
+					"required": true,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "text",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The value as text."
+				},
+				{
+					"name": "active",
+					"type": "boolean",
+					"required": true,
+					"default": null,
+					"description": "Whether the point has the keyboard focus."
+				},
+				{
+					"name": "notes",
+					"type": "[label: string, text: string][]",
+					"required": true,
+					"default": null,
+					"description": "The label and the text of each note on the point, for example the interval of an error bar."
 				}
 			],
 			"dataAttributes": []

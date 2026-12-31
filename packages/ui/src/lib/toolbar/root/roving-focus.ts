@@ -1,6 +1,7 @@
 import { isRtl } from '../../internal/rtl.js';
 import { trackInteractionModality } from '../../primitives/input-modality.js';
 import type { ToolbarOrientation } from '../types.js';
+import { isComposingKey } from '../../internal/composition.js';
 
 const FOCUSABLE =
 	'a[href],area[href],button,input:not([type="hidden"]),select,textarea,summary,[tabindex]';
@@ -187,7 +188,7 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 		const { key } = event;
 		const target = event.target as HTMLElement;
 		const index = items.indexOf(target);
-		if (index < 0 || event.defaultPrevented || event.isComposing) return;
+		if (index < 0 || event.defaultPrevented || isComposingKey(event)) return;
 		if (event.ctrlKey || event.metaKey || event.altKey) return;
 
 		const text = isTextField(target) || (target.isContentEditable && target.role !== 'spinbutton');

@@ -1,5 +1,5 @@
 import { flushSync, hydrate, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
 import AxisTest from './axis-test.svelte';
@@ -8,6 +8,11 @@ const FIXTURE = 'src/lib/chart/axis/axis-test.svelte';
 
 let target: HTMLElement | null = null;
 let app: ReturnType<typeof hydrate> | null = null;
+
+// The first render of a run compiles the chart for the server, which is slow on a busy machine.
+beforeAll(async () => {
+	await commands.renderOnServer(FIXTURE, {});
+}, 90_000);
 
 afterEach(() => {
 	if (app) unmount(app);

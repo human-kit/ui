@@ -497,7 +497,7 @@
 					"type": "Snippet<[KanbanOverlayRenderState]>",
 					"required": false,
 					"default": null,
-					"description": "A copy of the card or of the column. It receives `kind`, `id`, `columnId` and `canDrop`."
+					"description": "What the overlay shows. It receives `kind`, `id`, `columnId` and `canDrop`. Without it, the overlay holds a copy of the element of the card or of the column, with `data-sortable-copy` on the copy."
 				},
 				{
 					"name": "class",

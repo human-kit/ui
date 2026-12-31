@@ -63,12 +63,16 @@
  *
  * `[contenteditable]` covers the date/time segments, which are editable spans —
  * Safari zooms for those too, not just <input>.
+ *
+ * `[data-mention-highlight]` is the layer behind a mention field: its text goes where the text of
+ * the field goes, also in the HTML of the server.
  */
 @media (pointer: coarse) {
 	input,
 	select,
 	textarea,
-	[contenteditable]:not([contenteditable='false']) {
+	[contenteditable]:not([contenteditable='false']),
+	[data-mention-highlight] {
 		font-size: 16px !important;
 	}
 }

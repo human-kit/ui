@@ -13,9 +13,9 @@
 
 	let value = $state<(string | number)[]>([]);
 
-	// Rows must all be the same height for the virtualizer to size the scrollbar without
-	// measuring every one of them.
-	const virtualizer = { rowHeight: 32, overscan: 8 };
+	// Rows must all be the same height: the virtualizer measures the first one to size the
+	// scrollbar. A touch screen has taller rows.
+	const virtualizer = { overscan: 8 };
 
 	const listClass =
 		'flex h-56 flex-col overflow-y-auto border border-neutral-200 outline-none ' +
@@ -24,7 +24,7 @@
 
 	const itemClass =
 		// The rows mount again as the list scrolls, and a fade would run again: the mark is still.
-		'group flex h-8 cursor-default items-center justify-between gap-2 px-2 text-sm text-neutral-900 outline-none select-none ' +
+		'group flex h-8 pointer-coarse:h-10 cursor-default items-center justify-between gap-2 px-2 text-sm text-neutral-900 outline-none select-none ' +
 		'data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
 		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'data-moved:bg-neutral-100 dark:data-moved:bg-neutral-800 ' +

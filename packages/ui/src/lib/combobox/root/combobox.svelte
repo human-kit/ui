@@ -1,10 +1,15 @@
 <script lang="ts" generics="T extends object = object">
+	import { TAG_REMOVED, localize } from '../../internal/localized-strings.js';
+	import { announcePolite } from '../../primitives/live-announcer.js';
+	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { takeField } from '../../primitives/field-context.js';
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isArrowToTags, markAfterRemoval, markedTagAction } from '../../internal/tag-keys.js';
+	import { isShortcut } from '../../internal/shortcut.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -21,11 +26,19 @@
 	} from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
+	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
+	import { isComposingKey } from '../../internal/composition.js';
+	import { isTextKey, moveHighlight } from '../../internal/list-keys.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 		id?: string;
 		disabled?: boolean;
+		/**
+		 * The state while you get data. With `filter={null}`, a row of an older text is not active
+		 * while it is `true`: the keys do not use it. Set it in `onInputChange`, before a pause of
+		 * your own.
+		 */
 		pending?: boolean;
 		readonly?: boolean;
 		/**
@@ -121,6 +134,9 @@
 		...rest
 	}: ComboBoxProps<T> = $props();
 
+	// Without a `LocaleProvider` there is no store, and `$localeStore` is `undefined`.
+	const localeStore = useLocaleContextOptional()?.locale;
+
 	const keptValue = keptProp(
 		() => [rest.valueOf(), rest],
 		'value',
@@ -185,7 +201,30 @@
 	const navigation = useVirtualFocus({
 		instanceId,
 		containerRef: () => listboxRef,
-		orderedIds: () => (isListVirtualized && items ? filteredItemIds : undefined)
+		orderedIds: () => (isListVirtualized && items ? filteredItemIds : undefined),
+		skips: (id) => older.isOld(id)
+	});
+
+	// The rows that have been actions. Not state: an id stays one after its row is gone.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing renders from it
+	const actionIds = new Set<string | number>();
+
+	const rowElement = (id: string | number) =>
+		document.getElementById(`combobox-item-${instanceId}-${id}`);
+
+	const older = useOlderRows(
+		() => pending,
+		() => [navigation.itemIds, isListVirtualized ? filteredItemIds : []],
+		navigation.itemLabels,
+		rowElement,
+		actionIds
+	);
+
+	// The highlighted row, which a row of an older query is not. The keys and what renders read
+	// this one value, thus `Enter` takes the row that `aria-activedescendant` names.
+	const activeId = $derived.by(() => {
+		const id = navigation.focusedId;
+		return id === null || older.isOld(id) ? null : id;
 	});
 
 	// Persistent label of the selected item (for restore on blur/escape)
@@ -198,6 +237,8 @@
 	let focusedTagId: string | number | null = $state(null);
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
+	// A removed tag speaks alone: `ComboBox.Status` waits for the next change of the user.
+	let statusQuiet = $state(false);
 	let popoverPointerDownPending = $state(false);
 	let shouldCloseOnEscapeState = $state(true);
 	let shouldCloseOnBlurState = $state(true);
@@ -378,6 +419,9 @@
 	function isMatch(id: string | number) {
 		// `disabledKeys` of the list, and a disabled row that a virtualized list has mounted.
 		if (listboxCtxRef?.isDisabled(id)) return false;
+		// While the results are on their way, an action is not the first match. With old rows on
+		// screen there is none: a new row there is more a "Create …" than a result.
+		if (older.blocked || (older.waiting && itemActions.has(id))) return false;
 		if (visibleItemIds.has(id) && !navigation.itemIds.includes(id)) return false;
 		// An action row that the filter does not touch, such as "Create …", is not a match.
 		return filterActionItems || !itemActions.has(id);
@@ -393,6 +437,8 @@
 		const ids = virtualized ? filteredItemIds : navigation.itemIds;
 		// A row of a virtualized list says that it is disabled only after it mounts.
 		if (virtualized) void visibleItemIds.has(ids[0]);
+		// An answer with the same rows changes no id.
+		void older.waiting;
 		untrack(() => {
 			const focusedId = navigation.focusedId;
 			// A highlight that the user moved stays, while its item is in the list. The one that
@@ -408,6 +454,7 @@
 		// No-op guard: prevents duplicate onOpenChange notifications when close
 		// is requested twice (e.g. Escape closing and then blur handling).
 		if (open === currentIsOpen) return;
+		statusQuiet = false;
 		if (!isOpenControlled) {
 			isOpenInternal = open;
 			keptOpen.value = open; // Update bindable prop
@@ -421,13 +468,12 @@
 	}
 
 	function setInputValueHandler(val: string) {
+		statusQuiet = false;
 		// Clear tag virtual focus when typing
 		focusedTagId = null;
-		if (!isInputControlled) {
-			inputValueInternal = val;
-			keptInputValue.value = val; // Update bindable prop
-		}
-		onInputChange?.(val); // Notify parent of input change
+		// The rows that mount with the list that this text opens are old too.
+		if (filter === null && !untrack(() => currentIsOpen)) void tick().then(older.hold);
+		changeInputValue(val);
 		// Reset focus when filter changes (user typing)
 		navigation.setFocused(null);
 
@@ -439,24 +485,27 @@
 		// Instant deselection when input is cleared (single mode only)
 		// In multiple mode, selections are managed via tags, not input
 		if (selectionMode === 'single' && val.trim() === '' && currentSelection.size > 0) {
-			const emptySelection = new Set<string | number>();
-			if (!isSelectionControlled) {
-				selectedInternal = emptySelection;
-				keptValue.value = toExternalValue(emptySelection);
-			}
-			onChange?.(toExternalValue(emptySelection));
+			commitSelection(new Set());
 			selectedLabel = '';
 		}
 	}
 
+	/** A change of the text that the consumer hears of. */
+	function changeInputValue(val: string, write = !isInputControlled) {
+		// The rows on screen are the ones of the text before.
+		if (filter === null && val !== untrack(() => currentInputValue)) older.hold();
+		if (write) {
+			inputValueInternal = val;
+			keptInputValue.value = val; // Update bindable prop
+		}
+		onInputChange?.(val);
+	}
+
 	function syncInputValue(val: string, options?: { notifyInputChange?: boolean }) {
-		if (!isInputControlled) {
+		if (options?.notifyInputChange ?? true) changeInputValue(val);
+		else if (!isInputControlled) {
 			inputValueInternal = val;
 			keptInputValue.value = val;
-		}
-
-		if (options?.notifyInputChange ?? true) {
-			onInputChange?.(val);
 		}
 	}
 
@@ -504,8 +553,18 @@
 		}
 	});
 
+	/** Takes a new selection, unless the parent controls it, and reports it. */
+	function commitSelection(next: Set<string | number>) {
+		if (!isSelectionControlled) {
+			selectedInternal = next;
+			keptValue.value = toExternalValue(next);
+		}
+		onChange?.(toExternalValue(next));
+	}
+
 	function selectItem(id: string | number, label: string) {
 		let newSelection: Set<string | number>;
+		statusQuiet = false;
 
 		if (selectionMode === 'single') {
 			newSelection = new Set([id]);
@@ -533,20 +592,18 @@
 				selectedLabels.set(id, label);
 			}
 			// Clear input after selection in multiple mode (to continue searching)
-			inputValueInternal = '';
-			keptInputValue.value = '';
-			onInputChange?.('');
+			changeInputValue('', true);
 			if (effectiveCloseOnSelect) {
 				closePopover(true); // Close and keep focus on input
 			}
 		}
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			// Update bindable value
-			keptValue.value = toExternalValue(newSelection);
-		}
-		onChange?.(toExternalValue(newSelection));
+		commitSelection(newSelection);
+	}
+
+	/** The text of a tag. An item of a closed or filtered list is not there to ask. */
+	function tagLabel(id: string | number) {
+		return selectedLabels.get(id) ?? navigation.itemLabels.get(id) ?? String(id);
 	}
 
 	function removeItem(id: string | number) {
@@ -557,14 +614,15 @@
 		const newSelection = new Set(
 			Array.from(currentSelection).filter((selectedId) => selectedId !== id)
 		);
-		// Remove from persistent labels
-		selectedLabels.delete(id);
+		commitSelection(newSelection);
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			keptValue.value = toExternalValue(newSelection);
+		// The parent can refuse the removal: the tag then stays, with its label, and nothing is said.
+		if (!currentSelection.has(id)) {
+			const tag = tagLabel(id);
+			announcePolite(localize($localeStore, TAG_REMOVED, { tag }), inputRef?.ownerDocument);
+			selectedLabels.delete(id);
+			statusQuiet = true;
 		}
-		onChange?.(toExternalValue(newSelection));
 
 		// Clear selectedLabel if we removed the last item
 		if (newSelection.size === 0) {
@@ -573,21 +631,11 @@
 	}
 
 	function clearSelection() {
-		const emptySelection = new Set<string | number>();
-
-		if (!isSelectionControlled) {
-			selectedInternal = emptySelection;
-			keptValue.value = toExternalValue(emptySelection);
-		}
-		onChange?.(toExternalValue(emptySelection));
+		commitSelection(new Set());
 		selectedLabel = '';
 
 		// Also clear the input
-		if (!isInputControlled) {
-			inputValueInternal = '';
-			keptInputValue.value = '';
-		}
-		onInputChange?.('');
+		changeInputValue('');
 	}
 
 	function reset() {
@@ -596,14 +644,7 @@
 		const isSame =
 			currentSelection.size === initialSelection.size &&
 			Array.from(initialSelection).every((id) => currentSelection.has(id));
-		if (!isSame) {
-			const next = toExternalValue(initialSelection);
-			if (!isSelectionControlled) {
-				selectedInternal = initialSelection;
-				keptValue.value = next;
-			}
-			onChange?.(next);
-		}
+		if (!isSame) commitSelection(initialSelection);
 		// Without a label, an empty text takes the one of the selection (see the effect above).
 		selectedLabel = '';
 		if (currentInputValue !== initialText) syncInputValue(initialText);
@@ -689,19 +730,16 @@
 
 	// Use navigation hook methods for keyboard navigation
 	function selectFocusedItem() {
-		if (navigation.focusedId !== null) {
-			if (listboxCtxRef?.isDisabled(navigation.focusedId)) {
-				return;
-			}
-			if (activateItemAction(navigation.focusedId, 'keyboard')) {
-				return;
-			}
-			const label = navigation.itemLabels.get(navigation.focusedId) ?? String(navigation.focusedId);
-			selectItem(navigation.focusedId, label);
-		}
+		const id = activeId;
+		if (id === null || listboxCtxRef?.isDisabled(id)) return;
+		// A virtualized list keeps the highlight on a row that becomes disabled: ask the row.
+		if (rowElement(id)?.getAttribute('aria-disabled') === 'true') return;
+		if (activateItemAction(id, 'keyboard')) return;
+		selectItem(id, navigation.itemLabels.get(id) ?? String(id));
 	}
 
 	function registerItemAction(id: string | number, registration: ComboBoxItemActionRegistration) {
+		actionIds.add(id);
 		itemActions.set(id, registration);
 	}
 
@@ -761,21 +799,13 @@
 
 		// In multiple mode, always clear the input on blur
 		if (selectionMode === 'multiple') {
-			if (currentInputValue.trim() !== '') {
-				inputValueInternal = '';
-				keptInputValue.value = '';
-				onInputChange?.('');
-			}
+			if (currentInputValue.trim() !== '') changeInputValue('', true);
 			return;
 		}
 
 		// Single mode: If there's no selection and input has content, clear it
 		if (currentSelection.size === 0) {
-			if (currentInputValue.trim() !== '') {
-				inputValueInternal = '';
-				keptInputValue.value = '';
-				onInputChange?.('');
-			}
+			if (currentInputValue.trim() !== '') changeInputValue('', true);
 			return;
 		}
 
@@ -788,42 +818,37 @@
 		}
 	}
 
-	/** The key as it is left to right: right to left, the tags before the input are at its right. */
-	function mirrorArrow(key: string, element: HTMLElement | null) {
-		if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || !isRtl(element)) return key;
-		return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
-	}
-
 	function handleKeydown(event: KeyboardEvent) {
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
 		// so Enter/arrows don't select items or navigate mid-composition.
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 
-		// Handle tag virtual focus navigation in multiple mode
-		if (focusedTagId !== null && selectionMode === 'multiple') {
+		// The keys of the marked tag, in multiple mode
+		if (
+			focusedTagId !== null &&
+			selectionMode === 'multiple' &&
+			currentSelection.has(focusedTagId)
+		) {
 			const selectedIds = Array.from(currentSelection);
-			const currentIndex = selectedIds.indexOf(focusedTagId);
+			const index = selectedIds.indexOf(focusedTagId);
+			const action = markedTagAction(event, index, selectedIds.length, isRtl(inputRef));
 
-			switch (mirrorArrow(event.key, triggerRef)) {
-				case 'ArrowLeft': {
-					if (currentIndex > 0) {
-						focusedTagId = selectedIds[currentIndex - 1];
-					}
-					event.preventDefault();
-					return;
+			if (action !== null) {
+				if (typeof action === 'number') focusedTagId = selectedIds[action];
+				else if (action === 'leave') focusedTagId = null;
+				else if (!readonly) {
+					removeItem(focusedTagId);
+					const next = markAfterRemoval(index, selectedIds.length);
+					selectedIds.splice(index, 1);
+					focusedTagId = next === null ? null : selectedIds[next];
 				}
-				case 'ArrowRight': {
-					if (currentIndex < selectedIds.length - 1) {
-						focusedTagId = selectedIds[currentIndex + 1];
-					} else {
-						// Past last tag, return to input
-						focusedTagId = null;
-					}
-					event.preventDefault();
-					return;
-				}
+				event.preventDefault();
+				return;
+			}
+
+			switch (event.key) {
 				case 'ArrowUp': {
 					focusedTagId = null;
 					if (!currentIsOpen) {
@@ -846,31 +871,17 @@
 					event.preventDefault();
 					return;
 				}
-				case 'Delete':
-				case 'Backspace': {
-					const prevId = currentIndex > 0 ? selectedIds[currentIndex - 1] : null;
-					const nextId =
-						currentIndex < selectedIds.length - 1 ? selectedIds[currentIndex + 1] : null;
-
-					removeItem(focusedTagId);
-
-					if (nextId !== null) {
-						focusedTagId = nextId;
-					} else if (prevId !== null) {
-						focusedTagId = prevId;
-					} else {
-						focusedTagId = null;
-					}
-					event.preventDefault();
-					return;
-				}
 				case 'Escape': {
 					focusedTagId = null;
-					break; // Fall through to normal escape handling
+					// This key is done here: a dialog around the field stays open. An open list
+					// closes below.
+					event.preventDefault();
+					event.stopPropagation();
+					break;
 				}
 				default: {
 					// Character keys: clear tag focus, let character go to input
-					if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+					if (event.key.length === 1 && !isShortcut(event)) {
 						focusedTagId = null;
 						// Don't prevent default - character will be typed in input
 						return;
@@ -880,56 +891,34 @@
 			}
 		}
 
-		// The text of the input has a direction of its own, and its caret follows that one.
-		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
+		// From the start of the text to the last tag, which closes the list.
+		if (
+			selectionMode === 'multiple' &&
+			currentSelection.size > 0 &&
+			isArrowToTags(event, event.target as HTMLInputElement)
+		) {
+			closePopover();
+			focusedTagId = Array.from(currentSelection).pop()!;
+			event.preventDefault();
+			return;
+		}
+
+		// `Shift+Home` or `Alt+ArrowLeft` are for the text. `Alt+ArrowDown` also opens a closed list.
+		if (isTextKey(event) && !(event.altKey && event.key === 'ArrowDown' && !currentIsOpen)) return;
+		if (currentIsOpen && moveHighlight(event, navigation)) return;
+
+		switch (event.key) {
 			case 'ArrowDown':
-				if (!currentIsOpen) {
-					openPopover();
-					// If there's no selection, set pending direction to focus first item
-					if (currentSelection.size === 0 || selectionMode !== 'single') {
-						navigation.setPendingDirection('first');
-					}
-					// If there's a selection, openPopover already focused it
-				} else {
-					navigation.next();
-				}
-				event.preventDefault();
-				break;
 			case 'ArrowUp':
-				if (!currentIsOpen) {
-					openPopover();
-					// If there's no selection, set pending direction to focus last item
-					if (currentSelection.size === 0 || selectionMode !== 'single') {
-						navigation.setPendingDirection('last');
-					}
-					// If there's a selection, openPopover already focused it
-				} else {
-					navigation.previous();
+				// The list is closed: an open one took the key above.
+				openPopover();
+				// With a selection, `openPopover` already focused it.
+				if (currentSelection.size === 0 || selectionMode !== 'single') {
+					navigation.setPendingDirection(event.key === 'ArrowDown' ? 'first' : 'last');
 				}
 				event.preventDefault();
 				break;
 			case 'ArrowLeft':
-				// In multiple mode, navigate to last tag when cursor is at start
-				if (selectionMode === 'multiple' && currentSelection.size > 0) {
-					const input = inputRef as HTMLInputElement | null;
-					if (input && input.selectionStart === 0 && input.selectionEnd === 0) {
-						// Close popover when navigating to tags
-						if (currentIsOpen) {
-							closePopover();
-						}
-						// Set virtual focus on last tag
-						const selectedIds = Array.from(currentSelection);
-						focusedTagId = selectedIds[selectedIds.length - 1];
-						event.preventDefault();
-						break;
-					}
-				}
-				if (currentIsOpen) {
-					// Reset focus when using horizontal arrows, but allow cursor movement
-					navigation.setFocused(null);
-					// Don't prevent default - let the cursor move in the input
-				}
-				break;
 			case 'ArrowRight':
 				if (currentIsOpen) {
 					// Reset focus when using horizontal arrows, but allow cursor movement
@@ -937,32 +926,10 @@
 					// Don't prevent default - let the cursor move in the input
 				}
 				break;
-			case 'Home':
-				if (currentIsOpen) {
-					navigation.first();
-					event.preventDefault();
-				}
-				break;
-			case 'End':
-				if (currentIsOpen) {
-					navigation.last();
-					event.preventDefault();
-				}
-				break;
-			case 'PageUp':
-				if (currentIsOpen) {
-					navigation.pageUp();
-					event.preventDefault();
-				}
-				break;
-			case 'PageDown':
-				if (currentIsOpen) {
-					navigation.pageDown();
-					event.preventDefault();
-				}
-				break;
 			case 'Enter':
 				event.preventDefault();
+				// One press does one thing: a held key must not open the list and then select.
+				if (event.repeat) break;
 				if (!currentIsOpen) {
 					openPopover();
 					if (currentSelection.size === 0 || selectionMode !== 'single') {
@@ -970,9 +937,7 @@
 					}
 					break;
 				}
-				if (navigation.focusedId !== null) {
-					selectFocusedItem();
-				}
+				selectFocusedItem();
 				break;
 			case 'Escape':
 				if (currentIsOpen && shouldCloseOnEscapeState) {
@@ -987,12 +952,18 @@
 				}
 				break;
 			case 'Backspace':
-				// In multiple mode, remove last tag when input is empty
-				if (selectionMode === 'multiple' && currentInputValue === '' && currentSelection.size > 0) {
-					const lastId = Array.from(currentSelection).pop();
-					if (lastId !== undefined) {
-						removeItem(lastId);
-					}
+				// Some browsers go to the last page for `Backspace` in a read-only field.
+				if (readonly) event.preventDefault();
+				// In multiple mode, remove last tag when input is empty. A held key empties the text
+				// only, and a shortcut is not for the tags.
+				else if (
+					selectionMode === 'multiple' &&
+					currentInputValue === '' &&
+					currentSelection.size > 0 &&
+					!event.repeat &&
+					!isShortcut(event)
+				) {
+					removeItem(Array.from(currentSelection).pop()!);
 				}
 				// Don't prevent default - let backspace work normally in input
 				break;
@@ -1061,7 +1032,7 @@
 			return filterActionItems;
 		},
 		get focusedItemId() {
-			return navigation.focusedId;
+			return activeId;
 		},
 		get itemIds() {
 			return navigation.itemIds;
@@ -1072,8 +1043,9 @@
 		get itemLabels() {
 			return navigation.itemLabels;
 		},
-		get selectedLabels() {
-			return selectedLabels;
+		tagLabel,
+		get isStatusQuiet() {
+			return statusQuiet;
 		},
 		get pendingFocusDirection() {
 			return navigation.pendingFocusDirection;
@@ -1125,8 +1097,11 @@
 		removeItem,
 		clearSelection,
 		onOpenChange: setIsOpen,
-		setFocusedItemId: navigation.setFocused,
-		registerItem: navigation.register,
+		setFocusedItemId: (id) => older.point(id, navigation.setFocused),
+		registerItem: (id, label) => {
+			older.relabel(id, label);
+			navigation.register(id, label);
+		},
 		unregisterItem: (id) => {
 			navigation.unregister(id);
 			unregisterItemAction(id);
@@ -1152,11 +1127,12 @@
 		markPopoverPointerDown: () => {
 			popoverPointerDownPending = true;
 			// The marker only needs to survive the mousedown -> blur window.
-			// Clear it on the next pointerup so item clicks that prevent the blur
+			// Clear it on the next mouseup so item clicks that prevent the blur
 			// (preventDefault) don't leave a stale flag that would swallow a
-			// later, unrelated blur (e.g. Tab-out after the click).
+			// later, unrelated blur (e.g. Tab-out after the click). Not on
+			// pointerup: on a touch screen it comes before the mousedown.
 			window.addEventListener(
-				'pointerup',
+				'mouseup',
 				() => {
 					popoverPointerDownPending = false;
 				},

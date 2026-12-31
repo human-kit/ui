@@ -8,14 +8,37 @@ import {
 	center,
 	dragTo,
 	firePointer,
+	liveRegionText,
 	order,
 	queryTestId,
 	startDrag
 } from '../../test-utils/sortable.js';
 import { axeViolations } from '../../test-utils/axe.js';
 import SortableTest from '../root/sortable-test.svelte';
+import SpreadTest from './sortable-list-spread-test.svelte';
 
 describe('Sortable.List', () => {
+	it('keeps a drag when the list gets its props again', async () => {
+		const list = { id: 'first', label: 'Fruits' };
+		const screen = render(SpreadTest, { props: { list } });
+		await userEvent.tab();
+		await userEvent.keyboard(' {ArrowDown}');
+		await screen.rerender({ list: { ...list, label: 'Fruits, 3 items' } });
+		await userEvent.keyboard('{Enter}');
+		await expect.element(screen.getByTestId('order')).toHaveTextContent('b,a,c');
+	});
+
+	it('keeps a pointer drag when the list gets its props again', async () => {
+		const list = { id: 'first', label: 'Fruits' };
+		const screen = render(SpreadTest, { props: { list } });
+		const item = byTestId('item-a');
+		const target = below(byTestId('item-b'));
+		await startDrag(item, target);
+		await screen.rerender({ list: { ...list, label: 'Fruits, 3 items' } });
+		firePointer(item, 'pointerup', target);
+		await expect.element(screen.getByTestId('order')).toHaveTextContent('b,a,c');
+	});
+
 	it('is a list named by its label or by aria-labelledby', async () => {
 		const screen = render(SortableTest);
 
@@ -122,6 +145,35 @@ describe('Sortable.List', () => {
 		await dragTo(byTestId('item-x'), center(byTestId('item-a'), 0, -12));
 
 		expect(order()).toEqual({ first: ['x', 'a', 'b', 'c', 'd'], second: ['y'] });
+	});
+});
+
+describe('Sortable.List that goes away with the drop', () => {
+	const only = { second: [{ id: 'x', label: 'Xigua' }], hideEmptySecond: true };
+
+	it('ends the drag one time when the list of the pick-up goes', async () => {
+		const onDragEnd = vi.fn();
+		render(SortableTest, { ...only, onDragEnd });
+
+		await dragTo(byTestId('item-x'), center(byTestId('item-a'), 0, -12));
+
+		expect(queryTestId('list-second')).toBeNull();
+		expect(order().first).toEqual(['x', 'a', 'b', 'c', 'd']);
+		expect(onDragEnd.mock.calls.map(([details]) => details.outcome)).toEqual(['drop']);
+		await expect.poll(liveRegionText).toBe('Xigua dropped. Position 1 of 5 in Fruits.');
+	});
+
+	it('still cancels a drag when that list goes during the drag', async () => {
+		const onDragEnd = vi.fn();
+		const view = render(SortableTest, { ...only, onDragEnd });
+
+		const item = byTestId('item-x');
+		await startDrag(item, center(byTestId('item-a'), 0, -12));
+		await view.rerender({ withSecond: false });
+
+		await expect.poll(() => onDragEnd.mock.calls.length).toBe(1);
+		expect(onDragEnd.mock.calls[0]![0].outcome).toBe('cancel');
+		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
 	});
 });
 

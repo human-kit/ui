@@ -53,6 +53,23 @@ describe('measureCaret', () => {
 		expect(end.left).toBeLessThan(start.left);
 	});
 
+	// The Chromium of the tests reserves the room of a scrollbar with `scrollbar-gutter`, and puts it
+	// on the left right to left. An engine with no gutter passes with no room.
+	it.each([
+		['right to left', 'שלום', 'direction: rtl; text-align: left;'],
+		['left to right', 'abcd', 'text-align: right;']
+	])('leaves the room of a gutter in a textarea that does not scroll, %s', (_, line, extra) => {
+		const field = make<HTMLTextAreaElement>(
+			'textarea',
+			`${line}\nx`,
+			`box-sizing: border-box; scrollbar-gutter: stable; ${extra}`
+		);
+		// The end of the first line is at one side of the content box.
+		const rtl = extra.startsWith('direction');
+		const side = rtl ? field.clientLeft + 4 : field.clientLeft + field.clientWidth - 4;
+		expect(Math.abs(measureCaret(field, line.length)!.left - side)).toBeLessThanOrEqual(1);
+	});
+
 	it('removes its mirror from the document', () => {
 		const field = make<HTMLTextAreaElement>('textarea', 'abc');
 		const before = document.body.childElementCount;

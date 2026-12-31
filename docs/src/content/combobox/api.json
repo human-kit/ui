@@ -24,7 +24,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Shows the state of an asynchronous request in data-pending. While it is true, the trigger button and the clear button stop their operation."
+					"description": "The state while you get data. With `filter={null}`, a row of an older text is not active\nwhile it is `true`: the keys do not use it. Set it in `onInputChange`, before a pause of\nyour own."
 				},
 				{
 					"name": "readonly",
@@ -491,7 +491,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "true",
-					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover."
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover. When the popover and\nthe `Dialog` or `Drawer` around it close together, the panel stays until that layer has left."
 				}
 			],
 			"dataAttributes": [
@@ -855,7 +855,7 @@
 		},
 		{
 			"name": "TagRemove",
-			"description": "The button that removes its tag from the selection.",
+			"description": "The button that removes its tag from the selection. It is not in the page while the combobox is disabled or read-only.",
 			"props": [
 				{
 					"name": "children",

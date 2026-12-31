@@ -35,7 +35,9 @@ Both parts go in `Chart.Plot`. Put the grid before the marks, so that the marks 
 
 `label` is the text of the axis, for example the name and the unit of the values. Without it, the axis shows the `xLabel` or the `yLabel` of `Chart.Root`. `tickSize` is the length of a tick line, and `tickPadding` is the distance between a tick line and its label.
 
-The root makes about one tick for each 80 pixels of a horizontal axis, and one tick for each 40 pixels of a vertical axis. A band scale has a tick for each category. When there is not sufficient space, it shows one category in two, or one in three.
+The root makes about one tick for each 80 pixels of a horizontal axis, and one tick for each 40 pixels of a vertical axis. A band scale has a tick for each category. When there is not sufficient space, it shows one category in two, or one in three. On a horizontal axis, the space comes from the width of the labels, and each category has 32 pixels or more. The server cannot measure the labels, thus its HTML uses the 32 pixels only.
+
+The axis also measures the names of the categories. When two names would touch, or be less than approximately 4 pixels apart side by side, the axis shows one of every few names. The tooltip, the data table and the names of the points for a screen reader keep each category. When your CSS turns the names with `rotate` or `transform`, the axis shows each one.
 
 ## Margins
 

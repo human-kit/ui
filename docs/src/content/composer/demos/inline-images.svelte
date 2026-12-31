@@ -1,11 +1,47 @@
 <script lang="ts">
 	import { Switch } from '@human-kit/ui';
-	import { Composer, type ComposerContext } from '@human-kit/ui/composer';
+	import {
+		Composer,
+		type ComposerAttachment,
+		type ComposerContext,
+		type ComposerFileRejection
+	} from '@human-kit/ui/composer';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import X from '@lucide/svelte/icons/x';
 
 	let composer = $state<ComposerContext>();
 	let inline = $state(true);
+
+	// Why the composer did not take a file, on screen until the next file or change of the text.
+	let refused = $state<ComposerFileRejection[]>([]);
+	let fileCount = 0;
+
+	// The files that the composer takes from the same paste or drop come right after this call.
+	// The notice shows later, thus they do not take it away.
+	function onReject(rejections: ComposerFileRejection[]) {
+		queueMicrotask(() => (refused = rejections));
+	}
+
+	// The middle of a long name goes, thus the notice stays in its room. Its title and the
+	// announcement of the composer have the full name.
+	function shorten(name: string) {
+		const letters = [...name];
+		if (letters.length <= 28) return name;
+		return `${letters.slice(0, 16).join('')}…${letters.slice(-10).join('')}`;
+	}
+
+	function onAttachmentsChange(attachments: ComposerAttachment[]) {
+		if (attachments.length > fileCount) refused = [];
+		fileCount = attachments.length;
+	}
+
+	// An inline image goes into the document when its upload ends, and it adds no text.
+	let text = '';
+	function onValueChange() {
+		const next = composer?.text.replaceAll('\n', '') ?? '';
+		if (next !== text) refused = [];
+		text = next;
+	}
 
 	// A fake upload: after a second, the file is on the "server".
 	async function upload(file: File) {
@@ -25,7 +61,7 @@
 		'inline-flex h-8 min-w-8 shrink-0 items-center justify-center text-sm text-neutral-600 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 pointer-coarse:h-10 pointer-coarse:min-w-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:outline-white';
 </script>
 
-<div class="flex w-full max-w-xl flex-col gap-3">
+<div class="relative flex w-full max-w-xl flex-col gap-3 pb-9 sm:pb-5">
 	<div class="flex items-center gap-2">
 		<Switch.Root
 			id="composer-inline"
@@ -49,12 +85,15 @@
 		bind:context={composer}
 		placeholder="Write a comment"
 		{upload}
+		{onReject}
+		{onAttachmentsChange}
+		{onValueChange}
 		attachmentMode={inline ? 'inline' : 'attachments'}
 		class="flex flex-col border border-neutral-300 bg-white transition-colors data-focused:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:data-focused:border-neutral-400"
 	>
 		<Composer.Content
 			aria-label="Comment"
-			class="inline-images max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
+			class="inline-images max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base pointer-coarse:text-[16px] text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
 		/>
 		<Composer.Attachments
 			role="group"
@@ -92,6 +131,19 @@
 			>
 		</div>
 	</Composer.Root>
+	<!-- In room that is always there (two lines on a phone), thus it moves and covers nothing.
+	     No role: the composer already announces the text. -->
+	{#if refused.length}
+		{@const [{ file, message }] = refused}
+		<p
+			title={message}
+			class="absolute inset-x-0 bottom-0 m-0 line-clamp-2 h-8 text-xs wrap-anywhere text-red-700 sm:line-clamp-1 sm:h-4 dark:text-red-400"
+		>
+			{message.replace(file.name, () => shorten(file.name))}{refused.length > 1
+				? ` (and ${refused.length - 1} more)`
+				: ''}
+		</p>
+	{/if}
 </div>
 
 <style>

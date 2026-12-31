@@ -35,6 +35,29 @@ export function getInsertionIndex(
 	return index;
 }
 
+/**
+ * Whether the pointer puts the item after the last one: the pointer is past the middle of the last
+ * item, and the center of the dragged item is already on it. A pointer far ahead of the center, on
+ * a tall item, would otherwise leave no way to the place before the last item.
+ */
+export function isPointerPastEnd(
+	pointer: SortablePoint,
+	center: SortablePoint,
+	last: SortableRect,
+	orientation: SortableOrientation,
+	rtl = false
+): boolean {
+	if (orientation === 'vertical') {
+		if (pointer.x < last.left || pointer.x > last.right) return false;
+		return pointer.y > last.top + last.height / 2 && center.y > last.top;
+	}
+	if (pointer.y < last.top || pointer.y > last.bottom) return false;
+	const middle = last.left + last.width / 2;
+	return rtl
+		? pointer.x < middle && center.x < last.right
+		: pointer.x > middle && center.x > last.left;
+}
+
 /** A line across the list, in viewport coordinates: where an item lands. */
 export type SortableIndicatorGeometry = {
 	/** The start of the line, on the horizontal axis. */
@@ -222,4 +245,17 @@ export function isTextEntryTarget(target: EventTarget | null, boundary: Element)
 		'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
 	);
 	return field !== null && boundary.contains(field) && field !== boundary;
+}
+
+// What a tap can be for. A nested item is one too, when its own press did not take the finger.
+const CONTROLS =
+	'a[href],area[href],button,input,label,summary,[tabindex],[role="button"],[role="link"],' +
+	'[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"],' +
+	'[role="menuitemcheckbox"],[role="menuitemradio"]';
+
+/** Whether the press is on a control inside `boundary`, which is the element that starts a drag. */
+export function isNestedControl(target: EventTarget | null, boundary: Element): boolean {
+	if (!(target instanceof Element)) return false;
+	const control = target.closest(CONTROLS);
+	return control !== null && control !== boundary && boundary.contains(control);
 }

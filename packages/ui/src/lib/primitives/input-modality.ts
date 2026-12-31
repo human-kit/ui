@@ -39,6 +39,23 @@ let forcedFocusModality: InputModality | null = null;
  */
 let programmaticFocusTarget: HTMLElement | null = null;
 
+let returnedFocusTarget: HTMLElement | null = null;
+
+/** A plain `focus()` that `isFocusFromLibrary` can tell from one of the page. */
+export function returnFocusTo(target: HTMLElement, options?: FocusOptions): void {
+	returnedFocusTarget = target;
+	target.focus(options);
+	returnedFocusTarget = null;
+}
+
+/**
+ * Whether the focus event that runs now comes from the library, for example when a layer closes
+ * and gives the focus back to its trigger. The user did not go to `target`.
+ */
+export function isFocusFromLibrary(target: HTMLElement): boolean {
+	return programmaticFocusTarget === target || returnedFocusTarget === target;
+}
+
 export function isModifierOnlyKey(event: KeyboardEvent): boolean {
 	return (
 		event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta'
@@ -181,6 +198,9 @@ export function focusWithModality(
 }
 
 export function resolveCloseInteractionModality(reason: string, event?: Event): InputModality {
+	// A `CloseWatcher`, such as for Back, gives a `close` event with the reason of `Escape` but with
+	// no key: the last input says how the user works.
+	if (event?.type === 'close') return currentModality;
 	if (reason === 'escape-key') return 'keyboard';
 	if (event instanceof KeyboardEvent) return 'keyboard';
 	if (event instanceof PointerEvent || event instanceof MouseEvent) return 'pointer';

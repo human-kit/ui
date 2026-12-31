@@ -2,11 +2,12 @@
 // server, and looks for each name that it imports from Svelte. An application compiles the package
 // with its own Svelte, thus a newer feature in the source breaks the applications below it.
 // It also renders `renderTwice` with that version: a server that renders one time gives no error, and
-// then the page moves when it hydrates.
+// then the page moves when it hydrates. And the HTML must be that of the part alone, as the client
+// renders it: in the body, and with nothing in the head, also on a dev server (`hmr`).
 // Run it after `pnpm build`. `--svelte 5.30.0` tries another version.
 
 import { execSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -62,34 +63,41 @@ try {
 
 	// Node cannot import a `.svelte` file, thus each one becomes a module.
 	writeFileSync(join(dir, 'package.json'), '{ "private": true, "type": "module" }');
-	const emit = (name, source) => {
-		const code = name.endsWith('.svelte')
-			? compile(source, { generate: 'server', filename: name }).js.code
-			: source;
-		const file = join(dir, name.replace(/\.svelte$/, '.svelte.js'));
-		writeFileSync(file, code.replace(/\.svelte(['"])/g, '.svelte.js$1'));
-		return pathToFileURL(file).href;
-	};
-	for (const name of ['render-twice.js', 'render-twice.svelte', 'render-twice-pass.svelte']) {
-		emit(name, readFileSync(join(ui, 'dist/primitives', name), 'utf8'));
-	}
-	const { default: Page } = await import(
-		emit(
-			'page.svelte',
-			`<script>
-				import { renderTwice } from './render-twice.js';
-				const passes = [];
-				const twice = renderTwice(part, () => passes.length === 1);
-			</script>
-			{#snippet part()}<b>{passes.push(1)}</b>{/snippet}
-			{@render twice()}`
-		)
-	);
 	const { render } = await load('src/server/index.js');
-	const html = render(Page)
-		.body.replace(/<!--.*?-->/g, '')
-		.trim();
-	if (html !== '<b>2</b>') errors.push(`renderTwice: expected <b>2</b>, got ${html}`);
+	for (const hmr of [false, true]) {
+		const mode = hmr ? 'hmr, as a dev server' : 'production';
+		const out = join(dir, hmr ? 'hmr' : 'production');
+		mkdirSync(out);
+		const emit = (name, source) => {
+			const options = { generate: 'server', filename: name, hmr };
+			const code = name.endsWith('.svelte') ? compile(source, options).js.code : source;
+			const file = join(out, name.replace(/\.svelte$/, '.svelte.js'));
+			writeFileSync(file, code.replace(/\.svelte(['"])/g, '.svelte.js$1'));
+			return pathToFileURL(file).href;
+		};
+		for (const name of ['render-twice.js', 'render-twice.svelte']) {
+			emit(name, readFileSync(join(ui, 'dist/primitives', name), 'utf8'));
+		}
+		const { default: Page } = await import(
+			emit(
+				'page.svelte',
+				`<script>
+					import { renderTwice } from './render-twice.js';
+					const passes = [];
+					const twice = renderTwice(part, () => passes.length === 1);
+				</script>
+				{#snippet part()}<b>{passes.push(1)}</b>{/snippet}
+				{@render twice()}`
+			)
+		);
+		const { default: Alone } = await import(
+			emit('alone.svelte', `{#snippet part()}<b>{2}</b>{/snippet}{@render part()}`)
+		);
+		const { body, head } = render(Page);
+		const alone = render(Alone).body;
+		if (body !== alone) errors.push(`renderTwice (${mode}): expected ${alone}, got ${body}`);
+		if (head !== '') errors.push(`renderTwice (${mode}): expected no head, got ${head}`);
+	}
 } finally {
 	rmSync(dir, { recursive: true, force: true });
 }

@@ -1,5 +1,5 @@
 import { flushSync, tick, type ComponentProps } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ChartContext } from './context.js';
 import ReserveTest from './reserve-test.svelte';
@@ -30,6 +30,32 @@ describe('the space around the plot', () => {
 		expect(Math.min(...xs)).toBeGreaterThanOrEqual(from);
 	});
 
+	// The height of the text decides whether the bottom margin moves too, and with it the side axes.
+	// It is not the same with the fonts of each system, thus this has the two cases.
+	it.each(['16px', '18px'])(
+		'uses the measures of all of the axes together at the start, with text of %s',
+		async (size) => {
+			const css = document.head.appendChild(document.createElement('style'));
+			css.textContent = `[data-chart] text { font-size: ${size} }`;
+			onTestFinished(() => css.remove());
+			const moves: string[] = [];
+			const observer = new MutationObserver((records) => {
+				for (const { target, attributeName } of records) {
+					if (target === line('bottom')) moves.push(attributeName!);
+					else if ((target as Element).matches('[data-axis-line]')) moves.push('other');
+				}
+			});
+			observer.observe(document.body, { subtree: true, attributes: true });
+			await chart({ width: 600, tickText: (value) => `${value} units` });
+			await tick();
+			observer.disconnect();
+			// The left axis moves the start of the line, and the right axis its end: in one pass, thus
+			// with no other move between them, and neither of the two moves again.
+			const start = moves.lastIndexOf('x1');
+			expect([moves[start + 1], moves.lastIndexOf('x2')], moves.join()).toEqual(['x2', start + 1]);
+		}
+	);
+
 	it('does not turn the plot around with a margin larger than the chart', async () => {
 		const { context } = await chart({ width: 300 });
 		const part = context.reserve({ top: 150, right: 400, bottom: 150 });
@@ -41,6 +67,20 @@ describe('the space around the plot', () => {
 		part.unregister();
 		flushSync();
 		expect(xRange()[1]).toBeGreaterThan(200);
+	});
+
+	it('does not round the noise of a measure up to one more pixel', async () => {
+		const { context } = await chart({ width: 600 });
+		const part = context.reserve({ right: 60 });
+		// The box of 60 px of a browser that keeps its boxes in short floats.
+		part.update({ right: 60.00003 });
+		flushSync();
+		expect(xRange()[1]).toBe(540);
+		// A real part of a pixel needs its pixel.
+		part.update({ right: 60.02 });
+		flushSync();
+		expect(xRange()[1]).toBe(539);
+		part.unregister();
 	});
 
 	it('forgets the needs of the last width when the width changes', async () => {
@@ -60,8 +100,8 @@ describe('the space around the plot', () => {
 		part.unregister();
 	});
 
-	// The root starts with a width of 640 px, and finds the width of its box in the same pass. In a
-	// wide box, the last label of a plot of 640 px seems to have much space after it.
+	// The root starts with a width of 320 px, and finds the width of its box in the same pass. In a
+	// wide box, the last label of a plot of 320 px seems to have much space after it.
 	it.each([260, 900])('comes from a measure of the plot in a box of %i px', async (size) => {
 		// Only the last label asks for space. No other need changes, thus nothing measures again.
 		const xText = (x: unknown) => (x === 10 ? 'ten thousand units' : `${x}`);

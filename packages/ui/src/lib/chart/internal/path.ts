@@ -1,3 +1,17 @@
+import { browser } from '../../internal/environment.js';
+
+/**
+ * A path, a transform or a position, or nothing on a server while its position is not known. A server makes a
+ * scale one time, at its first read. An axis before a mark reads it first, thus the scale does not
+ * have the categories of a mark with rows of its own. The browser draws these shapes at hydration.
+ */
+export function placed<V extends string | number>(
+	value: V | undefined,
+	transform = ''
+): V | undefined {
+	return browser || !/NaN/.test(value + transform) ? value : undefined;
+}
+
 /** Two decimals are below the precision of a screen, and they keep the markup short. */
 export function round(value: number): number {
 	return Math.round(value * 100) / 100;
@@ -37,7 +51,9 @@ function polyline(
 	yOf: (i: number) => number,
 	breaks: ReadonlyArray<number>
 ): string {
-	let d = '';
+	// The parts are joined at the end: a string that grows part by part stays in memory as a tree
+	// of its parts, about five times the size of the text of a long line.
+	const parts: string[] = [];
 	let open = false;
 	for (let i = 0; i < n; i++) {
 		const x = xOf(i);
@@ -46,10 +62,10 @@ function polyline(
 			open = false;
 			continue;
 		}
-		d += `${open && !breaks.includes(i) ? 'L' : 'M'}${round(x)},${round(y)}`;
+		parts.push(`${open && !breaks.includes(i) ? 'L' : 'M'}${round(x)},${round(y)}`);
 		open = true;
 	}
-	return d;
+	return parts.join('');
 }
 
 /**
@@ -71,24 +87,13 @@ export function areaPath(
 	return d;
 }
 
-/** The positions of the points of a series, in pixels, and the same positions rounded. */
-export type Layout = { x: Float64Array; y: Float64Array; rx: Float64Array; ry: Float64Array };
+/** The positions of the points of a series, in pixels. */
+export type Layout = { x: Float64Array; y: Float64Array };
 
 /** Lays out `n` points: `at(i)` gives the position of the point `i`. */
 export function layout(n: number, at: (i: number) => readonly [number, number]): Layout {
-	const out = {
-		x: new Float64Array(n),
-		y: new Float64Array(n),
-		rx: new Float64Array(n),
-		ry: new Float64Array(n)
-	};
-	for (let i = 0; i < n; i++) {
-		const [px, py] = at(i);
-		out.x[i] = px;
-		out.y[i] = py;
-		out.rx[i] = round(px);
-		out.ry[i] = round(py);
-	}
+	const out = { x: new Float64Array(n), y: new Float64Array(n) };
+	for (let i = 0; i < n; i++) [out.x[i], out.y[i]] = at(i);
 	return out;
 }
 

@@ -9,6 +9,8 @@ description: Chart.Line draws one line per series with a focusable point per row
 	import heroSource from './demos/hero.svelte?highlight';
 	import OwnData from './demos/own-data.svelte';
 	import ownDataSource from './demos/own-data.svelte?highlight';
+	import Bump from './demos/bump.svelte';
+	import bumpSource from './demos/bump.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -42,7 +44,7 @@ Each point is a circle with the radius `r`. The default is 3 pixels. Give `r={0}
 
 The order of the points is the order of the rows. Sort the rows by x before you give them to the chart.
 
-A row without a valid x or y value has no point, and the line stops there. The line starts again at the next row with a value. A value is valid when it is a string, a finite number or a valid date. Thus `null`, `undefined` and `NaN` are not valid. They are not zero. A row without a value is not a focus target, and it is not in the data table. The same rule applies to areas.
+A row without a valid x or y value has no point, and the line stops there. The line starts again at the next row with a value. A value is valid when it is a string, a finite number or a valid date. Thus `null`, `undefined` and `NaN` are not valid. They are not zero. A row without a value is not a focus target, and its cell in the data table is empty. The same rule applies to areas.
 
 ## A mark with its own data
 
@@ -60,6 +62,14 @@ Only a mark with its own `data` can have its own `x`, `y` and `series`. The type
 	</Chart.Plot>
 </Chart.Root>
 ```
+
+## Slope and bump charts
+
+A slope chart has two categories and one line for each series. A bump chart shows the rank of each series in more than two categories. Both are a line mark on a [point scale](/docs/chart-scales#point), thus the lines go from one edge of the plot to the other.
+
+<Demo source={bumpSource}><Bump /></Demo>
+
+For ranks, give the domain from the last place to the first one. Then the first place is at the top.
 
 ## The name of a mark
 

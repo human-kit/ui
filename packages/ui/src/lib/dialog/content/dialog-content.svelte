@@ -24,6 +24,7 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { clickOutside } from '../../primitives/click-outside.js';
 	import { ariaHideOutside } from '../../primitives/aria-hide-outside.js';
+	import { keepsPage } from '../../primitives/page-release.js';
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
 	import { DialogPart } from '../root/dialog-part.js';
@@ -34,8 +35,10 @@
 		ownsKeys,
 		getContentZIndex,
 		getDialogLevel,
-		subscribeDialogStack
+		subscribeDialogStack,
+		updateCloseRequest
 	} from '../root/dialog-stack.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Dialog.Content - The centered modal dialog panel.
@@ -103,7 +106,7 @@
 		// Another layer (or a widget like a range-selection calendar) already consumed
 		// this Escape — a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
-		if (event.key === 'Escape' && isOpen && shouldCloseOnEscape) {
+		if (isDismissKey(event) && isOpen && shouldCloseOnEscape) {
 			// Only handle if this is the topmost dismissable layer (a popover or menu
 			// opened inside the dialog sits above it in the unified layer stack).
 			if (ownsKeys(dialogId)) {
@@ -113,12 +116,26 @@
 		}
 	}
 
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (shouldCloseOnEscape) dialogCtx.close('escape-key', event);
+	}
+
+	// The layer stays in the stack through the exit, and Back is no longer for it.
+	$effect(() => {
+		void isOpen;
+		updateCloseRequest();
+	});
+
 	let unsubscribeStack: (() => void) | null = null;
 
 	onMount(() => {
 		if (!browser) return;
 		// Register this dialog in the stack
-		const id = (dialogId = pushDialog(() => !isOpen).id);
+		const id = (dialogId = pushDialog(
+			() => !isOpen,
+			() => closeOnRequest
+		).id);
 		// The level is the dialog's CURRENT index in the stack, not a value frozen at push
 		// time: with two sibling dialogs, closing and reopening the first used to mint it the
 		// same level as the still-open second one (duplicate z-index). Re-derive on every
@@ -164,7 +181,7 @@
 		'aria-modal': isOpen ? 'true' : undefined,
 		'aria-labelledby': dialogCtx.labelledBy,
 		'aria-describedby': dialogCtx.describedBy,
-		inert: isOpen ? undefined : '',
+		inert: isOpen || keepsPage(dialogRef) ? undefined : '',
 		'data-state': isOpen ? 'open' : 'closed',
 		'data-entering': presence?.isEntering ? 'true' : undefined,
 		'data-exiting': presence?.isExiting ? 'true' : undefined,

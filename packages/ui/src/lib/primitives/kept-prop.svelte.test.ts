@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import KeptPropObjectsTest from './kept-prop-objects-test.svelte';
 import KeptPropParentTest from './kept-prop-parent-test.svelte';
+import { tabTo } from '../test-utils/preview-card.js';
 import KeptPropTest, { STATES, type StateName } from './kept-prop-test.svelte';
 
 const press = (name: string, role: Parameters<typeof page.getByRole>[0] = 'button') =>
@@ -36,6 +37,14 @@ const CASES: Record<StateName, Case> = {
 		other: 'months',
 		change: () => userEvent.click(page.getByText('one'))
 	},
+	Carousel: { prop: 'index', given: 0, other: 2, change: () => press('Next slide') },
+	CarouselAutoplay: {
+		prop: 'playing',
+		given: false,
+		other: true,
+		// The name of the button is its state.
+		change: () => userEvent.click(page.getByRole('button', { name: /automatic slides/ }))
+	},
 	Clock: {
 		prop: 'value',
 		given: '09:30',
@@ -45,6 +54,13 @@ const CASES: Record<StateName, Case> = {
 		}
 	},
 	Collapsible: { prop: 'open', given: false, change: () => press('one') },
+	CommandOpen: { prop: 'open', given: false, change: () => press('one') },
+	CommandQuery: {
+		prop: 'query',
+		given: 'o',
+		other: '',
+		change: () => userEvent.fill(page.getByRole('combobox'), 'five')
+	},
 	Composer: {
 		prop: 'value',
 		given: 'first',
@@ -61,6 +77,14 @@ const CASES: Record<StateName, Case> = {
 	MenuRadio: { prop: 'value', given: 'one', change: () => press('two', 'menuitemradio') },
 	NavigationMenu: { prop: 'value', given: null, other: 'one', change: () => press('one') },
 	Popover: { prop: 'open', given: false, change: () => press('one') },
+	PreviewCard: {
+		prop: 'open',
+		given: false,
+		async change() {
+			await tabTo(page.getByRole('link').element() as HTMLElement);
+			await expect.element(page.getByRole('group')).toBeVisible();
+		}
+	},
 	Separator: {
 		prop: 'value',
 		given: 50,
@@ -70,7 +94,15 @@ const CASES: Record<StateName, Case> = {
 			await userEvent.keyboard('{ArrowRight}');
 		}
 	},
+	Stepper: { prop: 'value', given: 'one', other: 'three', change: () => press('two') },
+	StepperCompleted: { prop: 'completed', given: [], other: ['four'], change: () => press('Next') },
 	Tabs: { prop: 'value', given: 'one', change: () => press('two', 'tab') },
+	TagsInput: {
+		prop: 'value',
+		given: ['one'],
+		other: ['one', 'two'],
+		change: () => userEvent.type(page.getByRole('textbox'), 'three{Enter}')
+	},
 	Toggle: { prop: 'selected', given: false, change: () => press('one') },
 	ToggleGroup: { prop: 'value', given: ['one'], change: () => press('two') },
 	Tree: {
@@ -80,7 +112,7 @@ const CASES: Record<StateName, Case> = {
 	}
 };
 
-const ATTRIBUTES = ['expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
+const ATTRIBUTES = ['label', 'expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
 
 /** What a screen reader gets, the text of a field, and the layers that are open. */
 const read = () => ({

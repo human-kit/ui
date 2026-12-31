@@ -71,8 +71,10 @@ export type ComboBoxContext<T extends object = object> = {
 	visibleCount: number;
 	/** Item labels map for selection display */
 	itemLabels: Map<string | number, string>;
-	/** Persistent labels for selected items (not cleared on item unregister) */
-	selectedLabels: Map<string | number, string>;
+	/** After a removed tag, until the next change of the user: `ComboBox.Status` says nothing */
+	isStatusQuiet: boolean;
+	/** The text of the tag of a selected item */
+	tagLabel: (id: string | number) => string;
 	/** Pending focus direction when opening with keyboard */
 	pendingFocusDirection: 'first' | 'last' | null;
 	/** Reference to the ListBox context for navigation delegation */

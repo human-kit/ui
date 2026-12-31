@@ -59,7 +59,7 @@ describe('Chart.Bar labels', () => {
 		]);
 		const bar = bars()[0].getBBox();
 		const label = labels()[0];
-		expect(Number(label.getAttribute('x'))).toBe(bar.x + bar.width + 4);
+		expect(Number(label.getAttribute('x'))).toBeCloseTo(bar.x + bar.width + 4, 3);
 		expect(label.getAttribute('text-anchor')).toBe('start');
 	});
 
@@ -78,13 +78,29 @@ describe('Chart.Bar labels', () => {
 		const negative = labels()[2];
 		const bar = bars()[2].getBBox();
 		const before = negative.getAttribute('text-anchor') === 'end';
-		expect(Number(negative.getAttribute('x'))).toBe(before ? bar.x - 4 : bar.x + bar.width + 4);
+		// `getBBox` has the precision of a short float.
+		const x = Number(negative.getAttribute('x'));
+		expect(x).toBeCloseTo(before ? bar.x - 4 : bar.x + bar.width + 4, 3);
 	});
 
 	it('writes the text of a function', async () => {
 		render(LabelsTest, { labels: (point) => `${point.x} USD` });
 		await settle();
 		expect(labels()[0].textContent).toBe('40 USD');
+	});
+
+	it('has the labels in the same places in a page from right to left', async () => {
+		const places = async (dir: string) => {
+			document.documentElement.dir = dir;
+			const screen = render(LabelsTest, { labels: true });
+			await settle();
+			const { left } = document.querySelector('[data-plot]')!.getBoundingClientRect();
+			const out = labels().map((label) => Math.round(label.getBoundingClientRect().left - left));
+			screen.unmount();
+			document.documentElement.dir = '';
+			return out;
+		};
+		expect(await places('rtl')).toEqual(await places('ltr'));
 	});
 
 	it('hides the labels from assistive technology', () => {

@@ -31,6 +31,17 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 			'Only the browser knows that the image loads. It replaces the fallback, in the same box.'
 	},
 	{
+		demo: /^\.\/carousel\/demos\/(auto-height|fade)/,
+		element: '[data-carousel-item]:not([data-current])',
+		reason:
+			'Out of view: past the edge of the viewport, or behind the current slide, which covers them. The server puts the slides in a row, so that they scroll before the script runs.'
+	},
+	{
+		demo: /^\.\/carousel\/demos\/autoplay/,
+		element: '[class*="autoplay-fill"]',
+		reason: 'The bar shows the time of the slide. It is empty until the script runs, then it fills.'
+	},
+	{
 		demo: /^\.\/charts?(-[a-z-]+)?\//,
 		element: 'svg[role="application"]',
 		reason:
@@ -42,9 +53,10 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 		reason: 'Only the browser knows that it has an eyedropper. The button moves nothing.'
 	},
 	{
-		demo: /^\.\/mention\/demos\/textarea/,
-		element: '[data-mention-highlight]',
-		reason: 'The layer copies the computed styles of the field. It appears in its final place.'
+		demo: /^\.\/scroll-area\/demos\/(both|horizontal)/,
+		element: '[data-scroll-area-scrollbar], [data-scroll-area-corner]',
+		reason:
+			'Only the browser knows the length of a thumb. The scrollbars are over the content and move nothing.'
 	},
 	{
 		demo: /^\.\/reasoning\/demos\/hero/,

@@ -1,0 +1,134 @@
+{
+	"component": "chart-treemap",
+	"parts": [
+		{
+			"name": "Treemap",
+			"description": "A mark for a hierarchy, with tiles in tiles. It makes one `<path>` per row.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows, one for each node. Their order is not important."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": true,
+					"default": null,
+					"description": "The key channel. The `parent` of a row is the key of a different row."
+				},
+				{
+					"name": "parent",
+					"type": "Channel<T, ChartValue>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the key of the parent. A row whose parent is empty or not in the data is on the\ntop level."
+				},
+				{
+					"name": "value",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the value of a node without children. The value of a parent is the sum of its\nchildren, and its own value is not used."
+				},
+				{
+					"name": "label",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The channel of the name of a node, for a user. Without it, the name is the key."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value for a user, for example \"Sales\"."
+				},
+				{
+					"name": "valueFormat",
+					"type": "NumberFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the value: the options of `Intl.NumberFormat`, or a function."
+				},
+				{
+					"name": "labels",
+					"type": "boolean | ((point: ChartPoint<T>) => string)",
+					"required": false,
+					"default": "true",
+					"description": "The text on the nodes: `true` shows their names, and a function writes the text of each node.\nA label shows only when it fits. The default is `true`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				},
+				{
+					"name": "padding",
+					"type": "number",
+					"required": false,
+					"default": "2",
+					"description": "The space between two tiles, in pixels. The default is 2."
+				},
+				{
+					"name": "header",
+					"type": "number",
+					"required": false,
+					"default": "20",
+					"description": "The height of the space for the name of a parent, above its children. The default is 20."
+				},
+				{
+					"name": "radius",
+					"type": "number",
+					"required": false,
+					"default": "0",
+					"description": "The radius of the corners of a tile, in pixels. The default is 0."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `treemap`."
+				},
+				{
+					"name": "data-category",
+					"description": "On each node and each label. The value is the name of its top level node."
+				},
+				{
+					"name": "data-depth",
+					"description": "On each node and each label. The top level has the depth 0."
+				},
+				{
+					"name": "data-tile-labels",
+					"description": "On the group of the labels."
+				},
+				{
+					"name": "data-tile-label",
+					"description": "On each label. The value is `parent` or `leaf`."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}

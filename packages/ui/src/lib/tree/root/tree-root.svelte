@@ -17,6 +17,8 @@
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
+	import { isComposingKey } from '../../internal/composition.js';
+	import { createTypeaheadBuffer } from '../../internal/typeahead.js';
 
 	// Per-instance uid threaded into the context so generated DOM ids
 	// (`tree-item-*`, labels, headers) never collide across tree instances.
@@ -70,8 +72,7 @@
 	let focusWithin = $state(false);
 	let suppressNextExpandedChange = false;
 	let suppressNextSelectionChange = false;
-	let typeaheadBuffer = '';
-	let typeaheadTimeout: ReturnType<typeof setTimeout> | null = null;
+	const typeahead = createTypeaheadBuffer();
 	const initialSelectionMode = untrack(() => selectionMode);
 	const initialSelectionBehavior = untrack(() => selectionBehavior);
 	const initialDisabledBehavior = untrack(() => disabledBehavior);
@@ -271,10 +272,7 @@
 
 	onDestroy(() => {
 		ctx.beginTeardown();
-		if (typeaheadTimeout) {
-			clearTimeout(typeaheadTimeout);
-			typeaheadTimeout = null;
-		}
+		typeahead.clear();
 	});
 
 	$effect(() => {
@@ -352,12 +350,7 @@
 
 	function handleTypeahead(event: KeyboardEvent) {
 		if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
-		if (typeaheadTimeout) clearTimeout(typeaheadTimeout);
-		typeaheadBuffer += event.key.toLowerCase();
-		typeaheadTimeout = setTimeout(() => {
-			typeaheadBuffer = '';
-		}, 500);
-		const matchId = ctx.findTypeaheadMatch(typeaheadBuffer);
+		const matchId = ctx.findTypeaheadMatch(typeahead.add(event.key));
 		if (matchId !== null) {
 			ctx.setFocusVisible(true);
 			ctx.focusById(matchId);
@@ -435,7 +428,7 @@
 
 	function handleKeyDown(event: KeyboardEvent) {
 		if (consumerPrevents(restProps.onkeydown, event)) return;
-		if (event.defaultPrevented) return;
+		if (event.defaultPrevented || isComposingKey(event)) return;
 
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		ctx.setFocusVisible(true);

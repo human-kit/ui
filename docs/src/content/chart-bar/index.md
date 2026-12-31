@@ -9,6 +9,8 @@ description: Chart.Bar draws grouped, stacked and horizontal bars on a band scal
 	import heroSource from './demos/hero.svelte?highlight';
 	import Horizontal from './demos/horizontal.svelte';
 	import horizontalSource from './demos/horizontal.svelte?highlight';
+	import Histogram from './demos/histogram.svelte';
+	import histogramSource from './demos/histogram.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -47,7 +49,7 @@ The axis of the categories needs a band scale. Import `scaleBand` from `@human-k
 
 A stack shows the series in the order of the legend and of the keyboard. On vertical bars, the first series is on the top, thus `ArrowDown` goes to the bar below. On horizontal bars, the first series is next to zero, thus `ArrowRight` goes to the bar on the right.
 
-A stack changes the domain of the value scale. On the server, a guide before the mark does not see the top of the stack. Thus put the mark before the guides, or give the `domain` of the value scale.
+A stack changes the domain of the value scale. When a guide is before the mark, the server renders the chart two times. With the `domain` of the value scale, one render is sufficient.
 
 ## Horizontal bars
 
@@ -56,6 +58,16 @@ Put the categories on the y axis to make horizontal bars, and give the y scale t
 <Demo source={horizontalSource}><Horizontal /></Demo>
 
 For horizontal bars, the vertical arrows move the focus from one bar to the next bar in the series. The name of a bar, a row of the data table and the tooltip start with the category.
+
+## Histogram
+
+A histogram is a bar chart of the number of rows in each bin. `bin` makes the bins, and the `label` of a bin is its category.
+
+<Demo source={histogramSource}><Histogram /></Demo>
+
+`bins` is about how many bins to make, or the limits between them, for example `[0, 18, 65]`. The limits that `bin` makes are round values. A value on a limit is in the bin that starts there. The last bin also includes its end.
+
+Each bin also has `x0`, `x1`, `count` and `rows`. A bin without rows stays in the chart with the count 0.
 
 ## Labels and round ends
 

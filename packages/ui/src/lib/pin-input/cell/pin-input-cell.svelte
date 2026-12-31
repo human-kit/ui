@@ -39,6 +39,7 @@
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { usePinInputContext } from '../root/context.js';
 	import type { PinInputCellProps } from '../types.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	/**
 	 * PinInput.Cell — one character of the value.
@@ -165,6 +166,7 @@
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }) {
 		onkeydown?.(event as never);
 		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+		if (isComposingKey(event)) return;
 
 		const forward = isRtl(inputRef) ? 'ArrowLeft' : 'ArrowRight';
 		const backward = isRtl(inputRef) ? 'ArrowRight' : 'ArrowLeft';

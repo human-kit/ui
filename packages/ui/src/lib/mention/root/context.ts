@@ -10,6 +10,8 @@ export type MentionTextFieldState = {
 	readonly ranges: readonly MentionRange[];
 	/** The `<input>` or `<textarea>` element. */
 	readonly element: HTMLInputElement | HTMLTextAreaElement | null;
+	/** Whether the field is a textarea. A server has no element to ask. */
+	readonly multiline?: boolean;
 };
 
 /** What `Mention.Root` gives its parts. */
@@ -24,6 +26,11 @@ export type MentionContext = {
 	/** The native field, when `Mention.Input` or `Mention.Textarea` is in the root. */
 	readonly textField: MentionTextFieldState | null;
 	setTextField(field: MentionTextFieldState | null): void;
+	/**
+	 * Says, during a server render, that a part that shows the text of the field came before the
+	 * field. The root then renders its parts a second time.
+	 */
+	awaitTextField?(): void;
 };
 
 const MENTION_KEY = Symbol('mention');

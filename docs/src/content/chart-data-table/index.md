@@ -12,7 +12,7 @@ description: Chart.DataTable gives every value of a Svelte chart as an HTML tabl
 
 # DataTable
 
-`Chart.DataTable` makes a `<table>` with all of the values of the chart. A table is the most reliable way for a screen reader user to read and compare the data. Each chart must have one.
+`Chart.DataTable` makes a `<table>` with all of the values of the chart. A table is the most reliable way for a screen reader user to read and compare the data. Each chart must have one. The only exception is a [sparkline](/docs/chart-recipes) next to its value, with an `aria-label` that says the change.
 
 <Demo source={heroSource}><Hero /></Demo>
 
@@ -36,10 +36,12 @@ The table is HTML, thus it goes in `Chart.Root` and not in `Chart.Plot`.
 - It has one column for each series. Two marks with one series name make one column.
 - The first column has the category or the x value of each row, in a header cell with `scope="row"`.
 - A cell is empty when its series has no point at that value.
+- A row of the data without a valid value also has a row in the table, with an empty cell.
+- A row of the data without a category or x value starts with an empty cell. It stays after the row before it in the data.
 
 For horizontal bars, the rows follow the categories on the y axis.
 
-A dot mark makes a table with one row for each dot, because two dots can have the same x value. The columns are the series, x and y, and the rows are in the order of the keyboard. No column identifies a row, thus the rows have no header cell.
+A dot mark makes a table with one row for each dot, because two dots can have the same x value. The columns are the series, x and y, and the rows are in the order of the keyboard. The rows of the data without a dot come last. No column identifies a row, thus the rows have no header cell.
 
 An arc mark makes a table with one row for each slice, and a last column with the share of each slice. The header of that column is "%".
 

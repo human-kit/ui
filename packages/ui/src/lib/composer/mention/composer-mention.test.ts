@@ -1,9 +1,9 @@
-import { TextSelection } from 'prosemirror-state';
+import { TextSelection } from '../../internal/editor/state/index.js';
 import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
-import { setupComposer } from '../../test-utils/composer.js';
+import { clipboardEvent, setupComposer } from '../../test-utils/composer.js';
 import type {
 	ComposerContext,
 	ComposerSubmitDetail,
@@ -173,6 +173,33 @@ describe('Composer.Mention', () => {
 			expect(onSubmit.mock.calls[0][0].text).toBe('Hi @Ana Gómez ');
 		});
 
+		it('adds a new line with Shift+Enter, and picks and sends nothing', async () => {
+			const onSubmit = vi.fn();
+			const { composer, content } = await setup({ onSubmit });
+			await userEvent.click(content);
+			await userEvent.keyboard('@an');
+			await expect.poll(popupOpen).toBe(true);
+			await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+			await expect.poll(popupOpen).toBe(false);
+			expect(composer.text).toBe('@an\n');
+			expect(chips(composer)).toEqual([]);
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
+		it('picks nothing when the Enter of Shift+Enter comes with no Shift, as on iOS', async () => {
+			const { composer, content } = await setup();
+			await userEvent.click(content);
+			await userEvent.keyboard('@an');
+			await expect.poll(popupOpen).toBe(true);
+			await userEvent.keyboard('{Shift>}');
+			// The key that the editor makes for the handlers: it has no modifier.
+			const enter = new KeyboardEvent('keydown', { key: 'Enter' });
+			composer.view!.someProp('handleKeyDown', (handle) => handle(composer.view!, enter));
+			await userEvent.keyboard('{/Shift}');
+			expect(composer.text).toBe('@an\n');
+			expect(chips(composer)).toEqual([]);
+		});
+
 		it('moves the active option with the arrows and picks it with Tab', async () => {
 			const { composer, content } = await setup();
 			await userEvent.click(content);
@@ -270,14 +297,10 @@ describe('Composer.Mention', () => {
 				)
 			);
 			const data = new DataTransfer();
-			content.dispatchEvent(
-				new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('copy', data));
 			expect(data.getData('text/plain')).toBe('Hi @Ana');
 			caretAt(composer, view.state.doc.content.size - 1);
-			content.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('paste', data));
 			expect(chips(composer)).toEqual([
 				{ trigger: '@', id: 'user:1', label: 'Ana', data: { team: 'design' } },
 				{ trigger: '@', id: 'user:1', label: 'Ana', data: { team: 'design' } }
@@ -289,9 +312,7 @@ describe('Composer.Mention', () => {
 			await userEvent.click(content);
 			const data = new DataTransfer();
 			data.setData('text/plain', 'Ask @[Ana](user:1) about #[design](topic:1) $[x](y)');
-			content.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('paste', data));
 			expect(composer.value).toEqual(
 				doc(
 					text('Ask '),
@@ -308,10 +329,55 @@ describe('Composer.Mention', () => {
 			await userEvent.click(content);
 			const data = new DataTransfer();
 			data.setData('text/plain', 'Ask @[Ana](user:1)');
-			content.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('paste', data));
 			expect(composer.value).toEqual(doc(text('Ask @[Ana](user:1)')));
+		});
+
+		// Not in WebKit: it writes to the clipboard of the machine, and the WebKit of the tests loses
+		// the HTML of a copy on Linux.
+		const webkit = /WebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent);
+		describe.skipIf(webkit)('with real keys', () => {
+			/** Copies the text from a field, as from another application. */
+			async function copyFromField(value: string) {
+				const field = document.createElement('textarea');
+				field.value = value;
+				document.body.append(field);
+				field.focus();
+				field.select();
+				await userEvent.keyboard('{Control>}c{/Control}');
+				field.remove();
+			}
+
+			it('keeps a chip through a copy, a cut and a paste', async () => {
+				const ana = chip('user:1', 'Ana', '@', { team: 'design' });
+				const { composer, content } = await setup({ defaultValue: doc(text('Hi '), ana) });
+				await userEvent.click(content);
+				await userEvent.keyboard('{Control>}a{/Control}{Control>}c{/Control}{ArrowRight}');
+				await userEvent.keyboard('{Control>}v{/Control}');
+				await expect.poll(() => chips(composer)).toEqual([ana.attrs, ana.attrs]);
+
+				await userEvent.keyboard('{Control>}a{/Control}{Control>}x{/Control}');
+				await expect.poll(() => composer.isEmpty).toBe(true);
+				await userEvent.keyboard('{Control>}v{/Control}');
+				await expect.poll(() => chips(composer)).toEqual([ana.attrs, ana.attrs]);
+			});
+
+			it('turns markup into chips, and leaves it as text with pasteMarkup off', async () => {
+				for (const pasteMarkup of [true, false]) {
+					const { screen, composer, content } = await setup({ pasteMarkup });
+					await copyFromField('Ask @[Ana](user:1)');
+					await userEvent.click(content);
+					await userEvent.keyboard('{Control>}v{/Control}');
+					await expect
+						.poll(() => composer.value)
+						.toEqual(
+							pasteMarkup
+								? doc(text('Ask '), chip('user:1', 'Ana'))
+								: doc(text('Ask @[Ana](user:1)'))
+						);
+					screen.unmount();
+				}
+			});
 		});
 
 		it('renders the content of a chip from a snippet', async () => {
@@ -388,6 +454,11 @@ describe('Composer.Mention', () => {
 			expect(composer.state.doc.childCount).toBe(1);
 			expect(composer.text).toBe('hi @a');
 
+			// Tab stays too: it would leave the composer with `@a` as text.
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement).toBe(content);
+			expect(composer.text).toBe('hi @a');
+
 			// With the results in, Enter picks one; after that Enter sends.
 			resolve([{ id: 'user:9', label: 'ada' }]);
 			await expect.poll(options).toEqual(['ada']);
@@ -395,6 +466,33 @@ describe('Composer.Mention', () => {
 			expect(onSubmit).not.toHaveBeenCalled();
 			await userEvent.keyboard('{Enter}');
 			expect(onSubmit).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('A failed request, or one with no answer', () => {
+		it.each([
+			['Enter after a failure', true, '{Enter}'],
+			['Escape and Enter when no answer comes', false, '{Escape}{Enter}']
+		])('sends with %s', async (_name, fails, keys) => {
+			let reject: (error: unknown) => void = () => {};
+			const items = vi.fn(() => new Promise<object[]>((_, no) => (reject = no)));
+			const onSubmit = vi.fn();
+			const { content } = await setup({
+				triggers: [{ char: '@', items, debounce: 0 }],
+				onSubmit
+			});
+			await userEvent.click(content);
+			await userEvent.keyboard('hi @a');
+			await expect.poll(() => items.mock.calls.length).toBeGreaterThan(0);
+			if (fails) {
+				reject(new Error('offline'));
+				await expect
+					.poll(() => document.querySelector('[data-mention-popup]')?.hasAttribute('data-error'))
+					.toBe(true);
+			}
+			await userEvent.keyboard(keys);
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+			expect(onSubmit.mock.calls[0][0].text).toBe('hi @a');
 		});
 	});
 

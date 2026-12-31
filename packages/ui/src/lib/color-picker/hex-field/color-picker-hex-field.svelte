@@ -6,6 +6,7 @@
 	import { useColorPickerContext } from '../root/context.js';
 	import { toHexText } from '../root/color.js';
 	import type { ColorPickerHexFieldProps } from '../types.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	/**
 	 * ColorPicker.HexField — the color as a hex text.
@@ -57,7 +58,7 @@
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }) {
 		onkeydown?.(event as never);
-		if (event.defaultPrevented) return;
+		if (event.defaultPrevented || isComposingKey(event)) return;
 		if (event.key === 'Enter') {
 			event.preventDefault();
 			commitDraft(event);

@@ -211,6 +211,25 @@ describe('ComboBox Multi-Select', () => {
 		});
 	});
 
+	describe('Read-only', () => {
+		it('keeps its tags: no remove button, and no key removes one', async () => {
+			const onValueChange = vi.fn();
+			const screen = render(ComboBoxMultiselectTest, {
+				props: { value: ['apple', 'banana'], readonly: true, onValueChange }
+			});
+			const tags = () => screen.container.querySelectorAll('[data-tag-id]');
+			await expect.poll(() => tags().length).toBe(2);
+			expect(screen.container.querySelector('[data-tag-id] button')).toBeNull();
+
+			screen.container.querySelector<HTMLInputElement>('[role="combobox"]')!.focus();
+			await userEvent.keyboard('{Backspace}{ArrowLeft}{Backspace}{Delete}');
+
+			expect(tags().length).toBe(2);
+			expect(tags()[1].getAttribute('data-focused')).toBe('true');
+			expect(onValueChange).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('Aria Attributes', () => {
 		it('marks selected items with aria-selected', async () => {
 			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });

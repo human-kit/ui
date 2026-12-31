@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Autocomplete } from '@human-kit/ui';
+	import { listRow } from '../../demo-classes.js';
 
 	const fruits = [
 		{ id: 'apple', name: 'Apple' },
@@ -20,7 +21,7 @@
 		<Autocomplete.Input
 			placeholder="Search fruits..."
 			aria-label="Search fruits"
-			class="h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus:border-white pointer-coarse:h-10"
+			class="h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus:border-white pointer-coarse:h-10 pointer-coarse:text-[16px]"
 		/>
 		<Autocomplete.Status />
 		<Autocomplete.List
@@ -32,13 +33,15 @@
 				<Autocomplete.Item
 					id={fruit.id}
 					textValue={fruit.name}
-					class="flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
+					class="flex cursor-default items-center justify-between gap-2 px-2 py-1 {listRow.touch} text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
 				>
 					{fruit.name}
 					<Autocomplete.ItemIndicator />
 				</Autocomplete.Item>
 			{/each}
-			<Autocomplete.Empty class="px-2 py-1 text-sm text-neutral-500 dark:text-neutral-400">
+			<Autocomplete.Empty
+				class="px-2 py-1 text-sm text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
+			>
 				No fruits found
 			</Autocomplete.Empty>
 		</Autocomplete.List>
