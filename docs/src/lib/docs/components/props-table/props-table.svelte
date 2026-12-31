@@ -101,7 +101,7 @@
      share one scroller so they stay in step. -->
 <div class="not-prose overflow-hidden rounded-xl border">
 	<div class="scroll-fade-x" style="--fade-bg: var(--surface)">
-		<div class="overflow-x-auto" data-scroll-x use:scrollEdgesX>
+		<div class="overflow-x-auto" data-scroll-x {@attach scrollEdgesX}>
 			<div class={trackMinWidth}>
 				<div
 					class="{columns} items-center gap-3 border-b bg-(--sink-bg) px-3 py-1.5 text-sm font-medium text-foreground max-sm:hidden"
