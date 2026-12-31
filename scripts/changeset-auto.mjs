@@ -1,10 +1,22 @@
 #!/usr/bin/env node
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PACKAGE_NAME = '@human-kit/ui';
 const CHANGESET_DIR = '.changeset';
+// The library source that a user gets: the tests and their helpers are left out. Keep this
+// list the same as the one of the `Changeset Check` job in `.github/workflows/ci.yml`.
+const LIBRARY_PATHSPEC = [
+	'packages/ui/src/**',
+	':(exclude,glob)packages/ui/src/**/*.test.*',
+	':(exclude,glob)packages/ui/src/**/*.spec.*',
+	':(exclude,glob)packages/ui/src/**/*-test.svelte',
+	':(exclude)packages/ui/src/lib/test-utils',
+	':(exclude)packages/ui/src/lib/test-mocks',
+	':(exclude)packages/ui/src/lib/composer/parity',
+	':(exclude)packages/ui/src/lib/internal/floating/parity'
+];
 
 function run(command) {
 	return execSync(command, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -50,8 +62,21 @@ function getChangedEntries() {
 		.filter((entry) => entry.filePath.length > 0);
 }
 
-function hasLibrarySourceChanges(files) {
-	return files.some((filePath) => filePath.startsWith('packages/ui/src/'));
+function hasLibrarySourceChanges() {
+	const base = process.env.GITHUB_BASE_REF
+		? `origin/${process.env.GITHUB_BASE_REF}`
+		: 'origin/main';
+	// No shell: the pathspecs reach git as they are written.
+	const diff = (range) =>
+		execFileSync('git', ['diff', '--name-only', range, '--', ...LIBRARY_PATHSPEC], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		}).trim();
+	try {
+		return diff(`${base}...HEAD`) !== '';
+	} catch {
+		return diff('HEAD') !== '';
+	}
 }
 
 function hasExistingChangeset() {
@@ -218,7 +243,7 @@ async function main() {
 
 	const files = getChangedFiles();
 	const entries = getChangedEntries();
-	if (!hasLibrarySourceChanges(files)) {
+	if (!hasLibrarySourceChanges()) {
 		console.log('No library source changes detected.');
 		process.exit(0);
 	}
