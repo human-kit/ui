@@ -356,7 +356,7 @@
 				},
 				{
 					"name": "data-shifted",
-					"description": "Present while the item moves by `--sortable-shift` to show the target of a drag."
+					"description": "Present while the item moves by `--sortable-shift-x` and `--sortable-shift-y` to show the target of a drag."
 				},
 				{
 					"name": "data-sortable-item",
@@ -474,7 +474,7 @@
 					"type": "Snippet<[SortableOverlayRenderState]>",
 					"required": false,
 					"default": null,
-					"description": "A copy of the item. It receives the render state: `itemId`, `listId` and `canDrop`."
+					"description": "What the overlay shows. It receives the render state: `itemId`, `listId` and `canDrop`. Without it, the overlay holds a copy of the element of the item, with `data-sortable-copy` on the copy."
 				},
 				{
 					"name": "class",

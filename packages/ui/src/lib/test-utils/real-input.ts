@@ -29,6 +29,35 @@ export async function dragMouseOver(element: Element) {
 }
 
 /**
+ * The mouse or the pen of the browser itself: its release makes the click that the browser makes,
+ * with the capture of the pointer as the browser has it.
+ */
+export function createPointer(pointerType: 'mouse' | 'pen') {
+	const send = (
+		type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
+		point: { x: number; y: number },
+		buttons: number
+	): Promise<unknown> =>
+		cdp().send('Input.dispatchMouseEvent', {
+			type,
+			...inWindow(point.x, point.y),
+			button: 'left',
+			buttons,
+			clickCount: 1,
+			pointerType
+		});
+
+	return {
+		down: (point: { x: number; y: number }) => send('mousePressed', point, 1),
+		move: (point: { x: number; y: number }) => send('mouseMoved', point, 1),
+		async up(point: { x: number; y: number }) {
+			await send('mouseReleased', point, 0);
+			await wait(60);
+		}
+	};
+}
+
+/**
  * One finger of the browser itself, through the debugging protocol. A synthetic `PointerEvent`
  * starts no scroll and no long press, and it is not captured by the element that it lands on.
  */
@@ -43,11 +72,11 @@ export function createFinger() {
 	};
 
 	return {
-		/** Puts the finger on the middle of the element. */
-		async down(element: Element) {
+		/** Puts the finger on the element, on its middle or at `offsetY` from its top. */
+		async down(element: Element, offsetY?: number) {
 			const rect = element.getBoundingClientRect();
 			x = rect.left + rect.width / 2;
-			y = rect.top + rect.height / 2;
+			y = rect.top + (offsetY ?? rect.height / 2);
 			await send('touchStart');
 			await wait(20);
 		},
@@ -59,6 +88,10 @@ export function createFinger() {
 				await send('touchMove');
 				await wait(16);
 			}
+		},
+		/** Moves the finger to a point of the page. */
+		async moveTo(point: { x: number; y: number }, steps?: number) {
+			await this.move(point.x - x, point.y - y, steps);
 		},
 		async up() {
 			await send('touchEnd');

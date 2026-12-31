@@ -57,6 +57,7 @@ export type SortableRootProps = {
 	/**
 	 * How long a finger must stay on an item without a handle, in milliseconds, before a drag
 	 * starts. A swipe before that time scrolls the page. A handle does not wait. The default is 250.
+	 * On a button or a link in the item, the drag also waits for a move, thus a slow tap clicks.
 	 */
 	touchDelay?: number;
 	/**
@@ -205,7 +206,11 @@ export type SortableOverlayRenderState = {
 };
 
 export type SortableOverlayProps = {
-	/** A copy of the item. It receives the render state: `itemId`, `listId` and `canDrop`. */
+	/**
+	 * What the overlay shows. It receives the render state: `itemId`, `listId` and `canDrop`.
+	 * Without it, the overlay holds a copy of the element of the item, with `data-sortable-copy`
+	 * on the copy.
+	 */
 	children?: Snippet<[SortableOverlayRenderState]>;
 	/** The CSS class names of the overlay. */
 	class?: string;

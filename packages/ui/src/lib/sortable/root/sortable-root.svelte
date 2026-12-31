@@ -13,6 +13,7 @@
 		SORTABLE_POSITION_IN_LIST,
 		localize
 	} from '../../internal/localized-strings.js';
+	import { suppressClick, swallowClickAtRelease } from '../../internal/drag/release-click.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import {
@@ -38,6 +39,7 @@
 		type SortableListRegistration,
 		type SortableMoveReason,
 		type SortablePosition,
+		type SortableShift,
 		type SortableRootPart
 	} from './context.js';
 	import {
@@ -49,10 +51,21 @@
 		getLayoutRect,
 		getOverlapArea,
 		getRectDistance,
+		isNestedControl,
+		isPointerPastEnd,
 		isTextEntryTarget,
 		type SortablePoint,
 		type SortableRect
 	} from './sortable-utils.js';
+	import {
+		alignment,
+		getLines,
+		getWrappedIndex,
+		insertAt,
+		wrapItems,
+		type SortableLine,
+		type SortableWrap
+	} from './sortable-wrap.js';
 
 	/**
 	 * Sortable.Root — the drag, the keyboard and the announcements of one or more lists.
@@ -60,7 +73,7 @@
 	 * The data is yours. The root reports a move in `onMove`, and it writes the move into the
 	 * `items` of the lists only when they are bound. The root moves nothing in the document during
 	 * a drag. It gives each item the distance to the place where the drop puts it, in
-	 * `--sortable-shift`, and you move the items with CSS if you want. The root measures the
+	 * `--sortable-shift` (and `-x`, `-y`), and you move the items with CSS. The root measures the
 	 * items one time at the pick-up, and it finds the target in those rects: an item that moves
 	 * does not change the target. A scroll moves the rects by the distance of the scroll.
 	 */
@@ -166,6 +179,8 @@
 		accepts: boolean;
 		/** The `gap` of the list along its axis. */
 		gap: number;
+		/** The layout of a horizontal list whose items are on more than one line, else null. */
+		wrap: SortableWrap | null;
 		scroll: SortablePoint;
 		items: Array<{ id: SortableKey; rect: SortableRect }>;
 		/** The ids of `items`, for `getReach`. */
@@ -178,8 +193,14 @@
 		 * that refuses the item inside a list that takes it gives the item to the list around it.
 		 */
 		aims: boolean;
-		/** The area that the item of the drag covers, at the last move. */
+		/** How far the area of the list goes past its box, see `widenAreas`. */
+		margin: { left: number; top: number; right: number; bottom: number };
+		/** The part of the item that the area of the list covers, at the last move. */
 		overlap: number;
+		/** The list starts at its right edge: a list that gets wider grows to the left. */
+		fromRight: boolean;
+		/** How far the list moved in the layout since the last change of the target. */
+		drift: SortablePoint;
 	};
 
 	// The rects of the drag, from the pick-up. Not reactive: `drag` is the reactive part.
@@ -240,7 +261,7 @@
 	function syncItem(item: SortableItemPart) {
 		const current = drag;
 		let bits = 0;
-		let shift = 0;
+		let shift = NO_SHIFT;
 		if (current) {
 			if (item.id === current.itemId) {
 				bits = pointerDrag && overlayCount > 0 ? ITEM_DRAGGING | ITEM_PLACEHOLDER : ITEM_DRAGGING;
@@ -576,6 +597,10 @@
 	function slotOffset(m: MeasuredList, index: number): [number, number] {
 		const from = itemRect;
 		if (!from || !drag || isOwnPlace(m.list.id, index)) return [0, 0];
+		if (m.wrap) {
+			const { item } = wrapWith(m, index);
+			return [item.x, item.y];
+		}
 		const horizontal = m.list.orientation === 'horizontal';
 		const start = (rect: SortableRect) =>
 			horizontal ? (m.rtl ? rect.right : rect.left) : rect.top;
@@ -598,6 +623,31 @@
 		return horizontal ? [along, reference.top - from.top] : [reference.left - from.left, along];
 	}
 
+	/** The lines of a list that wraps, from where its items were at the pick-up. */
+	function linesOf(m: MeasuredList): SortableLine[] {
+		const own = m.list.id === drag?.from.listId ? drag.from.index : -1;
+		const rects = m.items.map((item) => item.rect);
+		return getLines(own < 0 ? rects : insertAt(rects, own, itemRect!), own);
+	}
+
+	/**
+	 * The indicator and the marked item of a drop at `index`. In a list that wraps, they are in
+	 * `line`: the end of a line and the start of the next one are the same index.
+	 */
+	function marksAt(m: MeasuredList, index: number, line?: SortableLine) {
+		const rects = m.items.map((item) => item.rect);
+		const start = line?.start ?? 0;
+		const near = line ? rects.slice(start, line.end) : rects;
+		const after = index < start + near.length ? m.items[index] : undefined;
+		const item = after ?? m.items[index - 1];
+		return {
+			indicator: getIndicatorGeometry(index - start, near, m.content, m.list.orientation, m.rtl),
+			edge: item
+				? { itemId: item.id, side: after ? ('before' as const) : ('after' as const) }
+				: null
+		};
+	}
+
 	function setDragOffset(node: HTMLElement | null | undefined, x: number, y: number) {
 		node?.style.setProperty('--sortable-drag-x', `${x}px`);
 		node?.style.setProperty('--sortable-drag-y', `${y}px`);
@@ -609,26 +659,15 @@
 	 */
 	function setKeyboardTarget(list: SortableListRegistration, index: number, reveal = true) {
 		if (!drag) return;
+		rebase();
 		const m = measured.find((entry) => entry.list === list);
 		const own = isOwnPlace(list.id, index);
-		const items = m?.items ?? [];
-		const edgeItem = own ? undefined : (items[index] ?? items[index - 1]);
+		const lines = m?.wrap ? linesOf(m) : [];
+		const line = lines.find((entry) => index >= entry.start && index < entry.end) ?? lines.at(-1);
 		updateDrag({
 			target: { listId: list.id, index },
 			overListId: list.id,
-			indicator:
-				m && !own
-					? getIndicatorGeometry(
-							index,
-							items.map((item) => item.rect),
-							m.content,
-							list.orientation,
-							m.rtl
-						)
-					: null,
-			edge: edgeItem
-				? { itemId: edgeItem.id, side: items[index] ? ('before' as const) : ('after' as const) }
-				: null
+			...(m && !own ? marksAt(m, index, line) : { indicator: null, edge: null })
 		});
 		const itemNode = locate(drag.itemId)?.item.element();
 		const [x, y] = m ? slotOffset(m, index) : [0, 0];
@@ -636,7 +675,8 @@
 		// The line must be on the screen. An item that is next to it is near enough. At its own
 		// place the item itself shows the target.
 		if (!reveal) return;
-		const visible = own ? itemNode : edgeItem && list.getItem(edgeItem.id)?.element();
+		const edge = drag.edge;
+		const visible = own ? itemNode : edge && list.getItem(edge.itemId)?.element();
 		visible?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 	}
 
@@ -816,7 +856,17 @@
 		itemElement: HTMLElement | null;
 		start: SortablePoint;
 		last: SortablePoint;
+		/** The pointer at the last change of the target. */
+		aim: SortablePoint;
 		active: boolean;
+		/** The delay of a finger on a control is over: its next move picks the item up. */
+		armed: boolean;
+		/** The pointer went up, or the browser cancelled it: the press is over. */
+		released: boolean;
+		/** The time of the last frame of the scroll. */
+		frameTime: number | undefined;
+		/** The part of a pixel that each axis of the scroll still has to go. */
+		rest: { x: number; y: number };
 		timer: number;
 		frame: number;
 		dirty: boolean;
@@ -835,7 +885,11 @@
 	// A finger may tremble while it waits for the pick-up. More than this is a swipe.
 	const TOUCH_TOLERANCE_PX = 10;
 	const EDGE_ZONE_PX = 48;
+	// The speed of the autoscroll is for a frame of 60 Hz, and goes by time: a screen of 120 Hz
+	// scrolls as fast. A long frame counts only as `MAX_FRAME_MS`, thus the list does not jump.
 	const MAX_SCROLL_SPEED_PX = 16;
+	const FRAME_MS = 1000 / 60;
+	const MAX_FRAME_MS = 50;
 
 	function pressSource(
 		event: PointerEvent,
@@ -865,7 +919,12 @@
 			itemElement: item.element(),
 			start: point,
 			last: point,
+			aim: point,
 			active: false,
+			armed: false,
+			released: false,
+			frameTime: undefined,
+			rest: { x: 0, y: 0 },
 			timer: 0,
 			frame: 0,
 			dirty: false,
@@ -881,7 +940,7 @@
 		win.addEventListener('pointercancel', handlePointerCancel, true);
 		win.addEventListener('keydown', handleSessionKeyDown, true);
 		win.addEventListener('blur', handleWindowBlur);
-		win.addEventListener('resize', wakeScroll);
+		win.addEventListener('resize', followLists);
 		// A press must not select the text near the item, open the menu of a long press, or start
 		// the native drag of a link or an image in the item.
 		win.document.addEventListener('selectstart', preventDefault, true);
@@ -894,11 +953,14 @@
 		// it has `delayTouch`.
 		const waits = !options.handle || options.delayTouch === true;
 		if (event.pointerType === 'touch' && waits && touchDelay > 0) {
+			// A finger on a control of the item can be a slow tap. It gets no pick-up and no
+			// capture, thus the browser gives the control its own click, until the finger moves.
+			const onControl = isNestedControl(event.target, source);
 			session.timer = win.setTimeout(() => {
-				if (session) {
-					session.timer = 0;
-					activate();
-				}
+				if (!session) return;
+				session.timer = 0;
+				if (onControl) session.armed = true;
+				else activate();
 			}, touchDelay);
 		}
 	}
@@ -921,7 +983,8 @@
 				if (distance > TOUCH_TOLERANCE_PX) stopSession();
 				return;
 			}
-			if (distance < dragThreshold) return;
+			// An armed finger can still tremble, as before the delay: it is a tap until it moves.
+			if (current.armed ? distance <= TOUCH_TOLERANCE_PX : distance < dragThreshold) return;
 			// The pick-up finds the target and paints this move itself.
 			activate(event);
 			if (session?.active && event.cancelable) event.preventDefault();
@@ -976,27 +1039,48 @@
 	 */
 	function measure(located: Located) {
 		itemRect = null;
-		// The loops below set `inner` and `aims`, and each move sets `overlap`.
-		measured = getLists().map((list): Omit<MeasuredList, 'inner' | 'aims' | 'overlap'> => {
+		// The loops below set `inner` and `aims`, `widenAreas` sets `margin`, and each move sets
+		// `overlap`.
+		type Measure = Omit<MeasuredList, 'inner' | 'aims' | 'margin' | 'overlap'>;
+		measured = getLists().map((list): Measure => {
 			const node = list.element() as HTMLElement;
 			const horizontal = list.orientation === 'horizontal';
 			const style = getComputedStyle(node);
 			const items: MeasuredList['items'] = [];
+			const rects: SortableRect[] = [];
+			let own = -1;
 			for (const item of list.getItems()) {
 				const itemNode = item.element();
 				if (!itemNode) continue;
 				const rect = getLayoutRect(itemNode);
-				if (item.id === located.item.id) itemRect = rect;
-				else items.push({ id: item.id, rect });
+				if (item.id === located.item.id) {
+					itemRect = rect;
+					own = rects.length;
+				} else items.push({ id: item.id, rect });
+				rects.push(rect);
 			}
+			const content = getContentRect(node);
+			const gap = parseFloat(horizontal ? style.columnGap : style.rowGap) || 0;
+			const wraps = horizontal && getLines(rects, own).length > 1;
 			return {
 				list,
 				node,
 				rect: node.getBoundingClientRect(),
-				content: getContentRect(node),
+				content,
 				rtl: horizontal && isRtl(node),
+				fromRight: style.direction === 'rtl',
+				drift: { x: 0, y: 0 },
 				accepts: canDropInto(list, located),
-				gap: parseFloat(horizontal ? style.columnGap : style.rowGap) || 0,
+				gap,
+				wrap: wraps
+					? {
+							width: content.width,
+							columnGap: gap,
+							rowGap: parseFloat(style.rowGap) || 0,
+							justify: alignment(style.justifyContent),
+							align: alignment(style.alignItems)
+						}
+					: null,
 				scroll: { x: node.scrollLeft, y: node.scrollTop },
 				items
 			};
@@ -1010,21 +1094,94 @@
 				(!m.inner.some((other) => other.accepts) &&
 					!measured.some((other) => other.accepts && other.inner.includes(m)));
 		}
+		widenAreas();
 		watchLists();
+	}
+
+	/**
+	 * In a board, a list takes the area of its whole column, from one side of the board to the
+	 * other. An item under a short column, or over its header, is in that column, not in a taller
+	 * one next to it.
+	 */
+	function widenAreas() {
+		for (const m of measured) m.margin = { left: 0, top: 0, right: 0, bottom: 0 };
+		for (const frame of measured) {
+			if (frame.aims || frame.inner.length === 0) continue;
+			const row = frame.list.orientation === 'horizontal';
+			for (const item of frame.list.getItems()) {
+				const node = item.element();
+				if (!node) continue;
+				const inside = frame.inner.filter((m) => m.aims && node.contains(m.node));
+				// Two lists in one item share it: each keeps its own box.
+				if (inside.length !== 1) continue;
+				const [m] = inside;
+				const column = getLayoutRect(node);
+				const outer = frame.rect;
+				const left = row ? column.left : Math.min(column.left, outer.left);
+				const right = row ? column.right : Math.max(column.right, outer.right);
+				const top = row ? Math.min(column.top, outer.top) : column.top;
+				const bottom = row ? Math.max(column.bottom, outer.bottom) : column.bottom;
+				m.margin = {
+					left: Math.max(0, m.rect.left - left),
+					top: Math.max(0, m.rect.top - top),
+					right: Math.max(0, right - m.rect.right),
+					bottom: Math.max(0, bottom - m.rect.bottom)
+				};
+			}
+		}
+	}
+
+	/** Where a list takes the item: its box, its column, and the room it opened for the item. */
+	function areaOf(m: MeasuredList): SortableRect {
+		const { rect, margin } = m;
+		let left = rect.left - margin.left;
+		let right = rect.right + margin.right;
+		const top = rect.top - margin.top;
+		let bottom = rect.bottom + margin.bottom;
+		// The list of the target is one step longer (`--sortable-list-shift`), and the measures are
+		// from before. Without this, an item in the room that the list shows has no target.
+		const target = drag?.target;
+		if (target?.listId === m.list.id && m.wrap) {
+			bottom = Math.max(bottom, rect.bottom + getListGrowth(m.list.id));
+		} else if (target?.listId === m.list.id && target.listId !== drag?.from.listId) {
+			const step = stepOf(m);
+			if (m.list.orientation === 'vertical') bottom = Math.max(bottom, rect.bottom + step);
+			else if (m.rtl) left = Math.min(left, rect.left - step);
+			else right = Math.max(right, rect.right + step);
+		}
+		return { left, top, right, bottom, width: right - left, height: bottom - top };
 	}
 
 	let listObserver: ResizeObserver | null = null;
 
 	/**
-	 * A list that grows by itself, for example one that loads more items at its end, gives the
-	 * scroll more room while the pointer is still. A resize of a list starts the frames again.
+	 * A change of the size of a list, or of its padding, can move the lists while the pointer is
+	 * still: the room that the drag itself opens moves a centered list, at each frame of its
+	 * transition. A list that loads more items also gives the scroll more room.
 	 */
 	function watchLists() {
 		listObserver?.disconnect();
 		listObserver = null;
 		if (typeof ResizeObserver === 'undefined') return;
-		listObserver = new ResizeObserver(wakeScroll);
-		for (const m of measured) listObserver.observe(m.node);
+		listObserver = new ResizeObserver(followLists);
+		for (const m of measured) listObserver.observe(m.node, { box: 'border-box' });
+	}
+
+	/**
+	 * Keeps what the drag shows at the places where the lists are now. It does not change the
+	 * target: only a move does that, thus a target that moves its list cannot loop.
+	 */
+	function followLists() {
+		rebase();
+		const current = session;
+		if (current?.active) {
+			// Before the writes, as in a move of the pointer.
+			wakeScroll();
+			paint();
+		} else if (drag?.reason === 'keyboard' && drag.target) {
+			const list = lists.get(drag.target.listId);
+			if (list) setKeyboardTarget(list, drag.target.index, false);
+		}
 	}
 
 	const offset = (rect: SortableRect, x: number, y: number): SortableRect => ({
@@ -1037,23 +1194,49 @@
 	});
 
 	/**
-	 * Moves the rects after a scroll. The items can be shifted, thus the root does not measure
-	 * them again: it reads only the position and the scroll of each list.
+	 * Moves the rects to where the lists are now. The items can be shifted, thus the root does not
+	 * measure them again: it reads only the position and the scroll of each list. A move that no
+	 * scroll made adds to the `drift` of the list.
 	 */
 	function rebase() {
+		const scrolled = session?.dirty;
+		let line = drag?.indicator;
 		for (const m of measured) {
 			const now = m.node.getBoundingClientRect();
-			const x = now.left - m.rect.left;
+			// A list that left the page during the drag reads as zeros: it keeps its old place.
+			if (!now.width && !now.height && !now.left && !now.top) continue;
+			const x = m.fromRight ? now.right - m.rect.right : now.left - m.rect.left;
 			const y = now.top - m.rect.top;
 			// The items move with the list, and against the scroll of the list itself.
 			const itemX = x - m.node.scrollLeft + m.scroll.x;
 			const itemY = y - m.node.scrollTop + m.scroll.y;
+			if (!x && !y && !itemX && !itemY) continue;
+			if (!scrolled) m.drift = { x: m.drift.x + x, y: m.drift.y + y };
 			m.rect = offset(m.rect, x, y);
 			m.content = offset(m.content, x, y);
 			m.scroll = { x: m.node.scrollLeft, y: m.node.scrollTop };
 			for (const item of m.items) item.rect = offset(item.rect, itemX, itemY);
 			if (itemRect && drag?.from.listId === m.list.id) itemRect = offset(itemRect, itemX, itemY);
+			if (line && drag?.target?.listId === m.list.id) {
+				line = { ...line, x: line.x + itemX, y: line.y + itemY };
+			}
 		}
+		updateDrag({ indicator: line ?? null });
+	}
+
+	/**
+	 * Whether a change of the target waits. A list that moved since the last change, often by the
+	 * room that the target itself opened, puts other items under a still pointer. A change back
+	 * would move it back, and a finger that trembles would see the target come and go. Thus the
+	 * pointer first goes as far as the list did, at most one step.
+	 */
+	function isHeld(current: PointerSession, listId: SortableKey | undefined): boolean {
+		let far = 0;
+		for (const m of measured) {
+			if (m.list.id !== drag?.target?.listId && m.list.id !== listId) continue;
+			far = Math.max(far, Math.min(Math.hypot(m.drift.x, m.drift.y), stepOf(m)));
+		}
+		return Math.hypot(current.last.x - current.aim.x, current.last.y - current.aim.y) < far;
 	}
 
 	/** One step of a list: the size of the item of the drag along the list, and the gap. */
@@ -1063,44 +1246,109 @@
 	}
 
 	/**
-	 * The distance an item moves along its list to show the target: the items after the item of
-	 * the drag close its place, and the items from the target on open a place. Zero at the own
-	 * place, and when there is no target.
+	 * Where a list that wraps puts its items with the item of the drag at `index` of it, or out
+	 * of it (`null`): the move of each item from its place at the pick-up, the move of the item of
+	 * the drag, and how much taller the list is.
 	 */
-	function getShift(itemId: SortableKey): number {
-		const target = drag?.target;
-		if (!drag || !target) return 0;
-		// Every item asks after a change of the drag: the shifts are computed once for all of them.
-		if (shiftsFor !== drag || shiftsOf !== measured) {
-			shiftsFor = drag;
-			shiftsOf = measured;
-			shifts.clear();
-			for (const m of measured) {
-				m.items.forEach((item, index) => {
-					if (shifts.has(item.id)) return;
-					let shift = 0;
-					if (m.list.id === drag!.from.listId && index >= drag!.from.index) shift -= stepOf(m);
-					if (m.list.id === target.listId && index >= target.index) shift += stepOf(m);
-					shifts.set(item.id, m.rtl ? -shift : shift);
-				});
-			}
+	function wrapWith(m: MeasuredList, index: number | null) {
+		const rect = itemRect!;
+		const own = m.list.id === drag!.from.listId ? drag!.from.index : -1;
+		const sizes = m.items.map((item) => item.rect);
+		const lay = (at: number | null) =>
+			wrapItems(at === null || at < 0 ? sizes : insertAt(sizes, at, rect), m.wrap!);
+		const before = lay(own);
+		const after = lay(index);
+		const sign = m.rtl ? -1 : 1;
+		const move = (from: number, to: number): SortablePoint => ({
+			x: sign * (after.places[to].x - before.places[from].x),
+			y: after.places[to].y - before.places[from].y
+		});
+		let item: SortablePoint = { x: 0, y: 0 };
+		if (index !== null && own >= 0) item = move(own, index);
+		else if (index !== null) {
+			// From another list: the distance to its place in the box of this one.
+			const { x, y } = after.places[index];
+			const left = m.rtl ? m.content.right - x - rect.width : m.content.left + x;
+			item = { x: left - rect.left, y: m.content.top + y - rect.top };
 		}
-		return shifts.get(itemId) ?? 0;
+		return {
+			items: m.items.map((_, i) =>
+				move(own >= 0 && i >= own ? i + 1 : i, index !== null && i >= index ? i + 1 : i)
+			),
+			item,
+			growth: after.height - before.height
+		};
+	}
+
+	/**
+	 * The moves that show the target, from the rects of the pick-up. In a list, the items after
+	 * the item of the drag close its place, and the items from the target on open a place. In a
+	 * list that wraps, `x` and `y` take each item to its place in the new lines.
+	 */
+	function project() {
+		const target = drag?.target;
+		// Every item asks after a change of the drag: the moves are computed once for all of them.
+		if (shiftsFor === drag && shiftsOf === measured) return;
+		shiftsFor = drag;
+		shiftsOf = measured;
+		shifts.clear();
+		growths.clear();
+		if (!drag || !target) return;
+		for (const m of measured) {
+			const isSource = m.list.id === drag.from.listId;
+			const isTarget = m.list.id === target.listId;
+			const wrapped =
+				m.wrap && (isSource || isTarget) ? wrapWith(m, isTarget ? target.index : null) : null;
+			if (wrapped) growths.set(m.list.id, wrapped.growth);
+			const horizontal = m.list.orientation === 'horizontal';
+			m.items.forEach((item, index) => {
+				if (shifts.has(item.id)) return;
+				let shift = 0;
+				if (isSource && index >= drag!.from.index) shift -= stepOf(m);
+				if (isTarget && index >= target.index) shift += stepOf(m);
+				if (m.rtl) shift = -shift;
+				const { x, y } =
+					wrapped?.items[index] ?? (horizontal ? { x: shift, y: 0 } : { x: 0, y: shift });
+				shifts.set(item.id, { along: shift, x, y });
+			});
+		}
+	}
+
+	const NO_SHIFT: SortableShift = { along: 0, x: 0, y: 0 };
+
+	/** The distances in pixels that an item moves to show the target: zero without a target. */
+	function getShift(itemId: SortableKey): SortableShift {
+		project();
+		return shifts.get(itemId) ?? NO_SHIFT;
 	}
 
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache, read through `drag`.
-	const shifts = new Map<SortableKey, number>();
+	const shifts = new Map<SortableKey, SortableShift>();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache, read through `drag`.
+	const growths = new Map<SortableKey, number>();
 	let shiftsFor: SortableDragState | null = null;
 	let shiftsOf: MeasuredList[] | null = null;
 
-	/** How much longer a list is with the target: one step more, or one step less. */
+	/**
+	 * How much longer a list is with the target along its axis: one step more, or one step less.
+	 * A list that wraps grows across instead, see `getListGrowth`: room along its lines would
+	 * change them.
+	 */
 	function getListShift(listId: SortableKey): number {
 		const target = drag?.target;
 		if (!drag || !target || target.listId === drag.from.listId) return 0;
 		const m = measured.find((entry) => entry.list.id === listId);
-		if (!m) return 0;
+		if (!m || m.wrap) return 0;
 		if (listId === target.listId) return stepOf(m);
 		return listId === drag.from.listId ? -stepOf(m) : 0;
+	}
+
+	/** How much taller a list is with the target. */
+	function getListGrowth(listId: SortableKey): number {
+		project();
+		const m = measured.find((entry) => entry.list.id === listId);
+		if (m?.wrap) return growths.get(listId) ?? 0;
+		return m?.list.orientation === 'vertical' ? getListShift(listId) : 0;
 	}
 
 	/** The rect of the item of a pointer drag where it is now: it follows the pointer. */
@@ -1116,20 +1364,22 @@
 	const OVERLAP_HYSTERESIS = 0.1;
 
 	/**
-	 * Finds the target from the rect of the item, not from the pointer: the list that the item
-	 * covers most, and the place of the center of the item in that list. An item over no list
-	 * aims at the nearest list, but only inside the area of the lists. Further out there is no
-	 * target, and a release there cancels the drag.
+	 * Finds the target from the rect of the item: the list whose area the item covers most, and
+	 * the place of the center of the item in that list. An item over no list aims at the nearest
+	 * list while it, or the pointer, is inside the area of the lists. Further out there is no
+	 * target, and a release there cancels the drag. The pointer also puts the item at the end of a
+	 * list, see `isPointerPastEnd`.
 	 */
 	function updatePointerTarget() {
 		const current = session;
 		if (!current?.active || !drag) return;
+		rebase();
 		const rect = getDragRect(current);
 		const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 		const lastId = drag.overListId;
 		let over: MeasuredList | null = null;
 		let last: MeasuredList | null = null;
-		for (const m of measured) m.overlap = m.aims ? getOverlapArea(m.rect, rect) : 0;
+		for (const m of measured) m.overlap = m.aims ? getOverlapArea(areaOf(m), rect) : 0;
 		for (const m of measured) {
 			// A list inside a list wins over the list around it.
 			if (!m.overlap || m.inner.some((other) => other.overlap > 0)) continue;
@@ -1152,42 +1402,59 @@
 			let distance = Infinity;
 			for (const m of measured) {
 				if (!m.aims) continue;
-				left = Math.min(left, m.rect.left);
-				top = Math.min(top, m.rect.top);
-				right = Math.max(right, m.rect.right);
-				bottom = Math.max(bottom, m.rect.bottom);
-				const d = getRectDistance(m.rect, center);
+				const area = areaOf(m);
+				left = Math.min(left, area.left);
+				top = Math.min(top, area.top);
+				right = Math.max(right, area.right);
+				bottom = Math.max(bottom, area.bottom);
+				const d = getRectDistance(area, center);
 				if (d < distance) {
 					distance = d;
 					over = m;
 				}
 			}
-			if (center.x < left || center.x > right || center.y < top || center.y > bottom) over = null;
+			const inside = ({ x, y }: SortablePoint) =>
+				x >= left && x <= right && y >= top && y <= bottom;
+			if (!inside(center) && !inside(current.last)) over = null;
 		}
 		if (!over?.accepts) {
-			updateDrag({ target: null, overListId: over?.list.id ?? null, indicator: null, edge: null });
+			aimAt(current, null, over?.list.id);
 			return;
 		}
 		const rects = over.items.map((item) => item.rect);
 		const orientation = over.list.orientation;
-		const index = getInsertionIndex(center, rects, orientation, over.rtl);
-		const own = isOwnPlace(over.list.id, index);
-		const indicator = own
-			? null
-			: getIndicatorGeometry(index, rects, over.content, orientation, over.rtl);
-		const edgeItem = own ? undefined : (over.items[index] ?? over.items[index - 1]);
-		const edge = edgeItem
-			? {
-					itemId: edgeItem.id,
-					side: over.items[index] ? ('before' as const) : ('after' as const)
-				}
-			: null;
-		updateDrag({
-			target: { listId: over.list.id, index },
-			overListId: over.list.id,
-			indicator,
-			edge
+		let index: number;
+		let line: SortableLine | undefined;
+		if (over.wrap) {
+			({ index, line } = getWrappedIndex(current.last, center, rects, linesOf(over), over.rtl));
+		} else {
+			const end = rects.at(-1);
+			index =
+				end && isPointerPastEnd(current.last, center, end, orientation, over.rtl)
+					? rects.length
+					: getInsertionIndex(center, rects, orientation, over.rtl);
+		}
+		aimAt(current, { listId: over.list.id, index }, over.list.id, {
+			...(isOwnPlace(over.list.id, index)
+				? { indicator: null, edge: null }
+				: marksAt(over, index, line))
 		});
+	}
+
+	/** Takes the target of a move of the pointer. A scroll moves the lists for real: it never waits. */
+	function aimAt(
+		current: PointerSession,
+		target: SortablePosition | null,
+		overListId: SortableKey | undefined,
+		marks: Pick<SortableDragState, 'indicator' | 'edge'> = { indicator: null, edge: null }
+	) {
+		const changes = !samePosition(target, drag!.target);
+		if (changes) {
+			if (!current.dirty && isHeld(current, overListId)) return;
+			current.aim = current.last;
+			for (const m of measured) m.drift = { x: 0, y: 0 };
+		}
+		updateDrag({ target, overListId: overListId ?? null, ...marks });
 	}
 
 	/** Writes the position of the pointer: on the overlay, and on the item as an offset. */
@@ -1231,15 +1498,19 @@
 	 * after a scroll. A loop that asks for every frame makes the browser hold each move of the
 	 * pointer until the next frame.
 	 */
-	function frame() {
+	function frame(time: number) {
 		const current = session;
 		if (!current?.active) return;
 		current.frame = 0;
-		const near = autoScroll && scrollStep(current);
+		// Nothing says how long the first frame of a scroll was: it counts as one.
+		const last = current.frameTime;
+		const frames = last === undefined ? 1 : Math.min(time - last, MAX_FRAME_MS) / FRAME_MS;
+		const near = autoScroll && scrollStep(current, frames);
+		current.frameTime = near ? time : undefined;
+		if (!near) current.rest = { x: 0, y: 0 };
 		if (current.dirty) {
-			current.dirty = false;
-			rebase();
 			updatePointerTarget();
+			current.dirty = false;
 			paint();
 		}
 		if (near) current.frame = requestAnimationFrame(frame);
@@ -1318,11 +1589,46 @@
 		return last <= start ? step : Math.max(step, -Math.max(0, last - start - 1));
 	}
 
+	/**
+	 * What an axis still has to go after a frame that was due `due` pixels. A browser can round a
+	 * scroll to the pixels of the screen, thus it counts what moved, and takes that error back too.
+	 */
+	function getScrollRest(due: number, moved: number): number {
+		return Math.max(-1, Math.min(1, due - (moved || Math.trunc(due))));
+	}
+
+	/** Scrolls one axis of a container. `false`: the container cannot go that way. */
+	function scrollAxis(
+		current: PointerSession,
+		node: Element,
+		axis: 'x' | 'y',
+		speed: number,
+		frames: number
+	): boolean {
+		if (speed === 0) return false;
+		const due = current.rest[axis] + speed * frames;
+		const pixels = Math.trunc(due);
+		let moved = 0;
+		// Less than a pixel only waits, and the scroll goes on.
+		if (pixels !== 0) {
+			const step = limitStep(current, node, axis, pixels);
+			if (step === 0) return false;
+			const property = axis === 'y' ? 'scrollTop' : 'scrollLeft';
+			const before = node[property];
+			node[property] = before + step;
+			moved = node[property] - before;
+			if (moved === 0) return false;
+		}
+		current.rest[axis] = getScrollRest(due, moved);
+		return true;
+	}
+
 	function scrollElement(
 		current: PointerSession,
 		node: Element,
 		point: SortablePoint,
-		view: Window
+		view: Window,
+		frames: number
 	): boolean {
 		const style = view.getComputedStyle(node);
 		const scrollY =
@@ -1337,31 +1643,13 @@
 		const left = Math.max(rect.left, 0);
 		const right = Math.min(rect.right, view.innerWidth);
 		let moved = false;
+		const speed = (position: number, start: number, end: number) =>
+			getEdgeScrollSpeed(position, start, end, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
 		if (scrollY && point.x >= left && point.x <= right) {
-			const speed = limitStep(
-				current,
-				node,
-				'y',
-				getEdgeScrollSpeed(point.y, top, bottom, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
-			);
-			if (speed !== 0) {
-				const before = node.scrollTop;
-				node.scrollTop = before + speed;
-				moved = node.scrollTop !== before;
-			}
+			moved = scrollAxis(current, node, 'y', speed(point.y, top, bottom), frames);
 		}
 		if (scrollX && point.y >= top && point.y <= bottom) {
-			const speed = limitStep(
-				current,
-				node,
-				'x',
-				getEdgeScrollSpeed(point.x, left, right, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
-			);
-			if (speed !== 0) {
-				const before = node.scrollLeft;
-				node.scrollLeft = before + speed;
-				moved = moved || node.scrollLeft !== before;
-			}
+			moved = scrollAxis(current, node, 'x', speed(point.x, left, right), frames) || moved;
 		}
 		return moved;
 	}
@@ -1370,7 +1658,7 @@
 	 * Scrolls the nearest container under the center of the item that can scroll toward the edge,
 	 * and the window after it. A container at its end gives the scroll to the next one out.
 	 */
-	function scrollStep(current: PointerSession): boolean {
+	function scrollStep(current: PointerSession, frames: number): boolean {
 		const doc = current.source.ownerDocument;
 		const view = doc.defaultView;
 		if (!view) return false;
@@ -1384,22 +1672,36 @@
 		let node: Element | null =
 			stack.find((candidate) => !current.itemElement?.contains(candidate)) ?? null;
 		for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
-			if (scrollElement(current, node, point, view)) return true;
+			if (scrollElement(current, node, point, view, frames)) return true;
 		}
-		const dy = limitStep(
-			current,
-			null,
-			'y',
-			getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		const speedY = getEdgeScrollSpeed(
+			point.y,
+			0,
+			view.innerHeight,
+			EDGE_ZONE_PX,
+			MAX_SCROLL_SPEED_PX
 		);
-		const dx = limitStep(
-			current,
-			null,
-			'x',
-			getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		const speedX = getEdgeScrollSpeed(
+			point.x,
+			0,
+			view.innerWidth,
+			EDGE_ZONE_PX,
+			MAX_SCROLL_SPEED_PX
 		);
-		if (dx === 0 && dy === 0) return false;
-		view.scrollBy(dx, dy);
+		const dueY = speedY && current.rest.y + speedY * frames;
+		const dueX = speedX && current.rest.x + speedX * frames;
+		const pixelsY = Math.trunc(dueY);
+		const pixelsX = Math.trunc(dueX);
+		const dy = pixelsY && limitStep(current, null, 'y', pixelsY);
+		const dx = pixelsX && limitStep(current, null, 'x', pixelsX);
+		const waits = (speedY !== 0 && pixelsY === 0) || (speedX !== 0 && pixelsX === 0);
+		if (dx === 0 && dy === 0 && !waits) return false;
+		const { scrollX, scrollY } = view;
+		if (dx !== 0 || dy !== 0) view.scrollBy(dx, dy);
+		current.rest = {
+			x: getScrollRest(dueX, view.scrollX - scrollX),
+			y: getScrollRest(dueY, view.scrollY - scrollY)
+		};
 		return true;
 	}
 
@@ -1464,7 +1766,6 @@
 			const target = drag?.target;
 			const list = target && lists.get(target.listId);
 			if (!target || !list) return;
-			rebase();
 			setKeyboardTarget(list, target.index, false);
 		});
 	}
@@ -1482,6 +1783,7 @@
 			current.last = { x: event.clientX, y: event.clientY };
 			updatePointerTarget();
 		}
+		current.released = true;
 		suppressClick(current.source.ownerDocument.defaultView ?? window);
 		// A release outside the lists, or over a list that refuses the item, is a cancel: the item
 		// stays at its place and takes the focus back.
@@ -1490,6 +1792,7 @@
 
 	function handlePointerCancel(event: PointerEvent) {
 		if (!session || event.pointerId !== session.pointerId) return;
+		session.released = true;
 		if (session.active) finish('cancel', event);
 		else stopSession();
 	}
@@ -1506,16 +1809,6 @@
 		else stopSession();
 	}
 
-	/** The click that follows the release of a drag is not a click on the item. */
-	function suppressClick(view: Window) {
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-		};
-		view.addEventListener('click', swallow, true);
-		view.setTimeout(() => view.removeEventListener('click', swallow, true), 0);
-	}
-
 	function stopSession() {
 		const current = session;
 		if (!current) return;
@@ -1529,7 +1822,7 @@
 		win.removeEventListener('pointercancel', handlePointerCancel, true);
 		win.removeEventListener('keydown', handleSessionKeyDown, true);
 		win.removeEventListener('blur', handleWindowBlur);
-		win.removeEventListener('resize', wakeScroll);
+		win.removeEventListener('resize', followLists);
 		doc.removeEventListener('selectstart', preventDefault, true);
 		doc.removeEventListener('contextmenu', preventDefault, true);
 		doc.removeEventListener('dragstart', preventDefault, true);
@@ -1541,17 +1834,20 @@
 		} catch {
 			// The capture is gone already.
 		}
+		if (current.active && !current.released) {
+			swallowClickAtRelease(win, current.pointerId);
+		}
 		pointerDrag = false;
 	}
 
 	// The browser decides at the touchstart whether a touch scrolls, before a listener added at
 	// the press can run. Thus this listener stays on the root. It stops the scroll of a finger
-	// only while that finger drags an item.
+	// only while that finger drags an item, or is armed to drag one.
 	$effect(() => {
 		const node = rootRef;
 		if (!node || disabled) return;
 		const handleTouchMove = (event: TouchEvent) => {
-			if (session?.active && event.cancelable) event.preventDefault();
+			if ((session?.active || session?.armed) && event.cancelable) event.preventDefault();
 		};
 		node.addEventListener('touchmove', handleTouchMove, { passive: false });
 		return () => node.removeEventListener('touchmove', handleTouchMove);
@@ -1564,6 +1860,16 @@
 		if (!doc) return;
 		doc.addEventListener('scroll', handleScroll, { capture: true, passive: true });
 		return () => doc.removeEventListener('scroll', handleScroll, true);
+	});
+
+	// The item of a pointer drag is a placeholder while an overlay shows it. An effect and not the
+	// register calls of the overlay: it can leave in a teardown, where the state reads as it was
+	// before the change, thus an ended drag reads as open.
+	$effect(() => {
+		void overlayCount;
+		untrack(() => {
+			if (drag) syncItems();
+		});
 	});
 
 	// A disabled root stops its drag. An unmount stops it too.
@@ -1605,29 +1911,33 @@
 				: localize(locale, SORTABLE_HANDLE);
 		},
 		registerList(list) {
-			lists.set(list.id, list);
+			const listId = list.id;
+			lists.set(listId, list);
 			return () => {
-				if (lists.get(list.id) !== list) return;
-				lists.delete(list.id);
-				// A list that leaves during a drag can hold the item of the drag.
-				if (drag && (drag.from.listId === list.id || drag.target?.listId === list.id)) {
-					untrack(() => finish('cancel'));
-				}
+				if (lists.get(listId) !== list) return;
+				lists.delete(listId);
+				// A list that leaves during a drag can hold the item of the drag. Look after the flush:
+				// this runs in a teardown, where a drag that the same change ended still reads as open.
+				queueMicrotask(() => {
+					if (drag && (drag.from.listId === listId || drag.target?.listId === listId)) {
+						finish('cancel');
+					}
+				});
 			};
 		},
 		registerOverlay(getElement) {
 			overlays.add(getElement);
-			overlayCount += 1;
-			// The item of a pointer drag is a placeholder while an overlay shows it.
-			if (drag) syncItems();
+			// The size and not `+= 1` and `-= 1`: a teardown reads the count from before the change,
+			// thus the old overlay of a swap took the count of the new one away.
+			overlayCount = overlays.size;
 			return {
 				paint() {
 					paintOverlaySize();
 					paint();
 				},
 				unregister() {
-					if (overlays.delete(getElement)) overlayCount -= 1;
-					if (drag) untrack(syncItems);
+					overlays.delete(getElement);
+					overlayCount = overlays.size;
 				}
 			};
 		},
@@ -1647,11 +1957,13 @@
 		getLists,
 		getShift,
 		getListShift,
+		getListGrowth,
 		// An item that registers during a drag shows the drag too.
 		syncItem(item) {
 			if (drag) syncItem(item);
 		},
 		announce,
+		dragElement: () => (drag ? (locate(drag.itemId)?.item.element() ?? null) : null),
 		get pendingFocusId() {
 			return pendingFocusId;
 		},
