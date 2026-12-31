@@ -50,6 +50,12 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 		demo: /^\.\/reasoning\/demos\/hero/,
 		element: '.reasoning-hero',
 		reason: 'The demo plays a reply that comes in, from the moment it mounts.'
+	},
+	{
+		demo: /^\.\/gantt\/demos\/hero/,
+		element: '[data-gantt-link]',
+		reason:
+			'Only the browser knows the height of a row. The server draws the links for rows of 40px and stretches them: the ends are in place, and the stroke changes by less than a pixel.'
 	}
 ];
 
