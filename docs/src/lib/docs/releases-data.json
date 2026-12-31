@@ -1,7 +1,38 @@
 [
 	{
+		"version": "1.23.1",
+		"date": "2026-12-31T19:11:55.371Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 414,
+						"prUrl": "https://github.com/human-kit/ui/pull/414",
+						"html": "<p><code>Composer.Content</code>: the console warning about <code>white-space</code> now names <code>Composer.Content</code> and says what to do. Before, it told you to load a CSS file of <code>prosemirror-view</code>, and the library does not use that package.</p>"
+					},
+					{
+						"pr": 410,
+						"prUrl": "https://github.com/human-kit/ui/pull/410",
+						"html": "<p><code>Mention.Highlight</code>: at the end of a long text in a <code>Mention.Input</code>, the tint of a token stays on its letters in WebKit. WebKit lets an input scroll past its last character, to show the caret there (2 px on a Mac), and the highlight stopped that much short. 1.23.0 and earlier versions had this fault.</p>"
+					},
+					{
+						"pr": 414,
+						"prUrl": "https://github.com/human-kit/ui/pull/414",
+						"html": "<p>The package is smaller. It does not contain <code>dist/test-utils</code>, <code>dist/test-mocks</code>, or the internal plans, notes and review template of the components now: 64 files and 153 KB less. No entry of <code>exports</code> pointed at them.</p>"
+					},
+					{
+						"pr": 416,
+						"prUrl": "https://github.com/human-kit/ui/pull/416",
+						"html": "<p><code>Link</code>, <code>Meter</code>, <code>Progress</code>, <code>Command</code>, <code>TagsInput</code>, <code>Table.ColumnResizer</code> and <code>DataGrid.ColumnResizer</code>: they work with Svelte 5.31.0 to 5.34.1. The package accepts those versions, but a page with one of these components gave an error on the server, and <code>Link</code>, <code>Meter</code> and <code>Progress</code> failed in the browser too.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.23.0",
-		"date": "2026-12-31T15:06:30.174Z",
+		"date": "2026-12-31T12:54:43-03:00",
 		"sections": [
 			{
 				"type": "Minor",
