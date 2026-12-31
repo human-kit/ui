@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { dev } from '../../internal/environment.js';
+	import { untrack } from 'svelte';
+	import { browser, dev } from '../../internal/environment.js';
 	import { round } from '../internal/path.js';
 	import { isValue } from '../internal/series.js';
 	import { useChartContext } from '../root/context.js';
@@ -32,6 +33,7 @@
 	const across = $derived(vertical ? ctx.yScale.range : ctx.xScale.range);
 	const top = $derived(Math.min(...across));
 
+	if (!browser && untrack(() => compare)) ctx.server?.note();
 	const unregister = ctx.rule({
 		id,
 		get label() {

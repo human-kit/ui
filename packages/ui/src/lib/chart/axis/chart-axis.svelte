@@ -52,6 +52,9 @@
 	// The size of the tick labels across the axis. The axis label goes after it.
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
+	// Two names of categories must not touch: then the axis shows only one of `every` ticks.
+	let every = $state(1);
+
 	// A web font that loads after the first measure changes the size of the labels. The event comes
 	// for each font, also for one that the labels start to load. `document.fonts.ready` says the
 	// same, but to read it makes the browser do a layout.
@@ -74,28 +77,57 @@
 		// shows the last range: measure after the next one is there.
 		const c = horizontal ? 'x' : 'y';
 		if (!group.querySelector(`[${c}1="${range[0]}"][${c}2="${range[1]}"]`)) return void measures++;
-		if (
-			horizontal &&
-			ctx.xScale.isStale?.(
-				ticks,
-				widths,
-				// Without a width from before, the result is not a number, and `isStale` finds the missing width.
-				Math.abs(
-					(widths?.get(ticks[0]?.label) as number) -
-						(ticksGroup.querySelector('text')?.getComputedTextLength() as number)
-				) > 0.5
-			)
-		) {
-			const shown = ticks;
-			ctx.labelWidths = widths = new Map(
-				[...ticksGroup.querySelectorAll('text')].map((text) => [
-					text.textContent!,
-					text.getComputedTextLength()
-				])
+		const band = (horizontal ? ctx.xScale : ctx.yScale).kind === 'band';
+		// Names that the CSS of the consumer turns can have room that their lengths and boxes do not
+		// show, thus all of them stay.
+		const style = band ? getComputedStyle(ticksGroup.querySelector('text')!) : undefined;
+		const turned = !!style && (style.transform !== 'none' || (style.rotate || 'none') !== 'none');
+		let step = 1;
+		if (horizontal && ctx.xScale.isStale) {
+			// A band scale leaves out the ticks whose labels would touch, thus the grid has the same.
+			if (turned) {
+				// The names turned after the scale left some out.
+				if (widths) {
+					ctx.labelWidths = widths = undefined;
+					return void measures++;
+				}
+			} else if (
+				ctx.xScale.isStale(
+					ticks,
+					widths,
+					// Without a width from before, the result is not a number, and `isStale` finds the missing width.
+					Math.abs(
+						(widths?.get(ticks[0]?.label) as number) -
+							(ticksGroup.querySelector('text')?.getComputedTextLength() as number)
+					) > 0.5
+				)
+			) {
+				const shown = ticks;
+				ctx.labelWidths = widths = new Map(
+					[...ticksGroup.querySelectorAll('text')].map((text) => [
+						text.textContent!,
+						text.getComputedTextLength()
+					])
+				);
+				// The labels that show are other ones: measure their boxes after they are on the page.
+				if (ticks !== shown) return void measures++;
+			}
+		} else if (band && !turned) {
+			// The categories of a vertical axis: the axis hides the names that would touch.
+			const texts = ticksGroup.querySelectorAll('text');
+			// Side by side, two names need the space of a letter between them. One above the other,
+			// they need the size of the font: the box of a line is higher than its letters.
+			const sizes = Array.from(texts, (text) =>
+				horizontal ? text.getBBox().width + 4 : parseFloat(style!.fontSize)
 			);
-			// The labels that show are other ones: measure their boxes after they are on the page.
-			if (ticks !== shown) return void measures++;
+			// The smallest step with which no two names that show are too near.
+			const near = (size: number, i: number) =>
+				i >= step &&
+				i % step === 0 &&
+				(size + sizes[i - step]) / 2 > Math.abs(ticks[i].position - ticks[i - step].position) + 0.5;
+			while (sizes.some(near)) step++;
 		}
+		every = step;
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();
@@ -155,9 +187,10 @@
 			ticksGroup = node;
 		}}
 	>
-		{#each ticks as tick (tick.value)}
+		{#each ticks as tick, i (tick.value)}
 			<g
 				data-tick=""
+				visibility={i % every ? 'hidden' : undefined}
 				transform={horizontal ? `translate(${tick.position},0)` : `translate(0,${tick.position})`}
 			>
 				<line stroke="currentColor" x2={ends[0]} y2={ends[1]} />

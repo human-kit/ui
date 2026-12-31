@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { onResize } from '../internal/resize.js';
-	import { useChartContext, type ChartPoint, type ChartTooltipPoint } from '../root/context.js';
+	import {
+		useChartContext,
+		type ChartPoint,
+		type ChartTexts,
+		type ChartTooltipPoint
+	} from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
 	import { isDismissKey } from '../../internal/composition.js';
 
@@ -27,11 +32,12 @@
 	// The tooltip shows the point under the pointer, or the point that has the keyboard focus.
 	const id = $derived(dismissed ? null : (hoveredId ?? (ctx.focus.visible ? ctx.focus.id : null)));
 
-	// `mode="x"` shows one row of the data table, for a first mark that has rows.
-	const first = $derived(ctx.marks[0]);
+	// `mode="x"` shows one row of the data table, for a first mark that has rows. A mark that only
+	// adds notes has no points, thus it does not decide.
+	const first = $derived(ctx.marks.find((mark) => !mark.note));
 	const row = $derived(mode === 'x' && !!first?.row);
 	// Horizontal bars have their categories on the y axis.
-	const flat = $derived(row && !!first.horizontal?.());
+	const flat = $derived(row && !!first?.horizontal?.());
 	const scale = $derived(flat ? ctx.yScale : ctx.xScale);
 	/** The value of a point on the axis of the rows. */
 	const keyOf = (point: ChartPoint) => (flat ? ctx.toY(point.y) : ctx.toX(point.x));
@@ -42,7 +48,7 @@
 		let least = Infinity;
 		for (const { mark, series, points } of ctx.entries) {
 			points.forEach((point, index) => {
-				const [x, y] = ctx.anchor(mark, series, index)!;
+				const [x, y] = ctx.anchor(mark, series, index) ?? [NaN, NaN];
 				const [along, across] = flat ? [py, x - px] : [px, y - py];
 				// The distance across the axis is so small that it decides only in one row.
 				const distance = Math.abs(scale(keyOf(point)) - along) + Math.abs(across) / 1e6;
@@ -52,11 +58,16 @@
 		return best;
 	}
 
+	type Line = [label: string, text: string, series?: string, active?: boolean];
+	const notesOf = (point: ChartPoint) => ctx.marks.flatMap((mark) => mark.note?.(point) ?? []);
+
 	const tip = $derived.by(() => {
 		const found = ctx.locate(id);
 		if (!found) return null;
-		const { mark, series, points, horizontal } = found.entry;
+		const { mark, series, points, horizontal, share } = found.entry;
 		const point = points[found.index];
+		const anchor = ctx.anchor(mark, series, found.index);
+		if (!anchor) return null;
 		// The points of the row, one for each series, in the order of the legend. Two marks can have
 		// one series, as a line on an area: the first one gives the value.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
@@ -66,22 +77,42 @@
 				inRow.set(p.series, p);
 			}
 		}
-		const textsOf = ({ x, y }: ChartPoint) => [ctx.formatX(ctx.toX(x)), ctx.formatY(ctx.toY(y))];
-		const [xText, yText] = textsOf(point);
-		const [left, y] = ctx.anchor(mark, series, found.index)!;
 		// A tooltip that follows the pointer goes along with it, at the height of the point under it.
 		// The point that has the keyboard focus has no pointer, thus its tooltip stays at the point.
-		const x = follow && hoveredId ? pointerX : left;
+		const [left, y, texts] = anchor;
+		// A mark whose points hold other values gives their texts: the scales cannot write them.
+		const xText = texts?.key ?? ctx.formatX(ctx.toX(point.x));
+		const yText = texts?.values.flat().join(' ').trim() ?? ctx.formatY(ctx.toY(point.y));
+		// The category or the x value first, then the series and the value.
+		const pair = [
+			[ctx.xLabel, xText],
+			[ctx.yLabel, yText]
+		].map((part) => part.join(' ').trim());
+		if (horizontal) pair.reverse();
+		const values = texts?.values ?? [['', pair[1]]];
+		// The series names the first value. A label of that value has the place, thus the series goes
+		// on a line of its own before it.
+		const [[label, text] = ['', '']] = values;
+		const named: ChartTexts['values'] = !point.series
+			? values
+			: label
+				? [[point.series, ''], ...values]
+				: [[point.series, text], ...values.slice(1)];
+		// The share of a part of a whole is in its name, thus the tooltip says it too.
+		const part = share?.(point);
 		return {
 			point,
-			x,
+			x: follow && hoveredId ? pointerX : left,
 			y,
 			xText,
 			yText,
 			horizontal,
+			key: texts?.key ?? pair[0],
+			values: [...named, ...(part ? [['', part] as [string, string]] : []), ...notesOf(point)],
 			points: [...inRow.values()].map((p): ChartTooltipPoint => ({
 				point: p,
-				text: textsOf(p)[+!horizontal],
+				text: horizontal ? ctx.formatX(ctx.toX(p.x)) : ctx.formatY(ctx.toY(p.y)),
+				notes: notesOf(p),
 				active: p === point && !hoveredId
 			}))
 		};
@@ -178,6 +209,8 @@
 		on('pointerenter', () => (closedAt = null));
 		on('pointermove', onPointer);
 		on('pointerdown', onPointer);
+		// Each tap enters too, thus a second tap at a point opens its tooltip again.
+		on('pointerenter', () => (closedAt = null));
 		// A finger leaves the plot when it lifts. The tooltip of a tap stays until the next tap.
 		on<PointerEvent>('pointerleave', (event) => {
 			if (event.pointerType !== 'touch') hoveredId = null;
@@ -383,28 +416,29 @@
 		{#if children}
 			{@render children(shown)}
 		{:else}
-			{@const texts = [
-				[ctx.xLabel, shown.xText],
-				[ctx.yLabel, shown.yText]
-			].map((part) => part.join(' ').trim())}
-			<!-- The category or the x value first, then the series and the value. -->
-			<div data-tooltip-key="">{texts[+shown.horizontal]}</div>
-			<!-- In a row, the names are at the start and the values at the end. -->
-			{#each shown.points as { point, text, active }, i (i)}
-				{@const name = point.series || (row && (flat ? ctx.xLabel : ctx.yLabel))}
+			<!-- The category or the x value first. In a row, a line has the name of a series at the
+			     start and its value at the end, then the notes of the marks without points. -->
+			{@const lines: Line[] = row
+				? shown.points.flatMap(({ point, text, active, notes }): Line[] => [
+						[point.series || (flat ? ctx.xLabel : ctx.yLabel) || '', text, point.series, active],
+						...notes
+					])
+				: shown.values}
+			<div data-tooltip-key="">{shown.key}</div>
+			{#each lines as [label, text, series, active], i (i)}
 				<div
 					data-tooltip-value=""
-					data-series={(row && point.series) || undefined}
-					data-active={(row && active) || undefined}
+					data-series={series || undefined}
+					data-active={active || undefined}
 					style={row
 						? 'display:flex;align-items:center;gap:.5em;font-variant-numeric:tabular-nums'
 						: undefined}
 				>
-					{#if row && point.series}<span data-swatch=""></span>{/if}
-					{#if name}<span data-tooltip-series="" style={row ? 'margin-inline-end:auto' : undefined}
-							>{name}</span
+					{#if series}<span data-swatch=""></span>{/if}
+					{#if label}<span data-tooltip-series="" style={row ? 'margin-inline-end:auto' : undefined}
+							>{label}</span
 						>{/if}
-					{row ? text : texts[+!shown.horizontal]}
+					{text}
 				</div>
 			{/each}
 		{/if}

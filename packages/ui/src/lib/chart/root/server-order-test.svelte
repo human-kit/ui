@@ -8,7 +8,7 @@
 		known = false,
 		onRender
 	}: {
-		part: 'stack' | 'rule' | 'label' | 'grid' | 'legend';
+		part: 'stack' | 'rule' | 'label' | 'grid' | 'legend' | 'compare' | 'interval';
 		/** The chart does not need the second render: the root has what the part gives. */
 		known?: boolean;
 		onRender?: () => void;
@@ -46,6 +46,17 @@
 		{/if}
 		<Chart.Bar layout={part === 'stack' ? 'stacked' : 'grouped'} />
 		{#if part === 'rule'}<Chart.Rule value={140} label="Target" />{/if}
+		{#if part === 'compare'}
+			<Chart.Rule value={30} label="Target" compare={(point) => `${point.y} of 30`} />
+		{/if}
+		{#if part === 'interval'}
+			<Chart.Interval
+				data={[{ month: 'Feb', kind: 'a', low: 10, high: 30 }]}
+				low="low"
+				high="high"
+				label="Range"
+			/>
+		{/if}
 	</Chart.Plot>
 	{#if part === 'legend' && known}<Chart.Legend />{/if}
 </Chart.Root>

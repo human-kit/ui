@@ -1,3 +1,17 @@
+import { browser } from '../../internal/environment.js';
+
+/**
+ * A path, a transform or a position, or nothing on a server while its position is not known. A server makes a
+ * scale one time, at its first read. An axis before a mark reads it first, thus the scale does not
+ * have the categories of a mark with rows of its own. The browser draws these shapes at hydration.
+ */
+export function placed<V extends string | number>(
+	value: V | undefined,
+	transform = ''
+): V | undefined {
+	return browser || !/NaN/.test(value + transform) ? value : undefined;
+}
+
 /** Two decimals are below the precision of a screen, and they keep the markup short. */
 export function round(value: number): number {
 	return Math.round(value * 100) / 100;

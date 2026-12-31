@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DotTest from './dot-test.svelte';
 import OwnCategoriesTest from './own-categories-test.svelte';
+import MarkTest from '../composition/mark-test.svelte';
 
 const dots = () => [...document.querySelectorAll<SVGPathElement>('[data-point]')];
 const names = () => dots().map((dot) => dot.getAttribute('aria-label'));
@@ -143,5 +144,39 @@ describe('Chart.DataTable with dots', () => {
 			'Target, a, 5',
 			'Target, b, 7'
 		]);
+	});
+
+	it('takes the categories of the y axis as the names, as horizontal bars do', async () => {
+		const data = [
+			{ team: 'North', target: 75 },
+			{ team: 'East', target: 85 },
+			{ team: 'South', target: 70 }
+		];
+		render(MarkTest, {
+			mark: 'Dot',
+			markProps: { name: 'Target' },
+			scales: { y: 'band' },
+			root: { data, x: 'target', y: 'team', xLabel: 'Done', yLabel: 'Team' }
+		});
+		// The dots are in the order of the categories, from the top, and not in the order of x.
+		expect(names()).toEqual([
+			'Target, Team North, Done 75',
+			'Target, Team East, Done 85',
+			'Target, Team South, Done 70'
+		]);
+		expect(texts('[data-data-table] th[scope="col"]')).toEqual(['series', 'Team', 'Done']);
+		expect(texts('[data-data-table] tbody tr:first-child td')).toEqual(['Target', 'North', '75']);
+
+		dots()[0].focus();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(dots()[1]);
+		await userEvent.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(dots()[0]);
+
+		await userEvent.keyboard('{ArrowDown}');
+		await tick();
+		expect(texts('[data-tooltip-key]')).toEqual(['Team East']);
+		expect(texts('[data-tooltip-series]')).toEqual(['Target']);
+		expect(texts('[data-tooltip-value]')).toEqual([expect.stringMatching(/^Target\s*Done 85$/)]);
 	});
 });

@@ -35,6 +35,8 @@ export type ChartTooltipPoint<T = unknown> = {
 	text: string;
 	/** Whether the point has the keyboard focus. */
 	active: boolean;
+	/** The label and the text of each note on the point, for example the interval of an error bar. */
+	notes: [label: string, text: string][];
 };
 
 /** The state of the tooltip. */
@@ -52,11 +54,35 @@ export type ChartTooltipState<T = unknown> = {
 	 * `yText` names the category and `xText` is the value.
 	 */
 	horizontal: boolean;
+	/** The label and the text of each value of the point. The label is the series, or a field. */
+	values: [label: string, text: string][];
 	/**
 	 * With `mode="x"`, the points of all of the series at the x value, in the order of the legend.
 	 * `point` is the one nearest to the pointer. In the other mode, it has only `point`.
 	 */
 	points: ChartTooltipPoint<T>[];
+};
+
+/**
+ * The texts of a point, for a mark whose points hold other values than an x and a y value, as a
+ * cell of a heatmap does.
+ */
+export type ChartTexts = {
+	/** The text that names the point, for example its category. */
+	key: string;
+	/** The label and the text of each value. The label can be empty. */
+	values: [label: string, text: string][];
+};
+
+/** A cell of the data table: its text, and the point that it shows. */
+export type ChartTableCell = [text: string | undefined, point?: ChartMissing];
+
+/** The content of the data table. */
+export type ChartTable = {
+	/** The headers of the columns. */
+	head: string[];
+	/** The rows. A row of one point has the `point`, and then the row holds the selection. */
+	rows: { header?: string; cells: ChartTableCell[]; point?: ChartMissing }[];
 };
 
 /** The points of one series of a mark. */
@@ -67,11 +93,20 @@ export type ChartSeries<T = unknown> = {
 	breaks: number[];
 };
 
+/** The position of a point in the plot, in pixels, and its texts when the mark writes them. */
+export type ChartAnchor = [x: number, y: number, texts?: ChartTexts];
+
 /**
  * A row without a valid x or y value. It has no point: only the data table shows it. `x` and `y`
  * are the values as the row has them.
  */
-export type ChartMissing = { index: number; series: string; x: unknown; y: unknown };
+export type ChartMissing = {
+	datum: unknown;
+	index: number;
+	series: string;
+	x: unknown;
+	y: unknown;
+};
 
 /** The series of a mark, with the rows that have no point. */
 export type ChartSeriesList<T = unknown> = ChartSeries<T>[] & { missing?: ChartMissing[] };
@@ -85,8 +120,11 @@ export type ChartMark = {
 	 * mark with data or channels of its own, or the tops of a stack.
 	 */
 	extent?: () => ChartExtent;
-	/** The position in pixels where the tooltip of a point points. */
-	anchor: (series: number, index: number) => [number, number];
+	/**
+	 * The position in pixels where the tooltip of a point points. A mark whose points hold other
+	 * values than an x and a y value also gives their texts, and the tooltip shows them.
+	 */
+	anchor: (series: number, index: number) => ChartAnchor;
 	/**
 	 * The squared distance in pixels from a position on the plot to the shape of a point, for a
 	 * mark with points that have an area. Without it, the distance goes to the anchor.
@@ -119,6 +157,31 @@ export type ChartMark = {
 	 * table add the share, the legend lists the x values, and all of the arrows move in the series.
 	 */
 	share?: (point: ChartPoint) => string;
+	/**
+	 * The data table of the mark, for a mark whose points hold other values than an x and a y value.
+	 * `rowHeader` is the header of the first column from the consumer.
+	 */
+	table?: (rowHeader?: string) => ChartTable;
+	/**
+	 * The labels and the texts that the mark adds to a point of a different mark, for example the
+	 * interval of an error bar. The tooltip and the data table show them. Such a mark has no points.
+	 */
+	note?: (point: ChartPoint) => ChartTexts['values'];
+	/** The steps of the colors of the mark, for `Chart.ColorLegend`. */
+	steps?: () => ChartColorStep[];
+};
+
+/** One step of a color scale. */
+export type ChartColorStep = {
+	/** The index of the step, from 0. The cells of the step have it in `data-step`. */
+	step: number;
+	/** The smallest and the largest value of the step. */
+	from: number;
+	to: number;
+	/** The place of the middle of the step in the domain, from 0 to 1. */
+	value: number;
+	/** The two values as text. */
+	label: string;
 };
 
 /**
@@ -144,8 +207,11 @@ export type ChartEntry = {
 	series: number;
 	points: ChartPoint[];
 	horizontal: boolean;
-	/** Whether the mark shows parts of a whole: all of the arrows move in the series. */
-	share: boolean;
+	/**
+	 * The share of a point as text, for a mark that shows parts of a whole. Then all of the arrows
+	 * move in the series.
+	 */
+	share?: ChartMark['share'];
 };
 
 /** A tick of an axis. */
@@ -240,8 +306,17 @@ export type ChartContext = {
 		 * space, and its label. The chart then guesses the space for the labels.
 		 */
 		guide(side?: keyof ChartMargin, reach?: number, label?: string): void;
+		/**
+		 * Adds the needs of a part that come from the width between the side margins: the browser
+		 * updates a reservation instead.
+		 */
+		need(of: (left: number, right: number) => Partial<ChartMargin>): void;
 		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
 		list(): void;
+		/** Tells that a part adds a text to the names of the points, also of those before it. */
+		note(): void;
+		/** The rules for the name of a point, also the ones that have not started again. */
+		rules(): ReadonlyArray<ChartRule>;
 	};
 	/** The id of the `Chart.Title` element, when one is in the DOM. */
 	titleId: string | null;
@@ -266,7 +341,7 @@ export type ChartContext = {
 	/** The entry and the index of the point with the id, or `null`. */
 	locate(id: string | null): { entry: ChartEntry; index: number } | null;
 	/** The position in pixels where the tooltip of a point points, from its mark. */
-	anchor(mark: string, series: number, index: number): [number, number] | null;
+	anchor(mark: string, series: number, index: number): ChartAnchor | null;
 	/** The id of the point nearest to a position on the screen, within 40 pixels, or `null`. */
 	nearest(clientX: number, clientY: number): string | null;
 	/**

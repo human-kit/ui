@@ -38,6 +38,26 @@ describe('Chart.DataTable: a row without a value', () => {
 		expect(rows()).toEqual(table);
 	});
 
+	it.each(['Lollipop', 'Radar', 'RadialBar', 'PolarArea', 'Stream'] as const)(
+		'keeps the row of a mark that makes its series again: %s',
+		(mark) => {
+			render(ValuesTest, { mark, data: months, own: mark === 'Stream', xScale: band });
+			expect(rows()).toEqual(table);
+		}
+	);
+
+	it.each(['Funnel', 'Waffle'] as const)('keeps the row of a part of a whole: %s', (mark) => {
+		render(ValuesTest, { mark, data: months, xScale: band });
+		expect(rows().map(([key, value, share]) => [key, value, !!share])).toEqual(
+			table.map(([key, value]) => [key, value, !!value])
+		);
+	});
+
+	it('puts the rows of a beeswarm without a point last', () => {
+		render(ValuesTest, { mark: 'Beeswarm', data: months, xScale: band });
+		expect(rows().map(([key]) => key)).toEqual(['Jan', 'May', 'Feb', 'Mar', 'Apr']);
+	});
+
 	it('keeps the row of horizontal bars, and of a mark with its own data', () => {
 		render(ValuesTest, { mark: 'Bar', data: months, horizontal: true, yScale: band });
 		expect(rows()).toEqual(table);

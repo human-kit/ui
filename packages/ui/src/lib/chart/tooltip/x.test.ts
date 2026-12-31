@@ -183,7 +183,10 @@ describe('Chart.Tooltip mode="x"', () => {
 				expect(box()).toBeNull();
 				await send('pointermove', 200, 182);
 				expect(rows()).toEqual(['A 80']);
-			} else expect(rows()).toHaveLength(1);
+			} else {
+				// The point of a slice has its share on a second line.
+				expect(rows()).toEqual(['A 20', '66.7%']);
+			}
 			expect(rule()).toBeNull();
 		}
 	);

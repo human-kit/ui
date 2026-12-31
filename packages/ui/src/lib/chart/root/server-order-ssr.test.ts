@@ -4,7 +4,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import ServerOrderTest from './server-order-test.svelte';
 
-type Part = 'stack' | 'rule' | 'label' | 'grid' | 'legend';
+type Part = 'stack' | 'rule' | 'label' | 'grid' | 'legend' | 'compare' | 'interval';
 /** The HTML without the markers of Svelte and the ids that it counts. */
 const html = (part: Part, known: boolean) =>
 	render(ServerOrderTest, { props: { part, known } })
@@ -41,6 +41,16 @@ describe('a part that changes what comes before it, on a server', () => {
 			expect(renders(false)).toBe(2);
 		}
 	);
+
+	// A mark writes its names before the parts that come after it start.
+	it.each<{ part: Part; known: boolean; name: string }>([
+		{ part: 'compare', known: false, name: '40 of 30' },
+		{ part: 'compare', known: true, name: '40 of 30' },
+		{ part: 'interval', known: false, name: 'Range 10 – 30' },
+		{ part: 'interval', known: true, name: 'Range 10 – 30' }
+	])('$part: the names have its note, known domain $known', ({ part, known, name }) => {
+		expect(plot(html(part, known))).toMatch(new RegExp(`aria-label="[^"]*${name}`));
+	});
 
 	it('legend: a legend before the plot has the names of the series', () => {
 		const first = legend(html('legend', false));

@@ -1,4 +1,10 @@
-import type { ChartMissing, ChartSeries, ChartSeriesList, ChartValue } from '../root/context.js';
+import type {
+	ChartMissing,
+	ChartPoint,
+	ChartSeries,
+	ChartSeriesList,
+	ChartValue
+} from '../root/context.js';
 import { read, type Channel } from './channel.js';
 import { dev } from '../../internal/environment.js';
 
@@ -67,6 +73,68 @@ export function groupRows<T>(
 		}
 	}
 	return Object.assign([...out.values()], { missing });
+}
+
+/**
+ * Gives each point its row index as its key when two points have the same key. A mark that makes
+ * its own points uses it.
+ */
+export function uniqueKeys(points: { key: string | number; index: number }[]) {
+	if (new Set(points.map((p) => p.key)).size === points.length) return;
+	if (dev) {
+		console.warn(
+			'Chart: two points have the same key. The chart uses the row index as the key of each point. Give a `key` channel with a value that is unique.'
+		);
+	}
+	for (const p of points) p.key = p.index;
+}
+
+/**
+ * Gives the rows without a point to `series`, for a mark that makes its series again from `rows`.
+ * A mark that shows one series has only the rows of that one.
+ */
+export function withMissing<T>(
+	series: ChartSeries<T>[],
+	rows: { missing?: ChartMissing[] },
+	single = false
+): ChartSeriesList<T> {
+	const [first] = series;
+	const missing = rows.missing?.filter((p) => !single || !first || p.series === first.name);
+	return Object.assign(series, { missing });
+}
+
+/**
+ * Takes out the points that `draws` refuses, for a mark that cannot draw them. They go in `missing`:
+ * the data table shows them, and the keyboard does not stop on them. A series without a point goes.
+ */
+export function onlyDrawn<T>(
+	rows: ChartSeriesList<T>,
+	draws: (point: ChartPoint<T>) => boolean
+): ChartSeriesList<T> {
+	const hidden = rows.flatMap((s) => s.points.filter((p) => !draws(p)));
+	const series = rows
+		.map((s) => ({ ...s, points: s.points.filter(draws) }))
+		.filter((s) => s.points.length);
+	return Object.assign(series, { missing: [...(rows.missing ?? []), ...hidden] });
+}
+
+/** Whether a mark that shows the value as a size can draw the point: a size is not negative. */
+export const hasSize = (point: ChartPoint) => +point.y >= 0;
+
+/**
+ * Sorts the items, which are in the order of the data, by their place. An item without a place, thus
+ * with `NaN`, stays after the item before it in the data.
+ */
+export function inPlace<I>(items: readonly I[], place: (item: I) => number): I[] {
+	let last = -Infinity;
+	return items
+		.map((item) => {
+			const at = place(item);
+			if (!isNaN(at)) last = at;
+			return [last, item] as const;
+		})
+		.sort(([a], [b]) => a - b)
+		.map(([, item]) => item);
 }
 
 /**

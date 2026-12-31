@@ -2,7 +2,12 @@
 	import { browser } from '../../internal/environment.js';
 	import { channelName } from '../internal/channel.js';
 	import { inDataOrder, isValue } from '../internal/series.js';
-	import { useChartContext, type ChartContext, type ChartPoint } from '../root/context.js';
+	import {
+		useChartContext,
+		type ChartContext,
+		type ChartMissing,
+		type ChartPoint
+	} from '../root/context.js';
 	import type { ChartDataTableProps } from '../types.js';
 
 	let {
@@ -17,15 +22,20 @@
 	if (!browser) ctx.server?.list();
 
 	/** A point, or a row of the data without one. */
-	type Item = Pick<ChartPoint, 'index' | 'series'> & { x: unknown; y: unknown };
-	type Cell = { text?: string; point?: Item };
+	type Item = ChartMissing;
+	/** The text of a cell, and the point that it shows. */
+	type Cell = [text?: string, point?: Item];
 	type Row = { header?: string; cells: Cell[]; point?: Item };
 	/** An axis: the header of its column, the field of a point, and the functions of its values. */
 	type Axis = [string, 'x' | 'y', ChartContext['toX'], ChartContext['formatX']];
 
-	const table = $derived.by(() => {
+	const table = $derived.by((): { head: string[]; rows: Row[] } => {
 		const { marks } = ctx;
-		const first = marks[0];
+		// A mark that only adds notes to the points of the others does not make the table.
+		const first = marks.find((mark) => !mark.note);
+		// A mark whose points hold other values than an x and a y value makes its own table.
+		if (first?.table) return first.table(rowHeader);
+
 		const axes: Axis[] = [
 			[ctx.xLabel ?? channelName(ctx.x, 'x'), 'x', ctx.toX, ctx.formatX],
 			[ctx.yLabel ?? channelName(ctx.y, 'y'), 'y', ctx.toY, ctx.formatY]
@@ -40,6 +50,16 @@
 			const n = toNumber(value);
 			const key = isNaN(n) ? (value as string) : n;
 			return [key, format(key)];
+		};
+		/** The text of the value. The notes of the other marks, for example an interval, go after it. */
+		const valueText = (item: Item) => {
+			const [value, text] = read(values, item);
+			if (value === undefined) return;
+			// A row without a key has no place on the axis, thus no mark has a note for it.
+			const notes = isValue(item[keys[1]])
+				? marks.flatMap((mark) => mark.note?.(item as ChartPoint) ?? [])
+				: [];
+			return [text, ...notes.flat()].join(' ');
 		};
 
 		// A mark of single points, as the dot mark, makes one row per point, in the order of the
@@ -56,9 +76,9 @@
 				head: [rowHeader ?? channelName(ctx.series, 'series'), keys[0], values[0]].slice(from),
 				rows: items.map((item): Row => ({
 					point: item,
-					cells: [item.series, read(keys, item)[1], read(values, item)[1]]
+					cells: [item.series, read(keys, item)[1], valueText(item)]
 						.slice(from)
-						.map((text) => ({ text }))
+						.map((text): Cell => [text])
 				}))
 			};
 		}
@@ -85,8 +105,8 @@
 				const id = key ?? item;
 				const line = lines.get(id) ?? { at, header, cells: new Map() };
 				lines.set(id, line);
-				const [value, text] = read(values, item);
-				if (value !== undefined) line.cells.set(item.series, { text, point: item });
+				const text = valueText(item);
+				if (text !== undefined) line.cells.set(item.series, [text, item]);
 			}
 		}
 		// A mark of parts of a whole has one series, and a column with the share of each part. Its
@@ -102,16 +122,16 @@
 			rows: [...lines.values()]
 				.sort((a, b) => a.at - b.at)
 				.map(({ header, cells }): Row => {
-					const own: Cell[] = [...names].map((name) => cells.get(name) ?? {});
-					const { point } = own[0];
+					const own: Cell[] = [...names].map((name) => cells.get(name) ?? []);
+					const point = own[0][1];
 					return {
 						header,
 						point: share && point,
 						cells: [
 							// A header cell must have a text, thus a row without a key starts with an empty cell.
-							...(header === undefined ? [{}] : []),
+							...(header === undefined ? [[] as Cell] : []),
 							...own,
-							...(share ? [{ text: point && share(point as ChartPoint) }] : [])
+							...(share ? [[point && share(point as ChartPoint)] as Cell] : [])
 						]
 					};
 				})
@@ -129,7 +149,7 @@
 	// a hidden table of 1px would be as wide as its text, and a box that scrolls around the chart
 	// would scroll for no reason. The overflow of the box cuts that width.
 	const HIDDEN =
-		'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+		'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
 </script>
 
 <div style={visibility === 'screen-reader' ? HIDDEN : undefined}>
@@ -154,8 +174,8 @@
 				<tr aria-current={current(row.point)} data-selected={current(row.point)}>
 					{#if row.header !== undefined}<th scope="row">{row.header}</th>{/if}
 					{#each row.cells as cell, i (i)}
-						{@const picked = current(row.point ? undefined : cell.point)}
-						<td aria-current={picked} data-selected={picked}>{cell.text}</td>
+						{@const picked = current(row.point ? undefined : cell[1])}
+						<td aria-current={picked} data-selected={picked}>{cell[0]}</td>
 					{/each}
 				</tr>
 			{/each}

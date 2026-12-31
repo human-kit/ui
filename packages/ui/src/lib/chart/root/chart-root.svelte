@@ -2,7 +2,7 @@
 	import { textWidth } from '../internal/text-width.js';
 	import { onDestroy, untrack } from 'svelte';
 	import { getLocaleContext } from '../../locale-provider/context.js';
-	import { move } from '../internal/navigation.js';
+	import { hasModifier, move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
 	import { browser, dev } from '../../internal/environment.js';
@@ -171,7 +171,13 @@
 	// short float: without the 0.01, a need of 10 px can read 10.00001 and take 11 px.
 	const sizes = live(() => {
 		const needs = [...reserved.all.values()];
-		if (!browser) needs.push(guess());
+		if (!browser) {
+			needs.push(guess());
+			const [left, right] = [3, 1].map((i) =>
+				Math.ceil(marginProp?.[SIDES[i]] ?? Math.max(MIN_MARGIN, ...needs.map((need) => need[i])))
+			);
+			for (const of of late) needs.push(listOf(of(left, right)));
+		}
 		return SIDES.map(
 			(side, i) =>
 				marginProp?.[side] ??
@@ -201,19 +207,21 @@
 	// The rules that make a line. A function and not a `$derived`: on a server, a `$derived` keeps
 	// the value of its first read, and the plot reads it before the rules in it start.
 	const ruleList = () => [...rules.all.keys()].filter((rule) => rule.text);
+	// A second render of a server writes the names of the points before the rules start again: the
+	// ones of the first render give their texts until then.
+	let earlier: ChartRule[] = [];
+	const noting = () => {
+		const now = [...rules.all.keys()];
+		return now.concat(earlier.slice(now.length));
+	};
 
 	const entries = live(() => {
 		const out: ChartEntry[] = [];
 		for (const [mark, m] of marks.all) {
+			const horizontal = m.horizontal?.() ?? false;
+			const share = m.share;
 			m.read().forEach(({ points }, series) => {
-				if (points[0])
-					out.push({
-						mark,
-						series,
-						points,
-						horizontal: m.horizontal?.() ?? false,
-						share: !!m.share
-					});
+				if (points[0]) out.push({ mark, series, points, horizontal, share });
 			});
 		}
 		// The keyboard goes through the series in the order of the legend: the series of the same
@@ -446,6 +454,9 @@
 	const axes: Partial<ChartMargin> = {};
 	let guided = false;
 	let listed = false;
+	let noted = false;
+	/** The needs of parts that come from the width between the side margins. */
+	const late: ((left: number, right: number) => Partial<ChartMargin>)[] = [];
 
 	/** The needs of the axes, from the texts of their labels. */
 	function guess() {
@@ -502,11 +513,14 @@
 	const server: ChartContext['server'] = browser
 		? undefined
 		: {
+				need: (of) => void late.push(of),
 				guide(side, reach = TICK_SIZE, label) {
 					guided = true;
 					if (side) axes[side] = reach + (label ? LABEL_SIZE : 0);
 				},
-				list: () => (listed ||= !markCount)
+				list: () => (listed ||= !markCount),
+				note: () => (noted ||= markCount > 0),
+				rules: () => noting().filter((rule) => rule.text)
 			};
 	/** The children on a server: one time, or two times when a part changed what comes before it. */
 	const twice = () =>
@@ -515,9 +529,10 @@
 			const known = () => [sizes(), xAxis.scale.domain, yAxis.scale.domain].join();
 			const first = known();
 			turn++;
-			const again = first !== known() || (fluid && !!shape) || (listed && !!markCount);
+			const again = first !== known() || (fluid && !!shape) || (listed && !!markCount) || noted;
 			// The parts register again. A mark takes the id, and the place, that it had.
 			markCount = 0;
+			if (again) earlier = [...rules.all.keys()];
 			rules.all.clear();
 			return again;
 		});
@@ -539,7 +554,7 @@
 		texts.splice(mark?.list ? 0 : 1, 0, point.series);
 		// The share of a slice and the texts of the rules come last. An empty text adds nothing.
 		if (mark?.share) texts.push(mark.share(point));
-		for (const rule of rules.all.keys()) texts.push(rule.note(point));
+		for (const rule of noting()) texts.push(rule.note(point));
 		return texts.filter(Boolean).join(', ');
 	}
 
@@ -679,6 +694,8 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	const NAVIGATION = /^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/;
+
 	let lifted: MouseEvent | null = null;
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
@@ -690,6 +707,9 @@
 				select(id);
 				return;
 			}
+			// A navigation key is for the chart also when the point cannot move: the page must not scroll.
+			if (hasModifier(event) || !NAVIGATION.test(key)) return;
+			event.preventDefault();
 			const position = locate(id)!;
 			const { horizontal, share } = position.entry;
 			const next = move(
@@ -698,7 +718,6 @@
 				(share ? /Down|Up/.test(key) : horizontal) ? (TURN[key] ?? key) : key
 			);
 			if (!next) return;
-			event.preventDefault();
 			const entry = entries()[next.series];
 			activeId = pointId(entry.mark, entry.series, next.index);
 			document.getElementById(activeId)?.focus();

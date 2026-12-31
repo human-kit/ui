@@ -125,6 +125,13 @@
 					"description": "Whether the categories of the mark are on the y axis, as in a horizontal bar chart. Then\n`yText` names the category and `xText` is the value."
 				},
 				{
+					"name": "values",
+					"type": "[label: string, text: string][]",
+					"required": true,
+					"default": null,
+					"description": "The label and the text of each value of the point. The label is the series, or a field."
+				},
+				{
 					"name": "points",
 					"type": "ChartTooltipPoint<T>[]",
 					"required": true,
@@ -159,6 +166,13 @@
 					"required": true,
 					"default": null,
 					"description": "Whether the point has the keyboard focus."
+				},
+				{
+					"name": "notes",
+					"type": "[label: string, text: string][]",
+					"required": true,
+					"default": null,
+					"description": "The label and the text of each note on the point, for example the interval of an error bar."
 				}
 			],
 			"dataAttributes": []
