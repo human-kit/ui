@@ -8,6 +8,7 @@
 		trigger?: 'focus' | 'input' | 'press';
 		closeOnSelect?: boolean;
 		disabledKeys?: string[];
+		readonly?: boolean;
 	}
 
 	let {
@@ -22,7 +23,8 @@
 		onValueChange,
 		trigger = 'press',
 		closeOnSelect = false,
-		disabledKeys = []
+		disabledKeys = [],
+		readonly = false
 	}: Props = $props();
 
 	function handleChange(newValue: string | number | null | (string | number)[]) {
@@ -37,6 +39,7 @@
 	selectionMode="multiple"
 	{trigger}
 	{closeOnSelect}
+	{readonly}
 	onChange={handleChange}
 >
 	<div class="combobox-container">

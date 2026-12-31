@@ -319,6 +319,11 @@
 			"svelte": "./dist/tabs/index.js",
 			"default": "./dist/tabs/index.js"
 		},
+		"./tags-input": {
+			"types": "./dist/tags-input/index.d.ts",
+			"svelte": "./dist/tags-input/index.js",
+			"default": "./dist/tags-input/index.js"
+		},
 		"./toggle": {
 			"types": "./dist/toggle/index.d.ts",
 			"svelte": "./dist/toggle/index.js",
@@ -443,7 +448,7 @@
 		"!dist/internal/floating/parity"
 	],
 	"scripts": {
-		"package": "svelte-kit sync && svelte-package && node ../../scripts/strip-dist-comments.mjs dist && node ../../scripts/gen-package-docs.mjs && publint",
+		"package": "svelte-kit sync && svelte-package && node ../../scripts/check-dist-types.mjs dist && node ../../scripts/strip-dist-comments.mjs dist && node ../../scripts/gen-package-docs.mjs && publint",
 		"prepublishOnly": "pnpm run package",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

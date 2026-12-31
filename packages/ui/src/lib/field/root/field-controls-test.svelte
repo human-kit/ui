@@ -21,7 +21,8 @@
 		DatePicker: '[role="group"]',
 		DateRangePicker: '[role="group"]',
 		TimePicker: '[role="group"]',
-		TransferList: '[data-transfer-list]'
+		TransferList: '[data-transfer-list]',
+		TagsInput: '[data-tags-input-input]'
 	} as const;
 	export type ControlName = keyof typeof CONTROLS;
 </script>
@@ -45,6 +46,7 @@
 	import { Slider } from '../../slider/index.js';
 	import { Switch } from '../../switch/index.js';
 	import TextArea from '../../textarea/index.js';
+	import { TagsInput } from '../../tags-input/index.js';
 	import { TimePicker } from '../../timepicker/index.js';
 	import { TransferList } from '../../transfer-list/index.js';
 	import { Form } from '../../form/index.js';
@@ -182,6 +184,13 @@
 				{#snippet children(segment)}<TimePicker.Segment {segment} />{/snippet}
 			</TimePicker.Input>
 		</TimePicker.Root>
+	{:else if control === 'TagsInput'}
+		<TagsInput.Root>
+			<TagsInput.Tags>
+				{#snippet children({ item })}<TagsInput.Tag>{item.label}</TagsInput.Tag>{/snippet}
+			</TagsInput.Tags>
+			<TagsInput.Input />
+		</TagsInput.Root>
 	{:else if control === 'TransferList'}
 		<TransferList.Root items={fruits}>
 			<TransferList.Source label="Available">

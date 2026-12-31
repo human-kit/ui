@@ -1,10 +1,15 @@
 <script lang="ts" generics="T extends object = object">
+	import { TAG_REMOVED, localize } from '../../internal/localized-strings.js';
+	import { announcePolite } from '../../primitives/live-announcer.js';
+	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { takeField } from '../../primitives/field-context.js';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isArrowToTags, markAfterRemoval, markedTagAction } from '../../internal/tag-keys.js';
+	import { isShortcut } from '../../internal/shortcut.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -21,8 +26,8 @@
 	} from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
-	import { isComposingKey } from '../../internal/composition.js';
 	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
+	import { isComposingKey } from '../../internal/composition.js';
 	import { isTextKey, moveHighlight } from '../../internal/list-keys.js';
 
 	type ComboBoxProps<T> = {
@@ -129,6 +134,9 @@
 		...rest
 	}: ComboBoxProps<T> = $props();
 
+	// Without a `LocaleProvider` there is no store, and `$localeStore` is `undefined`.
+	const localeStore = useLocaleContextOptional()?.locale;
+
 	const keptValue = keptProp(
 		() => [rest.valueOf(), rest],
 		'value',
@@ -229,6 +237,8 @@
 	let focusedTagId: string | number | null = $state(null);
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
+	// A removed tag speaks alone: `ComboBox.Status` waits for the next change of the user.
+	let statusQuiet = $state(false);
 	let popoverPointerDownPending = $state(false);
 	let shouldCloseOnEscapeState = $state(true);
 	let shouldCloseOnBlurState = $state(true);
@@ -444,6 +454,7 @@
 		// No-op guard: prevents duplicate onOpenChange notifications when close
 		// is requested twice (e.g. Escape closing and then blur handling).
 		if (open === currentIsOpen) return;
+		statusQuiet = false;
 		if (!isOpenControlled) {
 			isOpenInternal = open;
 			keptOpen.value = open; // Update bindable prop
@@ -457,6 +468,7 @@
 	}
 
 	function setInputValueHandler(val: string) {
+		statusQuiet = false;
 		// Clear tag virtual focus when typing
 		focusedTagId = null;
 		// The rows that mount with the list that this text opens are old too.
@@ -473,12 +485,7 @@
 		// Instant deselection when input is cleared (single mode only)
 		// In multiple mode, selections are managed via tags, not input
 		if (selectionMode === 'single' && val.trim() === '' && currentSelection.size > 0) {
-			const emptySelection = new Set<string | number>();
-			if (!isSelectionControlled) {
-				selectedInternal = emptySelection;
-				keptValue.value = toExternalValue(emptySelection);
-			}
-			onChange?.(toExternalValue(emptySelection));
+			commitSelection(new Set());
 			selectedLabel = '';
 		}
 	}
@@ -546,8 +553,18 @@
 		}
 	});
 
+	/** Takes a new selection, unless the parent controls it, and reports it. */
+	function commitSelection(next: Set<string | number>) {
+		if (!isSelectionControlled) {
+			selectedInternal = next;
+			keptValue.value = toExternalValue(next);
+		}
+		onChange?.(toExternalValue(next));
+	}
+
 	function selectItem(id: string | number, label: string) {
 		let newSelection: Set<string | number>;
+		statusQuiet = false;
 
 		if (selectionMode === 'single') {
 			newSelection = new Set([id]);
@@ -581,12 +598,12 @@
 			}
 		}
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			// Update bindable value
-			keptValue.value = toExternalValue(newSelection);
-		}
-		onChange?.(toExternalValue(newSelection));
+		commitSelection(newSelection);
+	}
+
+	/** The text of a tag. An item of a closed or filtered list is not there to ask. */
+	function tagLabel(id: string | number) {
+		return selectedLabels.get(id) ?? navigation.itemLabels.get(id) ?? String(id);
 	}
 
 	function removeItem(id: string | number) {
@@ -597,14 +614,15 @@
 		const newSelection = new Set(
 			Array.from(currentSelection).filter((selectedId) => selectedId !== id)
 		);
-		// Remove from persistent labels
-		selectedLabels.delete(id);
+		commitSelection(newSelection);
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			keptValue.value = toExternalValue(newSelection);
+		// The parent can refuse the removal: the tag then stays, with its label, and nothing is said.
+		if (!currentSelection.has(id)) {
+			const tag = tagLabel(id);
+			announcePolite(localize($localeStore, TAG_REMOVED, { tag }), inputRef?.ownerDocument);
+			selectedLabels.delete(id);
+			statusQuiet = true;
 		}
-		onChange?.(toExternalValue(newSelection));
 
 		// Clear selectedLabel if we removed the last item
 		if (newSelection.size === 0) {
@@ -613,13 +631,7 @@
 	}
 
 	function clearSelection() {
-		const emptySelection = new Set<string | number>();
-
-		if (!isSelectionControlled) {
-			selectedInternal = emptySelection;
-			keptValue.value = toExternalValue(emptySelection);
-		}
-		onChange?.(toExternalValue(emptySelection));
+		commitSelection(new Set());
 		selectedLabel = '';
 
 		// Also clear the input
@@ -632,14 +644,7 @@
 		const isSame =
 			currentSelection.size === initialSelection.size &&
 			Array.from(initialSelection).every((id) => currentSelection.has(id));
-		if (!isSame) {
-			const next = toExternalValue(initialSelection);
-			if (!isSelectionControlled) {
-				selectedInternal = initialSelection;
-				keptValue.value = next;
-			}
-			onChange?.(next);
-		}
+		if (!isSame) commitSelection(initialSelection);
 		// Without a label, an empty text takes the one of the selection (see the effect above).
 		selectedLabel = '';
 		if (currentInputValue !== initialText) syncInputValue(initialText);
@@ -813,12 +818,6 @@
 		}
 	}
 
-	/** The key as it is left to right: right to left, the tags before the input are at its right. */
-	function mirrorArrow(key: string, element: HTMLElement | null) {
-		if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || !isRtl(element)) return key;
-		return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
-	}
-
 	function handleKeydown(event: KeyboardEvent) {
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
@@ -826,29 +825,30 @@
 		if (isComposingKey(event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 
-		// Handle tag virtual focus navigation in multiple mode
-		if (focusedTagId !== null && selectionMode === 'multiple') {
+		// The keys of the marked tag, in multiple mode
+		if (
+			focusedTagId !== null &&
+			selectionMode === 'multiple' &&
+			currentSelection.has(focusedTagId)
+		) {
 			const selectedIds = Array.from(currentSelection);
-			const currentIndex = selectedIds.indexOf(focusedTagId);
+			const index = selectedIds.indexOf(focusedTagId);
+			const action = markedTagAction(event, index, selectedIds.length, isRtl(inputRef));
 
-			switch (mirrorArrow(event.key, triggerRef)) {
-				case 'ArrowLeft': {
-					if (currentIndex > 0) {
-						focusedTagId = selectedIds[currentIndex - 1];
-					}
-					event.preventDefault();
-					return;
+			if (action !== null) {
+				if (typeof action === 'number') focusedTagId = selectedIds[action];
+				else if (action === 'leave') focusedTagId = null;
+				else if (!readonly) {
+					removeItem(focusedTagId);
+					const next = markAfterRemoval(index, selectedIds.length);
+					selectedIds.splice(index, 1);
+					focusedTagId = next === null ? null : selectedIds[next];
 				}
-				case 'ArrowRight': {
-					if (currentIndex < selectedIds.length - 1) {
-						focusedTagId = selectedIds[currentIndex + 1];
-					} else {
-						// Past last tag, return to input
-						focusedTagId = null;
-					}
-					event.preventDefault();
-					return;
-				}
+				event.preventDefault();
+				return;
+			}
+
+			switch (event.key) {
 				case 'ArrowUp': {
 					focusedTagId = null;
 					if (!currentIsOpen) {
@@ -871,31 +871,17 @@
 					event.preventDefault();
 					return;
 				}
-				case 'Delete':
-				case 'Backspace': {
-					const prevId = currentIndex > 0 ? selectedIds[currentIndex - 1] : null;
-					const nextId =
-						currentIndex < selectedIds.length - 1 ? selectedIds[currentIndex + 1] : null;
-
-					removeItem(focusedTagId);
-
-					if (nextId !== null) {
-						focusedTagId = nextId;
-					} else if (prevId !== null) {
-						focusedTagId = prevId;
-					} else {
-						focusedTagId = null;
-					}
-					event.preventDefault();
-					return;
-				}
 				case 'Escape': {
 					focusedTagId = null;
-					break; // Fall through to normal escape handling
+					// This key is done here: a dialog around the field stays open. An open list
+					// closes below.
+					event.preventDefault();
+					event.stopPropagation();
+					break;
 				}
 				default: {
 					// Character keys: clear tag focus, let character go to input
-					if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+					if (event.key.length === 1 && !isShortcut(event)) {
 						focusedTagId = null;
 						// Don't prevent default - character will be typed in input
 						return;
@@ -905,12 +891,23 @@
 			}
 		}
 
+		// From the start of the text to the last tag, which closes the list.
+		if (
+			selectionMode === 'multiple' &&
+			currentSelection.size > 0 &&
+			isArrowToTags(event, event.target as HTMLInputElement)
+		) {
+			closePopover();
+			focusedTagId = Array.from(currentSelection).pop()!;
+			event.preventDefault();
+			return;
+		}
+
 		// `Shift+Home` or `Alt+ArrowLeft` are for the text. `Alt+ArrowDown` also opens a closed list.
 		if (isTextKey(event) && !(event.altKey && event.key === 'ArrowDown' && !currentIsOpen)) return;
 		if (currentIsOpen && moveHighlight(event, navigation)) return;
 
-		// The text of the input has a direction of its own, and its caret follows that one.
-		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
+		switch (event.key) {
 			case 'ArrowDown':
 			case 'ArrowUp':
 				// The list is closed: an open one took the key above.
@@ -922,27 +919,6 @@
 				event.preventDefault();
 				break;
 			case 'ArrowLeft':
-				// In multiple mode, navigate to last tag when cursor is at start
-				if (selectionMode === 'multiple' && currentSelection.size > 0) {
-					const input = inputRef as HTMLInputElement | null;
-					if (input && input.selectionStart === 0 && input.selectionEnd === 0) {
-						// Close popover when navigating to tags
-						if (currentIsOpen) {
-							closePopover();
-						}
-						// Set virtual focus on last tag
-						const selectedIds = Array.from(currentSelection);
-						focusedTagId = selectedIds[selectedIds.length - 1];
-						event.preventDefault();
-						break;
-					}
-				}
-				if (currentIsOpen) {
-					// Reset focus when using horizontal arrows, but allow cursor movement
-					navigation.setFocused(null);
-					// Don't prevent default - let the cursor move in the input
-				}
-				break;
 			case 'ArrowRight':
 				if (currentIsOpen) {
 					// Reset focus when using horizontal arrows, but allow cursor movement
@@ -976,12 +952,18 @@
 				}
 				break;
 			case 'Backspace':
-				// In multiple mode, remove last tag when input is empty
-				if (selectionMode === 'multiple' && currentInputValue === '' && currentSelection.size > 0) {
-					const lastId = Array.from(currentSelection).pop();
-					if (lastId !== undefined) {
-						removeItem(lastId);
-					}
+				// Some browsers go to the last page for `Backspace` in a read-only field.
+				if (readonly) event.preventDefault();
+				// In multiple mode, remove last tag when input is empty. A held key empties the text
+				// only, and a shortcut is not for the tags.
+				else if (
+					selectionMode === 'multiple' &&
+					currentInputValue === '' &&
+					currentSelection.size > 0 &&
+					!event.repeat &&
+					!isShortcut(event)
+				) {
+					removeItem(Array.from(currentSelection).pop()!);
 				}
 				// Don't prevent default - let backspace work normally in input
 				break;
@@ -1061,8 +1043,9 @@
 		get itemLabels() {
 			return navigation.itemLabels;
 		},
-		get selectedLabels() {
-			return selectedLabels;
+		tagLabel,
+		get isStatusQuiet() {
+			return statusQuiet;
 		},
 		get pendingFocusDirection() {
 			return navigation.pendingFocusDirection;

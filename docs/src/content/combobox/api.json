@@ -855,7 +855,7 @@
 		},
 		{
 			"name": "TagRemove",
-			"description": "The button that removes its tag from the selection.",
+			"description": "The button that removes its tag from the selection. It is not in the page while the combobox is disabled or read-only.",
 			"props": [
 				{
 					"name": "children",

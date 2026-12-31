@@ -172,7 +172,8 @@ const FILL: Partial<Record<ControlName, () => Promise<void>>> = {
 		await userEvent.click(byId('label'));
 		await userEvent.keyboard('0230PM');
 	},
-	TransferList: () => userEvent.click(page.getByRole('button', { name: 'Move all' }))
+	TransferList: () => userEvent.click(page.getByRole('button', { name: 'Move all' })),
+	TagsInput: () => userEvent.type(controlOf('TagsInput'), 'a{Enter}')
 };
 
 describe.each(Object.keys(FILL) as ControlName[])('%s in a form', (control) => {
