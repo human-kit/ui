@@ -1383,7 +1383,11 @@ export function localize(
 
 	if (params) {
 		for (const [name, value] of Object.entries(params)) {
-			text = text.replaceAll(`{${name}}`, String(value));
+			const written = String(value);
+			// A value can end with a period of its own, as the `p. m.` of a time: the sentence adds none.
+			if (written.endsWith('.')) text = text.replaceAll(`{${name}}.`, `{${name}}`);
+			// A function: a `$` in a title of yours is not a pattern of the replacement.
+			text = text.replaceAll(`{${name}}`, () => written);
 		}
 	}
 
