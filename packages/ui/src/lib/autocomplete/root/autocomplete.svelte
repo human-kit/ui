@@ -13,8 +13,8 @@
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
-	import { isComposingKey } from '../../internal/composition.js';
 	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
+	import { isComposingKey } from '../../internal/composition.js';
 	import { moveHighlight } from '../../internal/list-keys.js';
 
 	type AutocompleteProps = {
