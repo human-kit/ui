@@ -55,6 +55,7 @@
 	import { useToastProviderContext } from '../provider/context.js';
 	import type { ToastRootProps } from '../types.js';
 	import { setToastContext, type ToastContext } from './context.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Toast.Root — one toast.
@@ -175,7 +176,7 @@
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		own.onkeydown?.(event);
-		if (event.defaultPrevented || event.key !== 'Escape') return;
+		if (event.defaultPrevented || !isDismissKey(event)) return;
 		event.preventDefault();
 		close();
 	}

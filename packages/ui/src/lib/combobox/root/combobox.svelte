@@ -21,6 +21,7 @@
 	} from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -798,7 +799,7 @@
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
 		// so Enter/arrows don't select items or navigate mid-composition.
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 
 		// Handle tag virtual focus navigation in multiple mode

@@ -26,6 +26,7 @@ import { Plugin, PluginKey, type Command, type EditorState } from 'prosemirror-s
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { insertHardBreak, type ComposerCommandName } from './commands.js';
 import { watchKeyboard } from './keyboard.js';
+import { isComposingKey } from '../../internal/composition.js';
 
 /** When a key press sends the message. `'none'` leaves Enter to the editor. */
 export type ComposerSubmitOn = 'enter' | 'mod+enter' | 'none';
@@ -153,7 +154,7 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 				// alone (no new block, no send), and the browser commits the composition.
 				keydown: (_view, event) => {
 					keyboard.see(event);
-					return event.key === 'Enter' && (event.isComposing || event.keyCode === 229);
+					return event.key === 'Enter' && isComposingKey(event);
 				},
 				keyup: (_view, event) => {
 					keyboard.see(event);

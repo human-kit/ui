@@ -42,7 +42,12 @@
 		COMBOBOX_SHOW_OPTIONS,
 		localize
 	} from '../../internal/localized-strings.js';
-	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { getContext } from 'svelte';
+	import {
+		PENDING_ANNOUNCEMENT,
+		useLocaleContextOptional,
+		type PendingAnnouncement
+	} from '../../locale-provider/context.js';
 	import { useComboBoxContext } from '../root/context.js';
 
 	type ComboBoxTriggerProps = HTMLButtonAttributes & {
@@ -64,6 +69,7 @@
 	// from setup until the trigger goes away.
 	let locale = $state.raw<string | undefined>();
 	const localeStore = useLocaleContextOptional()?.locale;
+	const localized = getContext<PendingAnnouncement | undefined>(PENDING_ANNOUNCEMENT);
 	if (localeStore) {
 		const stop = localeStore.subscribe((value) => (locale = value));
 		$effect(() => stop);
@@ -137,7 +143,7 @@
 		element = node;
 		if (!node) stopRest(rest);
 	}
-	let pendingMessage = '';
+	let announced = '';
 	let firstPending = true;
 	$effect(() => {
 		const pending = ctx.isPending;
@@ -149,12 +155,14 @@
 			if (pending) {
 				queueMicrotask(() => {
 					if (!ctx.isPending || !element?.isConnected) return;
-					pendingMessage = `${element.getAttribute('aria-label') || 'Button'}, pending`;
-					announcePolite(pendingMessage, element.ownerDocument);
+					announced =
+						localized?.(element.getAttribute('aria-label')) ??
+						`${element.getAttribute('aria-label') || 'Button'}, pending`;
+					announcePolite(announced, element.ownerDocument);
 				});
-			} else if (pendingMessage) {
-				clearAnnouncement(pendingMessage, element?.ownerDocument);
-				pendingMessage = '';
+			} else if (announced) {
+				clearAnnouncement(announced, element?.ownerDocument);
+				announced = '';
 			}
 		});
 	});

@@ -1,5 +1,6 @@
 import { trackInteractionModality } from '../../primitives/input-modality.js';
 import type { TableContext } from '../root/context.svelte.js';
+import { isComposingKey } from '../../internal/composition.js';
 
 type TableBodyKeydownOptions = {
 	event: KeyboardEvent;
@@ -39,6 +40,8 @@ export function handleTableBodyKeydown({
 	onEnter,
 	onSpace
 }: TableBodyKeydownOptions) {
+	// A field in a cell composes with `Enter` and the arrows: the grid must not take them.
+	if (isComposingKey(event)) return;
 	trackInteractionModality(event, focusTarget ?? null);
 
 	if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {

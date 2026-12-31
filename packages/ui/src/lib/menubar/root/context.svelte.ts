@@ -7,6 +7,7 @@ import type {
 	MenuOpenChangeDetails,
 	MenuOpenFocusIntent
 } from '../../menu/index.js';
+import { createTypeaheadBuffer, matchTypeahead } from '../../internal/typeahead.js';
 
 export type MenubarValue = string | number;
 
@@ -47,8 +48,6 @@ type MenubarOptions = {
 	getElement: () => HTMLElement | null;
 };
 
-const TYPEAHEAD_RESET_MS = 500;
-
 function createDetails(reason: MenubarChangeReason, event?: Event): MenubarChangeDetails {
 	let isCanceled = false;
 	return {
@@ -86,8 +85,7 @@ export class MenubarContext {
 	#switching = false;
 	/** The last move between two open menus. */
 	#move = $state.raw<{ from: MenubarValue; to: MenubarValue } | null>(null);
-	#search = '';
-	#searchTimer: ReturnType<typeof setTimeout> | undefined;
+	readonly #typeaheadBuffer = createTypeaheadBuffer();
 
 	constructor(options: MenubarOptions) {
 		this.#options = options;
@@ -247,21 +245,12 @@ export class MenubarContext {
 	}
 
 	#typeahead(char: string, event: Event) {
-		clearTimeout(this.#searchTimer);
-		this.#searchTimer = setTimeout(() => (this.#search = ''), TYPEAHEAD_RESET_MS);
-		this.#search += char.toLowerCase();
-		// The same character again goes to the next menu that starts with it.
-		const repeated = this.#search === this.#search[0].repeat(this.#search.length);
-		const search = repeated ? this.#search[0] : this.#search;
 		const entries = this.#ordered();
-		const from = entries.findIndex((entry) => entry.value === this.#current);
-		// A longer text can still be the name of the current trigger, thus the search starts there.
-		const start = repeated ? from + 1 : Math.max(from, 0);
-		const match = [...entries.slice(start), ...entries.slice(0, start)].find(({ element }) =>
-			(element!.dataset.textValue ?? element!.textContent ?? '')
-				.trim()
-				.toLowerCase()
-				.startsWith(search)
+		const match = matchTypeahead(
+			this.#typeaheadBuffer.add(char),
+			entries,
+			entries.findIndex((entry) => entry.value === this.#current),
+			({ element }) => element!.dataset.textValue ?? element!.textContent
 		);
 		this.#go(match, event);
 	}
@@ -323,7 +312,7 @@ export class MenubarContext {
 	}
 
 	destroy() {
-		clearTimeout(this.#searchTimer);
+		this.#typeaheadBuffer.clear();
 	}
 }
 
