@@ -21,6 +21,8 @@
 		'Popover',
 		'PreviewCard',
 		'Separator',
+		'Stepper',
+		'StepperCompleted',
 		'Tabs',
 		'TagsInput',
 		'Toggle',
@@ -47,6 +49,7 @@
 	import { Popover } from '../popover/index.js';
 	import { PreviewCard } from '../preview-card/index.js';
 	import Separator from '../separator/index.js';
+	import { Stepper } from '../stepper/index.js';
 	import { Tabs } from '../tabs/index.js';
 	import { TagsInput } from '../tags-input/index.js';
 	import { Toggle } from '../toggle/index.js';
@@ -183,6 +186,30 @@
 	</PreviewCard.Root>
 {:else if state === 'Separator'}
 	<Separator orientation="vertical" aria-label="Width" min={0} max={100} {...more} />
+{:else if state === 'Stepper'}
+	<Stepper.Root linear={false} {...more}>
+		{#snippet children({ value })}
+			<div role="progressbar" aria-valuetext={String(value)}></div>
+			<Stepper.List aria-label="Names">
+				{#each names as name (name)}
+					<Stepper.Item value={name}><Stepper.Trigger>{name}</Stepper.Trigger></Stepper.Item>
+				{/each}
+			</Stepper.List>
+			<Stepper.Next>Next</Stepper.Next>
+		{/snippet}
+	</Stepper.Root>
+{:else if state === 'StepperCompleted'}
+	<Stepper.Root linear={false} {...more}>
+		{#snippet children({ progress })}
+			<div role="progressbar" aria-valuetext={String(progress)}></div>
+			<Stepper.List aria-label="Names">
+				{#each names as name (name)}
+					<Stepper.Item value={name}><Stepper.Trigger>{name}</Stepper.Trigger></Stepper.Item>
+				{/each}
+			</Stepper.List>
+			<Stepper.Next>Next</Stepper.Next>
+		{/snippet}
+	</Stepper.Root>
 {:else if state === 'Tabs'}
 	<Tabs.Root {...more}>
 		<Tabs.List aria-label="Names">

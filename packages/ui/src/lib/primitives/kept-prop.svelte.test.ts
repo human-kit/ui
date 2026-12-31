@@ -86,6 +86,8 @@ const CASES: Record<StateName, Case> = {
 			await userEvent.keyboard('{ArrowRight}');
 		}
 	},
+	Stepper: { prop: 'value', given: 'one', other: 'three', change: () => press('two') },
+	StepperCompleted: { prop: 'completed', given: [], other: ['four'], change: () => press('Next') },
 	Tabs: { prop: 'value', given: 'one', change: () => press('two', 'tab') },
 	TagsInput: {
 		prop: 'value',

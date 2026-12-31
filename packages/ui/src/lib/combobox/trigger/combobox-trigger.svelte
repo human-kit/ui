@@ -110,7 +110,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, ctx.isPending || disabled);
+		interaction.update(event, () => ctx.isPending || disabled);
 		switch (event.type) {
 			case 'pointerdown':
 				wasOpenOnPress = ctx.isOpen;

@@ -15,8 +15,30 @@ import {
 } from '../../test-utils/sortable.js';
 import { axeViolations } from '../../test-utils/axe.js';
 import SortableTest from '../root/sortable-test.svelte';
+import SpreadTest from './sortable-list-spread-test.svelte';
 
 describe('Sortable.List', () => {
+	it('keeps a drag when the list gets its props again', async () => {
+		const list = { id: 'first', label: 'Fruits' };
+		const screen = render(SpreadTest, { props: { list } });
+		await userEvent.tab();
+		await userEvent.keyboard(' {ArrowDown}');
+		await screen.rerender({ list: { ...list, label: 'Fruits, 3 items' } });
+		await userEvent.keyboard('{Enter}');
+		await expect.element(screen.getByTestId('order')).toHaveTextContent('b,a,c');
+	});
+
+	it('keeps a pointer drag when the list gets its props again', async () => {
+		const list = { id: 'first', label: 'Fruits' };
+		const screen = render(SpreadTest, { props: { list } });
+		const item = byTestId('item-a');
+		const target = below(byTestId('item-b'));
+		await startDrag(item, target);
+		await screen.rerender({ list: { ...list, label: 'Fruits, 3 items' } });
+		firePointer(item, 'pointerup', target);
+		await expect.element(screen.getByTestId('order')).toHaveTextContent('b,a,c');
+	});
+
 	it('is a list named by its label or by aria-labelledby', async () => {
 		const screen = render(SortableTest);
 

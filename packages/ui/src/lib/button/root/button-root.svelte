@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { getContext, untrack, type Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
 	import { announcePolite, clearAnnouncement } from '../../primitives/live-announcer.js';
 	import { PENDING_ANNOUNCEMENT, type PendingAnnouncement } from '../../locale-provider/context.js';
 	import {
@@ -107,8 +107,31 @@
 		const button = (this as Element & { [STATE]?: ButtonState })[STATE];
 		if (!button) return;
 		const props = button.props;
-		button.update(event, !!props.pending || !!props.disabled);
+		button.update(event, () => !!props.pending || !!props.disabled);
 		forwardButtonEvent(props, event);
+	}
+
+	// The bits of `inputsOf`.
+	const INPUT_DISABLED = 1;
+	const INPUT_PENDING = 2;
+	const INPUT_FOCUSABLE = 4;
+	const INPUT_CONTROLLED = 8;
+	const INPUT_PRESSED = 16;
+
+	/** What the state props say, in one number. */
+	function inputsOf(props: ButtonProps): number {
+		const controlled = props.pressed !== undefined;
+		const pressed = controlled
+			? !!props.pressed
+			: props['data-pressed-when-expanded'] === 'true' &&
+				(props['aria-expanded'] === true || props['aria-expanded'] === 'true');
+		return (
+			(props.disabled ? INPUT_DISABLED : 0) |
+			(props.pending ? INPUT_PENDING : 0) |
+			(props.focusableWhenDisabled ? INPUT_FOCUSABLE : 0) |
+			(controlled ? INPUT_CONTROLLED : 0) |
+			(pressed ? INPUT_PRESSED : 0)
+		);
 	}
 
 	// The bits of `viewOf`, beyond the state attributes.
@@ -119,25 +142,23 @@
 	const VIEW_FOCUS_VISIBLE = 64;
 
 	/** Everything the element shows that follows the flags and the state props, in one number. */
-	function viewOf(flags: number, props: ButtonProps): number {
-		const pending = !!props.pending;
-		const disabled = !!props.disabled;
-		const pressed = pending
-			? false
-			: props.pressed !== undefined
-				? !!props.pressed
-				: ((flags & PRESSED) !== 0 && !disabled) ||
-					(props['data-pressed-when-expanded'] === 'true' &&
-						(props['aria-expanded'] === true || props['aria-expanded'] === 'true'));
+	function viewOf(flags: number, inputs: number): number {
+		const pending = (inputs & INPUT_PENDING) !== 0;
+		const disabled = (inputs & INPUT_DISABLED) !== 0;
+		const focusable = (inputs & INPUT_FOCUSABLE) !== 0;
+		const pressed =
+			!pending &&
+			((inputs & INPUT_PRESSED) !== 0 ||
+				(!(inputs & INPUT_CONTROLLED) && (flags & PRESSED) !== 0 && !disabled));
 		return (
 			(disabled ? VIEW_DISABLED : 0) |
 			(pending ? VIEW_PENDING : 0) |
-			(pending || (disabled && props.focusableWhenDisabled) ? 4 : 0) |
+			(pending || (disabled && focusable) ? 4 : 0) |
 			(flags & HOVERED && !pending && !disabled ? VIEW_HOVERED : 0) |
 			(pressed ? VIEW_PRESSED : 0) |
 			(flags & FOCUSED ? VIEW_FOCUSED : 0) |
 			// A disabled button that keeps its place in the tab order must show where the keyboard is.
-			(flags & FOCUS_VISIBLE && (!disabled || props.focusableWhenDisabled) ? VIEW_FOCUS_VISIBLE : 0)
+			(flags & FOCUS_VISIBLE && (!disabled || focusable) ? VIEW_FOCUS_VISIBLE : 0)
 		);
 	}
 
@@ -167,6 +188,9 @@
 		#observed = false;
 		// What the element shows, to touch only what changed. -1: nothing applied yet.
 		#view = -1;
+		// The state props from the last `sync`. A change of the flags must not read them: Svelte
+		// warns when the button gets `focusout` while it goes away.
+		#inputs = 0;
 		#id: string | undefined;
 		// The template renders `type="button"`, and no `disabled`.
 		#type = 'button';
@@ -192,7 +216,7 @@
 			// Not `#version++`, which would read the signal.
 			if (this.#observed) this.#version = ++this.#changes;
 			const element = this.element;
-			if (element && this.#view !== -1) untrack(() => this.#apply(element));
+			if (element && this.#view !== -1) this.#apply(element);
 		}
 
 		get content() {
@@ -208,16 +232,16 @@
 		}
 
 		get hovered() {
-			return (viewOf(this.flags, this.props) & VIEW_HOVERED) !== 0;
+			return (viewOf(this.flags, inputsOf(this.props)) & VIEW_HOVERED) !== 0;
 		}
 		get pressed() {
-			return (viewOf(this.flags, this.props) & VIEW_PRESSED) !== 0;
+			return (viewOf(this.flags, inputsOf(this.props)) & VIEW_PRESSED) !== 0;
 		}
 		get focused() {
 			return (this.flags & FOCUSED) !== 0;
 		}
 		get focusVisible() {
-			return (viewOf(this.flags, this.props) & VIEW_FOCUS_VISIBLE) !== 0;
+			return (viewOf(this.flags, inputsOf(this.props)) & VIEW_FOCUS_VISIBLE) !== 0;
 		}
 		get disabled() {
 			return !!this.props.disabled;
@@ -243,7 +267,9 @@
 			if (!element) return;
 			const id = props.id ?? this.generatedId;
 			const type = this.typeFor(!!props.pending);
-			const disabled = !!props.disabled && !props.focusableWhenDisabled;
+			// Before `disabled` goes on the element: that can send `focusout` at once.
+			const inputs = (this.#inputs = inputsOf(props));
+			const disabled = (inputs & (INPUT_DISABLED | INPUT_FOCUSABLE)) === INPUT_DISABLED;
 			if (id !== this.#id) element.setAttribute('id', (this.#id = id));
 			if (type !== this.#type) element.setAttribute('type', (this.#type = type));
 			if (disabled !== this.#disabled) element.disabled = this.#disabled = disabled;
@@ -253,7 +279,7 @@
 
 		/** Applies the state attributes, for the current props and flags. */
 		#apply(element: HTMLButtonElement) {
-			const view = viewOf(this.#bits, this.props);
+			const view = viewOf(this.#bits, this.#inputs);
 			const first = this.#view === -1;
 			const changed = first ? view : view ^ this.#view;
 			this.#view = view;
