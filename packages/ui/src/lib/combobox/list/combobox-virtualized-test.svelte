@@ -9,6 +9,7 @@
 		constrainLate?: boolean;
 		trigger?: 'focus' | 'input' | 'press';
 		rowHeight?: number;
+		disabledIds?: number[];
 	};
 
 	let {
@@ -16,7 +17,8 @@
 		overscan = 2,
 		constrainLate = false,
 		trigger = 'focus',
-		rowHeight
+		rowHeight,
+		disabledIds = []
 	}: Props = $props();
 
 	// Reproduces what a popover does: the scroller gets its max height *after* it opens, so
@@ -50,13 +52,15 @@
 			class="virtual-list {constrained ? 'virtual-list-constrained' : ''}"
 		>
 			{#snippet children(item: { id: number; name: string })}
-				<ComboBox.Item id={item.id} textValue={item.name}>
+				<ComboBox.Item id={item.id} textValue={item.name} disabled={disabledIds.includes(item.id)}>
 					{item.name}
 				</ComboBox.Item>
 			{/snippet}
 		</ComboBox.List>
 	</ComboBox.Popover>
 </ComboBox.Root>
+
+<output data-testid="value">{value}</output>
 
 <button type="button" data-testid="outside">Outside</button>
 

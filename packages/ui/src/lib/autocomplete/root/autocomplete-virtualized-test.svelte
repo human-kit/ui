@@ -1,9 +1,9 @@
 <script lang="ts">
 	import Autocomplete from '../index.js';
 
-	type Props = { count?: number; disabledKeys?: string[] };
+	type Props = { count?: number; disabledKeys?: string[]; disabledIds?: string[] };
 
-	let { count = 2000, disabledKeys = [] }: Props = $props();
+	let { count = 2000, disabledKeys = [], disabledIds = [] }: Props = $props();
 
 	type Embryo = { id: string; name: string };
 
@@ -27,7 +27,13 @@
 		class="virtual-autocomplete"
 	>
 		{#snippet children(embryo: Embryo)}
-			<Autocomplete.Item id={embryo.id} textValue={embryo.name}>{embryo.name}</Autocomplete.Item>
+			<Autocomplete.Item
+				id={embryo.id}
+				textValue={embryo.name}
+				disabled={disabledIds.includes(embryo.id)}
+			>
+				{embryo.name}
+			</Autocomplete.Item>
 		{/snippet}
 		{#snippet empty()}
 			<Autocomplete.Empty>No embryos found</Autocomplete.Empty>

@@ -15,6 +15,8 @@
 		onValueChange?: (value: (string | number)[]) => void;
 		/** Marks the items with `disabled`: without it only `disabledKeys` of the list knows. */
 		markDisabledItems?: boolean;
+		/** One more fruit, with this name. */
+		extra?: string;
 	};
 
 	let {
@@ -27,7 +29,8 @@
 		disabledKeys = [],
 		defaultValue,
 		onValueChange,
-		markDisabledItems = true
+		markDisabledItems = true,
+		extra
 	}: Props = $props();
 
 	let selectedValue = $state<(string | number)[]>([]);
@@ -42,6 +45,7 @@
 		{ id: 'orange', name: 'Orange' },
 		{ id: 'peach', name: 'Peach' }
 	];
+	const shown = $derived(extra ? [...fruits, { id: 'extra', name: extra }] : fruits);
 
 	function handleChange(value: Set<string | number>) {
 		selectedValue = Array.from(value);
@@ -53,7 +57,7 @@
 	<Autocomplete.Input placeholder="Search fruits..." aria-label="Search fruits" />
 	<Autocomplete.Status />
 	<Autocomplete.List {selectionMode} {defaultValue} {disabledKeys} onChange={handleChange}>
-		{#each fruits as fruit (fruit.id)}
+		{#each shown as fruit (fruit.id)}
 			<Autocomplete.Item
 				id={fruit.id}
 				textValue={fruit.name}

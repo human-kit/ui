@@ -21,6 +21,8 @@ const SKIPPED: Record<string, string> = {
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'checkbox-group/root/checkbox-group-duplicate-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
+	'primitives/older-rows-probe-test.svelte':
+		'A part of the harnesses with server results: it throws outside their root.',
 	'progress/label/progress-label-orphan-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'radio-group/label/radio-group-label-orphan-test.svelte':

@@ -102,6 +102,7 @@ Give the root a `name`. The root makes a native `<select>` that the form reads, 
 - `Select.Label` is a native `<label>` for the trigger. A click on it moves the focus to the trigger, and it does not open the list.
 - `Select.List` has `role="listbox"` with the trigger as its name, and each option has `aria-selected`. The list gets the DOM focus when the popover opens, on the selected option.
 - A pointer at rest does not move the focus when the list opens under it, or when the keyboard scrolls the list. The next move or press of the pointer gives the focus to the option under it.
+- When the viewport is short, a list with `overflow-y: auto` stays inside the padding and the border of its panel. Thus only the list scrolls. Without that style, the panel scrolls.
 - `aria-required`, `aria-readonly` and `aria-invalid` are on the combobox, which supports all three.
 - The popover is not a dialog. It has `role="presentation"`, and the listbox is what assistive technology lands on.
 - The focus returns to the trigger after `Escape`, after a selection, and after a close by code. After an outside press, a scroll or a `Tab`, it stays where the user put it. An outside press on nothing focusable is the exception: the focus goes back to the trigger, thus the keyboard can open the list again.

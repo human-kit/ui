@@ -14,18 +14,26 @@
 	import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { isComposingKey } from '../../internal/composition.js';
+	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
+	import { moveHighlight } from '../../internal/list-keys.js';
 
 	type AutocompleteProps = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 		id?: string;
 		disabled?: boolean;
+		/**
+		 * The state while you get data. With `filter={null}`, a row of an older text is not active
+		 * while it is `true`: the keys do not use it. Set it in `onInputChange`, before a pause of
+		 * your own.
+		 */
+		pending?: boolean;
 		readonly?: boolean;
 		/** The search text. You can bind it with `bind:inputValue`. */
 		inputValue?: string;
 		/** The search text at the start, for when the component controls the state. */
 		defaultInputValue?: string;
 		/**
-		 * The local filter function. The default compares the text and ignores the letter case. Set it
+		 * The local filter function. The default ignores the letter case and the accents. Set it
 		 * to `null` to stop the local filter, for example when a server sends the filtered results.
 		 */
 		filter?: AutocompleteFilter | null;
@@ -55,6 +63,7 @@
 	let {
 		id: rootId,
 		disabled: disabledProp = false,
+		pending = false,
 		readonly = false,
 		inputValue: inputValueProp = $bindable(),
 		defaultInputValue = '',
@@ -95,6 +104,8 @@
 	const currentValue = $derived(keptInputValue.value ?? internalValue);
 
 	function setInputValue(value: string) {
+		// The rows on screen are the ones of the text before.
+		if (filter === null && value !== untrack(() => currentValue)) older.hold();
 		internalValue = value;
 		if (keptInputValue.value !== undefined) keptInputValue.value = value;
 		onInputChange?.(value);
@@ -167,7 +178,25 @@
 		instanceId,
 		itemPrefix: 'autocomplete-item',
 		containerRef: () => listboxRef,
-		orderedIds: () => (virtualized ? navigableIds : undefined)
+		orderedIds: () => (virtualized ? navigableIds : undefined),
+		skips: (id) => older.isOld(id)
+	});
+
+	const rowElement = (id: string | number) =>
+		document.getElementById(`autocomplete-item-${instanceId}-${id}`);
+
+	const older = useOlderRows(
+		() => pending,
+		() => [nav.itemIds, virtualized ? navigableIds : []],
+		nav.itemLabels,
+		rowElement
+	);
+
+	// The highlighted row, which a row of an older query is not. The keys and what renders read
+	// this one value, thus `Enter` takes the row that `aria-activedescendant` names.
+	const activeId = $derived.by(() => {
+		const id = nav.focusedId;
+		return id === null || older.isOld(id) ? null : id;
 	});
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
@@ -181,13 +210,17 @@
 		// The rows a virtualized list mounts change on every scroll: the array is what says
 		// whether the highlight is still a result.
 		const ids = virtualized ? navigableIds : nav.itemIds;
-		// Re-run when the query changes.
+		// Re-run when the query changes, and for an answer with the same rows.
 		void currentValue;
+		void older.waiting;
 		untrack(() => {
 			if (ids.length === 0) {
 				if (nav.focusedId !== null) nav.setFocused(null);
-			} else if (nav.focusedId === null || !ids.includes(nav.focusedId)) {
-				nav.first();
+			} else if (activeId === null || !ids.includes(nav.focusedId!)) {
+				nav.setFocused(null);
+				// With old rows on screen there is no first match: a new row there is more a
+				// "Create …" than a result.
+				if (!older.blocked) nav.first();
 			}
 		});
 	});
@@ -196,31 +229,29 @@
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
 		// so Enter/arrows don't select items or navigate mid-composition.
 		if (isComposingKey(event)) return;
+		// `Home` and `End` are for the text: the list is always in view, thus they have nothing
+		// to open. `moveHighlight` also leaves the keys that select text, such as `Shift+ArrowUp`.
+		if (event.key === 'Home' || event.key === 'End') return;
+		if (moveHighlight(event, nav)) {
+			focusVisible = true;
+			return;
+		}
 		switch (event.key) {
-			case 'ArrowDown':
-				event.preventDefault();
-				focusVisible = true;
-				nav.next();
-				break;
-			case 'ArrowUp':
-				event.preventDefault();
-				focusVisible = true;
-				nav.previous();
-				break;
-			case 'PageDown':
-				event.preventDefault();
-				focusVisible = true;
-				nav.pageDown();
-				break;
-			case 'PageUp':
-				event.preventDefault();
-				focusVisible = true;
-				nav.pageUp();
-				break;
 			case 'Enter': {
+				// One press does one thing: a held key must not select again, or submit a form.
+				if (event.repeat) {
+					event.preventDefault();
+					break;
+				}
 				if (readonly) break;
-				const focusedId = nav.focusedId;
-				if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {
+				// A virtualized list keeps the highlight on a row that becomes disabled: ask the row.
+				const focusedId =
+					activeId !== null && rowElement(activeId)?.getAttribute('aria-disabled') !== 'true'
+						? activeId
+						: null;
+				// While the results are on their way, a form around the field must not take the key.
+				if (older.waiting && focusedId === null) event.preventDefault();
+				else if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {
 					event.preventDefault();
 					listboxCtxRef.select(focusedId);
 				}
@@ -259,7 +290,7 @@
 		get focusedItemId() {
 			// The effect that marks the first item does not run on the server.
 			if (!browser && autoHighlight) return this.itemIds[0] ?? null;
-			return nav.focusedId;
+			return activeId;
 		},
 		get itemIds() {
 			return virtualized ? navigableIds : nav.itemIds;
@@ -296,10 +327,9 @@
 		setFocusVisible: (visible: boolean) => {
 			focusVisible = visible;
 		},
-		setFocusedItemId: (id: string | number | null) => {
-			nav.setFocused(id);
-		},
+		setFocusedItemId: (id: string | number | null) => older.point(id, nav.setFocused),
 		registerItem: (id: string | number, label: string) => {
+			older.relabel(id, label);
 			nav.register(id, label);
 		},
 		unregisterItem: (id: string | number) => {
@@ -355,6 +385,8 @@
 	role={ariaLabel || ariaLabelledby ? 'group' : undefined}
 	class={className}
 	data-disabled={disabled || undefined}
+	data-pending={pending || undefined}
+	aria-busy={pending || undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby}
 	onfocusout={handleFocusOut}

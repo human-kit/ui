@@ -11,7 +11,7 @@ Description: State container for combobox behavior, including open state, input 
 | ------------------- | ------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------- |
 | `id`                | `string`                                                            | `$props.id()`                    | Stable id used to derive internal ARIA ids.                    |
 | `disabled`          | `boolean`                                                           | `false`                          | Stops all of the user interaction.                             |
-| `pending`           | `boolean`                                                           | `false`                          | Exposes busy async state on the root via `data-pending`.       |
+| `pending`           | `boolean`                                                           | `false`                          | Loading state. With `filter={null}`, old rows are not active.  |
 | `readonly`          | `boolean`                                                           | `false`                          | Keeps the component interactive but prevents value changes.    |
 | `value`             | `string \| number \| null \| (string \| number)[]`                  | `null` in single mode            | Controlled selection value. Supports `bind:value`.             |
 | `defaultValue`      | `string \| number \| null \| (string \| number)[]`                  | `undefined`                      | Initial selection value in uncontrolled mode.                  |
