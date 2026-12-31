@@ -23,6 +23,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
@@ -543,42 +544,44 @@
 		data-starting-style={attr('data-starting-style', presence.isStarting || undefined)}
 		data-ending-style={attr('data-ending-style', presence.isExiting || undefined)}
 		data-placement={attr('data-placement', positioning ? resolvedPlacement : undefined)}
-		use:floating={{
-			// Without an anchor the action computes nothing and writes no style.
-			anchor: positioning ? (anchorRef ?? triggerRef) : null,
-			offset: offset ?? 4,
-			placement,
-			shouldFlip,
-			boundaryElement,
-			style: positioning ? panelStyle : undefined,
-			onPositionUpdate: (_, __, finalPlacement) => {
-				resolvedPlacement = resolvePlacementSide(finalPlacement);
-			}
-		}}
-		use:clickOutside={{
-			handler: (event) => {
-				if (!isTopmost()) return false;
-				// No preventDefault: the outside press must keep its native behavior
-				// (focusing the clicked element, placing the caret, starting a text
-				// selection) — suppressing it left the first click on an outside
-				// input closing the popover without ever focusing the input.
-				// `clickOutside` takes only the `click` of the press.
-				close('outside-press', event);
-			},
-			enabled: isOpen && closesOnInteractOutside,
-			ignore: [triggerRef, getEnclosingLayer()],
-			// A non-modal popover lets the user operate the page, thus its press goes through.
-			// A select list closes like a native select and takes the press all the same.
-			consumePress: isModal || consumesPress
-		}}
-		use:modalActions.focusTrap={{
-			enabled: isOpen && holdsFocus,
-			restoreFocus: false,
-			initialFocus
-		}}
-		use:modalActions.scrollLock={(isOpen || presence.isExiting) && holdsFocus}
-		use:allowScrollWithin={isOpen && !isModal && positioning}
-		use:modalActions.ariaHideOutside={isOpen && holdsFocus}
+		{@attach attachActions((use) => {
+			use(floating, () => ({
+				// Without an anchor the action computes nothing and writes no style.
+				anchor: positioning ? (anchorRef ?? triggerRef) : null,
+				offset: offset ?? 4,
+				placement,
+				shouldFlip,
+				boundaryElement,
+				style: positioning ? panelStyle : undefined,
+				onPositionUpdate: (_, __, finalPlacement) => {
+					resolvedPlacement = resolvePlacementSide(finalPlacement);
+				}
+			}));
+			use(clickOutside, () => ({
+				handler: (event) => {
+					if (!isTopmost()) return false;
+					// No preventDefault: the outside press must keep its native behavior
+					// (focusing the clicked element, placing the caret, starting a text
+					// selection) — suppressing it left the first click on an outside
+					// input closing the popover without ever focusing the input.
+					// `clickOutside` takes only the `click` of the press.
+					close('outside-press', event);
+				},
+				enabled: isOpen && closesOnInteractOutside,
+				ignore: [triggerRef, getEnclosingLayer()],
+				// A non-modal popover lets the user operate the page, thus its press goes through.
+				// A select list closes like a native select and takes the press all the same.
+				consumePress: isModal || consumesPress
+			}));
+			use(modalActions.focusTrap, () => ({
+				enabled: isOpen && holdsFocus,
+				restoreFocus: false,
+				initialFocus
+			}));
+			use(modalActions.scrollLock, () => (isOpen || presence.isExiting) && holdsFocus);
+			use(allowScrollWithin, () => isOpen && !isModal && positioning);
+			use(modalActions.ariaHideOutside, () => isOpen && holdsFocus);
+		})}
 		style={panelStyle}
 	>
 		{@render children?.()}

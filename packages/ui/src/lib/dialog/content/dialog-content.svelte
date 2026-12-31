@@ -19,6 +19,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
@@ -228,14 +229,16 @@
 		role="dialog"
 		data-dialog-content
 		data-sync={part.sync}
-		use:clickOutside={{
-			handler: closeIfTopmost,
-			enabled: isOpen && shouldCloseOnInteractOutside,
-			ignore: [dialogCtx.triggerRef]
-		}}
-		use:focusTrap={{ enabled: isOpen, trigger: dialogCtx.triggerRef }}
-		use:scrollLock={shouldLockScroll}
-		use:ariaHideOutside={isOpen}
+		{@attach attachActions((use) => {
+			use(clickOutside, () => ({
+				handler: closeIfTopmost,
+				enabled: isOpen && shouldCloseOnInteractOutside,
+				ignore: [dialogCtx.triggerRef]
+			}));
+			use(focusTrap, () => ({ enabled: isOpen, trigger: dialogCtx.triggerRef }));
+			use(scrollLock, () => shouldLockScroll);
+			use(ariaHideOutside, () => isOpen);
+		})}
 	>
 		{#if children}
 			{@render children()}

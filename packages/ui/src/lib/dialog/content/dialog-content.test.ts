@@ -13,6 +13,36 @@ describe('Dialog.Content', () => {
 		overlays.forEach((o) => o.remove());
 	});
 
+	it('takes new options while it is open, and leaves the focus and the scroll lock alone', async () => {
+		const screen = render(DialogTest, { shouldCloseOnInteractOutside: false });
+		await screen.getByRole('button', { name: 'Open Dialog' }).click();
+		const close = screen.getByRole('button', { name: 'Close' });
+		const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+		await expect.element(close).toHaveFocus();
+		(dismiss.element() as HTMLElement).focus();
+
+		const moves: EventTarget[] = [];
+		const track = (event: Event) => moves.push(event.target!);
+		document.addEventListener('focusin', track);
+		const styles: string[] = [];
+		const observer = new MutationObserver(() => styles.push(document.body.style.cssText));
+		observer.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+
+		await screen.rerender({ shouldCloseOnInteractOutside: true });
+		// The first focus of a trap that starts again comes in a frame.
+		await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+		document.removeEventListener('focusin', track);
+		observer.disconnect();
+		expect(moves).toEqual([]);
+		expect(styles).toEqual([]);
+		await expect.element(dismiss).toHaveFocus();
+
+		await userEvent.click(document.querySelector('[data-dialog-positioner]')!, {
+			position: { x: 5, y: 5 }
+		});
+		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+	});
+
 	describe('Visibility', () => {
 		it('is hidden by default', async () => {
 			render(DialogTest);

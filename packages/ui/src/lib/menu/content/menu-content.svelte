@@ -14,6 +14,7 @@
 		isTargetInTopLayerAbove,
 		TOP_LAYER_SELECTOR
 	} from '../../primitives/click-outside.js';
+	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
@@ -451,57 +452,61 @@
 		data-starting-style={presence.isStarting || undefined}
 		data-ending-style={presence.isExiting || undefined}
 		data-placement={positioning ? resolvedPlacement : undefined}
-		use:floating={{
-			// Without an anchor the action computes nothing and writes no style.
-			anchor: positioning ? resolvedAnchor : null,
-			offset: (state) => {
-				// Under its row the panel touches it: with a gap, a part of the next row shows.
-				if (dropsWithoutRoom && isUnderRow(state.placement)) {
-					return [0, rowOffset(state, ctx.parent?.contentRef ?? verticalBar)];
-				}
-				// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
-				// to share with the panel.
-				const isRow = offset === undefined && triggerRef?.getAttribute('role') === 'menuitem';
-				return [resolvedOffset, isRow ? rowOffset(state) : 0];
-			},
-			firstStep: dropsWithoutRoom ? dropStep : undefined,
-			placement: resolvedPlacementProp,
-			style: positioning ? panelStyle : undefined,
-			shouldFlip,
-			boundaryElement,
-			onPositionUpdate: (_, __, finalPlacement) => {
-				resolvedPlacement = resolvePlacementSide(finalPlacement);
-			}
-		}}
-		use:clickOutside={{
-			handler: (event) => {
-				if (!isTopmost()) return false;
-				// A press inside an ancestor menu of the chain (its panel or its trigger)
-				// dismisses only this submenu — the user is still interacting with the
-				// menu system, so closing the whole chain (and re-toggling the root
-				// trigger) was wrong. Presses truly outside still close everything.
-				const target = event.target as Node;
-				let ancestor: typeof ctx.parent = ctx.parent;
-				while (ancestor) {
-					const inContent = ancestor.contentRef?.contains(target) || target === ancestor.contentRef;
-					const inTrigger = ancestor.triggerRef?.contains(target) || target === ancestor.triggerRef;
-					if (inContent || inTrigger) {
-						ctx.close('outside-press', event);
-						// The press stays in the menu system: it also acts on the item under it.
-						return false;
+		{@attach attachActions((use) => {
+			use(floating, () => ({
+				// Without an anchor the action computes nothing and writes no style.
+				anchor: positioning ? resolvedAnchor : null,
+				offset: (state) => {
+					// Under its row the panel touches it: with a gap, a part of the next row shows.
+					if (dropsWithoutRoom && isUnderRow(state.placement)) {
+						return [0, rowOffset(state, ctx.parent?.contentRef ?? verticalBar)];
 					}
-					ancestor = ancestor.parent;
+					// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
+					// to share with the panel.
+					const isRow = offset === undefined && triggerRef?.getAttribute('role') === 'menuitem';
+					return [resolvedOffset, isRow ? rowOffset(state) : 0];
+				},
+				firstStep: dropsWithoutRoom ? dropStep : undefined,
+				placement: resolvedPlacementProp,
+				style: positioning ? panelStyle : undefined,
+				shouldFlip,
+				boundaryElement,
+				onPositionUpdate: (_, __, finalPlacement) => {
+					resolvedPlacement = resolvePlacementSide(finalPlacement);
 				}
-				// No preventDefault: the outside press keeps its native behavior
-				// (focusing the clicked element, placing the caret). `clickOutside` takes
-				// only its `click`, so the press does not also activate what is under it.
-				closeMenuChain(ctx, 'outside-press', event);
-			},
-			enabled: isOpen && shouldCloseOnInteractOutside,
-			ignore: [triggerRef, getEnclosingLayer()]
-		}}
-		use:scrollLock={presence.isMounted && positioning}
-		use:ctx.keyboardNav.action
+			}));
+			use(clickOutside, () => ({
+				handler: (event) => {
+					if (!isTopmost()) return false;
+					// A press inside an ancestor menu of the chain (its panel or its trigger)
+					// dismisses only this submenu — the user is still interacting with the
+					// menu system, so closing the whole chain (and re-toggling the root
+					// trigger) was wrong. Presses truly outside still close everything.
+					const target = event.target as Node;
+					let ancestor: typeof ctx.parent = ctx.parent;
+					while (ancestor) {
+						const inContent =
+							ancestor.contentRef?.contains(target) || target === ancestor.contentRef;
+						const inTrigger =
+							ancestor.triggerRef?.contains(target) || target === ancestor.triggerRef;
+						if (inContent || inTrigger) {
+							ctx.close('outside-press', event);
+							// The press stays in the menu system: it also acts on the item under it.
+							return false;
+						}
+						ancestor = ancestor.parent;
+					}
+					// No preventDefault: the outside press keeps its native behavior
+					// (focusing the clicked element, placing the caret). `clickOutside` takes
+					// only its `click`, so the press does not also activate what is under it.
+					closeMenuChain(ctx, 'outside-press', event);
+				},
+				enabled: isOpen && shouldCloseOnInteractOutside,
+				ignore: [triggerRef, getEnclosingLayer()]
+			}));
+			use(scrollLock, () => presence.isMounted && positioning);
+			use(ctx.keyboardNav.action);
+		})}
 		{...restProps}
 		onpointerenter={handlePointerEnter}
 		style={panelStyle}
