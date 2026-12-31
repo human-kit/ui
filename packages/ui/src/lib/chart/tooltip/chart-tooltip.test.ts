@@ -123,6 +123,29 @@ describe('Chart.Tooltip', () => {
 		}
 	});
 
+	it('comes back when the user goes to a point while it closes', async () => {
+		const style = document.createElement('style');
+		style.textContent = `
+			@keyframes out { to { opacity: 0 } }
+			[data-tooltip][data-exiting] { animation: out 200ms }
+		`;
+		document.head.append(style);
+		try {
+			render(PartsTest);
+			points()[0].focus();
+			await userEvent.keyboard('{ArrowRight}');
+			await userEvent.keyboard('{Escape}');
+			expect(tooltip()!.hasAttribute('data-exiting')).toBe(true);
+			await userEvent.keyboard('{ArrowRight}');
+			expect(tooltip()!.hasAttribute('data-exiting')).toBe(false);
+			// Longer than the animation that would have removed it.
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(tooltip()!.textContent).toContain('Mar');
+		} finally {
+			style.remove();
+		}
+	});
+
 	it('marks the opening for CSS, and closes after the animation of the closing', async () => {
 		const style = document.createElement('style');
 		style.textContent = `

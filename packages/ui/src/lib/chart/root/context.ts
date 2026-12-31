@@ -28,6 +28,15 @@ export type ChartPoint<T = unknown> = {
 /** The values that a mark adds to the domains of the scales. */
 export type ChartExtent = { x?: ChartValue[]; y?: ChartValue[] };
 
+/** One series in a tooltip with `mode="x"`. */
+export type ChartTooltipPoint<T = unknown> = {
+	point: ChartPoint<T>;
+	/** The value as text. */
+	text: string;
+	/** Whether the point has the keyboard focus. */
+	active: boolean;
+};
+
 /** The state of the tooltip. */
 export type ChartTooltipState<T = unknown> = {
 	point: ChartPoint<T>;
@@ -43,6 +52,11 @@ export type ChartTooltipState<T = unknown> = {
 	 * `yText` names the category and `xText` is the value.
 	 */
 	horizontal: boolean;
+	/**
+	 * With `mode="x"`, the points of all of the series at the x value, in the order of the legend.
+	 * `point` is the one nearest to the pointer. In the other mode, it has only `point`.
+	 */
+	points: ChartTooltipPoint<T>[];
 };
 
 /** The points of one series of a mark. */
@@ -53,10 +67,19 @@ export type ChartSeries<T = unknown> = {
 	breaks: number[];
 };
 
+/**
+ * A row without a valid x or y value. It has no point: only the data table shows it. `x` and `y`
+ * are the values as the row has them.
+ */
+export type ChartMissing = { index: number; series: string; x: unknown; y: unknown };
+
+/** The series of a mark, with the rows that have no point. */
+export type ChartSeriesList<T = unknown> = ChartSeries<T>[] & { missing?: ChartMissing[] };
+
 /** A mark, as it registers with the root. */
 export type ChartMark = {
 	/** The series of the mark. */
-	read: () => ChartSeries[];
+	read: () => ChartSeriesList;
 	/**
 	 * The values that the domains must include in addition to the data of the root: the data of a
 	 * mark with data or channels of its own, or the tops of a stack.
@@ -79,6 +102,12 @@ export type ChartMark = {
 	 * series, and the data table has one row per point.
 	 */
 	list?: boolean;
+	/**
+	 * For a mark whose points with the same category or x value are at one place on that axis: a
+	 * tooltip with `mode="x"` shows them together. It draws a rule at that place for `rule`, but not
+	 * for `bar`, which shows the place itself. Without it, the tooltip shows the nearest point.
+	 */
+	row?: 'rule' | 'bar';
 	/**
 	 * The shape of the dots of a series, for the legend: its name, and the `d` attribute of a path
 	 * with its center at 0,0 that fits in 12 pixels.
@@ -164,15 +193,37 @@ export type ChartContext = {
 	readonly width: number;
 	/**
 	 * Whether the width is not known yet: there is no `width` prop and no measure. On the server and
-	 * before the first measure, the SVG fills its container and scales the default width.
+	 * before the first measure, CSS takes the drawing of the default width to the width of the SVG.
 	 */
 	readonly fluid: boolean;
+	/**
+	 * The drawing of a mark with even proportions, which must not stretch: a circle, or the width and
+	 * the height of a drawing that gets larger with its box, as a map. `undefined` without such a mark.
+	 */
+	readonly shape: 'circle' | readonly [width: number, height: number] | undefined;
+	/** Tells that a mark has even proportions. Without `size`, the mark is a circle. */
+	keepShape(size?: () => readonly [width: number, height: number]): void;
+	/**
+	 * The `transform-origin` of a text at `x`, `y`: the point that stays in place while the drawing
+	 * is stretched. `undefined` when the width is known.
+	 */
+	origin(x: number, y: number): string | undefined;
+	/**
+	 * Whether the marks can show: `false` in a chart that starts in the browser, until the first
+	 * measure of its axes. Then a mark is made once, with the final margins.
+	 */
+	readonly settled: boolean;
 	readonly height: number;
 	readonly margin: ChartMargin;
 	readonly xScale: Scale;
 	readonly yScale: Scale;
 	/** The ticks of each axis. `Chart.Axis` and `Chart.Grid` share them. */
 	readonly xTicks: ChartTick[];
+	/**
+	 * The widths of the labels of `xTicks`, from the horizontal axis. A band scale leaves out the
+	 * labels that would touch.
+	 */
+	set labelWidths(widths: ReadonlyMap<string, number> | undefined);
 	readonly yTicks: ChartTick[];
 	/**
 	 * Asks for space around the plot, for the labels of an axis. The margin of a side is the
@@ -181,6 +232,16 @@ export type ChartContext = {
 	reserve(needs: Partial<ChartMargin>): {
 		update(needs: Partial<ChartMargin>): void;
 		unregister(): void;
+	};
+	/** What only a server needs: the browser measures instead. */
+	readonly server?: {
+		/**
+		 * Tells that a guide will read a scale. An axis gives its side, the size of a tick with its
+		 * space, and its label. The chart then guesses the space for the labels.
+		 */
+		guide(side?: keyof ChartMargin, reach?: number, label?: string): void;
+		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
+		list(): void;
 	};
 	/** The id of the `Chart.Title` element, when one is in the DOM. */
 	titleId: string | null;
@@ -208,10 +269,13 @@ export type ChartContext = {
 	anchor(mark: string, series: number, index: number): [number, number] | null;
 	/** The id of the point nearest to a position on the screen, within 40 pixels, or `null`. */
 	nearest(clientX: number, clientY: number): string | null;
-	/** An x value (as a number for the x scale) as text, in the format of the chart. */
-	formatX(value: number): string;
-	/** A y value (as a number for the y scale) as text, in the format of the chart. */
-	formatY(value: number): string;
+	/**
+	 * An x value (as a number for the x scale) as text, in the format of the chart. A category that
+	 * no point has is not on the scale: give its name.
+	 */
+	formatX(value: number | string): string;
+	/** The same for a y value. */
+	formatY(value: number | string): string;
 	/** The point that has the focus, and whether it shows the focus ring. */
 	readonly focus: { id: string | null; visible: boolean };
 	/** Whether the point is the selected point. */
@@ -231,7 +295,7 @@ export type ChartContext = {
 		onkeydown(event: KeyboardEvent): void;
 		onfocusin(event: FocusEvent): void;
 		onfocusout(event: FocusEvent): void;
-		onpointerup(event: MouseEvent): void;
+		onpointerup(event: PointerEvent): void;
 		onclick(event: MouseEvent): void;
 	};
 };
@@ -256,29 +320,42 @@ export function useChartContext(part: string): ChartContext {
 }
 
 /**
- * The state that the built-in marks read to write the attributes of their points. It is not part
- * of the public context: a mark reads plain values here instead of making reactive objects per
- * point, thus a chart with many points stays light.
+ * What the built-in marks need to write the attributes of their points. It is not part of the
+ * public context: `point` there makes an object for each point, and a chart with many points must
+ * keep nothing for each one.
  */
-export type ChartPointState = {
-	/** The id of the point that has the tab stop. */
-	readonly tabStop: string | null;
-	/** The id of the point that has the focus. */
-	readonly focusedId: string | null;
-	/** The id of the focused point when it shows the focus ring. */
-	readonly visibleId: string | null;
-	/** The key and the series of the selected point; without one, neither matches a point. */
-	readonly selected: Partial<Pick<ChartPoint, 'key' | 'series'>>;
+export type ChartPoints = {
 	/** The accessible name of a point of a mark. */
 	label(mark: string, point: ChartPoint): string;
+	/** The state of the point with the id, for `stateAttributes`. */
+	state(id: string, point: ChartPoint): number;
 };
 
-const STATE_KEY = Symbol('human-kit-chart-points');
-
-export function setChartPointState(state: ChartPointState) {
-	setContext(STATE_KEY, state);
+/**
+ * The attributes of a point for its state: the sum of 1 for the tab stop, 2 for the focus, 4 for
+ * the focus ring and 8 for the selection. One number is equal to itself, thus a point whose state
+ * does not change has nothing to update.
+ */
+export function stateAttributes(state: number) {
+	const has = (part: number) => (state & part ? ('true' as const) : undefined);
+	return {
+		// The points are a roving tab stop: one has 0, the rest -1.
+		tabindex: state & 1 ? (0 as const) : (-1 as const),
+		'aria-current': has(8),
+		'data-focused': has(2),
+		'data-focus-visible': has(4),
+		'data-selected': has(8)
+	};
 }
 
-export function getChartPointState(): ChartPointState {
-	return getContext<ChartPointState>(STATE_KEY);
+export type StateAttributes = ReturnType<typeof stateAttributes>;
+
+const POINTS = Symbol('human-kit-chart-points');
+
+export function setChartPoints(points: ChartPoints) {
+	setContext(POINTS, points);
+}
+
+export function getChartPoints(): ChartPoints {
+	return getContext<ChartPoints>(POINTS);
 }

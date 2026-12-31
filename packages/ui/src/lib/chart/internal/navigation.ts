@@ -24,6 +24,16 @@ function nearest(places: readonly Place[], from: Place): number {
 	return best;
 }
 
+/** The keys that move in a series, with the number of points that each one moves. */
+const STEPS: Record<string, number> = {
+	ArrowRight: 1,
+	ArrowLeft: -1,
+	PageDown: PAGE,
+	PageUp: -PAGE,
+	Home: -Infinity,
+	End: Infinity
+};
+
 /**
  * The position after a key press, or `null` when the key does not move the focus. `series`
  * holds the places of the points of each series, in the order of the keyboard.
@@ -37,40 +47,15 @@ export function move(
 ): Position | null {
 	const points = series[from.series];
 	if (!points?.length) return null;
-	const last = points.length - 1;
-	let index = from.index;
-	switch (key) {
-		case 'ArrowRight':
-			index++;
-			break;
-		case 'ArrowLeft':
-			index--;
-			break;
-		case 'PageDown':
-			index += PAGE;
-			break;
-		case 'PageUp':
-			index -= PAGE;
-			break;
-		case 'Home':
-			index = 0;
-			break;
-		case 'End':
-			index = last;
-			break;
-		case 'ArrowDown':
-		case 'ArrowUp': {
-			const step = key === 'ArrowDown' ? 1 : -1;
-			// Skip the series without points.
-			for (let s = from.series + step; s >= 0 && s < series.length; s += step) {
-				const target = nearest(series[s], points[from.index]);
-				if (target >= 0) return { series: s, index: target };
-			}
-			return null;
+	const step = +(key === 'ArrowDown') - +(key === 'ArrowUp');
+	if (step) {
+		// Skip the series without points.
+		for (let s = from.series + step; series[s]; s += step) {
+			const index = nearest(series[s], points[from.index]);
+			if (index >= 0) return { series: s, index };
 		}
-		default:
-			return null;
+		return null;
 	}
-	index = Math.max(0, Math.min(last, index));
+	const index = Math.max(0, Math.min(points.length - 1, from.index + (STEPS[key] ?? 0)));
 	return index === from.index ? null : { series: from.series, index };
 }

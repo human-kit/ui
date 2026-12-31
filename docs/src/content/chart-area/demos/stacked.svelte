@@ -48,7 +48,7 @@
 			<Chart.Axis position="left" />
 		</Chart.Plot>
 		<Chart.Legend />
-		<Chart.Tooltip />
+		<Chart.Tooltip mode="x" />
 		<Chart.DataTable />
 	</Chart.Root>
 </div>

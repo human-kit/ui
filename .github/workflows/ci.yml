@@ -152,13 +152,14 @@ jobs:
 
   # The positioning code reads the geometry that each engine reports, so its parity tests (the
   # old library against the new code, on the same DOM) run in WebKit and in Firefox too, as do the
-  # tests of the margins of a chart, which come from the size of its labels, and the date pickers:
-  # the focus ring of a day follows the input modality, and Firefox and WebKit do not match
-  # `:focus-visible` as Chromium does. The clock and the time picker run here too, because each
-  # engine writes the day period and lays out a wheel in its own way, and so do the contracts of
-  # `test-utils`, which cover the keyboard of many parts. The navigation menu, the alert dialog and
-  # the surfaces in a modal run here because Safari does not focus a link or a button on a press.
-  # The other tests run in Chromium only, in the job above.
+  # tests of the margins of a chart, which come from the size of its labels, the tests of the place
+  # of the chart tooltip and of the space between the axis labels, and the date pickers: the focus
+  # ring of a day follows the input modality, and Firefox and WebKit do not match `:focus-visible`
+  # as Chromium does. The clock and the time picker run here too, because each engine writes the day
+  # period and lays out a wheel in its own way, and so do the contracts of `test-utils`, which cover
+  # the keyboard of many parts. The navigation menu, the alert dialog and the surfaces in a modal run
+  # here because Safari does not focus a link or a button on a press. The other tests run in Chromium
+  # only, in the job above.
   positioning:
     name: Positioning (${{ matrix.browser }})
     # Pinned for the same reason as the Test job.
@@ -185,7 +186,7 @@ jobs:
         run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
 
       - name: Run the positioning tests
-        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating src/lib/chart/root/widths src/lib/chart/root/reserve
+        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating src/lib/chart/tooltip/placement src/lib/chart/axis/band-labels src/lib/chart/root/widths src/lib/chart/root/reserve
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 

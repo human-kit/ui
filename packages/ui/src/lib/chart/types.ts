@@ -6,6 +6,7 @@ import type {
 	ChartMargin,
 	ChartPoint,
 	ChartTick,
+	ChartTooltipPoint,
 	ChartTooltipState,
 	ChartValue
 } from './root/context.js';
@@ -22,6 +23,7 @@ export type {
 	FormatOptions,
 	Scale,
 	ScaleType,
+	ChartTooltipPoint,
 	ChartTooltipState,
 	ChartValue
 };
@@ -98,7 +100,10 @@ export type ChartRootProps<T> = {
 	selected?: ChartPoint<T> | null;
 	/** The component calls it when the user activates a point with `Enter`, `Space` or a click. */
 	onSelect?: (point: ChartPoint<T>) => void;
-	/** The locale of the values in the names and the ticks. The default is the locale of the page. */
+	/**
+	 * The locale of the values in the names and the ticks. The default is the locale of
+	 * `LocaleProvider`, and without one that of the page.
+	 */
 	locale?: string;
 	/**
 	 * The format of the x values in the accessible names and the ticks. Without it, a time scale
@@ -351,6 +356,13 @@ export type ChartTooltipProps = Omit<HTMLAttributes<HTMLDivElement>, 'class' | '
 	 * shows the x value, the series and the y value.
 	 */
 	children?: Snippet<[ChartTooltipState]>;
+	/**
+	 * What the tooltip shows. `point` is the point nearest to the pointer, within 40 pixels. `x` is
+	 * all of the series at the nearest x value, at any height of the pointer, with a vertical rule
+	 * there. For horizontal bars, `x` goes along the categories. A mark without a common x value,
+	 * as `Chart.Dot` and `Chart.Arc`, always uses `point`. The default is `point`.
+	 */
+	mode?: 'point' | 'x';
 	/** The distance between the point and the tooltip, in pixels. The default is 8. */
 	offset?: number;
 	/**

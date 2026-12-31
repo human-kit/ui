@@ -1,3 +1,5 @@
+import type { ChartTick } from '../root/context.js';
+
 /** The options of `Intl.NumberFormat` for numbers, and of `Intl.DateTimeFormat` for dates. */
 export type FormatOptions = Intl.NumberFormatOptions | Intl.DateTimeFormatOptions;
 
@@ -9,7 +11,7 @@ export type Scale = {
 	(value: number): number;
 	/** The name of the type of scale. */
 	readonly kind: string;
-	/** The values at the two ends of the scale. */
+	/** The values at the two ends of the scale. They are `NaN` for a chart without values. */
 	readonly domain: readonly [number, number];
 	/** The positions, in pixels, of the two ends of the scale. */
 	readonly range: readonly [number, number];
@@ -36,6 +38,20 @@ export type Scale = {
 	): (value: number) => string;
 	/** The domain, extended to round values. */
 	nice(count?: number): [number, number];
+	/**
+	 * The ticks that a horizontal axis shows, for a scale that can have too many labels. `widths` are
+	 * the widths of the labels, in pixels, or nothing before the first measure.
+	 */
+	thin?(ticks: ChartTick[], widths?: ReadonlyMap<string, number>): ChartTick[];
+	/**
+	 * Whether the axis must measure the labels again: some of them have no width in `widths`, or the
+	 * axis says that their size `changed`.
+	 */
+	isStale?(
+		ticks: ChartTick[],
+		widths: ReadonlyMap<string, number> | undefined,
+		changed: boolean
+	): boolean;
 };
 
 /** The settings that a scale type can use, in addition to the domain and the range. */

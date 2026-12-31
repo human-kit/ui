@@ -29,6 +29,6 @@
 		<Chart.Line />
 	</Chart.Plot>
 	<Chart.Legend />
-	<Chart.Tooltip />
+	<Chart.Tooltip mode="x" />
 	<Chart.DataTable />
 </Chart.Root>

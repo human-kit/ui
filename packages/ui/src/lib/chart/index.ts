@@ -34,6 +34,7 @@ export type {
 	ChartLegendProps,
 	ChartDataTableProps,
 	ChartTooltipProps,
+	ChartTooltipPoint,
 	ChartTooltipState,
 	ChartGridProps,
 	ChartRuleProps,
