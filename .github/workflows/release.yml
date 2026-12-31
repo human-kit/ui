@@ -166,7 +166,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ github.sha }}
         run: |
-          for attempt in $(seq 1 90); do
+          for attempt in $(seq 1 270); do
             result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" \
               --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || true)
             echo "CI of $SHA: ${result:-none yet}"
@@ -176,7 +176,7 @@ jobs:
             esac
             sleep 20
           done
-          echo "CI did not finish in 30 minutes."
+          echo "CI did not finish in 90 minutes."
           exit 1
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
