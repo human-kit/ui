@@ -24,6 +24,7 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { clickOutside } from '../../primitives/click-outside.js';
 	import { ariaHideOutside } from '../../primitives/aria-hide-outside.js';
+	import { keepsPage } from '../../primitives/page-release.js';
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
 	import { DialogPart } from '../root/dialog-part.js';
@@ -165,7 +166,7 @@
 		'aria-modal': isOpen ? 'true' : undefined,
 		'aria-labelledby': dialogCtx.labelledBy,
 		'aria-describedby': dialogCtx.describedBy,
-		inert: isOpen ? undefined : '',
+		inert: isOpen || keepsPage(dialogRef) ? undefined : '',
 		'data-state': isOpen ? 'open' : 'closed',
 		'data-entering': presence?.isEntering ? 'true' : undefined,
 		'data-exiting': presence?.isExiting ? 'true' : undefined,

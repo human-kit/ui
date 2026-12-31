@@ -69,17 +69,20 @@ The drawer never writes a transform of its own. It publishes the numbers, and yo
 | `--nested-drawers`                   | The distance from the front of the stack. `0` is the front.                  |
 | `--drawer-keyboard-inset`            | The height that the software keyboard covers. Set only while the keyboard is up. |
 
-The rest position is the snap point plus the live drag. Keep the closed offset in a third variable. Thus one rule covers the open state, the closed state, and the drag:
+The rest position is the snap point plus the live drag. Put the closed position in a variable of your own that takes their place:
 
 ```svelte
 <Drawer.Content
 	class="transition-[translate] duration-300
-	       data-[state=closed]:[--drawer-closed:100%]
-	       data-[starting-style]:[--drawer-closed:100%]
-	       data-[swiping]:transition-none"
-	style="translate: 0 calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px));"
+	       motion-safe:data-[state=closed]:[--drawer-closed:100%]
+	       motion-safe:data-[starting-style]:[--drawer-closed:100%]
+	       data-[swiping]:transition-none
+	       motion-reduce:transition-opacity motion-reduce:data-[state=closed]:opacity-0"
+	style="translate: 0 var(--drawer-closed, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));"
 />
 ```
+
+Do not add the closed position to the drag. After a swipe the drag stays, thus the exit starts at the finger. A closed position that is added to it takes the panel that much further. Then the panel goes out of view in one or two frames. With reduced motion the variable stays unset: the panel fades where it is. This rule is for a panel that leaves by its full size. For a panel that moves a short distance and fades, add that distance to the drag.
 
 The panel has `data-starting-style` for the first painted frame after it goes into the DOM, and for no other frame. A transition needs a start value, and a node that goes directly to its final position has none. Without this rule, the drawer has an exit animation but no entrance animation. Give it the same value as the closed state. See [Motion](/docs/motion) for the other attributes and the times.
 

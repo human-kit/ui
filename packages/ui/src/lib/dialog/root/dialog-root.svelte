@@ -5,10 +5,10 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
-		focusWithModality,
 		getInteractionModality,
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { focusWhenPageReturns } from '../../primitives/page-release.js';
 	import type { DialogCloseReason } from './context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
@@ -126,16 +126,16 @@
 		if (reason === 'outside-press') {
 			requestAnimationFrame(() => {
 				if (!target.isConnected || !focusFellToBody()) return;
-				focusWithModality(target, modality);
+				focusWhenPageReturns(target, modality);
 			});
 			return;
 		}
-		focusWithModality(target, modality);
-		if (document.activeElement === target) return;
+		// With no retry when it waits: it would take the focus from the code of the app that moved it.
+		if (focusWhenPageReturns(target, modality) || document.activeElement === target) return;
 
 		void tick().then(() => {
 			if (!target.isConnected || document.activeElement === target) return;
-			focusWithModality(target, modality);
+			focusWhenPageReturns(target, modality);
 		});
 	}
 

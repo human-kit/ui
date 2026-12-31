@@ -5,6 +5,7 @@
 
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, isTargetInTopLayerAbove } from './click-outside.js';
 import { focusWithModality, getInteractionModality } from './input-modality.js';
+import { waitForPage } from './page-release.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
 // the place of its first control, which can be at the end of a long text.
@@ -39,7 +40,19 @@ type Trap = {
 	previous: HTMLElement | null;
 	/** The trap below, which `previous` is in. */
 	parent: Trap | undefined;
+	/** The trap closed, and the focus is not back yet. */
+	owesFocus: boolean;
 };
+
+const trapsByNode = new WeakMap<Element, Trap>();
+
+/** The trap of the closed panel around `element`, if it did not give the focus back yet. */
+function owingTrapAround(element: Element | null): Trap | undefined {
+	for (; element; element = element.parentElement) {
+		const trap = trapsByNode.get(element);
+		if (trap?.owesFocus) return trap;
+	}
+}
 
 export type FocusTrapOptions = {
 	enabled?: boolean;
@@ -119,14 +132,13 @@ function isFocusInsideOrLost(container: HTMLElement): boolean {
  * ```
  */
 export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions = true) {
-	const trap: Trap = { previous: null, parent: undefined };
+	const trap: Trap = { previous: null, parent: undefined, owesFocus: false };
+	trapsByNode.set(node, trap);
 	const isTopmost = () => activeTraps.at(-1) === trap;
 	let enabled = resolveEnabled(options);
 	let restoreFocus = resolveRestoreFocus(options);
 	let initialFocus = typeof options === 'boolean' ? undefined : options.initialFocus;
 	let pendingInitialFocusFrame: number | undefined;
-	/** The trap closed, and the focus is not back yet. */
-	let owesFocus = false;
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Tab') return;
@@ -169,11 +181,22 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 
 	function activate() {
 		const focusedBefore = document.activeElement as HTMLElement;
-		const trigger = typeof options === 'object' && options.trigger;
-		trap.previous = (focusedBefore === document.body && trigger) || focusedBefore;
-		trap.parent = activeTraps.at(-1);
+		// A layer can open as another one closes, such as a dialog from a command menu, and the
+		// focus is still in the closed one. It returns the focus where that one would. When that one
+		// is this trap, which opens again, it keeps what it had.
+		let owing = owingTrapAround(focusedBefore);
+		while (owing && owing !== trap && owing.parent && !activeTraps.includes(owing.parent)) {
+			owing = owing.parent;
+		}
+		if (!owing) {
+			const trigger = typeof options === 'object' && options.trigger;
+			trap.previous = (focusedBefore === document.body && trigger) || focusedBefore;
+			trap.parent = activeTraps.at(-1);
+		} else if (owing !== trap) {
+			({ previous: trap.previous, parent: trap.parent } = owing);
+		}
 		activeTraps.push(trap);
-		owesFocus = false;
+		trap.owesFocus = false;
 
 		if (!node.hasAttribute('tabindex')) {
 			node.setAttribute('tabindex', '-1');
@@ -229,11 +252,11 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		// when the first attempt worked.
 		if (!restoreFocus) return;
 		returnFocus();
-		if (owesFocus) queueMicrotask(returnFocus);
+		if (trap.owesFocus) queueMicrotask(returnFocus);
 	}
 
 	function returnFocus() {
-		owesFocus = true;
+		trap.owesFocus = true;
 		// Only as a fallback: if something else (e.g. the overlay's own close handler focusing its
 		// trigger) already moved focus outside the trapped subtree, restoring here would stomp that
 		// deliberate move.
@@ -242,8 +265,11 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		// with the lower one, and the focus goes to where that one would return it.
 		let { previous, parent } = trap;
 		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
-		if (previous?.isConnected) previous.focus();
-		owesFocus = document.activeElement !== previous;
+		if (previous?.isConnected) {
+			if (waitForPage(previous, returnFocus, true)) return;
+			previous.focus(FOCUS_WITHOUT_SCROLL);
+		}
+		trap.owesFocus = document.activeElement !== previous;
 	}
 
 	if (enabled) {
@@ -272,7 +298,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		destroy() {
 			if (enabled) {
 				deactivate();
-			} else if (owesFocus) {
+			} else if (trap.owesFocus) {
 				// A popover over a dialog has the focus until it goes away together with the panel.
 				queueMicrotask(returnFocus);
 			}

@@ -9,6 +9,13 @@
  */
 
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, TOP_LAYER_SELECTOR } from './click-outside.js';
+import {
+	holdPanel,
+	isHeldByLeavingPanel,
+	leavingPanels,
+	setReleaseNow,
+	waitingForPage
+} from './page-release.js';
 
 /**
  * Live regions are exempt from hiding ENTIRELY (neither `aria-hidden` nor `inert` is applied,
@@ -52,6 +59,8 @@ const EXEMPT_SELECTOR = `${PORTAL_SELECTOR}, ${TOP_LAYER_SELECTOR}, ${TOOLTIP_SE
 interface HideOutsideResult {
 	/** Call this to restore the original state */
 	restore: () => void;
+	/** The elements that this call hides. */
+	hidden: Iterable<Element>;
 }
 
 type HiddenElementState = {
@@ -248,6 +257,7 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 	let restored = false;
 
 	return {
+		hidden: affectedElements,
 		restore(): void {
 			if (restored) return;
 			restored = true;
@@ -261,7 +271,95 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 }
 
 /**
+ * Runs `run` in the frame after the next one, thus with that one on the screen. Returns the cancel.
+ * Only frames, as the fake timers of a test often leave them alone.
+ */
+function afterPaint(run: () => void): () => void {
+	let frame = requestAnimationFrame(() => {
+		frame = requestAnimationFrame(run);
+	});
+	return () => cancelAnimationFrame(frame);
+}
+
+/** A hidden tab paints no frame, and the page must not stay `inert` there. */
+const NO_FRAME_TIMEOUT_MS = 500;
+
+type PendingRelease = { hide: HideOutsideResult; cancel: () => void };
+
+/** The closed modals that did not give the page back. They do it together, in one style pass. */
+const pendingReleases = new Map<HTMLElement, PendingRelease>();
+
+/** The `focus` that `focusAfterRelease` stands in for, while it does. */
+let nativeFocus: HTMLElement['focus'] | undefined;
+
+// Code of the app can move the focus to the page right after a close, for example after a
+// `tick()`. It must not fail because the page is not back yet: the page comes back first.
+function focusAfterRelease(this: HTMLElement, options?: FocusOptions): void {
+	// Read first: the release puts the method back and forgets it.
+	const focus = nativeFocus!;
+	if (isHeldByLeavingPanel(this)) releaseNow();
+	focus.call(this, options);
+}
+
+function watchPage(): void {
+	window.addEventListener('keydown', releaseNow, true);
+	window.addEventListener('pointerdown', releaseNow, true);
+	// Still set when a library wrapped `focus` after this one: the wrapper is in the chain.
+	if (nativeFocus) return;
+	nativeFocus = HTMLElement.prototype.focus;
+	HTMLElement.prototype.focus = focusAfterRelease;
+}
+
+function unwatchPage(): void {
+	window.removeEventListener('keydown', releaseNow, true);
+	window.removeEventListener('pointerdown', releaseNow, true);
+	if (HTMLElement.prototype.focus !== focusAfterRelease) return;
+	HTMLElement.prototype.focus = nativeFocus!;
+	nativeFocus = undefined;
+}
+
+/** Restores the page of each closed modal. Returns their panels, for `finishRelease`. */
+function givePageBack(): HTMLElement[] {
+	const panels = [...pendingReleases.keys()];
+	for (const [panel, release] of pendingReleases) {
+		release.cancel();
+		release.hide.restore();
+		leavingPanels.set(panel, []);
+	}
+	pendingReleases.clear();
+	unwatchPage();
+	return panels;
+}
+
+/** Returns the focus, and only then lets the templates make the closed panels `inert`. */
+function finishRelease(panels: HTMLElement[]): void {
+	for (const run of waitingForPage.splice(0).reverse()) run();
+	for (const panel of panels) {
+		// One of the calls above can open and close it again.
+		if (pendingReleases.has(panel)) continue;
+		leavingPanels.delete(panel);
+		releasePanelFocus(panel);
+		holdPanel(panel, false);
+	}
+}
+
+// Also for a key, such as `Tab`, and for a press that come before the frame.
+function releaseNow(): void {
+	if (pendingReleases.size > 0) finishRelease(givePageBack());
+}
+
+// A panel that closed cannot keep the focus. Its template waits with `inert` and `aria-hidden`.
+function releasePanelFocus(panel: HTMLElement): void {
+	if (panel.getAttribute('data-state') !== 'closed') return;
+	const active = document.activeElement;
+	if (active instanceof HTMLElement && panel.contains(active)) active.blur();
+}
+
+/**
  * Svelte action that hides all content outside of the element.
+ *
+ * The page changes after a painted frame, both ways: the change of `inert` computes the style of
+ * the whole page again, and that must not delay the first frame of the enter or of the exit.
  *
  * @example
  * ```svelte
@@ -272,35 +370,52 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
  */
 export function ariaHideOutside(node: HTMLElement, enabled: boolean = true) {
 	let result: HideOutsideResult | null = null;
-	let pendingFrame: number | undefined;
-
-	function cancelPendingFrame(): void {
-		if (pendingFrame !== undefined) {
-			cancelAnimationFrame(pendingFrame);
-			pendingFrame = undefined;
-		}
-	}
+	let cancelActivation: (() => void) | undefined;
 
 	function activate(): void {
-		// Cancel any frame still in flight: a rapid enable → disable → enable
-		// sequence used to let a stale frame run after deactivation (leaving the
-		// whole page inert) or overwrite `result` without restoring the previous
-		// one (leaking ref-counted inert/aria-hidden attributes forever).
-		cancelPendingFrame();
-		pendingFrame = requestAnimationFrame(() => {
-			pendingFrame = undefined;
+		// A cancel of the step still in flight: a rapid enable → disable → enable sequence used to
+		// let a stale one run after deactivation and leave the whole page inert.
+		cancelActivation?.();
+		const pending = pendingReleases.get(node);
+		if (pending) {
+			// Open again before the page came back: it stays hidden, with no style to compute.
+			pending.cancel();
+			pendingReleases.delete(node);
+			leavingPanels.delete(node);
+			if (pendingReleases.size === 0) unwatchPage();
+			result = pending.hide;
+			return;
+		}
+		cancelActivation = afterPaint(() => {
 			if (!node.isConnected) return;
 			result?.restore();
 			result = hideOutside([node]);
+			holdPanel(node, true);
 		});
 	}
 
 	function deactivate(): void {
-		cancelPendingFrame();
-		if (result) {
-			result.restore();
-			result = null;
+		cancelActivation?.();
+		if (!result) return;
+		let cancelFrame: (() => void) | undefined;
+		let timer: number | undefined;
+		if (document.visibilityState === 'hidden') {
+			queueMicrotask(releaseNow);
+		} else {
+			cancelFrame = afterPaint(releaseNow);
+			timer = window.setTimeout(releaseNow, NO_FRAME_TIMEOUT_MS);
 		}
+		pendingReleases.set(node, {
+			hide: result,
+			cancel: () => {
+				cancelFrame?.();
+				window.clearTimeout(timer);
+			}
+		});
+		leavingPanels.set(node, result.hidden);
+		setReleaseNow(releaseNow);
+		result = null;
+		watchPage();
 	}
 
 	if (enabled) {
@@ -317,7 +432,17 @@ export function ariaHideOutside(node: HTMLElement, enabled: boolean = true) {
 			enabled = newEnabled;
 		},
 		destroy(): void {
+			// After a close, the panel is gone and no frame is left to wait for. A microtask and not
+			// now: the returns of the focus that the teardown queued come first, and wait with the rest.
+			if (pendingReleases.has(node)) {
+				queueMicrotask(releaseNow);
+				return;
+			}
+			// An open panel that goes away gives the page back now. The focus moves after the teardown.
 			deactivate();
+			if (!pendingReleases.has(node)) return;
+			const panels = givePageBack();
+			queueMicrotask(() => finishRelease(panels));
 		}
 	};
 }
