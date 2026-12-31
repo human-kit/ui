@@ -151,7 +151,10 @@ describe('Composer.Attachments', () => {
 		await userEvent.click(content);
 		composer.dispatch(
 			composer.state.tr.setSelection(
-				(await import('prosemirror-state')).TextSelection.create(composer.state.doc, 2)
+				(await import('../../internal/editor/state/index.js')).TextSelection.create(
+					composer.state.doc,
+					2
+				)
 			)
 		);
 		pasteFiles(content, [imageFile()]);

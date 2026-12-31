@@ -3,6 +3,8 @@
 	import type { ComposerRootProps } from '../types.js';
 	import { ComposerContext, setComposerContext } from './context.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { readable } from 'svelte/store';
 
 	let {
 		value: valueProp = $bindable(),
@@ -19,6 +21,7 @@
 		upload,
 		attachmentMode = 'attachments',
 		accept = 'image/*',
+		onReject,
 		onAttachmentsChange,
 		plugins,
 		formatAnnouncement,
@@ -31,14 +34,17 @@
 		...rest
 	}: ComposerRootProps = $props();
 
+	const locale = useLocaleContextOptional()?.locale ?? readable<string | undefined>(undefined);
+
 	const keptValue = keptProp(
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		() => (next) => composer.isGiven(next)
 	);
 
-	const composer = setComposerContext(
+	const composer: ComposerContext = setComposerContext(
 		new ComposerContext(() => ({
 			schema,
 			value: keptValue.value,
@@ -53,6 +59,8 @@
 			upload,
 			attachmentMode,
 			accept,
+			onReject,
+			locale: $locale,
 			onAttachmentsChange,
 			plugins,
 			formatAnnouncement,

@@ -2,29 +2,39 @@ import {
 	baseKeymap,
 	chainCommands,
 	createParagraphNear,
+	exitCode,
 	liftEmptyBlock,
 	newlineInCode,
+	setBlockType,
 	splitBlock
-} from 'prosemirror-commands';
+} from '../../internal/editor/commands.js';
 import {
 	InputRule,
 	inputRules,
 	textblockTypeInputRule,
 	undoInputRule,
 	wrappingInputRule
-} from 'prosemirror-inputrules';
-import { keymap } from 'prosemirror-keymap';
+} from '../../internal/editor/input-rules.js';
+import { keymap } from '../../internal/editor/keymap.js';
 import {
 	Fragment,
 	Slice,
 	type MarkType,
 	type Node as ProseMirrorNode,
 	type Schema
-} from 'prosemirror-model';
-import { splitListItem } from 'prosemirror-schema-list';
-import { Plugin, PluginKey, type Command, type EditorState } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { insertHardBreak, type ComposerCommandName } from './commands.js';
+} from '../../internal/editor/model/index.js';
+import { splitListItem } from '../../internal/editor/lists.js';
+import {
+	Plugin,
+	PluginKey,
+	Selection,
+	TextSelection,
+	type Command,
+	type EditorState
+} from '../../internal/editor/state/index.js';
+import { Decoration, DecorationSet, type EditorView } from '../../internal/editor/view/index.js';
+import { ownHistoryEvent } from '../../internal/editor/history.js';
+import { insertHardBreak, linkSelection, type ComposerCommandName } from './commands.js';
 import { watchKeyboard } from './keyboard.js';
 import { isComposingKey } from '../../internal/composition.js';
 
@@ -108,10 +118,109 @@ export function composerInputRules(schema: Schema): Plugin {
 	return inputRules({ rules });
 }
 
+/**
+ * A new line at the end of a code block that ends with two empty lines goes out of the block, to
+ * a new paragraph. One empty line stays in the code. It is the way out for an on-screen keyboard,
+ * which has no other key for it.
+ */
+const leaveCodeOnEmptyLines: Command = (state, dispatch) => {
+	const { $from, empty } = state.selection;
+	const { parent } = $from;
+	if (!empty || !parent.type.spec.code || $from.parentOffset < parent.content.size) return false;
+	if (!parent.textContent.endsWith('\n\n')) return false;
+	const { paragraph } = state.schema.nodes;
+	const index = $from.indexAfter(-1);
+	if (!$from.node(-1).canReplaceWith(index, index, paragraph)) return false;
+	if (dispatch) {
+		const tr = state.tr.delete($from.pos - 2, $from.pos);
+		const after = tr.mapping.map($from.after());
+		tr.insert(after, paragraph.create());
+		tr.setSelection(TextSelection.create(tr.doc, after + 1));
+		dispatch(ownHistoryEvent(tr).scrollIntoView());
+	}
+	return true;
+};
+
+/**
+ * The ways out of a code block for a phone, which no key map can give:
+ * - An on-screen keyboard writes the new line itself (Chrome on Android gives the Enter of a code
+ *   block to no handler), thus the two empty lines are read in `beforeinput`.
+ * - A press below a code block that ends the document goes to a new paragraph after it.
+ */
+export function leaveCodePlugin(): Plugin {
+	return new Plugin({
+		key: new PluginKey('composerLeaveCode'),
+		props: {
+			handleDOMEvents: {
+				beforeinput(view, event) {
+					const { inputType } = event as InputEvent;
+					if (inputType !== 'insertParagraph' && inputType !== 'insertLineBreak') return false;
+					if (view.composing) return false;
+					// Outside code there is nothing to do, and a flush there changes how the editor
+					// reads a correction of a word. WebKit sends this event also for `execCommand`.
+					if (!view.state.selection.$from.parent.type.spec.code) return false;
+					view.domObserver.forceFlush();
+					if (!leaveCodeOnEmptyLines(view.state, view.dispatch)) return false;
+					event.preventDefault();
+					// iOS: the editor would give the Enter of this key to the handlers again.
+					view.input.lastIOSEnter = 0;
+					return true;
+				},
+				click(view, event) {
+					const { state, dom } = view;
+					if (event.target !== dom || !view.editable) return false;
+					let last = state.doc.lastChild;
+					while (last && !last.isTextblock) last = last.lastChild;
+					if (!last?.type.spec.code) return false;
+					// A drag that ends below the block selects text, and it also gives a click. The
+					// selection of the document says nothing in a shadow root: read the one of the editor.
+					view.domObserver.forceFlush();
+					if (!view.state.selection.empty) return false;
+					if (event.clientY <= dom.lastElementChild!.getBoundingClientRect().bottom) return false;
+					const end = state.doc.content.size;
+					const tr = state.tr.insert(end, state.schema.nodes.paragraph.create());
+					tr.setSelection(TextSelection.create(tr.doc, end + 1));
+					view.dispatch(ownHistoryEvent(tr).scrollIntoView());
+					view.focus();
+					return true;
+				}
+			}
+		}
+	});
+}
+
+/** Whether the slice holds an image. */
+export function hasImage(slice: Slice): boolean {
+	let found = false;
+	slice.content.descendants((node) => {
+		if (node.type.name === 'image') found = true;
+	});
+	return found;
+}
+
+/**
+ * A URL pasted over selected text links it. It is a plugin after the ones of the consumer, which
+ * can take the paste first. A paste with a file or an image is a normal paste.
+ */
+export function linkPastePlugin(): Plugin {
+	return new Plugin({
+		key: new PluginKey('composerLinkPaste'),
+		props: {
+			handlePaste(view, event, slice) {
+				if (event.clipboardData?.files.length || hasImage(slice)) return false;
+				// Only the text decides. The slice is not the clipboard: plain text over a link has
+				// that link, and a copied hyperlink with words replaces the selection.
+				const text = event.clipboardData?.getData('text/plain') ?? '';
+				return linkSelection(text)(view.state, view.dispatch);
+			}
+		}
+	});
+}
+
 /** A new block at the selection: a new list item, a new line in code, or a new paragraph. */
 export function newBlockCommand(schema: Schema): Command {
 	const listItem = schema.nodes.listItem;
-	const commands: Command[] = [newlineInCode];
+	const commands: Command[] = [leaveCodeOnEmptyLines, newlineInCode];
 	if (listItem) commands.push(splitListItem(listItem));
 	commands.push(createParagraphNear, liftEmptyBlock, splitBlock);
 	return chainCommands(...commands);
@@ -158,7 +267,15 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 				},
 				keyup: (_view, event) => {
 					keyboard.see(event);
-				}
+				},
+				// iOS adds the line of an Enter itself, and only then does the editor give the key to
+				// the handlers. An Enter that sends adds no line: the plugins after this one must not
+				// read it as one. Android adds a line in code and sends nothing from there.
+				beforeinput: (view, event) =>
+					(event as InputEvent).inputType === 'insertParagraph' &&
+					!!view.input.lastIOSEnter &&
+					options.submitOn() === 'enter' &&
+					(keyboard.isOnScreen() ? !!options.sendsOnScreen?.() : !keyboard.isShift())
 			},
 			handleKeyDown(view: EditorView, event: KeyboardEvent) {
 				if (event.key !== 'Enter' && event.keyCode !== 13) return false;
@@ -187,6 +304,32 @@ export type KeymapOptions = {
 	run: (name: ComposerCommandName) => boolean;
 };
 
+/**
+ * ArrowDown on the last line of a code block with nothing after it: a new paragraph after the
+ * block. Without it, no key goes out of a code block at the end of the document.
+ */
+const leaveCodeAtEnd: Command = (state, dispatch, view) => {
+	const { selection } = state;
+	const { $head } = selection;
+	if (!selection.empty || !$head.parent.type.spec.code) return false;
+	if ($head.parent.textContent.includes('\n', $head.parentOffset)) return false;
+	if (Selection.findFrom(state.doc.resolve($head.after()), 1)) return false;
+	// A long line can continue below the caret.
+	if (view && !view.endOfTextblock('down')) return false;
+	return exitCode(state, dispatch);
+};
+
+/** `Backspace` in a code block with nothing before it: no other key takes the block off. */
+const leaveFirstCode: Command = (state, dispatch) => {
+	const { $from, empty } = state.selection;
+	if (!empty || !$from.parent.type.spec.code || $from.parentOffset) return false;
+	if (Selection.findFrom(state.doc.resolve($from.before()), -1)) return false;
+	return setBlockType(state.schema.nodes.paragraph)(
+		state,
+		dispatch && ((tr) => dispatch(ownHistoryEvent(tr)))
+	);
+};
+
 /** The key bindings for the marks, the blocks and the history. */
 export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[] {
 	const run =
@@ -196,7 +339,7 @@ export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[]
 	const keys: Record<string, Command> = {
 		'Mod-z': run('undo'),
 		'Shift-Mod-z': run('redo'),
-		Backspace: undoInputRule
+		Backspace: chainCommands(undoInputRule, leaveFirstCode)
 	};
 	if (!MAC) keys['Mod-y'] = run('redo');
 	if (schema.marks.bold) keys['Mod-b'] = run('bold');
@@ -206,12 +349,16 @@ export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[]
 	if (schema.nodes.bulletList) keys['Mod-Shift-8'] = run('bulletList');
 	if (schema.nodes.orderedList) keys['Mod-Shift-7'] = run('orderedList');
 	if (schema.nodes.blockquote) keys['Mod-Shift-9'] = run('blockquote');
-	if (schema.nodes.listItem) {
-		keys['Enter'] = splitListItem(schema.nodes.listItem);
+	const { listItem } = schema.nodes;
+	keys['Enter'] = listItem
+		? chainCommands(leaveCodeOnEmptyLines, splitListItem(listItem))
+		: leaveCodeOnEmptyLines;
+	if (listItem) {
 		keys['Mod-['] = run('liftListItem');
 		keys['Mod-]'] = run('sinkListItem');
 	}
 	if (schema.nodes.hardBreak) keys['Shift-Enter'] = insertHardBreak;
+	if (schema.nodes.codeBlock) keys['ArrowDown'] = leaveCodeAtEnd;
 	return [keymap(keys), keymap(baseKeymap)];
 }
 
