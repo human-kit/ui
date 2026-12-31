@@ -11,6 +11,7 @@ import type {
 } from '../root/context.svelte.js';
 import ComposerMentionTest from './composer-mention-test.svelte';
 import { mentionPluginKey } from './plugin.js';
+import { mod } from '../../test-utils/keys.js';
 
 const chip = (id: string, label: string, trigger = '@', data: unknown = null) => ({
 	type: 'mention',
@@ -344,7 +345,7 @@ describe('Composer.Mention', () => {
 				document.body.append(field);
 				field.focus();
 				field.select();
-				await userEvent.keyboard('{Control>}c{/Control}');
+				await userEvent.keyboard(mod('c'));
 				field.remove();
 			}
 
@@ -352,13 +353,13 @@ describe('Composer.Mention', () => {
 				const ana = chip('user:1', 'Ana', '@', { team: 'design' });
 				const { composer, content } = await setup({ defaultValue: doc(text('Hi '), ana) });
 				await userEvent.click(content);
-				await userEvent.keyboard('{Control>}a{/Control}{Control>}c{/Control}{ArrowRight}');
-				await userEvent.keyboard('{Control>}v{/Control}');
+				await userEvent.keyboard(`${mod('a')}${mod('c')}{ArrowRight}`);
+				await userEvent.keyboard(mod('v'));
 				await expect.poll(() => chips(composer)).toEqual([ana.attrs, ana.attrs]);
 
-				await userEvent.keyboard('{Control>}a{/Control}{Control>}x{/Control}');
+				await userEvent.keyboard(`${mod('a')}${mod('x')}`);
 				await expect.poll(() => composer.isEmpty).toBe(true);
-				await userEvent.keyboard('{Control>}v{/Control}');
+				await userEvent.keyboard(mod('v'));
 				await expect.poll(() => chips(composer)).toEqual([ana.attrs, ana.attrs]);
 			});
 
@@ -367,7 +368,7 @@ describe('Composer.Mention', () => {
 					const { screen, composer, content } = await setup({ pasteMarkup });
 					await copyFromField('Ask @[Ana](user:1)');
 					await userEvent.click(content);
-					await userEvent.keyboard('{Control>}v{/Control}');
+					await userEvent.keyboard(mod('v'));
 					await expect
 						.poll(() => composer.value)
 						.toEqual(
