@@ -60,7 +60,7 @@
 							>
 								<span class="truncate">{item.title}</span>
 								{#if isNew(item)}
-									<NewBadge class="ml-0.5" />
+									<NewBadge class="ml-auto" />
 								{/if}
 							</a>
 						</li>
