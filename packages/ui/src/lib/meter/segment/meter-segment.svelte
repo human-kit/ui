@@ -7,9 +7,9 @@
 
 	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'from', 'to']);
 
-	class SegmentPart extends MeterPart {
-		declare readonly props: { from: number; to: number } & Record<string | symbol, unknown>;
-
+	class SegmentPart extends MeterPart<
+		{ from: number; to: number } & Record<string | symbol, unknown>
+	> {
 		get percent() {
 			return getProgressPercent(this.meter.value, this.props.from, this.props.to);
 		}

@@ -121,7 +121,7 @@ export class CommandState implements CommandContext {
 	 * The rows that the keys can go to. The rows of an older query stay on screen until the new ones
 	 * come, but Enter must not run them. With `loading`, each row can be one of those.
 	 */
-	readonly #choices: CommandItem[] = $derived.by(() => {
+	private readonly choices: CommandItem[] = $derived.by(() => {
 		if (this.#source.loading) return [];
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- it lives in this call only
 		const old = new Set(this.#isDue ? this.#loaded : []);
@@ -129,21 +129,21 @@ export class CommandState implements CommandContext {
 	});
 
 	/** The last row that the user went to, and otherwise the first one. */
-	readonly #current: CommandItem | undefined = $derived(
+	private readonly current: CommandItem | undefined = $derived(
 		this.options.find((item) => item.id === this.#active && !item.disabled) ??
 			this.options.find((item) => !item.disabled)
 	);
 
 	/** The row that Enter runs. */
 	readonly active: CommandItem | undefined = $derived(
-		this.#choices.find((item) => item === this.#current) ?? this.#choices[0]
+		this.choices.find((item) => item === this.current) ?? this.choices[0]
 	);
 
 	/**
 	 * The row that the list keeps in view. While no row is active it is the current one, thus the
 	 * list does not move when the rows of a `loading` become active again.
 	 */
-	readonly inView: CommandItem | undefined = $derived(this.active ?? this.#current);
+	readonly inView: CommandItem | undefined = $derived(this.active ?? this.current);
 
 	optionId(item: CommandItem) {
 		return `${this.id}-item-${item.id}`;
@@ -154,14 +154,14 @@ export class CommandState implements CommandContext {
 
 	setActive(item: CommandItem, keyboard = false) {
 		// A pointer on an old row must not choose it for the answer that comes.
-		if (!this.#choices.some((choice) => choice.id === item.id)) return;
+		if (!this.choices.some((choice) => choice.id === item.id)) return;
 		this.keyboard = keyboard;
 		this.#active = item.id;
 	}
 
 	/** Moves the active row over `step` rows that are not disabled. */
 	move(step: number) {
-		const choices = this.#choices;
+		const choices = this.choices;
 		if (!choices.length) return;
 		const from = this.active ? choices.indexOf(this.active) : -1;
 		const last = choices.length - 1;

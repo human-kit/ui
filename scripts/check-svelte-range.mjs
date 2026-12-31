@@ -44,6 +44,16 @@ try {
 		}
 		if (!/\.svelte(\.js)?$/.test(file)) continue;
 		count++;
+		// Svelte before 5.34.2 keeps a `declare` field as a real one, which overwrites with
+		// `undefined` what the constructor of the parent class set. It compiles with no error.
+		if (file.endsWith('.svelte') && /^\s*(?:\w+ )*declare /m.test(source)) {
+			errors.push(`${file}: a \`declare\` field. Give the type to the parent class instead`);
+		}
+		// Svelte before 5.34.0 computes a `#field = $derived(...)` on the server before the
+		// constructor runs, thus it reads fields that have no value. It waits for a public field.
+		if (/^\s*#\w+ = \$derived(?:\.by)?\(/m.test(source)) {
+			errors.push(`${file}: a \`#field\` with \`$derived\`. Use \`private field\` instead`);
+		}
 		for (const generate of ['client', 'server']) {
 			try {
 				(file.endsWith('.js') ? compileModule : compile)(source, { generate, filename: file });

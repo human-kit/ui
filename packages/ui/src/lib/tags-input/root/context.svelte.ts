@@ -156,7 +156,7 @@ export class TagsInputContext {
 	#exits = $state(0);
 	#shown: TagsInputItem[] = [];
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- each change makes a new one.
-	readonly #ids = $derived(new Set(this.items.map((item) => item.id)));
+	private readonly ids = $derived(new Set(this.items.map((item) => item.id)));
 
 	/** The tags on the page: `items`, and the ones that go out, each in its old place. */
 	readonly shown: TagsInputItem[] = $derived.by(() => {
@@ -283,7 +283,7 @@ export class TagsInputContext {
 	}
 
 	isExiting(id: string): boolean {
-		return !this.#ids.has(id);
+		return !this.ids.has(id);
 	}
 
 	registerTag(id: string) {
