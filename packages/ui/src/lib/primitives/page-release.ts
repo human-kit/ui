@@ -41,6 +41,22 @@ export function holdPanel(panel: Element, holds: boolean): void {
 	changed?.();
 }
 
+let releaseNow: (() => void) | undefined;
+
+/** The code that hides the page tells how to give it back with no more wait. */
+export function setReleaseNow(release: () => void): void {
+	releaseNow = release;
+}
+
+/**
+ * Call before a closed panel leaves the document. When a return of the focus waits for the page, a
+ * panel that did not give it back yet does it now: the focus goes on from the panel, not from the
+ * body. With no return in the wait, the release would only blur the panel, thus it stays as it is.
+ */
+export function releaseBeforeRemoval(panel: Element): void {
+	if (waitingForPage.length > 0 && leavingPanels.has(panel)) releaseNow?.();
+}
+
 export function isInLeavingPanel(element: Element | null): boolean {
 	for (const panel of leavingPanels.keys()) {
 		if (panel.contains(element)) return true;

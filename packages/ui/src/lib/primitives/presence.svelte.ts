@@ -17,6 +17,7 @@
 
 import { tick, untrack } from 'svelte';
 import { getMotionTime, hasEnterMotion, watchMotionEnd } from './motion.js';
+import { releaseBeforeRemoval } from './page-release.js';
 
 export type PresenceOptions = {
 	/**
@@ -160,7 +161,11 @@ export function createPresence(
 		if (!isMounted || !phase) return;
 
 		function done() {
-			if (phase === 'exit') isMounted = false;
+			if (phase === 'exit') {
+				// An exit can end before the page is back, such as one with no motion.
+				if (element) releaseBeforeRemoval(element);
+				isMounted = false;
+			}
 			phase = undefined;
 		}
 

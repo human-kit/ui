@@ -136,6 +136,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(isPageInert).toBe(true);
 		await expect.poll(() => panel(`The ${layer}`)!.contains(document.activeElement)).toBe(true);
+		await entered(panel(`The ${layer}`)!);
 		const focus = recordFocus();
 
 		await userEvent.keyboard('{Escape}');
@@ -147,6 +148,27 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 		expect(button(`Open ${layer}`).matches(':focus-visible')).toBe(true);
 		expect(HTMLElement.prototype.focus).toBe(nativeFocus);
 	});
+
+	// The popover queues its return as it goes, and blurs its panel as it does with no wait.
+	it.skipIf(layer === 'popover')(
+		'keeps the focus off the body when the exit ends before the page is back',
+		async () => {
+			render(ReleaseTest, { motion: false });
+			await userEvent.keyboard('{Tab}');
+			button(`Open ${layer}`).focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(isPageInert).toBe(true);
+			await expect.poll(() => panel(`The ${layer}`)!.contains(document.activeElement)).toBe(true);
+			const focus = recordFocus();
+
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.activeElement).toBe(button(`Open ${layer}`));
+			await expect.poll(() => panel(`The ${layer}`)).toBeNull();
+			focus.stop();
+
+			expect(focus.seen).toEqual([`Open ${layer}`]);
+		}
+	);
 
 	it('gives the focus to the trigger after a press of its close button', async () => {
 		render(ReleaseTest);
