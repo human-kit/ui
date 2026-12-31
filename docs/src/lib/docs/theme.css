@@ -36,9 +36,8 @@
 	--link: var(--foreground);
 	/* The one colour, and it is not for text: the pen that writes measures on a plan. */
 	--redline: oklch(0.62 0.21 33);
-	/* The "New" badge of the navigation, the same as on the Design site. */
-	--new-badge: oklch(0.94 0.025 255);
-	--new-badge-foreground: oklch(0.42 0.075 255);
+	/* The "New" of the navigation. The redline is too light for small text on white. */
+	--new: oklch(0.55 0.17 43);
 	/* The grid of the sheet, where it shows. */
 	--grid: oklch(0 0 0 / 0.06);
 
@@ -90,8 +89,7 @@
 	--subtle-foreground: var(--color-neutral-300);
 	--link: var(--foreground);
 	--redline: oklch(0.7 0.19 35);
-	--new-badge: oklch(0.29 0.03 255);
-	--new-badge-foreground: oklch(0.85 0.05 255);
+	--new: oklch(0.74 0.165 50);
 	--grid: oklch(1 0 0 / 0.07);
 
 	/* Inverted from light (see the note there): white ink on a dark page. */
@@ -146,8 +144,7 @@
 	--color-subtle-foreground: var(--subtle-foreground);
 	--color-primary: var(--primary);
 	--color-primary-foreground: var(--primary-foreground);
-	--color-new-badge: var(--new-badge);
-	--color-new-badge-foreground: var(--new-badge-foreground);
+	--color-new: var(--new);
 	--color-depth-0: var(--depth-0);
 	--color-depth-1: var(--depth-1);
 	--color-depth-2: var(--depth-2);
