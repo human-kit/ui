@@ -2,7 +2,7 @@
 	"name": "@human-kit/monorepo",
 	"private": true,
 	"type": "module",
-	"packageManager": "pnpm@11.5.2",
+	"packageManager": "pnpm@11.29.1",
 	"engines": {
 		"node": ">=20",
 		"pnpm": ">=9"
