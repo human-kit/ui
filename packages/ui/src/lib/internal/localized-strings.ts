@@ -1390,15 +1390,11 @@ export function localize(
 	table: LocalizedTable,
 	params?: Record<string, string | number>
 ): string {
-	let text: string = table[resolveLanguage(locale)] ?? table.en;
+	const text: string = table[resolveLanguage(locale)] ?? table.en;
 
-	if (params) {
-		for (const [name, value] of Object.entries(params)) {
-			text = text.replaceAll(`{${name}}`, String(value));
-		}
-	}
-
-	return text;
+	if (!params) return text;
+	// One pass with a function: a value can hold `$&`, `$$` or a placeholder, and it stays as it is.
+	return text.replace(/\{(\w+)\}/g, (match, name) => String(params[name] ?? match));
 }
 
 /** The same as `localize`, with the string given by its key. It keeps the whole table. */

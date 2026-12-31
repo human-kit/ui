@@ -83,6 +83,7 @@
 			parse,
 			getTokenText,
 			atomicDelete,
+			multiline: true,
 			onValueChange
 		}),
 		(next) => (keptValue.value = next),
