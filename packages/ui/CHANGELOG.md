@@ -1,5 +1,17 @@
 # @human-kit/ui
 
+## 1.23.1
+
+### Patch Changes
+
+- [#414](https://github.com/human-kit/ui/pull/414) [`c454847`](https://github.com/human-kit/ui/commit/c4548477d49baff43717ac71471613eeefcb482e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Composer.Content`: the console warning about `white-space` now names `Composer.Content` and says what to do. Before, it told you to load a CSS file of `prosemirror-view`, and the library does not use that package.
+
+- [#410](https://github.com/human-kit/ui/pull/410) [`47cf9b7`](https://github.com/human-kit/ui/commit/47cf9b7d1ab917cf4519966146957ce92ce1f530) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Mention.Highlight`: at the end of a long text in a `Mention.Input`, the tint of a token stays on its letters in WebKit. WebKit lets an input scroll past its last character, to show the caret there (2 px on a Mac), and the highlight stopped that much short. 1.23.0 and earlier versions had this fault.
+
+- [#414](https://github.com/human-kit/ui/pull/414) [`c454847`](https://github.com/human-kit/ui/commit/c4548477d49baff43717ac71471613eeefcb482e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - The package is smaller. It does not contain `dist/test-utils`, `dist/test-mocks`, or the internal plans, notes and review template of the components now: 64 files and 153 KB less. No entry of `exports` pointed at them.
+
+- [#416](https://github.com/human-kit/ui/pull/416) [`845f036`](https://github.com/human-kit/ui/commit/845f036aac5b343d62c210a722cf87c08da62e2f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Link`, `Meter`, `Progress`, `Command`, `TagsInput`, `Table.ColumnResizer` and `DataGrid.ColumnResizer`: they work with Svelte 5.31.0 to 5.34.1. The package accepts those versions, but a page with one of these components gave an error on the server, and `Link`, `Meter` and `Progress` failed in the browser too.
+
 ## 1.23.0
 
 ### Minor Changes
