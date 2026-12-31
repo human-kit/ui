@@ -315,7 +315,7 @@ function checkCSS(view: EditorView) {
 		view.requiresGeckoHackNode = browser.gecko;
 		if (cssCheckWarned) return;
 		console['warn'](
-			"ProseMirror expects the CSS white-space property to be set, preferably to 'pre-wrap'. It is recommended to load style/prosemirror.css from the prosemirror-view package."
+			'[Composer] `Composer.Content` needs `white-space: pre-wrap`, but a style of the application changes it. Remove `white-space` from its `style` prop, or from the CSS rule that sets it with `!important`.'
 		);
 		cssCheckWarned = true;
 	}
