@@ -682,9 +682,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		resolvedVisibleColumnWidthsCache = null;
 		measuredTableWidthCache = undefined;
 		hasMeasuredTableWidthCache = false;
-		flushSync(() => {
-			widthEpoch += 1;
-		});
+		widthEpoch += 1;
+		// Not `flushSync(fn)`: see `updateMetrics` in the body.
+		flushSync();
 	}
 
 	function refreshMeasuredLayout() {

@@ -732,9 +732,9 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		resolvedVisibleColumnWidthsCache = null;
 		measuredDataGridWidthCache = undefined;
 		hasMeasuredDataGridWidthCache = false;
-		flushSync(() => {
-			widthEpoch += 1;
-		});
+		widthEpoch += 1;
+		// Not `flushSync(fn)`: see `updateMetrics` in the body.
+		flushSync();
 	}
 
 	function refreshMeasuredLayout() {
