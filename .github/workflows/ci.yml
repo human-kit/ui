@@ -56,13 +56,20 @@ jobs:
 
       - run: pnpm run typecheck
 
-  test:
-    name: Test
+  # The browser tests of the package, with coverage, in eight parts: one file runs at a time, thus
+  # one machine needs more than 40 minutes. `Test` and `Coverage` read the results.
+  test-part:
+    name: Test (${{ matrix.part }}/8)
     # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began
     # to lose their iframe in the middle of a run ("Cannot connect to the iframe",
     # "Failed to fetch dynamically imported module") or to hang, with the same code that
     # passed on 24.04.
     runs-on: ubuntu-24.04
+    strategy:
+      # All the failures of a run, not only the ones of the first part that fails.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -102,10 +109,48 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: cd packages/ui && pnpm exec playwright install-deps chromium
 
-      - run: pnpm run test -- --run
+      - name: Run the tests
+        working-directory: packages/ui
+        run: pnpm exec vitest run --coverage --shard=${{ matrix.part }}/8 --reporter=default --reporter=blob
+        env:
+          TEST_PART: ${{ matrix.part }}
+
+      - name: Keep the results for the Coverage job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-part-${{ matrix.part }}
+          path: packages/ui/.vitest-reports
+          include-hidden-files: true
+          retention-days: 1
+
+  test:
+    name: Test
+    needs: test-part
+    # A skipped job counts as passed for the rules of `main`, thus it runs after a failure too.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
 
       # The MCP server has its own tests on `node:test`. They need no browser.
       - run: pnpm --filter @human-kit/mcp test
+
+      - name: Check that each part of the browser tests passed
+        if: always()
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.test-part.result }}
 
   docs-test:
     name: Docs tests
@@ -253,10 +298,8 @@ jobs:
 
   coverage:
     name: Coverage
-    # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began
-    # to lose their iframe in the middle of a run ("Cannot connect to the iframe",
-    # "Failed to fetch dynamically imported module") or to hang, with the same code that
-    # passed on 24.04.
+    needs: test-part
+    if: always()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -272,36 +315,20 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The key is the installed Playwright version. `hashFiles` on the package in
-      # `node_modules` gave an empty hash (pnpm links it from outside the workspace),
-      # so the key never changed and the browsers were downloaded on every run.
-      - name: Read the Playwright version
-        id: playwright-version
-        # `ImageOS` is a variable of the runner, not of the `env` context, so it is read here.
-        run: |
-          echo "version=$(cd packages/ui && pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        id: playwright-cache
+      - name: Get the results of the parts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
-
-      - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: cd packages/ui && pnpm exec playwright install chromium --with-deps
-
-      - name: Install Playwright deps (cached)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: cd packages/ui && pnpm exec playwright install-deps chromium
+          pattern: test-part-*
+          path: packages/ui/.vitest-reports
+          merge-multiple: true
 
       # Lines, branches, functions and statements of `src/lib`. The summary of the run shows
       # them, so a pull request that drops the coverage shows it.
-      - name: Run the tests with coverage
+      - name: Join the coverage of the parts
         working-directory: packages/ui
-        run: pnpm run test:coverage
+        run: |
+          test "$(ls .vitest-reports | wc -l)" = 8
+          pnpm exec vitest run --merge-reports --coverage
 
       # The report, to see which files have the branches that no test reaches.
       - name: Keep the coverage report
