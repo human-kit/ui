@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import NestedTest from './scroll-area-nested-test.svelte';
+import SecondPassTest from './scroll-area-second-pass-test.svelte';
 import ScrollAreaTest from './scroll-area-test.svelte';
 
 function tag(body: string, id: string) {
@@ -30,6 +31,16 @@ describe('ScrollArea SSR', () => {
 			expect(head.match(/@supports/g)).toHaveLength(1);
 			expect(head).toContain(':where([data-scroll-area-viewport]){scrollbar-width:thin!important}');
 			expect(body).not.toContain('noscript');
+		}
+	});
+
+	it('keeps those rules when a part around the area renders it two times', () => {
+		for (const before of [false, true]) {
+			const { head, body } = render(SecondPassTest, { props: { before } });
+			// The second render ran: the trail is folded.
+			expect(body).toContain('data-collapsed="true"');
+			expect(head.match(/<noscript>/g)).toHaveLength(1);
+			expect(head.match(/@supports/g)).toHaveLength(1);
 		}
 	});
 

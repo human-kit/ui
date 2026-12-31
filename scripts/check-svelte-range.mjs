@@ -85,7 +85,7 @@ try {
 			writeFileSync(file, code.replace(/\.svelte(['"])/g, '.svelte.js$1'));
 			return pathToFileURL(file).href;
 		};
-		for (const name of ['render-twice.js', 'render-twice.svelte']) {
+		for (const name of ['head-once.js', 'render-twice.js', 'render-twice.svelte']) {
 			emit(name, readFileSync(join(ui, 'dist/primitives', name), 'utf8'));
 		}
 		const { default: Page } = await import(

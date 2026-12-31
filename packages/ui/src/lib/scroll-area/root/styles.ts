@@ -1,4 +1,5 @@
 import type { Snippet } from 'svelte';
+import { headOnce } from '../../primitives/head-once.js';
 
 // The rules that an inline style cannot give: the scrollbar of WebKit before `scrollbar-width`,
 // a viewport of another component, which writes its own `style`, and the forced colors, which
@@ -78,15 +79,13 @@ type ServerRenderer = {
 };
 type ServerHead = { push: (html: string) => void };
 
-const written = new WeakSet<object>();
-
 function writeServerStyles(renderer: ServerRenderer) {
 	const { global, head } = renderer;
 	if (typeof head === 'object') {
 		// Svelte can drop a copy of this HTML, thus only the HTML tells whether the rules are there.
 		if (!head.out.includes(NO_SCRIPT)) head.out += SERVER + NO_SCRIPT;
-	} else if (global && !written.has(global)) {
-		written.add(global);
+	} else if (global && !headOnce.has(global)) {
+		headOnce.add(global);
 		const write = (to: ServerHead) => to.push(SERVER + NO_SCRIPT);
 		if (head) head.call(renderer, write);
 		else renderer.child?.(write, 'head');
