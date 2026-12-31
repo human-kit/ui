@@ -54,6 +54,7 @@ const lists: Record<string, Opens> = {
 	'mention/async': 'mention',
 	'listbox/hero': 'inline',
 	'listbox/multiple': 'inline',
+	'scroll-area/list': 'inline',
 	'transfer-list/hero': 'inline',
 	'transfer-list/filter': 'inline',
 	'transfer-list/reorder': 'inline',
