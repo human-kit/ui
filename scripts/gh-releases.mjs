@@ -48,6 +48,22 @@ for (const line of changelog.split('\n')) {
 }
 flush();
 
+// GitHub refuses the notes of a release above 125,000 characters.
+const MAX_NOTES = 125_000;
+
+/** The notes of a version, made shorter only when GitHub would refuse them. */
+function releaseNotes(version) {
+	const body = notes.get(version);
+	if (!body || body.length <= MAX_NOTES) return body;
+	const url = `https://github.com/human-kit/ui/blob/${encodeURIComponent(`${pkg.name}@${version}`)}/packages/ui/CHANGELOG.md`;
+	const footer = `\n\nThe full text, with the commits, is in the [changelog](${url}).`;
+	// The commit and the author take about a third of the text. The pull request has both.
+	const short = body.replace(/^(- \[#\d+\]\(\S+\)).*? Thanks \[@.*?\)! - /gm, '$1 ');
+	const room = MAX_NOTES - footer.length;
+	if (short.length <= room) return short + footer;
+	return short.slice(0, short.lastIndexOf('\n- ', room)).trimEnd() + footer;
+}
+
 // ── What is tagged, and what already has a Release ──────────────────────────
 const tagPrefix = `${pkg.name}@`;
 const tags = run('git', ['tag', '--list', `${tagPrefix}*`, '--sort=-creatordate'])
@@ -70,7 +86,7 @@ if (missing.length === 0) {
 // Oldest first, so the Releases page ends up in the order the versions shipped.
 for (const tag of missing.reverse()) {
 	const version = tag.slice(tagPrefix.length);
-	const body = notes.get(version);
+	const body = releaseNotes(version);
 
 	if (!body) {
 		console.warn(`Skipping ${tag}: no section for ${version} in the changelog.`);
@@ -83,7 +99,9 @@ for (const tag of missing.reverse()) {
 	if (version.includes('-')) args.push('--prerelease');
 
 	if (dryRun) {
-		console.log(`Would create ${tag} (${body.split('\n').length} lines of notes).`);
+		console.log(
+			`Would create ${tag} (${body.split('\n').length} lines, ${body.length} characters of notes).`
+		);
 		continue;
 	}
 
