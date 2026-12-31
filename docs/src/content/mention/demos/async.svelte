@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Mention } from '@human-kit/ui';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const people = [
 		{ id: 'user:42', label: 'Ana Gómez', role: 'Design' },
@@ -34,24 +35,25 @@
 			aria-label="Reply"
 			placeholder="Type @ and a name"
 			rows={3}
-			class="block w-full resize-none border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white"
+			class="block w-full resize-none border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white pointer-coarse:text-[16px]"
 		/>
 		<Mention.Popup
 			class="min-w-56 overflow-auto border border-neutral-200 bg-white p-1 text-sm shadow-md dark:border-neutral-800 dark:bg-neutral-900 data-[loading]:opacity-80"
 		>
-			<Mention.Loading class="px-2 py-1 text-neutral-500 dark:text-neutral-400"
+			<Mention.Loading
+				class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
 				>Searching…</Mention.Loading
 			>
-			<Mention.Empty class="px-2 py-1 text-neutral-500 dark:text-neutral-400">
+			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400">
 				{#snippet children(query)}
 					{query ? `No one matches “${query}”` : 'Type a name'}
 				{/snippet}
 			</Mention.Empty>
-			<Mention.List aria-label="People">
+			<Mention.List aria-label="People" class={popupList.touch}>
 				{#snippet children(person)}
 					<Mention.Item
 						item={person}
-						class="flex cursor-default items-center justify-between gap-3 px-2 py-1 text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800"
+						class="flex cursor-default items-center justify-between gap-3 px-2 py-1 {listRow.touch} text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
 						>{person.label}</Mention.Item
 					>
 				{/snippet}

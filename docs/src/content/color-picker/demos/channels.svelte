@@ -4,7 +4,7 @@
 	let value = $state('#7c3aed');
 
 	const field =
-		'w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-900' +
+		'w-full min-w-0 rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm pointer-coarse:text-[16px] text-neutral-900' +
 		' outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900' +
 		' dark:text-white dark:focus:border-white';
 </script>

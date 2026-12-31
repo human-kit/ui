@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { Mention, type MentionRange } from '@human-kit/ui';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	let value = $state('Ask @[Ana Gómez](user:42) about #[release](topic:release) ');
 	let ranges = $state<MentionRange[]>([]);
 
 	const fieldClass =
-		'block min-h-28 w-full resize-none border border-neutral-300 px-2 py-1.5 text-sm leading-6 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-white';
+		'block min-h-28 w-full resize-none border border-neutral-300 px-2 py-1.5 text-sm pointer-coarse:text-[16px] leading-6 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-white';
 	const people = [
 		{ id: 'user:42', label: 'Ana Gómez', role: 'Design' },
 		{ id: 'user:7', label: 'Bruno Díaz', role: 'Engineering' },
@@ -44,14 +45,14 @@
 		<Mention.Popup
 			class="min-w-56 overflow-auto border border-neutral-200 bg-white p-1 text-sm shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<Mention.Empty class="px-2 py-1 text-neutral-500 dark:text-neutral-400"
+			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
 				>No match</Mention.Empty
 			>
-			<Mention.List aria-label="Suggestions">
+			<Mention.List aria-label="Suggestions" class={popupList.touch}>
 				{#snippet children(item)}
 					<Mention.Item
 						{item}
-						class="flex cursor-default items-center justify-between gap-3 px-2 py-1 text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800"
+						class="flex cursor-default items-center justify-between gap-3 px-2 py-1 {listRow.touch} text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
 						>{item.label}</Mention.Item
 					>
 				{/snippet}
