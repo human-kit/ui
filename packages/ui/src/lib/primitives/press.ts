@@ -5,6 +5,8 @@
  * Everything here starts at the press and goes with it. A part that nobody presses pays nothing.
  */
 
+import { on } from 'svelte/events';
+
 // On the control from the touch until a moment after it, for the rule of `holdTouchRule`. It
 // is also the id of the style element with that rule.
 const TOUCH_PRESS = 'data-touch-press';
@@ -132,7 +134,9 @@ export function followKeyPress(event: KeyboardEvent, end: () => void) {
 		end();
 	};
 	window.addEventListener('keyup', handle, options);
-	event.currentTarget!.addEventListener('blur', handle, options);
+	// `on`: Chromium sends `blur` while Svelte takes the focused element out, and `end` changes
+	// state.
+	on(event.currentTarget!, 'blur', handle, options);
 }
 
 /**

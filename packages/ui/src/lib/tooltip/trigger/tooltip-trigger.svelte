@@ -92,7 +92,7 @@
 		readonly props: TriggerProps;
 		readonly ctx: TooltipContext;
 		readonly generatedId: string;
-		readonly #bind: (element: HTMLButtonElement | null) => void;
+		readonly #bind: (element: HTMLButtonElement | null, from?: Element) => void;
 		// What the element shows, to touch only what changed. -1: nothing applied yet.
 		#view = -1;
 		#id: string | undefined;
@@ -103,7 +103,7 @@
 			props: TriggerProps,
 			ctx: TooltipContext,
 			generatedId: string,
-			bind: (element: HTMLButtonElement | null) => void
+			bind: (element: HTMLButtonElement | null, from?: Element) => void
 		) {
 			super();
 			this.props = props;
@@ -120,10 +120,10 @@
 			return this.props.children as ContentHost['content'];
 		}
 
-		connect(element: Element | null) {
+		connect(element: Element | null, from?: Element) {
 			if (element) (element as Element & { [STATE]?: TriggerState })[STATE] = this;
 			this.element = element as HTMLButtonElement | null;
-			this.#bind(this.element);
+			this.#bind(this.element, from);
 			// Gone for good, unless the same effect renders a new snippet right away.
 			if (!element && this.rest) queueMicrotask(() => this.element || stopRest(this));
 		}
@@ -224,9 +224,9 @@
 	// element goes to the root through the state itself: a state and an effect per trigger did
 	// only that.
 	// svelte-ignore state_referenced_locally
-	const trigger = new TriggerState(props as TriggerProps, ctx, generatedId, (node) => {
+	const trigger = new TriggerState(props as TriggerProps, ctx, generatedId, (node, from) => {
 		element = node;
-		ctx.setTriggerRef(node);
+		ctx.setTriggerRef(node, from);
 	});
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the

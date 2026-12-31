@@ -9,6 +9,8 @@
  * trigger as their target, exactly as they did on the trigger.
  */
 
+import { on } from 'svelte/events';
+
 export type TriggerHandlers = {
 	pointerEnter: (event: PointerEvent) => void;
 	pointerLeave: (event: PointerEvent) => void;
@@ -76,7 +78,10 @@ function listen(document: Document) {
 	document.addEventListener('pointerleave', onPointerLeave, true);
 	document.addEventListener('pointerdown', onPointerDown, true);
 	document.addEventListener('focus', onFocus, true);
-	document.addEventListener('blur', onBlur, true);
+	// `on`: Chromium sends `blur` while Svelte takes the focused trigger out, and only `on` runs
+	// the handler outside of that update, where it can change state. Not for the pointer events:
+	// `on` adds their listeners a microtask later.
+	on(document, 'blur', onBlur, { capture: true });
 }
 
 /** Gives the events of `trigger` to `handlers` until the returned function runs. */

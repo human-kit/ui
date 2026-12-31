@@ -3,6 +3,7 @@
  * keys of the suggestions before the keys of the composer, chips that act as one character, and
  * the paste of the mention markup.
  */
+import { untrack } from 'svelte';
 import {
 	DOMSerializer,
 	Fragment,
@@ -271,8 +272,9 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 					queueMicrotask(() => controller.update());
 					return false;
 				},
+				// `untrack`: the editor can get `blur` while Svelte takes it out of the page.
 				blur: () => {
-					controller.close();
+					untrack(() => controller.close());
 					return false;
 				}
 			},
