@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { pasteHTML, setupComposer, textDoc } from '../../test-utils/composer.js';
 import ComposerTest from '../root/composer-test.svelte';
+import { REDO, mod } from '../../test-utils/keys.js';
 
 function marksOf(value: {
 	content?: { content?: { marks?: { type: string }[]; text?: string }[] }[];
@@ -120,12 +121,10 @@ describe('Composer.Content', () => {
 		it('toggles marks with Mod+B, Mod+I, Mod+E and Mod+Shift+X', async () => {
 			const { composer, content } = await setupComposer(ComposerTest);
 			await userEvent.click(content);
-			await userEvent.keyboard('{Control>}b{/Control}a{Control>}b{/Control}');
-			await userEvent.keyboard('{Control>}i{/Control}b{Control>}i{/Control}');
-			await userEvent.keyboard(
-				'{Control>}{Shift>}x{/Shift}{/Control}c{Control>}{Shift>}x{/Shift}{/Control}'
-			);
-			await userEvent.keyboard('{Control>}e{/Control}d');
+			await userEvent.keyboard(`${mod('b')}a${mod('b')}`);
+			await userEvent.keyboard(`${mod('i')}b${mod('i')}`);
+			await userEvent.keyboard(`${mod('{Shift>}x{/Shift}')}c${mod('{Shift>}x{/Shift}')}`);
+			await userEvent.keyboard(`${mod('e')}d`);
 			expect(marksOf(composer.value)).toEqual([
 				{ text: 'a', marks: ['bold'] },
 				{ text: 'b', marks: ['italic'] },
@@ -137,11 +136,11 @@ describe('Composer.Content', () => {
 		it('undoes and redoes with Mod+Z and Mod+Shift+Z', async () => {
 			const { composer, content } = await setupComposer(ComposerTest);
 			await typeInto(content, 'abc');
-			await userEvent.keyboard('{Control>}z{/Control}');
+			await userEvent.keyboard(mod('z'));
 			expect(composer.text).toBe('');
-			await userEvent.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+			await userEvent.keyboard(mod('{Shift>}z{/Shift}'));
 			expect(composer.text).toBe('abc');
-			await userEvent.keyboard('{Control>}z{/Control}{Control>}y{/Control}');
+			await userEvent.keyboard(`${mod('z')}${REDO}`);
 			expect(composer.text).toBe('abc');
 		});
 
@@ -150,12 +149,12 @@ describe('Composer.Content', () => {
 				defaultValue: textDoc('x')
 			});
 			await userEvent.click(content);
-			await userEvent.keyboard('{Control>}{Shift>}8{/Shift}{/Control}');
+			await userEvent.keyboard(mod('{Shift>}8{/Shift}'));
 			expect(composer.state.doc.firstChild?.type.name).toBe('bulletList');
-			await userEvent.keyboard('{Control>}{Shift>}7{/Shift}{/Control}');
+			await userEvent.keyboard(mod('{Shift>}7{/Shift}'));
 			expect(composer.state.doc.firstChild?.type.name).toBe('orderedList');
-			await userEvent.keyboard('{Control>}{Shift>}7{/Shift}{/Control}');
-			await userEvent.keyboard('{Control>}{Shift>}9{/Shift}{/Control}');
+			await userEvent.keyboard(mod('{Shift>}7{/Shift}'));
+			await userEvent.keyboard(mod('{Shift>}9{/Shift}'));
 			expect(composer.state.doc.firstChild?.type.name).toBe('blockquote');
 		});
 
@@ -170,9 +169,9 @@ describe('Composer.Content', () => {
 
 		it('indents a list item with Mod+] and outdents it with Mod+[', async () => {
 			const { composer, content } = await setupComposer(ComposerTest);
-			await typeInto(content, '- a{Enter}b{Control>}]{/Control}');
+			await typeInto(content, `- a{Enter}b${mod(']')}`);
 			expect(composer.state.doc.firstChild?.childCount).toBe(1);
-			await userEvent.keyboard('{Control>}[[{/Control}');
+			await userEvent.keyboard(mod('[['));
 			expect(composer.state.doc.firstChild?.childCount).toBe(2);
 		});
 	});

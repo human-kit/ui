@@ -81,16 +81,51 @@
 		padForScrollbar(source, computed, style);
 	}
 
+	/** An empty box after the text, for the room that the field has past its last character. */
+	let caretRoom: HTMLSpanElement | null = null;
+
+	// WebKit lets an input scroll past its last character, to show the caret there: 1 px, and 2 px
+	// on a Mac. The text of the layer has no caret, thus the layer stopped short of the field at the
+	// end of a long text, and the tokens sat off their letters.
+	function followScroll(source: HTMLInputElement | HTMLTextAreaElement, target: HTMLDivElement) {
+		caretRoom?.remove();
+		target.scrollTop = source.scrollTop;
+		target.scrollLeft = source.scrollLeft;
+		// Right to left, the positions are negative.
+		const short = Math.abs(source.scrollLeft) - Math.abs(target.scrollLeft);
+		if (source.nodeName !== 'INPUT' || short < 0.5) return;
+		// A layer that does not clip its text does not scroll, and the box would widen the page.
+		if (getComputedStyle(target).overflowX === 'visible') return;
+
+		if (!caretRoom) {
+			caretRoom = document.createElement('span');
+			caretRoom.dataset.mentionCaretRoom = '';
+			caretRoom.style.cssText =
+				'display: inline-block; height: 0; margin: 0; padding: 0; border: 0';
+		}
+		// A box as wide as the field makes sure that the layer scrolls. The end of its scroll then
+		// says how far it goes without the box. Zoomed, the width of the layer is rounded too, thus
+		// the difference is not the room of the caret alone.
+		caretRoom.style.width = `${source.clientWidth}px`;
+		target.append(caretRoom);
+		target.scrollLeft = Math.sign(source.scrollLeft) * 1e7;
+		const own = Math.abs(target.scrollLeft) - source.clientWidth;
+		// One pixel more than the difference: zoomed, the width of the box is rounded as well.
+		caretRoom.style.width = `${Math.max(0, Math.ceil(Math.abs(source.scrollLeft) - own)) + 1}px`;
+		target.scrollLeft = source.scrollLeft;
+		// Zoomed, WebKit cuts a position down to its own pixels: then ask for one more.
+		if (Math.abs(target.scrollLeft) < Math.abs(source.scrollLeft)) {
+			target.scrollLeft = source.scrollLeft + Math.sign(source.scrollLeft);
+		}
+	}
+
 	$effect(() => {
 		const source = field?.element;
 		const target = layer;
 		if (!source || !target) return;
 		// A change of `dir` resizes nothing, but the layer must copy it.
 		trackDirection();
-		const sync = () => {
-			target.scrollTop = source.scrollTop;
-			target.scrollLeft = source.scrollLeft;
-		};
+		const sync = () => followScroll(source, target);
 		if (syncStyles) copyStyles(source, target);
 		sync();
 		source.addEventListener('scroll', sync, { passive: true });
@@ -105,6 +140,7 @@
 		return () => {
 			source.removeEventListener('scroll', sync);
 			observer?.disconnect();
+			caretRoom?.remove();
 		};
 	});
 
@@ -113,8 +149,7 @@
 		void parts;
 		const source = field?.element;
 		if (!source || !layer) return;
-		layer.scrollTop = source.scrollTop;
-		layer.scrollLeft = source.scrollLeft;
+		followScroll(source, layer);
 	});
 </script>
 

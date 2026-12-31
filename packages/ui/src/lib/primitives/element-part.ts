@@ -19,11 +19,15 @@ const NO_ATTRIBUTES: Attributes = {};
  * The server spreads the same attributes (`serverDiv` and the like), or renders a copy of the
  * template with a spread. `fixed` holds the attributes that the client template has as is.
  */
-export class ElementPart implements ContentHost, RestOwner {
+export class ElementPart<
+	Props extends Record<string | symbol, unknown> = Record<string | symbol, unknown>
+>
+	implements ContentHost, RestOwner
+{
 	rest: RestOwner['rest'] = null;
 	/** The element, once it is in the document. Not reactive: nothing renders from it. */
 	element: HTMLElement | null = null;
-	readonly props: Record<string | symbol, unknown>;
+	readonly props: Props;
 	/** The props that the part handles itself. */
 	readonly own: ReadonlySet<string | symbol>;
 	/** The attributes that the client template has as is. */
@@ -50,7 +54,7 @@ export class ElementPart implements ContentHost, RestOwner {
 		bind?: (element: HTMLElement | null) => void,
 		content?: () => unknown
 	) {
-		this.props = props;
+		this.props = props as Props;
 		this.own = own;
 		this.fixed = fixed;
 		this.#bind = bind;

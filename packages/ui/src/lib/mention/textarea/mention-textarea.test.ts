@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import MentionTextareaTest from './mention-textarea-test.svelte';
+import { LINE_END } from '../../test-utils/keys.js';
 
 function textarea() {
 	return document.querySelector('textarea[data-mention-field]') as HTMLTextAreaElement;
@@ -71,7 +72,7 @@ describe('Mention.Textarea', () => {
 		});
 		expect(textarea().value).toBe('to [U1]');
 		await userEvent.click(textarea());
-		await userEvent.keyboard('{End} @br{Enter}');
+		await userEvent.keyboard(`${LINE_END} @br{Enter}`);
 		await expect.poll(valueText).toBe('to <u1> <u2> ');
 	});
 

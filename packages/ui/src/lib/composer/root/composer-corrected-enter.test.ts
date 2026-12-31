@@ -4,6 +4,7 @@ import { imageFile, setupComposer, textDoc } from '../../test-utils/composer.js'
 import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerValue } from './context.svelte.js';
+import { TEXT_END } from '../../test-utils/keys.js';
 
 // The editor reads the name of the browser when it loads.
 const WEBKIT = vi.hoisted(() => {
@@ -52,7 +53,7 @@ async function setup(defaultValue: ComposerValue, props: Partial<ComposerRootPro
 		...props
 	});
 	await userEvent.click(content);
-	await userEvent.keyboard('{Control>}{End}{/Control}');
+	await userEvent.keyboard(TEXT_END);
 	// A letter of a real keyboard, that the input method took and sent again.
 	press(content);
 	fire(content, 'keyup', 'i', 'KeyI');

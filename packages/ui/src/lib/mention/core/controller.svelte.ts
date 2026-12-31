@@ -186,7 +186,7 @@ export class MentionController<T = unknown> {
 	/** The ids of the suggestions, in order. */
 	keys = $derived(this.items.map((item) => this.keyOf(item)));
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made again on each change
-	#indexes = $derived(new Map(this.keys.map((key, index) => [key, index])));
+	private indexes = $derived(new Map(this.keys.map((key, index) => [key, index])));
 
 	/**
 	 * The ids of the suggestions that the keyboard can reach. While the next ones load, there is
@@ -208,7 +208,7 @@ export class MentionController<T = unknown> {
 
 	/** The DOM id of the option of `key`. It uses the index: an id can hold any character. */
 	optionId(key: string): string {
-		return `mention-option-${this.#options().instanceId}-${this.#indexes.get(key) ?? -1}`;
+		return `mention-option-${this.#options().instanceId}-${this.indexes.get(key) ?? -1}`;
 	}
 
 	get activeOptionId(): string | undefined {

@@ -12,6 +12,7 @@ import { Plugin, TextSelection } from '../../internal/editor/state/index.js';
 import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerContext, ComposerValue } from './context.svelte.js';
+import { TEXT_END, mod } from '../../test-utils/keys.js';
 
 type Block = NonNullable<ComposerValue['content']>[number];
 
@@ -36,12 +37,12 @@ function shape(composer: ComposerContext) {
 async function setup(defaultValue: ComposerValue, props: Partial<ComposerRootProps> = {}) {
 	const result = await setupComposer(ComposerTest, { defaultValue, ...props });
 	await userEvent.click(result.content);
-	await userEvent.keyboard('{Control>}{End}{/Control}');
+	await userEvent.keyboard(TEXT_END);
 	return result;
 }
 
-const selectAll = () => userEvent.keyboard('{Control>}a{/Control}');
-const undo = () => userEvent.keyboard('{Control>}z{/Control}');
+const selectAll = () => userEvent.keyboard(mod('a'));
+const undo = () => userEvent.keyboard(mod('z'));
 
 describe('Composer: a block toggle after Select all', () => {
 	it.each([
@@ -84,7 +85,7 @@ describe('Composer: a block toggle after Select all', () => {
 		composer.run('bulletList');
 		await selectAll();
 		composer.run('blockquote');
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await userEvent.keyboard(TEXT_END);
 		composer.run('blockquote');
 		expect(shape(composer)).toBe('bulletList(listItem(paragraph))');
 	});

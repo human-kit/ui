@@ -38,8 +38,10 @@
 	const LINK = Symbol('link');
 	type LinkElement = Element & { [LINK]?: LinkPart };
 
-	class LinkPart extends ElementPart implements LinkRenderState {
-		declare readonly props: LinkRootProps & Record<string | symbol, unknown>;
+	class LinkPart
+		extends ElementPart<LinkRootProps & Record<string | symbol, unknown>>
+		implements LinkRenderState
+	{
 		readonly interaction = new ButtonInteraction();
 
 		constructor(props: Record<string | symbol, unknown>) {

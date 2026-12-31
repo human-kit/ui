@@ -67,7 +67,10 @@ export default defineConfig({
 			// A floor just under the last measurement (2026-12-07, after the third round of test groups:
 			// lines 92.52, statements 89.57, functions 92.05, branches 79.35). The job fails when a change lowers any of them. Raise
 			// the numbers when the coverage rises; never lower them to make a change pass.
-			thresholds: { lines: 92, statements: 89, functions: 92, branches: 79 }
+			// One part of the tests (`TEST_PART`, see ci.yml) cannot reach it: the job that joins them checks it.
+			thresholds: process.env.TEST_PART
+				? undefined
+				: { lines: 92, statements: 89, functions: 92, branches: 79 }
 		},
 		browser: {
 			enabled: true,

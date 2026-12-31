@@ -52,8 +52,7 @@
 	const TEMPLATE = { ...TEMPLATE_STATE, 'aria-valuemin': 0, 'aria-valuemax': 100 };
 
 	// The numbers are getters, not deriveds: a clamp is cheaper to redo than a derived to make.
-	class ProgressState extends ProgressPart implements ProgressContext, PartRegistry {
-		declare readonly props: RootProps;
+	class ProgressState extends ProgressPart<RootProps> implements ProgressContext, PartRegistry {
 		readonly id: string;
 		#locale: (() => string | undefined) | undefined;
 		readonly #labels = new IdRegistry();

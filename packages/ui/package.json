@@ -521,8 +521,13 @@
 		"!dist/**/*-test.svelte",
 		"!dist/**/*-test.svelte.d.ts",
 		"!dist/**/TODO.md",
+		"!dist/**/*PLAN*.md",
+		"!dist/**/*NOTES*.md",
+		"!dist/**/*TEMPLATE*.md",
 		"!dist/internal/floating/parity",
-		"!dist/composer/parity"
+		"!dist/composer/parity",
+		"!dist/test-utils",
+		"!dist/test-mocks"
 	],
 	"scripts": {
 		"package": "svelte-kit sync && svelte-package && node ../../scripts/check-dist-types.mjs dist && node ../../scripts/strip-dist-comments.mjs dist && node ../../scripts/gen-package-docs.mjs && publint",

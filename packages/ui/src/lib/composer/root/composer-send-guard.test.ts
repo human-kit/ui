@@ -7,6 +7,7 @@ import { fromHTML } from '../html.js';
 import { fromMarkdown } from '../markdown.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerUploadOptions } from './context.svelte.js';
+import { mod } from '../../test-utils/keys.js';
 
 type Pending = {
 	file: File;
@@ -105,7 +106,7 @@ describe('Composer: the send key while an attachment stops the send', () => {
 	];
 	const modes = [
 		{ submitOn: 'enter', send: '{Enter}', newBlock: '{Shift>}{Enter}{/Shift}' },
-		{ submitOn: 'mod+enter', send: '{Control>}{Enter}{/Control}', newBlock: '{Enter}' }
+		{ submitOn: 'mod+enter', send: mod('{Enter}'), newBlock: '{Enter}' }
 	] as const;
 	const cases = modes.flatMap((mode) =>
 		(['uploading', 'failed'] as const).flatMap((state) =>

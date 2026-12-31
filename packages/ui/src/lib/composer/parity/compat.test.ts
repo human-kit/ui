@@ -239,7 +239,8 @@ describe('objects from the packages of the app', () => {
 		await type('->');
 		expect(composer.text).toBe('one two→');
 		press(element, 'h', {
-			ctrlKey: true,
+			// `Mod` is one of the two: Meta on a Mac, Ctrl elsewhere.
+			ctrlKey: !/Mac/.test(navigator.platform),
 			metaKey: /Mac/.test(navigator.platform),
 			keyCode: 72
 		} as never);
