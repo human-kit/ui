@@ -40,7 +40,7 @@ describe('Avatar', () => {
 	});
 
 	it('keeps the element of the fallback when the image then fails', async () => {
-		render(AvatarTest, { src: '/no-such-image.png' });
+		await render(AvatarTest, { src: '/no-such-image.png' });
 		const fallback = byTestId('fallback');
 		expect(fallback?.getAttribute('data-status')).toBe('loading');
 

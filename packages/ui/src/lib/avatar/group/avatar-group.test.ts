@@ -50,7 +50,7 @@ describe('Avatar.Group', () => {
 	});
 
 	it('keeps the elements of its avatars when one more joins', async () => {
-		const screen = render(AvatarGroupTest, { names: ['Ada', 'Grace'] });
+		const screen = await render(AvatarGroupTest, { names: ['Ada', 'Grace'] });
 		const [first, second] = avatars();
 
 		await screen.rerender({ names: ['Ada', 'Grace', 'Katherine'] });
