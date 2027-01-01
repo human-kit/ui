@@ -37,6 +37,9 @@ jobs:
 
       - run: pnpm run lint
 
+      # The release runs this script on main, where a failure leaves no release branch.
+      - run: node scripts/gen-releases.mjs
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest

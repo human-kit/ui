@@ -7,17 +7,11 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { micromark } from 'micromark';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-// micromark is a transitive dep; resolve it by its pnpm path (this script only
-// runs locally at authoring time).
-const { micromark } = await import(
-	pathToFileURL(resolve(root, 'node_modules/.pnpm/micromark@4.0.2/node_modules/micromark/index.js'))
-		.href
-);
 
 const changelog = readFileSync(resolve(root, 'packages/ui/CHANGELOG.md'), 'utf8');
 
