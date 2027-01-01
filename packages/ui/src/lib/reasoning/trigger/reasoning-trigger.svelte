@@ -35,6 +35,7 @@
 		bind:element
 		data-reasoning-trigger="true"
 		data-streaming={reasoning.streaming || undefined}
-		>{@render children?.(state)}</CollapsibleTrigger
 	>
+		{@render children?.(state)}
+	</CollapsibleTrigger>
 </ShimmerRoot>

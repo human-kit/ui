@@ -54,7 +54,7 @@ async function open() {
 
 /** Renders the field and selects `Apple` and `Banana` in the list, thus the tags have labels. */
 async function mount(props: Record<string, unknown> = {}, list: 'open' | 'closed' = 'closed') {
-	render(Fixture, { props });
+	await render(Fixture, { props });
 	await expect.poll(input).not.toBeNull();
 	if (props.refuses !== 'controlled') {
 		await open();

@@ -7,7 +7,7 @@ import Fixture from '../root/stepper-test.svelte';
 
 describe('Stepper.Content', () => {
 	it('keeps the text of its fields when the user comes back', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { steps: [{ value: 'a', field: true }, { value: 'b' }] }
 		});
 		const field = container.querySelector('input')!;
@@ -22,7 +22,7 @@ describe('Stepper.Content', () => {
 	});
 
 	it('gives the direction of the change', async () => {
-		const { container } = render(Fixture, { props: {} });
+		const { container } = await render(Fixture, { props: {} });
 		const direction = () =>
 			container
 				.querySelector('[data-stepper-content]:not([hidden], [data-exiting])')!
@@ -35,7 +35,7 @@ describe('Stepper.Content', () => {
 	});
 
 	it('keeps the panel that goes out until its motion ends', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: {
 				panelClass: 'moving-panel',
 				inForm: true,
@@ -63,7 +63,7 @@ describe('Stepper.Content', () => {
 	});
 
 	it('does not move the page while a panel goes out', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { panelClass: 'moving-panel tall-panel', steps: [{ value: 'a' }, { value: 'b' }] }
 		});
 		const button = container.querySelector('[data-stepper-previous]')!;
@@ -94,7 +94,7 @@ describe('Stepper.Content', () => {
 	});
 
 	it('keeps a panel that goes out in its item, in a vertical list', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { panelClass: 'moving-panel', inItem: true, root: { orientation: 'vertical' } }
 		});
 		container.querySelector<HTMLElement>('[data-stepper-next]')!.click();
@@ -104,14 +104,14 @@ describe('Stepper.Content', () => {
 	});
 
 	it('gives the direction of a change from the outside', async () => {
-		const screen = render(Fixture, { props: { value: 'review' } });
+		const screen = await render(Fixture, { props: { value: 'review' } });
 		await screen.rerender({ value: 'account' });
 		const panel = screen.container.querySelector('[data-stepper-content][data-state="current"]')!;
 		expect(panel.getAttribute('data-direction')).toBe('previous');
 	});
 
-	it('renders all of the panels from the start with `forceMount`', () => {
-		const { container } = render(Fixture, { props: { forceMount: true } });
+	it('renders all of the panels from the start with `forceMount`', async () => {
+		const { container } = await render(Fixture, { props: { forceMount: true } });
 		expect(container.querySelectorAll('[data-stepper-content]')).toHaveLength(3);
 		expect(container.querySelectorAll('[data-stepper-content][hidden]')).toHaveLength(2);
 	});
@@ -124,7 +124,7 @@ describe('Stepper.Content', () => {
 			[data-stepper-content][data-starting-style][data-direction='previous'] { translate: -100px; }`;
 		document.head.append(styles);
 		try {
-			const { container } = render(Fixture, { props: {} });
+			const { container } = await render(Fixture, { props: {} });
 			const shown = () =>
 				container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])')!;
 			expect(shown().hasAttribute('data-starting-style')).toBe(false);

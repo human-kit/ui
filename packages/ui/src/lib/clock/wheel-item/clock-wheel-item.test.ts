@@ -4,7 +4,7 @@ import ClockWheelItem from './clock-wheel-item.svelte';
 
 describe('Clock.WheelItem', () => {
 	it('renders as wheel item with correct attributes', async () => {
-		render(ClockWheelItem, {
+		await render(ClockWheelItem, {
 			type: 'hour',
 			option: { value: '14', label: '14', disabled: false }
 		});
@@ -17,7 +17,7 @@ describe('Clock.WheelItem', () => {
 	});
 
 	it('reflects selected and disabled data attributes', async () => {
-		render(ClockWheelItem, {
+		await render(ClockWheelItem, {
 			type: 'minute',
 			option: { value: '30', label: '30', disabled: true },
 			selected: true
@@ -31,7 +31,7 @@ describe('Clock.WheelItem', () => {
 	it('invokes onRequestCenter when clicked', async () => {
 		let called = false;
 
-		render(ClockWheelItem, {
+		await render(ClockWheelItem, {
 			type: 'second',
 			option: { value: '45', label: '45', disabled: false },
 			onRequestCenter: () => {
@@ -47,7 +47,7 @@ describe('Clock.WheelItem', () => {
 	it('marks the click as handled so the column does not center twice', async () => {
 		let calls = 0;
 
-		render(ClockWheelItem, {
+		await render(ClockWheelItem, {
 			type: 'hour',
 			option: { value: '10', label: '10', disabled: false },
 			onRequestCenter: () => {
@@ -64,7 +64,7 @@ describe('Clock.WheelItem', () => {
 	});
 
 	it('leaves the click unhandled when no onRequestCenter is provided', async () => {
-		render(ClockWheelItem, {
+		await render(ClockWheelItem, {
 			type: 'hour',
 			option: { value: '10', label: '10', disabled: false }
 		});

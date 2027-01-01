@@ -26,7 +26,7 @@ beforeEach(async () => {
 
 describe('Sortable.MoveTargets', () => {
 	it('gives the steps, the ends and each other list, with a disabled state', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons' });
+		await render(SortableMoveTargetsTest, { mode: 'buttons' });
 
 		expect(targetsOf('a')).toEqual([
 			'!Move up',
@@ -56,7 +56,7 @@ describe('Sortable.MoveTargets', () => {
 	it('moves an item in its list with the reason menu, as a drop', async () => {
 		const moves: SortableMoveDetails[] = [];
 		const ends: SortableDragEndDetails[] = [];
-		render(SortableMoveTargetsTest, {
+		await render(SortableMoveTargetsTest, {
 			mode: 'buttons',
 			onMove: (details) => moves.push(details),
 			onDragEnd: (details) => ends.push(details)
@@ -93,7 +93,7 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('moves an item to the end of another list, or to its start', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons' });
+		await render(SortableMoveTargetsTest, { mode: 'buttons' });
 
 		await userEvent.click(byTestId('target-b-list:second'));
 		await tick();
@@ -111,7 +111,7 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('puts the item at the start of another list with listPosition', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons', listPosition: 'start' });
+		await render(SortableMoveTargetsTest, { mode: 'buttons', listPosition: 'start' });
 
 		await userEvent.click(byTestId('target-c-list:second'));
 		await tick();
@@ -119,7 +119,7 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('leaves out a list that refuses the item, and disables a full list', async () => {
-		render(SortableMoveTargetsTest, {
+		await render(SortableMoveTargetsTest, {
 			mode: 'buttons',
 			first: [
 				{ id: 'a', label: 'Apple', type: 'fruit' },
@@ -137,7 +137,7 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('disables a list that is full', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons', secondMaxItems: 1 });
+		await render(SortableMoveTargetsTest, { mode: 'buttons', secondMaxItems: 1 });
 
 		expect(targetsOf('a')).toContain('!Move to Basket');
 		expect(targetsOf('x')).toContain('Move to Fruits');
@@ -148,7 +148,7 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('disables each target of a disabled item and of a disabled root', async () => {
-		const screen = render(SortableMoveTargetsTest, {
+		const screen = await render(SortableMoveTargetsTest, {
 			mode: 'buttons',
 			first: [
 				{ id: 'a', label: 'Apple', disabled: true },
@@ -164,7 +164,7 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('says left and right in a row, in the text direction', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons', orientation: 'horizontal' });
+		await render(SortableMoveTargetsTest, { mode: 'buttons', orientation: 'horizontal' });
 
 		expect(targetsOf('b').slice(0, 4)).toEqual([
 			'Move left',
@@ -175,13 +175,17 @@ describe('Sortable.MoveTargets', () => {
 	});
 
 	it('swaps left and right in a right-to-left row', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons', orientation: 'horizontal', dir: 'rtl' });
+		await render(SortableMoveTargetsTest, {
+			mode: 'buttons',
+			orientation: 'horizontal',
+			dir: 'rtl'
+		});
 
 		expect(targetsOf('b').slice(0, 2)).toEqual(['Move right', 'Move left']);
 	});
 
 	it('gives the labels in the locale', async () => {
-		render(SortableMoveTargetsTest, { mode: 'buttons', locale: 'es-ES' });
+		await render(SortableMoveTargetsTest, { mode: 'buttons', locale: 'es-ES' });
 
 		expect(targetsOf('b')).toEqual([
 			'Subir',
@@ -199,7 +203,7 @@ describe('Sortable.MoveTargets', () => {
 
 describe('Sortable.MoveTargets outside an item', () => {
 	it('moves the item of itemId', async () => {
-		const screen = render(SortableMoveTargetsTest, { mode: 'buttons', externalItemId: 'c' });
+		const screen = await render(SortableMoveTargetsTest, { mode: 'buttons', externalItemId: 'c' });
 
 		const toolbar = screen.getByRole('toolbar', { name: 'Move options for Cherry' });
 		await userEvent.click(toolbar.getByRole('button', { name: 'Move to top' }));
@@ -216,7 +220,7 @@ describe('Sortable.MoveTargets outside an item', () => {
 describe('Sortable.MoveTargets in a Menu', () => {
 	it('moves the item with the keyboard, and keeps the focus on it', async () => {
 		const moves: SortableMoveDetails[] = [];
-		const screen = render(SortableMoveTargetsTest, {
+		const screen = await render(SortableMoveTargetsTest, {
 			onMove: (details) => moves.push(details)
 		});
 
@@ -257,7 +261,7 @@ describe('Sortable.MoveTargets in a Menu', () => {
 	});
 
 	it('moves the item to another list with a click, and gives the focus to it there', async () => {
-		const screen = render(SortableMoveTargetsTest, { withHandle: true });
+		const screen = await render(SortableMoveTargetsTest, { withHandle: true });
 
 		await userEvent.click(screen.getByRole('button', { name: 'Move options for Banana' }));
 		await userEvent.click(screen.getByRole('menuitem', { name: 'Move to Garden' }));
@@ -272,7 +276,7 @@ describe('Sortable.MoveTargets in a Menu', () => {
 	});
 
 	it('has no axe violation with the menu open', async () => {
-		const screen = render(SortableMoveTargetsTest);
+		const screen = await render(SortableMoveTargetsTest);
 
 		expect(await axeViolations()).toBe('');
 		await userEvent.click(screen.getByRole('button', { name: 'Move options for Cherry' }));

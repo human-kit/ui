@@ -66,9 +66,9 @@
 
 <button type="button" data-set-selected onclick={() => (selected = true)}>Set selected</button>
 <button type="button" data-clear-selected onclick={() => (selected = false)}>Clear selected</button>
-<button type="button" data-unset-selected onclick={() => (selected = undefined)}
-	>Unset selected</button
->
+<button type="button" data-unset-selected onclick={() => (selected = undefined)}>
+	Unset selected
+</button>
 <button type="button" data-disable onclick={() => (disabledOverride = true)}>Disable</button>
 <button type="button" data-enable onclick={() => (disabledOverride = false)}>Enable</button>
 <output data-selected-state>{String(selected ?? false)}</output>

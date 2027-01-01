@@ -11,9 +11,11 @@ const children = createRawSnippet(() => ({
 }));
 
 describe('DocsShell', () => {
-	it('renders the header, sidebar nav, and page content together', () => {
+	it('renders the header, sidebar nav, and page content together', async () => {
 		setPage({ pathname: '/docs/button' });
-		render(DocsShell, { props: { nav: NAV, title: '@human-kit/ui', badge: 'beta', children } });
+		await render(DocsShell, {
+			props: { nav: NAV, title: '@human-kit/ui', badge: 'beta', children }
+		});
 		const text = document.body.textContent ?? '';
 		// Header brand
 		expect(text).toContain('@human-kit/ui');

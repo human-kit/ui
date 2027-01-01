@@ -5,8 +5,8 @@ covers how to get set up and the workflow we use for changes.
 
 ## Prerequisites
 
-- [pnpm](https://pnpm.io) 9+ (package manager and task runner)
-- Node.js 20+
+- [pnpm](https://pnpm.io) 10+ (package manager and task runner)
+- Node.js 22.12+
 
 > The repo pins pnpm via the `packageManager` field, so `corepack enable` will
 > use the exact version automatically.

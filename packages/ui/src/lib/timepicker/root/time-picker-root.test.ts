@@ -25,20 +25,20 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('exposes role="group" on the root only when it is labeled', async () => {
-		render(TimePickerTest, { rootAriaLabel: 'Meeting time' });
+		await render(TimePickerTest, { rootAriaLabel: 'Meeting time' });
 		const labeledRoot = document.querySelector('[aria-label="Meeting time"]');
 		expect(labeledRoot?.getAttribute('role')).toBe('group');
 	});
 
 	it('renders the root without a role when it has no label', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const root = document.querySelector('.time-picker-input')?.parentElement;
 		expect(root?.getAttribute('role')).toBeNull();
 		expect(root?.getAttribute('aria-label')).toBeNull();
 	});
 
 	it('opens popover when trigger is clicked', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		await trigger.click();
@@ -49,7 +49,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('does not mark initial wheel focus as focus-visible on mouse open', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		await trigger.click();
@@ -62,7 +62,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('keeps focus on segment and does not open popover on segment click', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const hourSegment = getSegment('hour');
 
 		await hourSegment.click();
@@ -71,13 +71,13 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('does not open in readOnly mode because trigger is hidden', async () => {
-		render(TimePickerTest, { readonly: true });
+		await render(TimePickerTest, { readonly: true });
 		expect(document.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 	});
 
 	it('does not open popover when disabled', async () => {
-		const screen = render(TimePickerTest, { disabled: true });
+		const screen = await render(TimePickerTest, { disabled: true });
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		trigger.element()?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -85,7 +85,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('supports bind:value and bind:open updates', async () => {
-		const screen = render(TimePickerBindableTest);
+		const screen = await render(TimePickerBindableTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		expect(document.querySelector('[data-testid="bind-value"]')?.textContent).toBe('14:30');
@@ -98,7 +98,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('clears committed value when draft becomes incomplete', async () => {
-		render(TimePickerBindableTest);
+		await render(TimePickerBindableTest);
 		const minuteSegment = getSegment('minute');
 
 		minuteSegment.element()?.focus();
@@ -111,7 +111,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('clears value when bound value is set to undefined externally', async () => {
-		const screen = render(TimePickerBindableTest);
+		const screen = await render(TimePickerBindableTest);
 
 		const clearUndefined = screen.getByTestId('clear-undefined');
 		await clearUndefined.click();
@@ -125,7 +125,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('clears value when bound value is set to null externally', async () => {
-		const screen = render(TimePickerBindableTest);
+		const screen = await render(TimePickerBindableTest);
 
 		const clearNull = screen.getByTestId('clear-null');
 		await clearNull.click();
@@ -136,7 +136,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('stops the arrows at min and max', async () => {
-		render(TimePickerTest, { defaultValue: '16:30', minValue: '09:00', maxValue: '17:00' });
+		await render(TimePickerTest, { defaultValue: '16:30', minValue: '09:00', maxValue: '17:00' });
 		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
 
 		getSegment('hour').element()?.focus();
@@ -151,7 +151,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('stops the arrows at the min', async () => {
-		render(TimePickerTest, { defaultValue: '09:30', minValue: '09:00', maxValue: '17:00' });
+		await render(TimePickerTest, { defaultValue: '09:30', minValue: '09:00', maxValue: '17:00' });
 		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
 
 		getSegment('hour').element()?.focus();
@@ -160,7 +160,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('rebuilds segment draft when hourCycle changes with a committed value', async () => {
-		const screen = render(TimePickerHourCycleTest);
+		const screen = await render(TimePickerHourCycleTest);
 
 		await expect.poll(() => getSegment('hour').element()?.textContent).toBe('2');
 		await expect.poll(() => getSegment('dayPeriod').element()?.textContent).toBe('PM');
@@ -181,7 +181,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('converts the draft back to 12h when hourCycle switches again', async () => {
-		const screen = render(TimePickerHourCycleTest);
+		const screen = await render(TimePickerHourCycleTest);
 
 		await screen.getByTestId('set-24h').click();
 		await expect.poll(() => getSegment('hour').element()?.textContent).toBe('14');
@@ -194,7 +194,7 @@ describe('TimePicker.Root', () => {
 	});
 
 	it('syncs wheel interaction through root commit into bound value', async () => {
-		const screen = render(TimePickerBindableTest);
+		const screen = await render(TimePickerBindableTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		await trigger.click();
@@ -220,13 +220,13 @@ describe('TimePicker.Root', () => {
 		const pm = 'p. m.';
 
 		it('shows the Spanish dayPeriod text for the segment while keeping internal tokens', async () => {
-			render(TimePickerLocaleTest, { locale: 'es', defaultValue: '14:30', hourCycle: 12 });
+			await render(TimePickerLocaleTest, { locale: 'es', defaultValue: '14:30', hourCycle: 12 });
 
 			await expect.poll(() => getSegment('dayPeriod').element()?.textContent).toBe(pm);
 		});
 
 		it('shows Spanish dayPeriod labels in the wheel while keeping AM/PM values', async () => {
-			const screen = render(TimePickerLocaleTest, {
+			const screen = await render(TimePickerLocaleTest, {
 				locale: 'es',
 				defaultValue: '14:30',
 				hourCycle: 12
@@ -253,7 +253,7 @@ describe('TimePicker.Root', () => {
 		it.each(['es', 'es-CO'])(
 			'gives a typed letter to the segment and the wheel: %s',
 			async (locale) => {
-				const screen = render(TimePickerLocaleTest, {
+				const screen = await render(TimePickerLocaleTest, {
 					locale,
 					defaultValue: '14:30',
 					hourCycle: 12

@@ -255,10 +255,11 @@
 					dy="0.32em"
 					text-anchor={last ? 'end' : 'start'}
 					data-category={node.name}
-					>{typeof labels === 'function'
-						? labels({ name: node.name, value: node.value })
-						: node.name}</text
 				>
+					{typeof labels === 'function'
+						? labels({ name: node.name, value: node.value })
+						: node.name}
+				</text>
 			{/each}
 		</g>
 	{/if}

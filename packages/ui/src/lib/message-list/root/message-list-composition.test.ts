@@ -9,7 +9,7 @@ const later = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
 
 describe('MessageList with Reasoning', () => {
 	it('keeps the trigger in place when the user opens the reasoning at the end', async () => {
-		render(MessageListReasoningTest);
+		await render(MessageListReasoningTest);
 		await later(100);
 		const viewport = document.querySelector<HTMLElement>('[data-testid="viewport"]')!;
 		const before = top('trigger-29');

@@ -49,7 +49,7 @@ describe('Menu.ContextTrigger', () => {
 
 	describe('pointer', () => {
 		it('opens at the point of the right click and suppresses the native menu', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			const { defaultPrevented } = rightClick(surface(), 120, 90);
 			expect(defaultPrevented).toBe(true);
@@ -61,7 +61,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('focuses the menu, and no item, when a right click opens it', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			rightClick(surface(), 120, 90);
 
@@ -74,7 +74,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('leaves at the point it opened at, not at the surface', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			rightClick(surface(), 120, 90);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();
@@ -99,7 +99,7 @@ describe('Menu.ContextTrigger', () => {
 
 		it('re-anchors when the surface is right clicked again, without closing', async () => {
 			const onOpenChange = vi.fn();
-			render(MenuContextTriggerTest, { onOpenChange });
+			await render(MenuContextTriggerTest, { onOpenChange });
 
 			rightClick(surface(), 40, 40);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();
@@ -113,7 +113,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('closes on a left press on its own surface, like a native menu', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			rightClick(surface(), 60, 60);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();
@@ -123,7 +123,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('closes on a press outside', async () => {
-			const screen = render(MenuContextTriggerTest);
+			const screen = await render(MenuContextTriggerTest);
 
 			rightClick(surface(), 60, 60);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();
@@ -133,7 +133,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('leaves the browser menu alone when disabled', async () => {
-			render(MenuContextTriggerTest, { disabled: true });
+			await render(MenuContextTriggerTest, { disabled: true });
 
 			const { defaultPrevented } = rightClick(surface(), 60, 60);
 
@@ -144,7 +144,7 @@ describe('Menu.ContextTrigger', () => {
 
 	describe('keyboard', () => {
 		it('opens with Shift+F10 anchored to the surface, first item focused', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			// Park the real pointer on the surface: left where a previous test dropped it,
 			// it can end up over the panel and hover-highlight an item out from under the
@@ -170,7 +170,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('opens with the dedicated ContextMenu key', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			surface().focus();
 			await userEvent.keyboard('{ContextMenu}');
@@ -179,7 +179,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('closes on Escape and returns focus to the surface', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			surface().focus();
 			await userEvent.keyboard('{Shift>}{F10}{/Shift}');
@@ -191,7 +191,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('is reachable with the keyboard and announces its shortcut', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			expect(surface()).toHaveAttribute('tabindex', '0');
 			expect(surface()).toHaveAttribute('aria-keyshortcuts', 'Shift+F10');
@@ -201,7 +201,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('does not open while disabled', async () => {
-			render(MenuContextTriggerTest, { disabled: true });
+			await render(MenuContextTriggerTest, { disabled: true });
 
 			surface().focus();
 			await userEvent.keyboard('{Shift>}{F10}{/Shift}');
@@ -227,7 +227,7 @@ describe('Menu.ContextTrigger', () => {
 		}
 
 		it('opens on a long press at the point of the finger', async () => {
-			render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
+			await render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
 
 			touch(surface(), 'pointerdown', { clientX: 70, clientY: 80 });
 
@@ -238,7 +238,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('does not open when the finger travels — that gesture is a scroll', async () => {
-			render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
+			await render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
 
 			touch(surface(), 'pointerdown', { clientX: 70, clientY: 80 });
 			window.dispatchEvent(
@@ -277,7 +277,7 @@ describe('Menu.ContextTrigger', () => {
 
 		for (const platform of ['android', 'ios'] as const) {
 			it(`stays open after the compatibility mouse events of the lift (${platform})`, async () => {
-				const screen = render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
+				const screen = await render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
 				const outside = screen.getByRole('button', { name: 'Outside' }).element();
 				let outsideClicks = 0;
 				outside.addEventListener('click', () => (outsideClicks += 1));
@@ -295,7 +295,7 @@ describe('Menu.ContextTrigger', () => {
 		}
 
 		it('closes on the next tap outside after the long press', async () => {
-			const screen = render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
+			const screen = await render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
 			const outside = screen.getByRole('button', { name: 'Outside' }).element();
 			let outsideClicks = 0;
 			outside.addEventListener('click', () => (outsideClicks += 1));
@@ -324,7 +324,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('does not open on a long press when long press is off', async () => {
-			render(MenuContextTriggerTest, { longPress: false, longPressDelay: LONG_PRESS_DELAY });
+			await render(MenuContextTriggerTest, { longPress: false, longPressDelay: LONG_PRESS_DELAY });
 
 			touch(surface(), 'pointerdown', { clientX: 70, clientY: 80 });
 
@@ -336,7 +336,7 @@ describe('Menu.ContextTrigger', () => {
 	describe('menu behaviour is unchanged', () => {
 		it('runs an item action and closes', async () => {
 			const onAction = vi.fn();
-			const screen = render(MenuContextTriggerTest, { onAction });
+			const screen = await render(MenuContextTriggerTest, { onAction });
 
 			rightClick(surface(), 60, 60);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();
@@ -348,7 +348,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('opens a submenu from a context menu', async () => {
-			const screen = render(MenuContextTriggerTest, { withSubmenu: true });
+			const screen = await render(MenuContextTriggerTest, { withSubmenu: true });
 
 			rightClick(surface(), 60, 60);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();
@@ -358,7 +358,7 @@ describe('Menu.ContextTrigger', () => {
 		});
 
 		it('never reports a false focus state', async () => {
-			render(MenuContextTriggerTest);
+			await render(MenuContextTriggerTest);
 
 			rightClick(surface(), 60, 60);
 			await expect.poll(() => queryOpenMenu()).toBeTruthy();

@@ -36,8 +36,9 @@
 		<label
 			for="select-all"
 			class="cursor-pointer text-sm text-neutral-900 select-none dark:text-white"
-			>Select all rows</label
 		>
+			Select all rows
+		</label>
 	</div>
 
 	<div class="grid grid-cols-3 gap-2">

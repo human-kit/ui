@@ -41,6 +41,8 @@
 		bind:this={() => element, (node) => (element = pressable(node, followPress))}
 		type="button"
 		onclick={handleClick}
-		data-reasoning-jump-to-latest="true">{@render children?.()}</button
+		data-reasoning-jump-to-latest="true"
 	>
+		{@render children?.()}
+	</button>
 {/if}

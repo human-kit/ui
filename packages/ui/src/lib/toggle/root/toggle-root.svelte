@@ -112,14 +112,16 @@
 		onmousedown={handleToggleEvent}
 		onmouseup={handleToggleEvent}
 		onfocusin={handleToggleEvent}
-		onfocusout={handleToggleEvent}>{@render clientContent(toggle)}</button
+		onfocusout={handleToggleEvent}
 	>
+		{@render clientContent(toggle)}
+	</button>
 {/snippet}
 
 {#snippet serverToggle(toggle: ToggleState)}
-	<button {...serverToggleAttributes(toggle)}
-		>{@render (toggle.content as Snippet<[ToggleRenderState]> | undefined)?.(toggle)}</button
-	>
+	<button {...serverToggleAttributes(toggle)}>
+		{@render (toggle.content as Snippet<[ToggleRenderState]> | undefined)?.(toggle)}
+	</button>
 {/snippet}
 
 {@render render(toggle)}

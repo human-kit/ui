@@ -10,7 +10,7 @@ function optionTexts() {
 }
 
 async function open() {
-	const screen = render(ComboBoxListHeaderTest);
+	const screen = await render(ComboBoxListHeaderTest);
 	const input = screen.getByRole('combobox');
 
 	await input.click();

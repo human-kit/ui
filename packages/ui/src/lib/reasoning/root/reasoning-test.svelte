@@ -75,9 +75,9 @@
 	>
 		<Reasoning.Trigger data-testid="trigger">
 			{#snippet children({ streaming, label })}
-				<Shimmer.Text data-testid="status-text"
-					>{streaming ? (label ?? 'Thinking') : 'Thought for'}</Shimmer.Text
-				>
+				<Shimmer.Text data-testid="status-text">
+					{streaming ? (label ?? 'Thinking') : 'Thought for'}
+				</Shimmer.Text>
 				<Shimmer.Elapsed data-testid="elapsed" />
 			{/snippet}
 		</Reasoning.Trigger>
@@ -86,8 +86,9 @@
 			{#if popover}
 				<Popover.Root>
 					<Popover.Trigger data-testid="popover-trigger">About</Popover.Trigger>
-					<Popover.Content data-testid="popover" aria-label="About">About this text</Popover.Content
-					>
+					<Popover.Content data-testid="popover" aria-label="About">
+						About this text
+					</Popover.Content>
 				</Popover.Root>
 			{/if}
 			<Reasoning.Steps data-testid="steps" aria-label="Steps">
@@ -112,14 +113,15 @@
 							{#if step.detail}<p>{step.detail}</p>{/if}
 							{#if step.input !== undefined}
 								<Reasoning.StepInput value={step.input} {onCopy} data-testid={`input-${step.id}`}>
-									<Reasoning.StepTrigger data-testid={`input-trigger-${step.id}`}
-										>Input</Reasoning.StepTrigger
-									>
-									<Reasoning.StepCopy data-testid={`input-copy-${step.id}`}>Copy</Reasoning.StepCopy
-									>
-									<Reasoning.StepContent data-testid={`input-content-${step.id}`}
-										><pre>{step.input}</pre></Reasoning.StepContent
-									>
+									<Reasoning.StepTrigger data-testid={`input-trigger-${step.id}`}>
+										Input
+									</Reasoning.StepTrigger>
+									<Reasoning.StepCopy data-testid={`input-copy-${step.id}`}>
+										Copy
+									</Reasoning.StepCopy>
+									<Reasoning.StepContent data-testid={`input-content-${step.id}`}>
+										<pre>{step.input}</pre>
+									</Reasoning.StepContent>
 								</Reasoning.StepInput>
 							{/if}
 							{#if step.output !== undefined}
@@ -128,15 +130,15 @@
 									{onCopy}
 									data-testid={`output-${step.id}`}
 								>
-									<Reasoning.StepTrigger data-testid={`output-trigger-${step.id}`}
-										>Output</Reasoning.StepTrigger
-									>
-									<Reasoning.StepCopy data-testid={`output-copy-${step.id}`}
-										>Copy</Reasoning.StepCopy
-									>
-									<Reasoning.StepContent data-testid={`output-content-${step.id}`}
-										><pre>{step.output}</pre></Reasoning.StepContent
-									>
+									<Reasoning.StepTrigger data-testid={`output-trigger-${step.id}`}>
+										Output
+									</Reasoning.StepTrigger>
+									<Reasoning.StepCopy data-testid={`output-copy-${step.id}`}>
+										Copy
+									</Reasoning.StepCopy>
+									<Reasoning.StepContent data-testid={`output-content-${step.id}`}>
+										<pre>{step.output}</pre>
+									</Reasoning.StepContent>
 								</Reasoning.StepOutput>
 							{/if}
 						</Reasoning.StepContent>

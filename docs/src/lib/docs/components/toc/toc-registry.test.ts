@@ -35,12 +35,12 @@ function tocText(): string[] {
 
 describe('TOC registry', () => {
 	it('shows the initial page headings', async () => {
-		render(Harness, { pages: PAGES });
+		await render(Harness, { pages: PAGES });
 		await expect.poll(tocText).toEqual(['Root']);
 	});
 
 	it('reflects the current page after every client-side swap (no dropped headings)', async () => {
-		render(Harness, { pages: PAGES });
+		await render(Harness, { pages: PAGES });
 		await expect.poll(tocText).toEqual(['Root']);
 
 		// Alternating navigations were the failure mode: the old registry dropped the
@@ -53,7 +53,7 @@ describe('TOC registry', () => {
 	});
 
 	it("never leaves a previous page's unique heading behind", async () => {
-		render(Harness, { pages: PAGES });
+		await render(Harness, { pages: PAGES });
 		await userEvent.click(await pickButton('checkbox'));
 		await expect.poll(tocText).toEqual(['Root', 'Indicator']);
 		// Switch has a Thumb, not an Indicator — the stale Indicator must be gone.

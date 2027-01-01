@@ -240,7 +240,8 @@
 			data-cell-labels=""
 			text-anchor="middle"
 			visibility={fits ? undefined : 'hidden'}
-			>{#each rows as group, r (r)}{#each group as cell, i (i)}{@const place = box(
+		>
+			{#each rows as group, r (r)}{#each group as cell, i (i)}{@const place = box(
 						cell.point as ChartPoint
 					)}<text
 						x={placed(round(place.x + place.width / 2))}
@@ -251,8 +252,10 @@
 							: ctx.origin(round(place.x + place.width / 2), round(place.y + place.height / 2))}
 						dy="0.32em"
 						data-step={extras[r][i].step}
-						data-cell-label="">{labelTexts[r][i]}</text
-					>{/each}{/each}</g
-		>
+						data-cell-label=""
+					>
+						{labelTexts[r][i]}
+					</text>{/each}{/each}
+		</g>
 	{/if}
 </g>

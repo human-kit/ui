@@ -27,7 +27,7 @@ describe('Dialog.Trigger', () => {
 
 	describe('Accessibility', () => {
 		it('trigger button has aria-haspopup="dialog"', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await expect.element(trigger).toHaveAttribute('aria-haspopup', 'dialog');
@@ -36,14 +36,14 @@ describe('Dialog.Trigger', () => {
 		});
 
 		it('trigger has aria-expanded="false" when closed', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
 		});
 
 		it('trigger has aria-expanded="true" when open', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -57,7 +57,7 @@ describe('Dialog.Trigger', () => {
 
 	describe('Interaction', () => {
 		it('toggles dialog on click', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Initially closed
@@ -76,7 +76,7 @@ describe('Dialog.Trigger', () => {
 		});
 
 		it('opens on Enter key when trigger is focused', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.element().focus();
@@ -86,7 +86,7 @@ describe('Dialog.Trigger', () => {
 		});
 
 		it('opens on Space key when trigger is focused', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.element().focus();
@@ -98,7 +98,7 @@ describe('Dialog.Trigger', () => {
 
 	describe('Controlled Mode', () => {
 		it('trigger reflects controlled open state', async () => {
-			render(DialogTest, { open: true });
+			await render(DialogTest, { open: true });
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 			const trigger = document.querySelector('button[aria-haspopup="dialog"]');
@@ -109,7 +109,7 @@ describe('Dialog.Trigger', () => {
 			const { vi } = await import('vitest');
 			const onOpenChangeMock = vi.fn();
 
-			const screen = render(DialogTest, { onOpenChange: onOpenChangeMock });
+			const screen = await render(DialogTest, { onOpenChange: onOpenChangeMock });
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -119,7 +119,7 @@ describe('Dialog.Trigger', () => {
 
 	describe('Default Open State', () => {
 		it('respects defaultOpen prop', async () => {
-			render(DialogTest, { defaultOpen: true });
+			await render(DialogTest, { defaultOpen: true });
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 			const trigger = document.querySelector('button[aria-haspopup="dialog"]');

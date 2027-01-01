@@ -98,8 +98,10 @@
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}
 					data-tile-label={tree.nodes[i].children.length ? 'parent' : 'leaf'}
-					visibility={shows(i) ? undefined : 'hidden'}>{labelTexts[i]}</text
+					visibility={shows(i) ? undefined : 'hidden'}
 				>
+					{labelTexts[i]}
+				</text>
 			{/each}
 		</g>
 	{/if}

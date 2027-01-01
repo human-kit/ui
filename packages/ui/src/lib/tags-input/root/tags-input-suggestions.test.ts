@@ -6,8 +6,8 @@ import { axeViolations } from '../../test-utils/axe.js';
 import { activeTag, tagsOf } from '../../test-utils/tags-input.js';
 import Fixture from './tags-input-suggestions-test.svelte';
 
-function setup(props: ComponentProps<typeof Fixture> = {}) {
-	const screen = render(Fixture, { props });
+async function setup(props: ComponentProps<typeof Fixture> = {}) {
+	const screen = await render(Fixture, { props });
 	const field = screen.container.querySelector<HTMLInputElement>('[data-tags-input-input]')!;
 	return { ...screen, field };
 }
@@ -19,13 +19,13 @@ const option = (name: string) =>
 
 describe('TagsInput with a ComboBox', () => {
 	it('keeps the role and the name of both components', async () => {
-		const { container, getByRole } = setup();
+		const { container, getByRole } = await setup();
 		await expect.element(getByRole('combobox', { name: 'Fruits' })).toBeInTheDocument();
 		expect(await axeViolations(container)).toBe('');
 	});
 
 	it('adds a text that is not in the list with Enter', async () => {
-		const { container, field } = setup();
+		const { container, field } = await setup();
 		await userEvent.click(field);
 		await userEvent.keyboard('papaya{Enter}');
 		expect(tagsOf(container)).toEqual(['kiwi', 'papaya']);
@@ -36,7 +36,7 @@ describe('TagsInput with a ComboBox', () => {
 	});
 
 	it('adds the option under the arrow keys with Enter', async () => {
-		const { container, field } = setup();
+		const { container, field } = await setup();
 		await userEvent.click(field);
 		await userEvent.keyboard('an');
 		await expect.poll(() => option('banana')).toBeTruthy();
@@ -53,7 +53,7 @@ describe('TagsInput with a ComboBox', () => {
 	});
 
 	it.each([false, true])('adds the option that the user presses (addOnBlur: %s)', async (on) => {
-		const { container, field } = setup({ addOnBlur: on });
+		const { container, field } = await setup({ addOnBlur: on });
 		await userEvent.click(field);
 		await userEvent.keyboard('man');
 		await expect.poll(() => option('mango')).toBeTruthy();
@@ -63,7 +63,7 @@ describe('TagsInput with a ComboBox', () => {
 	});
 
 	it('adds the text on blur before the combobox empties the field', async () => {
-		const { container, field } = setup({ addOnBlur: true });
+		const { container, field } = await setup({ addOnBlur: true });
 		await userEvent.click(field);
 		await userEvent.keyboard('lime{Tab}');
 		expect(tagsOf(container)).toEqual(['kiwi', 'lime']);
@@ -71,7 +71,7 @@ describe('TagsInput with a ComboBox', () => {
 	});
 
 	it('moves through the tags, and then gives the keys back to the list', async () => {
-		const { container, field } = setup();
+		const { container, field } = await setup();
 		await userEvent.click(field);
 		await userEvent.keyboard('{Escape}{ArrowLeft}');
 		expect(activeTag(container)).toBe('kiwi');
@@ -86,13 +86,13 @@ describe('TagsInput with a ComboBox', () => {
 	});
 
 	it('gives the states of the field to the input', async () => {
-		const required = setup({ required: true });
+		const required = await setup({ required: true });
 		expect(required.field.required).toBe(false);
 		await userEvent.click(required.field);
 		await userEvent.keyboard('{Escape}{Backspace}');
 		await expect.poll(() => required.field.required).toBe(true);
 		required.unmount();
-		expect(setup({ disabled: true }).field.disabled).toBe(true);
+		expect((await setup({ disabled: true })).field.disabled).toBe(true);
 	});
 });
 
@@ -100,7 +100,7 @@ describe.each(['combobox', 'autocomplete'] as const)(
 	'TagsInput with a list that writes its input: %s',
 	(kind) => {
 		it('does not add on blur the text that Escape removed', async () => {
-			const { container, field } = setup({ kind, addOnBlur: true });
+			const { container, field } = await setup({ kind, addOnBlur: true });
 			await userEvent.click(field);
 			await userEvent.keyboard('ban{Escape}');
 			await expect.poll(() => field.value).toBe('');
@@ -110,7 +110,7 @@ describe.each(['combobox', 'autocomplete'] as const)(
 		});
 
 		it('gives the parts the text that Escape removed', async () => {
-			const { container, field } = setup({ kind, required: true });
+			const { container, field } = await setup({ kind, required: true });
 			const root = container.querySelector<HTMLElement>('[data-tags-input-root]')!;
 			await userEvent.click(field);
 			await userEvent.keyboard('{Escape}{Backspace}ban');
@@ -123,7 +123,7 @@ describe.each(['combobox', 'autocomplete'] as const)(
 		});
 
 		it('adds a picked option one time, also after a second blur', async () => {
-			const { container, field } = setup({ kind, addOnBlur: true });
+			const { container, field } = await setup({ kind, addOnBlur: true });
 			await userEvent.click(field);
 			await userEvent.keyboard('man');
 			await expect.poll(() => option('mango')).toBeTruthy();
@@ -139,7 +139,7 @@ describe.each(['combobox', 'autocomplete'] as const)(
 
 describe('TagsInput with an Autocomplete', () => {
 	it('adds typed texts and items of the list', async () => {
-		const { container, field } = setup({ kind: 'autocomplete' });
+		const { container, field } = await setup({ kind: 'autocomplete' });
 		expect(await axeViolations(container)).toBe('');
 		await userEvent.click(field);
 		await userEvent.keyboard('papaya{Enter}');

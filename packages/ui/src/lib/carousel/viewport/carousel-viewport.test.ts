@@ -27,7 +27,7 @@ beforeEach(async () => {
 describe('Carousel.Viewport, dragged with a mouse', () => {
 	it('moves the slides with the pointer, and stops at the closest one', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		let at = await dragBy(-100);
 		expect(viewport().scrollLeft).toBeCloseTo(100, -0.5);
@@ -48,7 +48,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('ends the drag when the button went up out of the window', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		// Before the drag starts, then in it.
 		pointer('pointerdown', { x: 150 });
@@ -63,7 +63,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('keeps the slides on the pointer when the browser scrolls during a drag', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		const at = await dragBy(-120);
 		// Firefox does this when the mouse is past the edge.
@@ -74,7 +74,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('selects no text during a drag, and gives no new style to the slides', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		const selection = () =>
 			slide('s0').dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true }));
@@ -89,7 +89,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	it.each(['zoom:2', 'transform:scale(2);transform-origin:0 0'])(
 		'keeps the slides on the pointer in a page with %s',
 		async (css) => {
-			render(CarouselTest, { css: `[data-testid="root"]{${css}}` });
+			await render(CarouselTest, { css: `[data-testid="root"]{${css}}` });
 			await atRest();
 			const start = startOf('s0');
 			const at = await dragBy(-120);
@@ -100,7 +100,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	);
 
 	it('goes to the next slide after a short flick', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		// 60px, which is far from the half of a slide.
 		flick(-60);
@@ -111,7 +111,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('goes over more than one slide after a fast flick', async () => {
-		render(CarouselTest, { slides: 12, slidesPerView: 3 });
+		await render(CarouselTest, { slides: 12, slidesPerView: 3 });
 		await atRest();
 		flick(-140);
 		await atRest();
@@ -124,7 +124,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 		['a loop', { loop: true }],
 		['a virtual list', { virtual: true, slides: 30 }]
 	])('goes to the next slide only after a hard flick, with %s in view', async (_, props) => {
-		render(CarouselTest, { slides: 8, ...props });
+		await render(CarouselTest, { slides: 8, ...props });
 		await atRest();
 		flick(-140);
 		await expectAt('s1');
@@ -143,7 +143,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 					.slice(0, -1)
 					.map((element) => getComputedStyle(element).scrollSnapStop)
 			);
-		const screen = render(CarouselTest, { slides: 12 });
+		const screen = await render(CarouselTest, { slides: 12 });
 		await atRest();
 		for (const loop of [false, true]) {
 			await screen.rerender({ loop, slidesPerView: 1.2 });
@@ -157,7 +157,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 
 	it('stays where the movement ends without snap', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, snap: false });
+		await render(CarouselTest, { log, snap: false });
 		await atRest();
 		await release(await dragBy(-130));
 		await nextFrame();
@@ -168,7 +168,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 
 	it('takes the slides in a movement, from where they are', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		byTestId('next').click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(60);
@@ -188,7 +188,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('goes on to the slide after a press without a drag', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		byTestId('next').click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(160);
@@ -200,7 +200,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('leaves a vertical drag, and a drag past the end, to the page', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		await release(await dragBy(0, { y: 80 }));
 		expect(viewport().scrollLeft).toBe(0);
@@ -216,7 +216,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	// A link and an image have a drag of their own, with a picture under the pointer.
 	it('starts no drag of the browser and no click with a drag past the end', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, controls: true });
+		await render(CarouselTest, { log, controls: true });
 		await atRest();
 		const link = byTestId('link-s0');
 		const nativeDrag = () =>
@@ -237,20 +237,20 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('drags on the vertical axis, and the other way in a right-to-left page', async () => {
-		const screen = render(CarouselTest, { orientation: 'vertical' });
+		const screen = await render(CarouselTest, { orientation: 'vertical' });
 		await atRest();
 		await release(await dragBy(0, { y: -120 }));
 		await expectAt('s1');
 		screen.unmount();
 
-		render(CarouselTest, { dir: 'rtl' });
+		await render(CarouselTest, { dir: 'rtl' });
 		await atRest();
 		await release(await dragBy(200));
 		await expectAt('s1');
 	});
 
 	it('goes over the end of a loop, with no limit', async () => {
-		render(CarouselTest, { slides: 3, loop: true });
+		await render(CarouselTest, { slides: 3, loop: true });
 		await atRest();
 		await release(await dragBy(200));
 		await expectAt('s2');
@@ -261,7 +261,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 
 	it('does not click a link at the end of a drag, and clicks it after a press', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, controls: true });
+		await render(CarouselTest, { log, controls: true });
 		await atRest();
 		const link = byTestId('link-s0');
 		await release(await dragBy(-100, { target: link }));
@@ -273,7 +273,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('lets the browser select in a field, and an element opt out', async () => {
-		render(CarouselTest, { controls: true });
+		await render(CarouselTest, { controls: true });
 		await atRest();
 		await release(await dragBy(-150, { target: byTestId('input-s0') }));
 		expect(viewport().scrollLeft).toBe(0);
@@ -283,7 +283,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 	});
 
 	it('ignores a finger, a pen, and each drag when it is off', async () => {
-		const screen = render(CarouselTest, {});
+		const screen = await render(CarouselTest, {});
 		await atRest();
 		const x = viewport().getBoundingClientRect().left + 200;
 		// The browser scrolls for these two.
@@ -305,7 +305,7 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 describe('Carousel.Viewport, scrolled by the browser', () => {
 	it('reports the slides that pass, and the slide at the end', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		viewport().scrollTo({ left: 600, behavior: 'smooth' });
 		await expectAt('s2');
@@ -314,7 +314,7 @@ describe('Carousel.Viewport, scrolled by the browser', () => {
 	});
 
 	it('follows the wheel, and gives a wheel on the other axis to the page', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		// This axis first: Firefox gives a series of wheel events to the target of the first one.
 		await userEvent.wheel(viewport(), { delta: { x: 300 } });
@@ -328,7 +328,7 @@ describe('Carousel.Viewport, scrolled by the browser', () => {
 	});
 
 	it('gives a movement of a button to the wheel', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		byTestId('next').click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(20);
@@ -345,7 +345,7 @@ describe('Carousel.Viewport, scrolled by the browser', () => {
 
 	it('does not finish a scroll of the browser while a busy page makes no frames', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		const port = viewport();
 		let offset = 120;
@@ -375,7 +375,7 @@ describe('Carousel.Viewport, scrolled by the browser', () => {
 	});
 
 	it('stays in its range during a long scroll of a loop', async () => {
-		render(CarouselTest, { slides: 4, loop: true });
+		await render(CarouselTest, { slides: 4, loop: true });
 		await atRest();
 		for (let step = 0; step < 9; step++) {
 			viewport().scrollBy({ left: 300, behavior: 'instant' });
@@ -445,7 +445,7 @@ describe('Carousel.Viewport, pressed in a movement of the controls', () => {
 	])('%s', (_, props) => {
 		it.each(ways)('goes on to the slide after %s', async (_, press) => {
 			const log = newLog();
-			render(CarouselTest, { ...props, log });
+			await render(CarouselTest, { ...props, log });
 			await atRest();
 			byTestId('next').click();
 			// Early in the movement: the slide before it is still the closest one.
@@ -464,7 +464,7 @@ describe('Carousel.Viewport, pressed in a movement of the controls', () => {
 		'keeps the index when a scroll event is late after the press of a %s',
 		async (kind) => {
 			const log = newLog();
-			render(CarouselTest, { log });
+			await render(CarouselTest, { log });
 			await atRest();
 			byTestId('next').click();
 			await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(10);
@@ -480,7 +480,7 @@ describe('Carousel.Viewport, pressed in a movement of the controls', () => {
 	);
 
 	it('goes on to the slide of a slide trigger that is far', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		byTestId('indicators').querySelectorAll('button')[3].click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(100);
@@ -490,7 +490,7 @@ describe('Carousel.Viewport, pressed in a movement of the controls', () => {
 	});
 
 	it('keeps them together after a change of the size in the movement', async () => {
-		const screen = render(CarouselTest, {});
+		const screen = await render(CarouselTest, {});
 		await atRest();
 		byTestId('next').click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(10);
@@ -535,7 +535,7 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 		['stacked slides', { stacked: true }]
 	] as const)('scrolls %s, and stops at one', async (_, props) => {
 		const log = newLog();
-		render(CarouselTest, { ...props, log });
+		await render(CarouselTest, { ...props, log });
 		await atRest();
 		await swipe(-220);
 		await expect.poll(() => log.ends.length, { timeout: 8000 }).toBe(1);
@@ -554,7 +554,7 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 	});
 
 	it('takes the slides from a movement of the controls', async () => {
-		render(CarouselTest, { slides: 8 });
+		await render(CarouselTest, { slides: 8 });
 		await atRest();
 		byTestId('next').click();
 		await nextFrame();
@@ -567,7 +567,7 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 		const heights = [100, 180, 60];
 		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
 		const height = () => viewport().getBoundingClientRect().height;
-		render(CarouselTest, { slides: list, autoHeight: true });
+		await render(CarouselTest, { slides: list, autoHeight: true });
 		await atRest();
 		// Less than half of the way, and the finger stays before it lets go: no momentum.
 		await swipe(-100, 0, 6, () => expect.poll(height).toBe(180));
@@ -576,7 +576,7 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 	});
 
 	it('gives a vertical swipe to the page', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		await swipe(10, -150);
 		await atRest();
@@ -586,14 +586,14 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 	it('does not keep the scroll of the page for a vertical carousel at its first or last slide', async () => {
 		// A finger that starts on the carousel at an end must scroll the page. A horizontal carousel
 		// keeps the swipe on its own axis, thus the browser does not go back to the previous page.
-		render(CarouselTest, { orientation: 'vertical' });
+		await render(CarouselTest, { orientation: 'vertical' });
 		await atRest();
 		expect(getComputedStyle(viewport()).overscrollBehaviorY).toBe('auto');
 		expect(getComputedStyle(viewport()).overscrollBehaviorX).toBe('auto');
 	});
 
 	it('keeps a swipe past the last slide of a horizontal carousel out of the browser history', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		expect(getComputedStyle(viewport()).overscrollBehaviorX).toBe('contain');
 		expect(getComputedStyle(viewport()).overscrollBehaviorY).toBe('auto');
@@ -612,7 +612,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 
 	it('gives way by less and less, and goes back after the release', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		const at = await dragBy(100);
 		const near = startOf('s0');
@@ -645,7 +645,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 
 	it('gives way past the last slide in a drag that started between the slides', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, slides: 3 });
+		await render(CarouselTest, { log, slides: 3 });
 		await atRest();
 		byTestId('next').click();
 		await expectAt('s1');
@@ -667,7 +667,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 		['a vertical carousel', { orientation: 'vertical' as const }, 0, 200],
 		['a right-to-left page', { dir: 'rtl' as const }, -200, 0]
 	])('gives way the way that the pointer goes in %s', async (_, props, x, y) => {
-		render(CarouselTest, props);
+		await render(CarouselTest, props);
 		await atRest();
 
 		const at = await dragBy(x, { y });
@@ -685,7 +685,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 		vi.spyOn(window, 'matchMedia').mockImplementation(
 			(query) => ({ matches: query.includes('reduce') }) as MediaQueryList
 		);
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		const at = await dragBy(200);
 		expect(startOf('s0')).toBeGreaterThan(5);
@@ -698,7 +698,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 	});
 
 	it('takes the slides again while they are on their way back', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		await release(await dragBy(200));
 
@@ -713,7 +713,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 	});
 
 	it('leaves the drag past the end of an inner carousel to the outer one', async () => {
-		render(CarouselNestedTest, {});
+		await render(CarouselNestedTest, {});
 		const inner = byTestId('inner');
 		const outer = byTestId('outer');
 		await atRest(outer);
@@ -770,7 +770,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 			const log = newLog();
 			const onPlayingChange = vi.fn();
 			const autoplay = { interval: 60_000, onPlayingChange };
-			render(CarouselTest, { ...props, log, autoplay, slides: 3, controls: true });
+			await render(CarouselTest, { ...props, log, autoplay, slides: 3, controls: true });
 			await atRest();
 			if (id === 's2') {
 				byTestId('autoplay').click();
@@ -823,7 +823,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 	);
 
 	it('flicks to the next slide after it came back into the slides', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		let time = performance.now();
 		const clock = vi.spyOn(performance, 'now').mockImplementation(() => time);
@@ -850,7 +850,7 @@ describe('Carousel.Viewport, dragged with a mouse past an end', () => {
 	it.each(Object.keys(endings) as (keyof typeof endings)[])(
 		'leaves no trace on a slide when %s',
 		async (ending) => {
-			const screen = render(CarouselTest, { slides: 2 });
+			const screen = await render(CarouselTest, { slides: 2 });
 			await atRest();
 			// A drag past the end from its start, then one that gets there through the slides.
 			for (const from of ['s0', 's1']) {
@@ -878,7 +878,7 @@ describe('Carousel.Viewport in a slide of another carousel', () => {
 	const outer = () => byTestId('outer');
 
 	it('moves the inner slides first, and the outer ones at the end of them', async () => {
-		render(CarouselNestedTest, {});
+		await render(CarouselNestedTest, {});
 		await atRest(outer());
 		await atRest(inner());
 		await release(await dragBy(-150, { target: inner(), port: inner() }));
@@ -893,7 +893,7 @@ describe('Carousel.Viewport in a slide of another carousel', () => {
 	});
 
 	it('gives the arrow keys to the carousel with the focus', async () => {
-		render(CarouselNestedTest, {});
+		await render(CarouselNestedTest, {});
 		await atRest(outer());
 		await atRest(inner());
 		inner().focus();
@@ -919,7 +919,7 @@ describe('Carousel.Viewport in a slide of another carousel', () => {
 	});
 
 	it('does not take the layout of the outer carousel', async () => {
-		render(CarouselNestedTest, { slidesPerView: 1.5, gap: 20 });
+		await render(CarouselNestedTest, { slidesPerView: 1.5, gap: 20 });
 		await atRest(inner());
 		const slides = [...inner().querySelectorAll<HTMLElement>('[data-carousel-item]')];
 		expect(slides[0].offsetWidth).toBe(inner().clientWidth);
@@ -953,7 +953,7 @@ describe('Carousel.Viewport, at its unmount', () => {
 
 		const log = newLog();
 		const autoplay = { interval: 100, stopOnInteraction: false };
-		const screen = render(CarouselTest, { log, slides: 6, loop: true, autoplay });
+		const screen = await render(CarouselTest, { log, slides: 6, loop: true, autoplay });
 		await expect.poll(() => log.changes.length).toBeGreaterThan(0);
 		// In a drag, and with a movement on its way.
 		await dragBy(-100);

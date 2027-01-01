@@ -24,16 +24,16 @@ async function openYears() {
 }
 
 describe('Calendar view', () => {
-	it('renders the days alone until a trigger opens another view', () => {
-		render(CalendarViewTest, { defaultValue: '2026-02-10' });
+	it('renders the days alone until a trigger opens another view', async () => {
+		await render(CalendarViewTest, { defaultValue: '2026-02-10' });
 		expect(document.querySelector('[role="grid"][aria-label="February 2026"]')).not.toBeNull();
 		expect(document.querySelector('[data-calendar-years]')).toBeNull();
 		expect(document.querySelector('[data-calendar-months]')).toBeNull();
 		expect(root().hasAttribute('data-view')).toBe(false);
 	});
 
-	it('names the trigger with its text and says that it opens a choice', () => {
-		render(CalendarViewTest, { defaultValue: '2026-02-10' });
+	it('names the trigger with its text and says that it opens a choice', async () => {
+		await render(CalendarViewTest, { defaultValue: '2026-02-10' });
 		expect(trigger().textContent?.trim()).toBe('February 2026');
 		expect(trigger().getAttribute('aria-haspopup')).toBe('grid');
 		expect(trigger().getAttribute('aria-expanded')).toBe('false');
@@ -42,7 +42,7 @@ describe('Calendar view', () => {
 
 	it('goes heading -> year -> month -> day without changing the value', async () => {
 		const onChange = vi.fn();
-		render(CalendarViewTest, { defaultValue: '2026-02-10', onChange });
+		await render(CalendarViewTest, { defaultValue: '2026-02-10', onChange });
 		await openYears();
 
 		expect(root().getAttribute('data-view')).toBe('years');
@@ -69,7 +69,7 @@ describe('Calendar view', () => {
 
 	it('marks the visible, the selected and the today year and month', async () => {
 		const year = new Date().getFullYear();
-		render(CalendarViewTest, { defaultValue: '2020-03-10' });
+		await render(CalendarViewTest, { defaultValue: '2020-03-10' });
 		await openYears();
 		expect(yearCell(2020).hasAttribute('data-current')).toBe(true);
 		expect(yearCell(2020).hasAttribute('data-selected')).toBe(true);
@@ -85,7 +85,7 @@ describe('Calendar view', () => {
 	});
 
 	it('goes back to the days with Escape and keeps the focus in the calendar', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-02-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-02-10' });
 		await openYears();
 		await expect.poll(() => active()).toBe(yearCell(2026));
 		await userEvent.keyboard('{Escape}');
@@ -94,7 +94,7 @@ describe('Calendar view', () => {
 	});
 
 	it('goes back to the days with Escape from a month, and from the trigger', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-02-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-02-10' });
 		await openYears();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => view()).toBe('months');
@@ -110,7 +110,7 @@ describe('Calendar view', () => {
 	});
 
 	it('clamps the focused day to the length of the month', async () => {
-		render(CalendarViewTest, { defaultValue: '2024-01-31' });
+		await render(CalendarViewTest, { defaultValue: '2024-01-31' });
 		await openYears();
 		await userEvent.click(yearCell(2025));
 		await userEvent.click(monthCell('2025-02'));
@@ -118,7 +118,7 @@ describe('Calendar view', () => {
 	});
 
 	it('keeps the leap day in a leap year and clamps it in another', async () => {
-		render(CalendarViewTest, { defaultValue: '2024-02-29' });
+		await render(CalendarViewTest, { defaultValue: '2024-02-29' });
 		await openYears();
 		await userEvent.click(yearCell(2028));
 		await userEvent.click(monthCell('2028-02'));
@@ -130,7 +130,7 @@ describe('Calendar view', () => {
 	});
 
 	it('moves the 31st to the 30th and keeps the visible month', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-03-31' });
+		await render(CalendarViewTest, { defaultValue: '2026-03-31' });
 		await openYears();
 		await userEvent.keyboard('{Enter}');
 		await userEvent.click(monthCell('2026-04'));
@@ -138,7 +138,7 @@ describe('Calendar view', () => {
 	});
 
 	it('follows the parent when it sets the view', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-02-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-02-10' });
 		(document.querySelector('[data-testid="set-years"]') as HTMLButtonElement).click();
 		await expect.poll(() => root().getAttribute('data-view')).toBe('years');
 		expect(document.querySelectorAll('[data-year]').length).toBeGreaterThan(100);
@@ -152,7 +152,7 @@ describe('Calendar view', () => {
 
 	it('does not change the value, or the pending range, of a range calendar', async () => {
 		const onChange = vi.fn();
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-03', end: '2026-02-06' },
 			onChange
@@ -172,7 +172,7 @@ describe('Calendar view', () => {
 	});
 
 	it('keeps the start of a range through the views, with the pointer on an earlier day', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-05-03', end: '2026-05-06' }
 		});
@@ -188,7 +188,7 @@ describe('Calendar view', () => {
 
 	it('takes a range across the years with the view', async () => {
 		const onChange = vi.fn();
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-03', end: '2026-02-06' },
 			onChange
@@ -206,7 +206,7 @@ describe('Calendar view', () => {
 	});
 
 	it('marks the years and months of both ends of a range as selected', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2020-02-03', end: '2024-06-06' }
 		});
@@ -217,7 +217,7 @@ describe('Calendar view', () => {
 	});
 
 	it('moves the year with the triggers in the month view when several months are visible', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', visibleMonths: 3 });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', visibleMonths: 3 });
 		await openYears();
 		await userEvent.click(yearCell(2026));
 		await userEvent.click(button('Next'));
@@ -232,14 +232,14 @@ describe('Calendar view', () => {
 	});
 
 	it('disables the year triggers, and the previous and next triggers, in the year view', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openYears();
 		expect(button('Previous').hasAttribute('disabled')).toBe(true);
 		expect(button('Next').hasAttribute('disabled')).toBe(true);
 	});
 
 	it('does not open a view in a disabled calendar', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', disabled: true });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', disabled: true });
 		expect(trigger().hasAttribute('disabled')).toBe(true);
 		trigger().click();
 		expect(view()).toBe('days');

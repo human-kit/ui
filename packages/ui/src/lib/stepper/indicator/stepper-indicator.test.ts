@@ -3,8 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import Fixture from '../root/stepper-test.svelte';
 
 describe('Stepper.Indicator', () => {
-	it('shows a check, the number or an error', () => {
-		const { container } = render(Fixture, {
+	it('shows a check, the number or an error', async () => {
+		const { container } = await render(Fixture, {
 			props: { value: 'b', steps: [{ value: 'a' }, { value: 'b' }, { value: 'c', invalid: true }] }
 		});
 		const [a, b, c] = container.querySelectorAll('[data-stepper-indicator]');

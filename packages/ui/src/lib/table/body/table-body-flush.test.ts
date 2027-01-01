@@ -23,7 +23,7 @@ vi.mock('svelte', async (importOriginal) => {
 
 describe('Table.Body measuring its scroll container', () => {
 	it('never flushes from inside an effect', async () => {
-		render(TableBodyItemsTest);
+		await render(TableBodyItemsTest);
 
 		await expect
 			.poll(() => Boolean(document.querySelector('tbody [data-item-id="row-001"]')))

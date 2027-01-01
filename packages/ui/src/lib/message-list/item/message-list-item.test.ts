@@ -13,8 +13,8 @@ const entering = () =>
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 
 describe('MessageList.Item', () => {
-	it('is an article with its position in the list', () => {
-		render(MessageListTest, { items: makeMessages(3) });
+	it('is an article with its position in the list', async () => {
+		await render(MessageListTest, { items: makeMessages(3) });
 		const item = byId('m1');
 		expect(item.tagName).toBe('ARTICLE');
 		expect(item.getAttribute('aria-posinset')).toBe('2');
@@ -23,7 +23,7 @@ describe('MessageList.Item', () => {
 	});
 
 	it('tells the messages of the user, and the one that streams', async () => {
-		const { rerender } = render(MessageListTest, { items: makeMessages(4), streaming: true });
+		const { rerender } = await render(MessageListTest, { items: makeMessages(4), streaming: true });
 		expect(byId('m0').dataset.own).toBe('true');
 		expect(byId('m1').dataset.own).toBeUndefined();
 		expect(byId('m2').dataset.streaming).toBeUndefined();
@@ -33,7 +33,7 @@ describe('MessageList.Item', () => {
 	});
 
 	it('has data-focused while it has the focus', async () => {
-		render(MessageListTest, { items: makeMessages(3) });
+		await render(MessageListTest, { items: makeMessages(3) });
 		byId('m1').focus();
 		await expect.poll(() => byId('m1').dataset.focused).toBe('true');
 		byId('m1').blur();
@@ -50,7 +50,7 @@ describe('MessageList.Item', () => {
 		observer.observe(document.body, { attributes: true, childList: true, subtree: true });
 		try {
 			const all = makeMessages(120);
-			const { rerender } = render(MessageListTest, {
+			const { rerender } = await render(MessageListTest, {
 				items: all.slice(40, 100),
 				isOwn: () => false
 			});
@@ -92,7 +92,10 @@ describe('MessageList.Item', () => {
 		document.addEventListener('transitionrun', onStart);
 		try {
 			const all = makeMessages(61);
-			const { rerender } = render(MessageListTest, { items: all.slice(0, 60), isOwn: () => false });
+			const { rerender } = await render(MessageListTest, {
+				items: all.slice(0, 60),
+				isOwn: () => false
+			});
 			await frames();
 			await rerender({ items: all });
 			expect(byId('m60').hasAttribute('data-starting-style')).toBe(true);
@@ -111,7 +114,10 @@ describe('MessageList.Item', () => {
 		const seen = new Set<string | undefined>();
 		const observer = new MutationObserver(() => entering().forEach((id) => seen.add(id)));
 		observer.observe(document.body, { attributes: true, childList: true, subtree: true });
-		const { rerender } = render(MessageListTest, { items: makeMessages(60), isOwn: () => true });
+		const { rerender } = await render(MessageListTest, {
+			items: makeMessages(60),
+			isOwn: () => true
+		});
 		await frames();
 		byId('viewport').scrollTop = -2000;
 		await expect.poll(() => byId('m59')).toBeNull();
@@ -133,8 +139,8 @@ describe('MessageList.Item', () => {
 		observer.disconnect();
 	});
 
-	it('must be in a viewport', () => {
-		expect(() => render(MessageListItem, {})).toThrow(
+	it('must be in a viewport', async () => {
+		await expect(render(MessageListItem, {})).rejects.toThrow(
 			'MessageList.Item must be used within MessageList.Viewport.'
 		);
 	});

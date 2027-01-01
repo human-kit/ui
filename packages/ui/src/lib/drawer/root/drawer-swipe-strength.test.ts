@@ -59,7 +59,7 @@ describe('Drawer, the release of a swipe', () => {
 
 	it('times the move to a snap point, and not the next move', async () => {
 		const snaps: unknown[] = [];
-		render(DrawerTest, {
+		await render(DrawerTest, {
 			defaultOpen: true,
 			dismissible: false,
 			snapPoints: ['100px', '200px'],
@@ -77,13 +77,13 @@ describe('Drawer, the release of a swipe', () => {
 		expect(time).toBeGreaterThan(1250);
 		expect(time).toBeLessThan(3000);
 
-		await expect.poll(strength).toBe(1);
+		await expect.poll(() => strength()).toBe(1);
 		expect(strength(overlay())).toBe(1);
 		expect(duration(panel())).toBe(time);
 	});
 
 	it('keeps the strength of a swipe that comes directly after another', async () => {
-		render(DrawerTest, { defaultOpen: true });
+		await render(DrawerTest, { defaultOpen: true });
 		await expect.poll(panel).toBeTruthy();
 		await wait(50);
 
@@ -99,7 +99,7 @@ describe('Drawer, the release of a swipe', () => {
 	});
 
 	it('gives the overlay the strength of the panel, and a new open the strength of 1', async () => {
-		const screen = render(DrawerTest, { defaultOpen: true, modal: false });
+		const screen = await render(DrawerTest, { defaultOpen: true, modal: false });
 		await expect.poll(panel).toBeTruthy();
 
 		void swipe(panel(), [80]);
@@ -116,7 +116,7 @@ describe('Drawer, the release of a swipe', () => {
 	});
 
 	it('fades the overlay of a drawer that a swipe closes, and does not cut it', async () => {
-		render(DrawerTest, { defaultOpen: true });
+		await render(DrawerTest, { defaultOpen: true });
 		await expect.poll(panel).toBeTruthy();
 
 		await swipe(panel(), [40, 80, 120], { delay: 20 });
@@ -129,7 +129,7 @@ describe('Drawer, the release of a swipe', () => {
 	});
 
 	it('takes the overlay back with its transition when the browser cancels the swipe', async () => {
-		render(DrawerTest, { defaultOpen: true });
+		await render(DrawerTest, { defaultOpen: true });
 		await expect.poll(panel).toBeTruthy();
 
 		const drag = swipe(panel(), [40, 80, 120], { delay: 30, end: 'pointercancel' });
@@ -145,7 +145,7 @@ describe('Drawer, the release of a swipe', () => {
 	});
 
 	it('leaves the overlay of the drawer behind alone', async () => {
-		const screen = render(NestedDrawerTest);
+		const screen = await render(NestedDrawerTest);
 		const open = (name: string) =>
 			(screen.getByRole('button', { name }).element() as HTMLElement).click();
 		const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);

@@ -5,7 +5,7 @@ import TableTest from '../root/table-test.svelte';
 
 describe('Table.ColumnHeaderCell', () => {
 	it('reflects sortable state on sortable columns', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const headers = document.querySelectorAll<HTMLElement>('thead [role="columnheader"]');
 		await expect.poll(() => headers[1]?.getAttribute('data-sortable')).toBe('true');
 	});
@@ -14,7 +14,7 @@ describe('Table.ColumnHeaderCell', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const header = document.querySelectorAll<HTMLElement>('thead [role="columnheader"]')[0]!;
 
 		await userEvent.click(header);

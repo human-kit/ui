@@ -15,7 +15,7 @@ const PICKERS = [
 
 async function setup({ component, type }: (typeof PICKERS)[number]) {
 	// The three harnesses have props of their own, and none is passed.
-	render(component as typeof TimePickerTest);
+	await render(component as typeof TimePickerTest);
 	const selector = `[role="spinbutton"][data-type="${type}"]`;
 	await expect.poll(() => document.querySelector(selector)).not.toBeNull();
 	const segment = document.querySelector<HTMLElement>(selector)!;
@@ -154,7 +154,7 @@ describe.each(PICKERS)('$name segments and a keyboard that composes', (picker) =
 
 describe('the AM/PM segment and a keyboard that composes', () => {
 	it('takes the letters, and no text stays', async () => {
-		render(TimePickerTest, { hourCycle: 12 });
+		await render(TimePickerTest, { hourCycle: 12 });
 		const selector = '[role="spinbutton"][data-type="dayPeriod"]';
 		await expect.poll(() => document.querySelector(selector)).not.toBeNull();
 		const segment = document.querySelector<HTMLElement>(selector)!;

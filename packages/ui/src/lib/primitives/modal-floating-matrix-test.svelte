@@ -159,8 +159,10 @@
 								onclick={(event) => {
 									event.preventDefault();
 									picked = 'navigation-link';
-								}}>Phones</NavigationMenu.Link
+								}}
 							>
+								Phones
+							</NavigationMenu.Link>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>
 				</NavigationMenu.List>
@@ -173,9 +175,9 @@
 			</Tooltip.Root>
 		{:else if floating === 'preview-card'}
 			<PreviewCard.Root delay={0}>
-				<PreviewCard.Trigger href="#card" data-testid="floating-trigger"
-					>Hover me</PreviewCard.Trigger
-				>
+				<PreviewCard.Trigger href="#card" data-testid="floating-trigger">
+					Hover me
+				</PreviewCard.Trigger>
 				<PreviewCard.Content style="background:white;padding:8px">
 					<button type="button" onclick={() => (picked = 'preview-card')}>Follow</button>
 				</PreviewCard.Content>
@@ -220,9 +222,9 @@
 						<DateRangePicker.Segment part="end" {segment} />
 					{/snippet}
 				</DateRangePicker.Input>
-				<DateRangePicker.Trigger data-testid="floating-trigger"
-					>Open calendar</DateRangePicker.Trigger
-				>
+				<DateRangePicker.Trigger data-testid="floating-trigger">
+					Open calendar
+				</DateRangePicker.Trigger>
 				<DateRangePicker.Popover aria-label="Calendar">
 					<DateRangePicker.Calendar>
 						<DateRangePicker.Grid>

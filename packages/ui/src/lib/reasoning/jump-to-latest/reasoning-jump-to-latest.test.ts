@@ -19,7 +19,7 @@ function distance(node: HTMLElement) {
 
 describe('Reasoning.JumpToLatest', () => {
 	it('is not in the page while the content shows its end', async () => {
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			text: lines(30),
@@ -31,7 +31,7 @@ describe('Reasoning.JumpToLatest', () => {
 	});
 
 	it('jumps to the latest text, and moves the focus to the content', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			text: lines(30),
@@ -59,7 +59,7 @@ describe('Reasoning.JumpToLatest', () => {
 	});
 
 	it('keeps the follow when text arrives before the scroll event of the jump', async () => {
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			text: lines(30),

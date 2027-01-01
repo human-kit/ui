@@ -46,7 +46,7 @@ describe('Sortable drop rect', () => {
 	it('gives the rect of the overlay at a drop, read before the overlay goes', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		let overlayInCallback: Box | null = null;
-		render(SortableTest, {
+		await render(SortableTest, {
 			withOverlay: true,
 			onDragEnd: (details) => {
 				ends.push(details);
@@ -72,7 +72,7 @@ describe('Sortable drop rect', () => {
 
 	it('gives the rect of the item without an overlay, with its drag offset', async () => {
 		const ends: SortableDragEndDetails[] = [];
-		render(SortableTest, { follow: true, onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { follow: true, onDragEnd: (details) => ends.push(details) });
 
 		const item = byTestId('item-a');
 		const start = item.getBoundingClientRect();
@@ -89,7 +89,7 @@ describe('Sortable drop rect', () => {
 
 	it('gives the rect at a cancel too, for the way back', async () => {
 		const ends: SortableDragEndDetails[] = [];
-		render(SortableTest, { withOverlay: true, onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { withOverlay: true, onDragEnd: (details) => ends.push(details) });
 
 		const item = byTestId('item-a');
 		const start = item.getBoundingClientRect();
@@ -106,7 +106,7 @@ describe('Sortable drop rect', () => {
 	it('gives the rect of the item at the target of a keyboard drag', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		let itemInCallback: Box | null = null;
-		render(SortableTest, {
+		await render(SortableTest, {
 			follow: true,
 			onDragEnd: (details) => {
 				ends.push(details);
@@ -131,7 +131,7 @@ describe('Sortable drop rect', () => {
 	it('gives no rect for a move without a drag', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		let context: SortableRootContext | undefined;
-		render(SortableTest, {
+		await render(SortableTest, {
 			onDragEnd: (details) => ends.push(details),
 			onContext: (value) => (context = value)
 		});

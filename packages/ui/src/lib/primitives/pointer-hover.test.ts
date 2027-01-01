@@ -23,33 +23,33 @@ const focused = () => rows().find((row) => row.hasAttribute('data-focused'));
 const lists: { name: string; open: () => Promise<unknown> }[] = [
 	{
 		name: 'ListBox',
-		open: async () => render(ListBoxTest, { selectionMode: 'multiple' })
+		open: async () => await render(ListBoxTest, { selectionMode: 'multiple' })
 	},
 	{
 		name: 'Select',
 		open: async () => {
-			render(SelectTest, { selectionMode: 'multiple' });
+			await render(SelectTest, { selectionMode: 'multiple' });
 			await userEvent.click(document.querySelector('.select-trigger')!);
 		}
 	},
 	{
 		name: 'ComboBox',
 		open: async () => {
-			render(ComboBoxTest);
+			await render(ComboBoxTest);
 			await userEvent.click(document.querySelector('input')!);
 		}
 	},
 	{
 		name: 'Autocomplete',
 		open: async () => {
-			render(AutocompleteTest, { selectionMode: 'multiple' });
+			await render(AutocompleteTest, { selectionMode: 'multiple' });
 			await userEvent.click(document.querySelector('input')!);
 		}
 	},
-	{ name: 'TransferList', open: async () => render(TransferListTest) },
+	{ name: 'TransferList', open: async () => await render(TransferListTest) },
 	{
 		name: 'Tree',
-		open: async () => render(TreeTest, { selectionMode: 'multiple' })
+		open: async () => await render(TreeTest, { selectionMode: 'multiple' })
 	}
 ];
 
@@ -113,7 +113,7 @@ describe('the hover of a row and the keyboard', () => {
 	});
 
 	it('keeps the hover while only a modifier is down', async () => {
-		render(ListBoxTest, { selectionMode: 'multiple' });
+		await render(ListBoxTest, { selectionMode: 'multiple' });
 		await userEvent.hover(rows()[1]);
 		await expect.poll(() => hovered().length).toBe(1);
 		await userEvent.keyboard('{Shift>}');
@@ -134,17 +134,17 @@ describe('the hover of a row and the keyboard', () => {
 	const popups = [
 		{
 			name: 'Select',
-			mount: () => render(SelectTest),
+			mount: async () => await render(SelectTest),
 			anchor: () => document.querySelector<HTMLElement>('.select-trigger')!
 		},
 		{
 			name: 'ComboBox',
-			mount: () => render(ComboBoxTest),
+			mount: async () => await render(ComboBoxTest),
 			anchor: () => document.querySelector<HTMLElement>('input')!
 		},
 		{
 			name: 'Menu',
-			mount: () => render(MenuTest, { withSubmenu: true }),
+			mount: async () => await render(MenuTest, { withSubmenu: true }),
 			anchor: () => document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!
 		}
 	];
@@ -154,7 +154,7 @@ describe('the hover of a row and the keyboard', () => {
 
 		/** Puts the pointer where the third row will be, while the list is closed. */
 		beforeEach(async () => {
-			mount();
+			await mount();
 			anchor().focus();
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => items().length).toBeGreaterThan(3);
@@ -202,7 +202,7 @@ describe('the hover of a row and the keyboard', () => {
 	});
 
 	it('Menu: an open that no key did gives no highlight under a still pointer', async () => {
-		render(MenuTest);
+		await render(MenuTest);
 		const trigger = document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!;
 		await userEvent.click(trigger);
 		await expect.poll(() => items().length).toBeGreaterThan(3);
@@ -220,7 +220,7 @@ describe('the hover of a row and the keyboard', () => {
 	});
 
 	it('Menu: a scroll by the keyboard does not give the highlight to the row under it', async () => {
-		render(MenuTest);
+		await render(MenuTest);
 		const trigger = document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!;
 		await userEvent.click(trigger);
 		await expect.poll(() => items().length).toBeGreaterThan(3);

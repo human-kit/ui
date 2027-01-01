@@ -5,7 +5,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.SortTrigger', () => {
 	it('keeps the header cell as the grid tab stop and toggles sort explicitly', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 
 		const groupHeader = document.querySelectorAll<HTMLElement>(
 			'[data-datagrid-header] [role="columnheader"]'
@@ -34,7 +34,7 @@ describe('DataGrid.SortTrigger', () => {
 	});
 
 	it('keeps the snippet sortDirection in sync for controlled initial, toggle, and clear states', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' },
 			showSortClearButton: true
 		});
@@ -75,7 +75,7 @@ describe('DataGrid.SortTrigger', () => {
 	});
 
 	it('allows tabbing from the header cell into the trigger button', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 
 		const groupHeader = document.querySelectorAll<HTMLElement>(
 			'[data-datagrid-header] [role="columnheader"]'

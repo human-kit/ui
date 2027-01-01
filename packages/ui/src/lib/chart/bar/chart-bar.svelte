@@ -287,8 +287,10 @@
 							{...at}
 							style:transform-origin={ctx.origin(at.x, at.y)}
 							data-key="{si}-{i}"
-							data-bar-label="">{text}</text
+							data-bar-label=""
 						>
+							{text}
+						</text>
 					{/if}
 				{/each}
 			{/each}

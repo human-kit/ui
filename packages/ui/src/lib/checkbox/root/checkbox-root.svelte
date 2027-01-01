@@ -151,15 +151,18 @@
 		onpointerover={handleCheckableEvent}
 		onpointerout={handleCheckableEvent}
 		onfocusin={handleCheckableEvent}
-		onfocusout={handleCheckableEvent}>{@render syncedContent(state)}</span
+		onfocusout={handleCheckableEvent}
 	>
+		{@render syncedContent(state)}
+	</span>
 {/snippet}
 
 {#snippet serverCheckbox(state: CheckboxRootState)}
 	<input {...state.serverInput({ 'data-checkbox-input': 'true' })} /><span
 		{...state.serverRoot({ role: 'checkbox', 'data-checkbox-root': 'true' })}
-		>{@render (state.props.children as Snippet | undefined)?.()}</span
 	>
+		{@render (state.props.children as Snippet | undefined)?.()}
+	</span>
 {/snippet}
 
 {@render render(state)}

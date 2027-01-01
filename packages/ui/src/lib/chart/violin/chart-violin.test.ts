@@ -27,8 +27,8 @@ function parts(d: string) {
 }
 
 describe('Chart.Violin geometry', () => {
-	it('goes from the lowest to the highest value, with the two sides equal', () => {
-		render(ViolinTest);
+	it('goes from the lowest to the highest value, with the two sides equal', async () => {
+		await render(ViolinTest);
 		// The domain is 0 to 100 on 100 pixels, and the middle of the first band is at 50.
 		const { outline, median } = parts(shapes()[0]);
 		expect(outline).toHaveLength(96);
@@ -42,10 +42,10 @@ describe('Chart.Violin geometry', () => {
 		expect(median.map(([, y]) => y)).toEqual([50, 50]);
 	});
 
-	it('has the width of the normal curve around one group of values', () => {
+	it('has the width of the normal curve around one group of values', async () => {
 		// The curve is the mean of one normal curve for each value. The widest place of the two
 		// violins has the full width of 80 pixels.
-		render(ViolinTest, { data: rows(0, 50, 100), violin: { bandwidth: 10 } });
+		await render(ViolinTest, { data: rows(0, 50, 100), violin: { bandwidth: 10 } });
 		const { outline } = parts(shapes()[0]);
 		const curve = (v: number) =>
 			[0, 50, 100].reduce((sum, at) => sum + Math.exp(-0.5 * ((v - at) / 10) ** 2), 0);
@@ -56,8 +56,8 @@ describe('Chart.Violin geometry', () => {
 		});
 	});
 
-	it('draws horizontal violins for categories on the y axis', () => {
-		render(ViolinTest, { horizontal: true });
+	it('draws horizontal violins for categories on the y axis', async () => {
+		await render(ViolinTest, { horizontal: true });
 		const { outline, median } = parts(shapes()[0]);
 		expect(outline[0][0]).toBe(0);
 		expect(outline[47][0]).toBe(200);
@@ -65,7 +65,7 @@ describe('Chart.Violin geometry', () => {
 		expect(median.map(([x]) => x)).toEqual([100, 100]);
 	});
 
-	it('gives all of the violins the same area, for all data', () => {
+	it('gives all of the violins the same area, for all data', async () => {
 		const next = random(5);
 		for (let run = 0; run < 10; run++) {
 			// The tails of each group are inside its range: the first and the last value are far away.
@@ -73,7 +73,7 @@ describe('Chart.Violin geometry', () => {
 				const middle = Array.from({ length: 200 }, () => 50 + (next() - 0.5) * (10 + 15 * t));
 				return [0, ...middle, 100].map((minutes) => ({ team, minutes }));
 			});
-			const screen = render(ViolinTest, { data, height: 400, violin: { bandwidth: 4 } });
+			const screen = await render(ViolinTest, { data, height: 400, violin: { bandwidth: 4 } });
 			const areas = shapes().map((d) => {
 				const { outline } = parts(d);
 				return Math.abs(
@@ -88,8 +88,8 @@ describe('Chart.Violin geometry', () => {
 		}
 	});
 
-	it('stays in its band', () => {
-		render(ViolinTest, { violin: { size: 1 } });
+	it('stays in its band', async () => {
+		await render(ViolinTest, { violin: { size: 1 } });
 		const [a, b] = shapes().map((d) => parts(d).outline.map(([x]) => x));
 		expect(Math.min(...a)).toBeGreaterThanOrEqual(0);
 		expect(Math.max(...a)).toBeLessThanOrEqual(100);
@@ -110,19 +110,19 @@ describe('Chart.Violin data', () => {
 		['huge values', rows(1e300, 2e300, 3e300), 1],
 		['tiny values', rows(1e-300, 2e-300), 1],
 		['a row without a category', [{ minutes: 4 }], 0]
-	])('draws %s', (_name, data, count) => {
-		render(ViolinTest, { data });
+	])('draws %s', async (_name, data, count) => {
+		await render(ViolinTest, { data });
 		expect(points()).toHaveLength(count);
 		expect(broken()).toEqual([]);
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(ViolinTest, { width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(ViolinTest, { width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
 	it('follows an update of the data, and keeps the focus on a category', async () => {
-		const screen = render(ViolinTest);
+		const screen = await render(ViolinTest);
 		await userEvent.keyboard('{Tab}{ArrowRight}');
 		expect(focusedName()).toContain('B, Median 30');
 		await screen.rerender({ data: [{ team: 'B', minutes: 10 }, ...rows(1, 2)] });
@@ -130,21 +130,21 @@ describe('Chart.Violin data', () => {
 		expect(points()).toHaveLength(2);
 	});
 
-	it('draws 10,000 values in 20 groups', () => {
+	it('draws 10,000 values in 20 groups', async () => {
 		const next = random(3);
 		const data = Array.from({ length: 10_000 }, (_, i) => ({
 			team: `t${i % 20}`,
 			minutes: next() * 100
 		}));
-		render(ViolinTest, { data, width: 800 });
+		await render(ViolinTest, { data, width: 800 });
 		expect(points()).toHaveLength(20);
 		expect(broken()).toEqual([]);
 	});
 });
 
 describe('Chart.Violin access', () => {
-	it('has the numbers in the names and in the table', () => {
-		render(ViolinTest);
+	it('has the numbers in the names and in the table', async () => {
+		await render(ViolinTest);
 		expect(names()).toEqual([
 			'A, Median 50, Quartiles 40 – 60, Range 0 – 100, Values 5',
 			'B, Median 30, Quartiles 25 – 35, Range 20 – 40, Values 3'
@@ -156,13 +156,13 @@ describe('Chart.Violin access', () => {
 		]);
 	});
 
-	it('translates the names of the numbers', () => {
-		render(ViolinTest, { violin: { valueLabels: { median: 'Mediana', count: 'Valores' } } });
+	it('translates the names of the numbers', async () => {
+		await render(ViolinTest, { violin: { valueLabels: { median: 'Mediana', count: 'Valores' } } });
 		expect(names()[0]).toBe('A, Mediana 50, Quartiles 40 – 60, Range 0 – 100, Valores 5');
 	});
 
 	it('moves with the arrow keys and shows the numbers in the tooltip', async () => {
-		render(ViolinTest);
+		await render(ViolinTest);
 		await userEvent.keyboard('{Tab}{ArrowRight}');
 		expect(focusedName()).toContain('B, ');
 		expect(texts('[data-tooltip-value]')).toEqual([
@@ -176,7 +176,7 @@ describe('Chart.Violin access', () => {
 	});
 
 	it('has no accessibility violation', async () => {
-		render(ViolinTest);
+		await render(ViolinTest);
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -193,9 +193,9 @@ describe('Chart.Violin with one side', () => {
 	/** The numbers of a path across the band, and the ones along the values. */
 	const across = (d: string) => numbers(d.split('Z')[0]).filter((_, i) => i % 2);
 
-	it('draws the curve from the other edge of the band', () => {
+	it('draws the curve from the other edge of the band', async () => {
 		// Two bands of 50 pixels. The widest place of the two violins has the full size.
-		render(ViolinTest, { horizontal: true, violin: { side: 'start', size: 1 } });
+		await render(ViolinTest, { horizontal: true, violin: { side: 'start', size: 1 } });
 		const [a, b] = shapes().map(across);
 		expect(Math.max(...a)).toBe(50);
 		expect(Math.max(...b)).toBe(100);
@@ -204,19 +204,19 @@ describe('Chart.Violin with one side', () => {
 		expect(parts(shapes()[0]).median[0]).toEqual([100, 50]);
 	});
 
-	it('goes to the other side with end', () => {
-		render(ViolinTest, { horizontal: true, violin: { side: 'end', size: 1 } });
+	it('goes to the other side with end', async () => {
+		await render(ViolinTest, { horizontal: true, violin: { side: 'end', size: 1 } });
 		const [a, b] = shapes().map(across);
 		expect(Math.min(...a)).toBe(0);
 		expect(Math.min(...b)).toBe(50);
 		expect(Math.max(...a.map((y) => y + 50), ...b)).toBeCloseTo(100, 1);
 	});
 
-	it('has the curve of one half of a violin with two sides', () => {
-		const first = render(ViolinTest, { violin: { size: 1 } });
+	it('has the curve of one half of a violin with two sides', async () => {
+		const first = await render(ViolinTest, { violin: { size: 1 } });
 		const both = parts(shapes()[0]).outline.slice(0, 48);
 		first.unmount();
-		render(ViolinTest, { violin: { side: 'start', size: 0.5 } });
+		await render(ViolinTest, { violin: { side: 'start', size: 0.5 } });
 		const one = parts(shapes()[0]).outline.slice(0, 48);
 		// The line of zero is in the middle of the band, and at three quarters of it.
 		both.forEach(([x, y], i) => {
@@ -229,7 +229,7 @@ describe('Chart.Violin with one side', () => {
 		const data = ['A', 'B'].flatMap((team) =>
 			[0, 50, 50, 50, 100].map((minutes) => ({ team, minutes }))
 		);
-		render(ViolinTest, { data, horizontal: true, violin: { side: 'start', size: 2 } });
+		await render(ViolinTest, { data, horizontal: true, violin: { side: 'start', size: 2 } });
 		expect(Math.min(...across(shapes()[1]))).toBeCloseTo(0, 1);
 		const svg = document.querySelector('svg')!;
 		// Above its own band, in the curve of B.
@@ -245,9 +245,9 @@ describe('Chart.Violin with one side', () => {
 		['start', true],
 		['end', false],
 		['end', true]
-	] as const)('has no broken geometry with side=%s, horizontal=%s', (side, horizontal) => {
+	] as const)('has no broken geometry with side=%s, horizontal=%s', async (side, horizontal) => {
 		for (const data of [[], rows(5), rows(5, 5, 5), rows(-1e300, 1e300), rows(null, NaN, 3)]) {
-			const screen = render(ViolinTest, { data, horizontal, violin: { side, size: 3 } });
+			const screen = await render(ViolinTest, { data, horizontal, violin: { side, size: 3 } });
 			expect(broken()).toEqual([]);
 			screen.unmount();
 		}

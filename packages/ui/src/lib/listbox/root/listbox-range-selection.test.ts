@@ -50,7 +50,7 @@ describe('ListBox range selection over a virtualized list', () => {
 	}
 
 	it('spans rows that were unmounted when the range was made', async () => {
-		render(ListBoxVirtualRangeTest, { count: 500 });
+		await render(ListBoxVirtualRangeTest, { count: 500 });
 		await expect.poll(() => option('Row 0')).toBeTruthy();
 
 		// Only a window is ever on the page — that is what makes this range impossible to
@@ -76,7 +76,7 @@ describe('ListBox range selection over a virtualized list', () => {
 	});
 
 	it('reports the size of the collection, not the size of the window', async () => {
-		render(ListBoxVirtualRangeTest, { count: 2000 });
+		await render(ListBoxVirtualRangeTest, { count: 2000 });
 		await expect.poll(() => option('Row 0')).toBeTruthy();
 
 		const rendered = listbox().querySelectorAll('[role="option"]');
@@ -92,7 +92,7 @@ describe('ListBox range selection over a virtualized list', () => {
 	});
 
 	it('cannot reach them without a getItemKey to read the collection with', async () => {
-		render(ListBoxVirtualRangeTest, { count: 500, withItemKey: false });
+		await render(ListBoxVirtualRangeTest, { count: 500, withItemKey: false });
 		await expect.poll(() => option('Row 0')).toBeTruthy();
 
 		await userEvent.click(option('Row 0'));
@@ -111,7 +111,7 @@ describe('ListBox range selection over a virtualized list', () => {
 describe('ListBox range selection', () => {
 	describe('pointer', () => {
 		it('selects everything between the anchor and the shift-clicked option', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 
 			await userEvent.click(option('Banana'));
 			await clickWith('Grape', 'Shift');
@@ -120,7 +120,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('spans the same range when the shift-click is above the anchor', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 
 			await userEvent.click(option('Grape'));
 			await clickWith('Banana', 'Shift');
@@ -129,7 +129,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('shrinks the range on a second shift-click instead of adding to it', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 
 			await userEvent.click(option('Banana'));
 			await clickWith('Orange', 'Shift');
@@ -141,7 +141,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('re-anchors on a click without modifiers', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 
 			await userEvent.click(option('Apple'));
 			await userEvent.click(option('Cherry'));
@@ -151,7 +151,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('leaves disabled options out of the range', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple', disabledKeys: ['cherry'] });
+			await render(ListBoxTest, { selectionMode: 'multiple', disabledKeys: ['cherry'] });
 
 			await userEvent.click(option('Banana'));
 			await clickWith('Grape', 'Shift');
@@ -160,7 +160,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('ignores modifiers in single-selection mode', async () => {
-			render(ListBoxTest, { selectionMode: 'single' });
+			await render(ListBoxTest, { selectionMode: 'single' });
 
 			await userEvent.click(option('Banana'));
 			await clickWith('Grape', 'Shift');
@@ -169,7 +169,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('adds one option with ctrl-click even when clicking replaces the selection', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple', selectionBehavior: 'replace' });
+			await render(ListBoxTest, { selectionMode: 'multiple', selectionBehavior: 'replace' });
 
 			await userEvent.click(option('Banana'));
 			await clickWith('Grape', 'Control');
@@ -183,7 +183,7 @@ describe('ListBox range selection', () => {
 
 	describe('keyboard', () => {
 		it('extends the selection with shift and the arrow keys', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 			await parkPointer();
 
 			await userEvent.click(option('Banana'));
@@ -193,7 +193,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('shrinks again when the arrows come back toward the anchor', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 			await parkPointer();
 
 			await userEvent.click(option('Banana'));
@@ -203,7 +203,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('extends to the ends with shift and Home / End', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 			await parkPointer();
 
 			await userEvent.click(option('Cherry'));
@@ -215,7 +215,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('starts the range at the focused option when nothing was selected yet', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 			await parkPointer();
 
 			// Focused rather than clicked: a click on the list lands on whichever option is
@@ -229,7 +229,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('marks the row it lands on as focus-visible, so a ring can be drawn', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 			await parkPointer();
 
 			document.querySelector<HTMLElement>('[role="listbox"]')!.focus();
@@ -245,7 +245,7 @@ describe('ListBox range selection', () => {
 		});
 
 		it('moves without selecting when shift is not held', async () => {
-			render(ListBoxTest, { selectionMode: 'multiple' });
+			await render(ListBoxTest, { selectionMode: 'multiple' });
 			await parkPointer();
 
 			// Focused rather than clicked: a click on the list lands on whichever option is

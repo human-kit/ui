@@ -6,8 +6,8 @@ import NavigationMenuTest from '../root/navigation-menu-test.svelte';
 
 restCursor();
 
-it('shows the page that the user is on', () => {
-	render(NavigationMenuTest, { active: '#pricing' });
+it('shows the page that the user is on', async () => {
+	await render(NavigationMenuTest, { active: '#pricing' });
 	expect(link('Pricing').getAttribute('aria-current')).toBe('page');
 	expect(link('Pricing').getAttribute('data-active')).toBe('true');
 	expect(link('Phones').hasAttribute('aria-current')).toBe(false);
@@ -17,7 +17,7 @@ it('shows the page that the user is on', () => {
 it('closes the panel after a press', async () => {
 	const onLink = vi.fn();
 	const onChange = vi.fn();
-	render(NavigationMenuTest, { onLink, onChange, defaultValue: 'products' });
+	await render(NavigationMenuTest, { onLink, onChange, defaultValue: 'products' });
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
 	await userEvent.click(link('Phones'));
 	await expect.poll(openNames).toEqual([]);
@@ -26,7 +26,7 @@ it('closes the panel after a press', async () => {
 });
 
 it('leaves the panel open for a new tab, and with closeOnClick={false}', async () => {
-	const screen = render(NavigationMenuTest, { defaultValue: 'products' });
+	const screen = await render(NavigationMenuTest, { defaultValue: 'products' });
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
 	link('Phones').dispatchEvent(
 		new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })

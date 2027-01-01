@@ -9,12 +9,12 @@ import PrecedenceTest from './pass-through-precedence-test.svelte';
 // replace them (ListBox, ListBox.Item, the defaults of ComboBox.Input), a spread before them let
 // the part keep its own (Select.Trigger, the state of ComboBox.Input).
 describe('pass-through props: precedence', () => {
-	function option(screen: ReturnType<typeof render>, id: string) {
+	function option(screen: Awaited<ReturnType<typeof render>>, id: string) {
 		return screen.getByTestId('list').element().querySelector(`[data-item-id="${id}"]`)!;
 	}
 
 	it('ListBox.Item: a prop replaces the attribute of the item and keeps it', async () => {
-		const screen = render(PrecedenceTest);
+		const screen = await render(PrecedenceTest);
 		const apple = option(screen, 'apple');
 		const banana = option(screen, 'banana');
 		expect(apple.getAttribute('role')).toBe('menuitemradio');
@@ -38,7 +38,7 @@ describe('pass-through props: precedence', () => {
 
 	it('ListBox.Item: a handler in the props runs next to the one of the item', async () => {
 		const onItemClick = vi.fn();
-		const screen = render(PrecedenceTest, { onItemClick });
+		const screen = await render(PrecedenceTest, { onItemClick });
 		const apple = option(screen, 'apple') as HTMLElement;
 		apple.click();
 		await tick();
@@ -47,7 +47,7 @@ describe('pass-through props: precedence', () => {
 	});
 
 	it('ListBox: a prop replaces the tabindex of the list, which follows the focus', async () => {
-		const screen = render(PrecedenceTest);
+		const screen = await render(PrecedenceTest);
 		const list = screen.getByTestId('list').element();
 		expect(list.getAttribute('tabindex')).toBe('3');
 		await userEvent.click(option(screen, 'banana') as HTMLElement);
@@ -58,7 +58,7 @@ describe('pass-through props: precedence', () => {
 	});
 
 	it('Select.Trigger: the trigger keeps its own attributes, other props reach it', async () => {
-		const screen = render(PrecedenceTest);
+		const screen = await render(PrecedenceTest);
 		const trigger = screen.getByTestId('select-trigger').element();
 		expect(trigger.getAttribute('role')).toBe('combobox');
 		expect(trigger.getAttribute('aria-haspopup')).toBe('listbox');
@@ -73,7 +73,7 @@ describe('pass-through props: precedence', () => {
 	});
 
 	it('ComboBox.Input: a prop replaces a default of the input, not its state', async () => {
-		const screen = render(PrecedenceTest);
+		const screen = await render(PrecedenceTest);
 		const input = screen.getByTestId('combobox-input').element();
 		expect(input.getAttribute('autocomplete')).toBe('off');
 		expect(input.getAttribute('aria-haspopup')).toBe('dialog');

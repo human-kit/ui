@@ -17,8 +17,8 @@ export type RenderedTagsInput = RenderResult<typeof Fixture> & {
 	};
 };
 
-export function renderTagsInput(props: FixtureProps = {}): RenderedTagsInput {
-	const screen = render(Fixture, { props });
+export async function renderTagsInput(props: FixtureProps = {}): Promise<RenderedTagsInput> {
+	const screen = await render(Fixture, { props });
 	const field = screen.container.querySelector<HTMLInputElement>('[data-tags-input-input]')!;
 	return {
 		...screen,

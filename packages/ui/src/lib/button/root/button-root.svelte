@@ -432,14 +432,16 @@
 		onmousedown={handleButtonEvent}
 		onmouseup={handleButtonEvent}
 		onfocusin={handleButtonEvent}
-		onfocusout={handleButtonEvent}>{@render clientContent(button)}</button
+		onfocusout={handleButtonEvent}
 	>
+		{@render clientContent(button)}
+	</button>
 {/snippet}
 
 {#snippet serverButton(button: ButtonState)}
-	<button {...serverAttributes(button)}
-		>{@render (button.content as Snippet<[ButtonRenderState]> | undefined)?.(button)}</button
-	>
+	<button {...serverAttributes(button)}>
+		{@render (button.content as Snippet<[ButtonRenderState]> | undefined)?.(button)}
+	</button>
 {/snippet}
 
 {@render render(button)}

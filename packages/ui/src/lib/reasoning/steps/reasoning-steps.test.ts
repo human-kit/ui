@@ -15,8 +15,8 @@ const STEPS: TestStep[] = [
 ];
 
 describe('Reasoning.Steps', () => {
-	it('is a list, and each step is a list item', () => {
-		render(ReasoningTest, { defaultOpen: true, steps: STEPS });
+	it('is a list, and each step is a list item', async () => {
+		await render(ReasoningTest, { defaultOpen: true, steps: STEPS });
 		const list = byTestId('steps')!;
 		expect(list.getAttribute('role')).toBe('list');
 		expect(list.getAttribute('aria-label')).toBe('Steps');
@@ -26,7 +26,7 @@ describe('Reasoning.Steps', () => {
 	});
 
 	it('moves the focus between the step triggers with the arrow keys, Home and End', async () => {
-		render(ReasoningTest, { defaultOpen: true, steps: STEPS });
+		await render(ReasoningTest, { defaultOpen: true, steps: STEPS });
 		const a = byTestId<HTMLButtonElement>('step-trigger-a')!;
 		const c = byTestId<HTMLButtonElement>('step-trigger-c')!;
 		const d = byTestId<HTMLButtonElement>('step-trigger-d')!;
@@ -64,7 +64,7 @@ describe('Reasoning.Steps', () => {
 			}));
 		let text = '';
 		const start = performance.now();
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			steps: many(500, 499),

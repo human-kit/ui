@@ -14,8 +14,8 @@ function focusedText() {
 }
 
 describe('Chart.Line', () => {
-	it('names the chart from the title, and each point from its values', () => {
-		render(LineTest);
+	it('names the chart from the title, and each point from its values', async () => {
+		await render(LineTest);
 		const plot = document.querySelector('[data-testid="plot"]')!;
 		const title = document.querySelector('figcaption')!;
 
@@ -33,7 +33,7 @@ describe('Chart.Line', () => {
 	});
 
 	it('makes one tab stop, on the first point', async () => {
-		render(LineTest);
+		await render(LineTest);
 		expect(points().map((p) => p.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1']);
 
 		(document.querySelector('[data-testid="before"]') as HTMLElement).focus();
@@ -44,7 +44,7 @@ describe('Chart.Line', () => {
 	});
 
 	it('moves the focus with the arrows, Home and End', async () => {
-		render(LineTest);
+		await render(LineTest);
 		points()[0].focus();
 
 		await userEvent.keyboard('{ArrowRight}');
@@ -58,7 +58,7 @@ describe('Chart.Line', () => {
 	});
 
 	it('moves between series to the closest x value', async () => {
-		render(LineTest);
+		await render(LineTest);
 		points()[2].focus();
 
 		await userEvent.keyboard('{ArrowDown}');
@@ -69,7 +69,7 @@ describe('Chart.Line', () => {
 
 	it('does not make the names again on a focus move', async () => {
 		const xFormat = vi.fn((value: unknown) => String(value));
-		render(LineTest, { xFormat });
+		await render(LineTest, { xFormat });
 		points()[0].focus();
 		await tick();
 		xFormat.mockClear();
@@ -82,7 +82,7 @@ describe('Chart.Line', () => {
 	});
 
 	it('keeps the tab stop on the last focused point', async () => {
-		render(LineTest);
+		await render(LineTest);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await tick();
@@ -92,7 +92,7 @@ describe('Chart.Line', () => {
 	});
 
 	it('shows the focus state, and writes the focused point', async () => {
-		render(LineTest);
+		await render(LineTest);
 		const figure = document.querySelector('figure')!;
 		(document.querySelector('[data-testid="before"]') as HTMLElement).focus();
 		await userEvent.tab();
@@ -110,7 +110,7 @@ describe('Chart.Line', () => {
 	});
 
 	it('shows no focus ring after a pointer press', async () => {
-		render(LineTest);
+		await render(LineTest);
 		await userEvent.click(points()[1]);
 
 		expect(document.activeElement).toBe(points()[1]);
@@ -123,7 +123,7 @@ describe('Chart.Line', () => {
 
 	it('selects a point with Enter, Space and a click', async () => {
 		const onSelect = vi.fn();
-		render(LineTest, { onSelect });
+		await render(LineTest, { onSelect });
 		points()[0].focus();
 
 		await userEvent.keyboard('{Enter}');
@@ -136,7 +136,7 @@ describe('Chart.Line', () => {
 
 	it('selects the nearest point with a click or a tap near it', async () => {
 		const onSelect = vi.fn();
-		render(LineTest, { onSelect });
+		await render(LineTest, { onSelect });
 		const plot = document.querySelector('svg')!;
 		const point = points()[3];
 		// 12 pixels from a point of 3 pixels: on the plot, not on the point.
@@ -146,8 +146,8 @@ describe('Chart.Line', () => {
 		expect(onSelect.mock.calls.map(([p]) => `${p.series}:${p.x}`)).toEqual(['B:1']);
 	});
 
-	it('breaks the line at a row without a value, and gives that row no focus', () => {
-		render(LineTest, {
+	it('breaks the line at a row without a value, and gives that row no focus', async () => {
+		await render(LineTest, {
 			data: [
 				{ x: 1, y: 1, s: 'A' },
 				{ x: 2, y: null, s: 'A' },
@@ -159,8 +159,8 @@ describe('Chart.Line', () => {
 		expect(document.querySelector('[data-line]')!.getAttribute('d')).toMatch(/^M[^ML]*M[^ML]*$/);
 	});
 
-	it('gives the name of a mark to its series, when it has no series channel', () => {
-		render(NamedTest);
+	it('gives the name of a mark to its series, when it has no series channel', async () => {
+		await render(NamedTest);
 		expect(points().map((p) => p.getAttribute('aria-label'))).toEqual([
 			'1, Revenue, 66',
 			'2, Revenue, 70',
@@ -186,7 +186,7 @@ describe('Chart.Line', () => {
 			{ x: 2, y: 20, s: 'A' },
 			{ x: 3, y: 15, s: 'A' }
 		];
-		const { rerender } = render(LineTest, { data, key: 'x' });
+		const { rerender } = await render(LineTest, { data, key: 'x' });
 		points()[1].focus();
 		await userEvent.keyboard('{Enter}');
 		const focusedPoint = points()[1];
@@ -222,7 +222,7 @@ describe('Chart.Line', () => {
 			{ x: 1, y: 10, s: 'A' },
 			{ x: 2, y: 20, s: 'A' }
 		];
-		const { rerender } = render(LineTest, { data });
+		const { rerender } = await render(LineTest, { data });
 		points()[1].focus();
 
 		await rerender({ data: [{ x: 0, y: 5, s: 'A' }, ...data] });
@@ -235,7 +235,7 @@ describe('Chart.Line', () => {
 			{ x: 2, y: 20, s: 'A' },
 			{ x: 3, y: 15, s: 'A' }
 		];
-		const { rerender } = render(LineTest, { data, key: 'x' });
+		const { rerender } = await render(LineTest, { data, key: 'x' });
 		points()[1].focus();
 
 		await rerender({ key: 'x', data: [data[0], data[2]] });
@@ -251,7 +251,7 @@ describe('Chart.Line', () => {
 			{ x: 1, y: 10, s: 'A' },
 			{ x: 2, y: 20, s: 'A' }
 		];
-		const { rerender } = render(LineTest, { data, key: 'x' });
+		const { rerender } = await render(LineTest, { data, key: 'x' });
 		points()[1].focus();
 		(document.querySelector('[data-testid="after"]') as HTMLElement).focus();
 

@@ -15,9 +15,9 @@
 <DataGrid.Root aria-label="Effect budget">
 	<DataGrid.Header>
 		<DataGrid.Row>
-			<DataGrid.Column id="a" textValue="A"
-				><DataGrid.ColumnHeaderCell>A</DataGrid.ColumnHeaderCell></DataGrid.Column
-			>
+			<DataGrid.Column id="a" textValue="A">
+				<DataGrid.ColumnHeaderCell>A</DataGrid.ColumnHeaderCell>
+			</DataGrid.Column>
 		</DataGrid.Row>
 	</DataGrid.Header>
 	<DataGrid.Body>

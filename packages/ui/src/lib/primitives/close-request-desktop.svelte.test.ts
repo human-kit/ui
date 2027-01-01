@@ -25,7 +25,7 @@ const isOpen = (label: string) => {
 };
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-async function open(screen: ReturnType<typeof render>, name: string, label: string) {
+async function open(screen: Awaited<ReturnType<typeof render>>, name: string, label: string) {
 	await screen.getByRole('button', { name, exact: true }).click();
 	await expect.poll(() => isOpen(label)).toBe(true);
 }
@@ -44,7 +44,7 @@ describe('On a desktop', () => {
 		};
 		window.addEventListener('keydown', stop, true);
 		try {
-			const screen = render(CloseRequestTest);
+			const screen = await render(CloseRequestTest);
 			await open(screen, 'Open dialog', 'First');
 
 			await userEvent.keyboard('{Escape}');
@@ -61,7 +61,7 @@ describe('On a desktop', () => {
 	it('makes no CloseWatcher and no listener for one', async () => {
 		made.mockClear();
 		const listened = vi.spyOn(window, 'addEventListener');
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await open(screen, 'Open dialog', 'First');
 		await open(screen, 'Open popover', 'Popover');
 		await userEvent.keyboard('{Escape}');

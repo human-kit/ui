@@ -9,7 +9,7 @@ const input = () => element('input') as HTMLInputElement;
 
 describe('Field.Error', () => {
 	it('gives an error the place of the description, with no change of the live region', async () => {
-		const screen = render(FieldTest, {});
+		const screen = await render(FieldTest, {});
 		await tick();
 		const error = element('error');
 		expect(error.getAttribute('aria-live')).toBe('polite');

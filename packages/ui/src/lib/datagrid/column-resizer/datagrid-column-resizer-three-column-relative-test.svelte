@@ -59,6 +59,6 @@
 	</DataGrid.Root>
 </div>
 
-<output data-testid="three-column-relative-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}</output
->
+<output data-testid="three-column-relative-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}
+</output>

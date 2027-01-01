@@ -59,7 +59,7 @@ beforeEach(async () => {
 
 describe('lists that move during a drag', () => {
 	it('keeps the line between the items of a list that moved up as it grew', async () => {
-		render(Harness, { ...lists, row: true, indicator: true });
+		await render(Harness, { ...lists, row: true, indicator: true });
 		const top = list('first').top;
 		const held = hold('y');
 		const x = middle(box('b')).x;
@@ -77,7 +77,7 @@ describe('lists that move during a drag', () => {
 
 	it('aims at the places where the lists are now, after a list above grew', async () => {
 		const onMove = vi.fn();
-		render(Harness, { ...lists, onMove });
+		await render(Harness, { ...lists, onMove });
 		const second = list('second').top;
 		const held = hold('y');
 		const x = middle(box('y')).x;
@@ -95,7 +95,7 @@ describe('lists that move during a drag', () => {
 
 	it('goes on from the places where the lists are after content above them grew', async () => {
 		const onMove = vi.fn();
-		render(Harness, { first: ['a', 'b', 'c', 'd'], onMove });
+		await render(Harness, { first: ['a', 'b', 'c', 'd'], onMove });
 		const held = hold('a');
 		const x = middle(box('a')).x;
 		await held.to({ x, y: middle(box('a')).y });
@@ -110,7 +110,7 @@ describe('lists that move during a drag', () => {
 
 	it('does not move a list that leaves the page to the corner of the window', async () => {
 		const onMove = vi.fn();
-		render(Harness, { ...lists, row: true, onMove });
+		await render(Harness, { ...lists, row: true, onMove });
 		const held = hold('a');
 		await held.to({ x: middle(box('a')).x, y: middle(box('a')).y });
 		byTestId('list-second').style.display = 'none';
@@ -123,7 +123,7 @@ describe('lists that move during a drag', () => {
 
 	it('keeps the places of a right-to-left list that gets wider to the left', async () => {
 		const onMove = vi.fn();
-		render(Harness, { first: ['a', 'b'], second: ['x', 'y', 'z'], horizontal: true, onMove });
+		await render(Harness, { first: ['a', 'b'], second: ['x', 'y', 'z'], horizontal: true, onMove });
 		const right = list('second').right;
 		const width = list('second').width;
 		const held = hold('a');
@@ -140,7 +140,7 @@ describe('lists that move during a drag', () => {
 	});
 
 	it('starts the drop animation where the item shows, and ends it at its place', async () => {
-		render(Harness, { ...lists, row: true });
+		await render(Harness, { ...lists, row: true });
 		const held = hold('y');
 		await held.to(middle(box('b')));
 		const shown = box('y');
@@ -160,7 +160,7 @@ describe('lists that move during a drag', () => {
 	});
 
 	it('puts the item and the line of a keyboard drag at the room that shows', async () => {
-		render(Harness, { ...lists, row: true, indicator: true });
+		await render(Harness, { ...lists, row: true, indicator: true });
 		const node = item('y');
 		node.focus();
 		await userEvent.keyboard(' ');
@@ -174,7 +174,7 @@ describe('lists that move during a drag', () => {
 
 	it.skipIf(server.browser !== 'chromium')('follows the lists under a real finger', async () => {
 		const onMove = vi.fn();
-		render(Harness, { ...lists, onMove });
+		await render(Harness, { ...lists, onMove });
 		const finger = createFinger();
 		await finger.down(item('y'));
 		await wait(300);

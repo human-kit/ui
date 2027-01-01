@@ -90,8 +90,10 @@
 				onclick={(event) => {
 					event.preventDefault();
 					log.clicks += 1;
-				}}>Open {slide.id}</a
+				}}
 			>
+				Open {slide.id}
+			</a>
 			<input aria-label="Note {slide.id}" data-testid="input-{slide.id}" />
 		{/if}
 	</div>

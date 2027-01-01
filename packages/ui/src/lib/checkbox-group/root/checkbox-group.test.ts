@@ -36,8 +36,8 @@ function click(selector: string) {
 }
 
 describe('CheckboxGroup.Root', () => {
-	it('renders group semantics and data attributes', () => {
-		const screen = render(CheckboxGroupTest, {
+	it('renders group semantics and data attributes', async () => {
+		const screen = await render(CheckboxGroupTest, {
 			orientation: 'horizontal',
 			disabled: true,
 			required: true
@@ -50,8 +50,8 @@ describe('CheckboxGroup.Root', () => {
 		expect(group.element()?.getAttribute('data-required')).toBe('true');
 	});
 
-	it('supports defaultValue in uncontrolled mode', () => {
-		render(CheckboxGroupTest, { defaultValue: ['red', 'blue'] });
+	it('supports defaultValue in uncontrolled mode', async () => {
+		await render(CheckboxGroupTest, { defaultValue: ['red', 'blue'] });
 
 		expect(getCheckbox('checkbox-red').getAttribute('aria-checked')).toBe('true');
 		expect(getCheckbox('checkbox-green').getAttribute('aria-checked')).toBe('false');
@@ -61,7 +61,7 @@ describe('CheckboxGroup.Root', () => {
 	it('adds and removes values, and reports them in DOM order', async () => {
 		const changes: unknown[] = [];
 		const itemChanges: string[] = [];
-		render(CheckboxGroupTest, {
+		await render(CheckboxGroupTest, {
 			defaultValue: ['green'],
 			onChange: (value) => changes.push(value),
 			onItemChange: (value, checked) => itemChanges.push(`${value}:${checked}`)
@@ -81,7 +81,7 @@ describe('CheckboxGroup.Root', () => {
 	});
 
 	it('follows the value prop when the parent drives it', async () => {
-		render(CheckboxGroupTest, { value: [] });
+		await render(CheckboxGroupTest, { value: [] });
 
 		await click('[data-set-green]');
 
@@ -94,7 +94,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('disables every checkbox while the group is disabled', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupTest, { disabled: true, onChange: (value) => changes.push(value) });
+		await render(CheckboxGroupTest, { disabled: true, onChange: (value) => changes.push(value) });
 		const red = getCheckbox('checkbox-red');
 
 		expect(red.getAttribute('aria-disabled')).toBe('true');
@@ -111,7 +111,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('refuses a change while the group is read only', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupTest, { readonly: true, onChange: (value) => changes.push(value) });
+		await render(CheckboxGroupTest, { readonly: true, onChange: (value) => changes.push(value) });
 		const red = getCheckbox('checkbox-red');
 
 		expect(red.getAttribute('aria-readonly')).toBe('true');
@@ -125,8 +125,8 @@ describe('CheckboxGroup.Root', () => {
 	// `required` never reaches the boxes: native `required` on a checkbox demands that one box,
 	// so spreading it would turn "at least one" into "every one". It is not `aria-required`
 	// either, which `role="group"` does not support. `checkbox-group-required.test.ts` has the form.
-	it('records required on the group alone, with no aria-required anywhere', () => {
-		const screen = render(CheckboxGroupTest, { required: true });
+	it('records required on the group alone, with no aria-required anywhere', async () => {
+		const screen = await render(CheckboxGroupTest, { required: true });
 		const group = screen.getByRole('group', { name: 'Colors' });
 
 		expect(group.element()?.getAttribute('data-required')).toBe('true');
@@ -135,8 +135,8 @@ describe('CheckboxGroup.Root', () => {
 		expect(getInput('checkbox-red').required).toBe(false);
 	});
 
-	it('keeps the required state of a checkbox that asks for it itself', () => {
-		render(CheckboxGroupTest, { redRequired: true });
+	it('keeps the required state of a checkbox that asks for it itself', async () => {
+		await render(CheckboxGroupTest, { redRequired: true });
 
 		expect(getCheckbox('checkbox-red').getAttribute('aria-required')).toBe('true');
 		expect(getInput('checkbox-red').required).toBe(true);
@@ -148,7 +148,7 @@ describe('CheckboxGroup.Root', () => {
 	// value a form was seeded with.
 	it('keeps the value of a checkbox that becomes disabled', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupTest, {
+		await render(CheckboxGroupTest, {
 			defaultValue: ['red'],
 			onChange: (value) => changes.push(value)
 		});
@@ -162,7 +162,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('drops the value of a checkbox that leaves a live group', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupTest, {
+		await render(CheckboxGroupTest, {
 			defaultValue: ['red', 'green'],
 			onChange: (value) => changes.push(value)
 		});
@@ -175,7 +175,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('reports nothing while the whole group unmounts', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupUnmountTest, {
+		await render(CheckboxGroupUnmountTest, {
 			defaultValue: ['red', 'green'],
 			onChange: (value) => changes.push(value)
 		});
@@ -189,7 +189,7 @@ describe('CheckboxGroup.Root', () => {
 	// Each checkbox of a group is its own tab stop (WAI-ARIA APG). This is the one place the
 	// group deliberately parts with `ToggleGroup`, which uses a single roving tab stop.
 	it('gives every enabled checkbox its own tab stop', async () => {
-		render(CheckboxGroupTest);
+		await render(CheckboxGroupTest);
 
 		await userEvent.tab();
 		expect(document.activeElement).toBe(getCheckbox('checkbox-red'));
@@ -204,7 +204,7 @@ describe('CheckboxGroup.Root', () => {
 	// The focus ring is for the keyboard alone. A pointer press focuses the box, and it must
 	// leave `data-focus-visible` off, which is what every demo styles the outline from.
 	it('shows the focus ring for the keyboard, and not for a pointer press', async () => {
-		render(CheckboxGroupTest);
+		await render(CheckboxGroupTest);
 		const red = getCheckbox('checkbox-red');
 
 		await userEvent.tab();
@@ -224,7 +224,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('toggles with the space key', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupTest, { onChange: (value) => changes.push(value) });
+		await render(CheckboxGroupTest, { onChange: (value) => changes.push(value) });
 
 		await userEvent.tab();
 		await userEvent.keyboard(' ');
@@ -235,7 +235,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('does not toggle with the Enter key, and submits the form', async () => {
 		const submissions: string[][] = [];
-		render(CheckboxGroupFormTest, {
+		await render(CheckboxGroupFormTest, {
 			defaultValue: ['red'],
 			onSubmitted: (values) => submissions.push(values)
 		});
@@ -250,7 +250,7 @@ describe('CheckboxGroup.Root', () => {
 
 	it('gives every checkbox the name of the group, and submits the checked values', async () => {
 		const submissions: string[][] = [];
-		render(CheckboxGroupFormTest, {
+		await render(CheckboxGroupFormTest, {
 			defaultValue: ['red'],
 			onSubmitted: (values) => submissions.push(values)
 		});
@@ -264,7 +264,7 @@ describe('CheckboxGroup.Root', () => {
 	});
 
 	it('reports all and some selected for a parent checkbox', async () => {
-		render(CheckboxGroupSelectAllTest);
+		await render(CheckboxGroupSelectAllTest);
 		const all = getCheckbox('checkbox-all');
 
 		expect(all.getAttribute('aria-checked')).toBe('false');
@@ -281,8 +281,8 @@ describe('CheckboxGroup.Root', () => {
 		expect(getCheckbox('checkbox-red').getAttribute('aria-checked')).toBe('false');
 	});
 
-	it('rejects two checkboxes that share a value', () => {
-		expect(() => render(CheckboxGroupDuplicateTest)).toThrowError(
+	it('rejects two checkboxes that share a value', async () => {
+		await expect(render(CheckboxGroupDuplicateTest)).rejects.toThrowError(
 			/values must be unique within a CheckboxGroup.Root/
 		);
 	});
@@ -290,7 +290,7 @@ describe('CheckboxGroup.Root', () => {
 	// use one each, so the suite exercises both: this asserts they meet.
 	it('accepts a checkbox by either name', async () => {
 		const changes: unknown[] = [];
-		render(CheckboxGroupTest, { onChange: (value) => changes.push(value) });
+		await render(CheckboxGroupTest, { onChange: (value) => changes.push(value) });
 
 		// The main fixture writes `CheckboxGroup.Item`.
 		await userEvent.click(getCheckbox('checkbox-red'));
@@ -301,7 +301,7 @@ describe('CheckboxGroup.Root', () => {
 	it('accepts a checkbox written as Checkbox.Root', async () => {
 		const submissions: string[][] = [];
 		// The form fixture writes `Checkbox.Root` inside the same group.
-		render(CheckboxGroupFormTest, { onSubmitted: (values) => submissions.push(values) });
+		await render(CheckboxGroupFormTest, { onSubmitted: (values) => submissions.push(values) });
 
 		await userEvent.click(getCheckbox('checkbox-red'));
 		await userEvent.click(document.querySelector('[data-testid="submit"]') as HTMLButtonElement);

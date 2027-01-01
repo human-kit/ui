@@ -63,13 +63,13 @@
 	</DataGrid.Body>
 </DataGrid.Root>
 
-<output data-testid="column-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths))}</output
->
-<output data-testid="sort-descriptor"
-	>{currentSortDescriptor
+<output data-testid="column-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths))}
+</output>
+<output data-testid="sort-descriptor">
+	{currentSortDescriptor
 		? `${currentSortDescriptor.column}:${currentSortDescriptor.direction}`
-		: ''}</output
->
+		: ''}
+</output>
 <output data-testid="resize-start-column">{resizeStartColumnId}</output>
 <output data-testid="resize-end-widths">{JSON.stringify(resizeEndWidths)}</output>

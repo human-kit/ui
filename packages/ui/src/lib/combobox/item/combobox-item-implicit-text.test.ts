@@ -5,7 +5,7 @@ import ComboBoxItemImplicitTextTest from './combobox-item-implicit-text-test.sve
 
 describe('ComboBox.Item implicit textValue', () => {
 	it('filters by rendered label when textValue prop is omitted', async () => {
-		const screen = render(ComboBoxItemImplicitTextTest);
+		const screen = await render(ComboBoxItemImplicitTextTest);
 		const input = screen.getByRole('combobox');
 
 		await input.click();
@@ -18,7 +18,7 @@ describe('ComboBox.Item implicit textValue', () => {
 	});
 
 	it('selects with keyboard using rendered label when textValue prop is omitted', async () => {
-		const screen = render(ComboBoxItemImplicitTextTest);
+		const screen = await render(ComboBoxItemImplicitTextTest);
 		const input = screen.getByRole('combobox');
 
 		await input.click();

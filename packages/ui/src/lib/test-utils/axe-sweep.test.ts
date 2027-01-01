@@ -47,7 +47,7 @@ describe('axe sweep of the harnesses', () => {
 		let screen;
 		try {
 			// A few harnesses report to a `record` callback of the test that owns them.
-			screen = render(harnesses[path].default, { record: () => {} });
+			screen = await render(harnesses[path].default, { record: () => {} });
 		} catch {
 			// A harness that needs its props to render is covered by its own suite.
 			return;

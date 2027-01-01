@@ -17,8 +17,8 @@ beforeEach(async () => {
 
 afterEach(() => shield.remove());
 
-function setup(props: Props = {}) {
-	const screen = render(ComboBoxAutoHighlightTest, props);
+async function setup(props: Props = {}) {
+	const screen = await render(ComboBoxAutoHighlightTest, props);
 	const input = screen.getByRole('combobox').element() as HTMLInputElement;
 	input.focus();
 	return { screen, input };
@@ -40,7 +40,7 @@ const frames = async () => {
 
 describe('ComboBox autoHighlight', () => {
 	it('is off by default: the text highlights nothing and Enter selects nothing', async () => {
-		const { input } = setup();
+		const { input } = await setup();
 
 		await userEvent.keyboard('sp');
 		await expect.poll(options).toEqual(['Spain']);
@@ -53,7 +53,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('highlights the first match, and Enter selects it', async () => {
-		const { input } = setup({ autoHighlight: true });
+		const { input } = await setup({ autoHighlight: true });
 
 		await userEvent.keyboard('sp');
 		await expect.poll(() => active(input)).toBe('Spain');
@@ -67,7 +67,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('follows the first match on each change of the text', async () => {
-		const { input } = setup({ autoHighlight: true });
+		const { input } = await setup({ autoHighlight: true });
 
 		await userEvent.keyboard('a');
 		await expect.poll(() => active(input)).toBe('Argentina');
@@ -78,7 +78,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('does not highlight on open, nor after the text is deleted', async () => {
-		const { input } = setup({ autoHighlight: true });
+		const { input } = await setup({ autoHighlight: true });
 
 		await userEvent.keyboard('i');
 		await expect.poll(() => active(input)).toBe('Argentina');
@@ -89,7 +89,11 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('skips the disabled matches', async () => {
-		const { input } = setup({ autoHighlight: true, disabledIds: ['ar'], disabledKeys: ['br'] });
+		const { input } = await setup({
+			autoHighlight: true,
+			disabledIds: ['ar'],
+			disabledKeys: ['br']
+		});
 
 		await userEvent.keyboard('a');
 		await expect.poll(() => active(input)).toBe('France');
@@ -98,7 +102,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('highlights nothing when each match is disabled', async () => {
-		const { input } = setup({ autoHighlight: true, disabledIds: ['es'] });
+		const { input } = await setup({ autoHighlight: true, disabledIds: ['es'] });
 
 		await userEvent.keyboard('sp');
 		await expect.poll(options).toEqual(['Spain']);
@@ -107,7 +111,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('highlights nothing when there is no match', async () => {
-		const { input } = setup({ autoHighlight: true });
+		const { input } = await setup({ autoHighlight: true });
 
 		await userEvent.keyboard('spz');
 		await expect.poll(options).toEqual(['No items selected']);
@@ -116,7 +120,7 @@ describe('ComboBox autoHighlight', () => {
 
 	it('passes over an action row that the filter does not touch', async () => {
 		const onCreate = vi.fn();
-		const { input } = setup({ autoHighlight: true, withCreate: true, onCreate });
+		const { input } = await setup({ autoHighlight: true, withCreate: true, onCreate });
 
 		await userEvent.keyboard('sp');
 		await expect.poll(options).toEqual(['Create', 'Spain']);
@@ -132,7 +136,7 @@ describe('ComboBox autoHighlight', () => {
 
 	it('goes to the first result when a server replaces the results', async () => {
 		const spain = { id: 'es', name: 'Spain' };
-		const { screen, input } = setup({ autoHighlight: true, remote: [spain] });
+		const { screen, input } = await setup({ autoHighlight: true, remote: [spain] });
 
 		await userEvent.keyboard('s');
 		await expect.poll(() => active(input)).toBe('Spain');
@@ -150,7 +154,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('continues to search after a selection in the multiple mode', async () => {
-		const { input } = setup({ autoHighlight: true, selectionMode: 'multiple' });
+		const { input } = await setup({ autoHighlight: true, selectionMode: 'multiple' });
 
 		await userEvent.keyboard('sp');
 		await expect.poll(() => active(input)).toBe('Spain');
@@ -163,7 +167,7 @@ describe('ComboBox autoHighlight', () => {
 	});
 
 	it('works in a virtualized list, also when the first match is disabled', async () => {
-		const { input } = setup({ autoHighlight: true, virtualized: true, disabledIds: ['ar'] });
+		const { input } = await setup({ autoHighlight: true, virtualized: true, disabledIds: ['ar'] });
 
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(() => active(input)).not.toBeNull();

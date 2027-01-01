@@ -89,8 +89,10 @@
 		aria-hidden="true"
 		data-progress-value="true"
 		data-orientation="horizontal"
-		data-progressing="true">{@render partContent(part)}</span
+		data-progressing="true"
 	>
+		{@render partContent(part)}
+	</span>
 {/snippet}
 
 {@render render(part)}

@@ -8,7 +8,7 @@ import SwitchTest from './switch-test.svelte';
 
 describe('Switch.Root', () => {
 	it('renders with switch semantics', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		expect(switchRoot.element()?.getAttribute('aria-checked')).toBe('false');
@@ -16,7 +16,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('supports defaultChecked in uncontrolled mode', async () => {
-		const screen = render(SwitchTest, { defaultChecked: true });
+		const screen = await render(SwitchTest, { defaultChecked: true });
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		expect(switchRoot.element()?.getAttribute('aria-checked')).toBe('true');
@@ -24,7 +24,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('toggles from unchecked to checked on native hit-area click', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
 
@@ -38,7 +38,7 @@ describe('Switch.Root', () => {
 
 	it('calls onCheckedChange when the checked state changes', async () => {
 		const checkedChanges: boolean[] = [];
-		render(SwitchTest, {
+		await render(SwitchTest, {
 			onCheckedChange: (checked: boolean) => checkedChanges.push(checked)
 		});
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
@@ -50,7 +50,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('toggles with the Space key', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot.element()?.focus();
@@ -60,7 +60,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('sets data-pressed while Space is held and toggles on release', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot.element()?.focus();
@@ -76,7 +76,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('sets data-pressed while primary pointer is held', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 		const switchElement = switchRoot.element();
 		const thumb = document.querySelector('[data-switch-thumb="true"]');
@@ -106,7 +106,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('clears data-pressed when the pointer leaves while pressed', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 		const switchElement = switchRoot.element();
 
@@ -128,7 +128,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('toggles with the Enter key', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot.element()?.focus();
@@ -139,7 +139,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('sets data-focus-visible on keyboard interaction', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot.element()?.focus();
@@ -151,7 +151,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('does not toggle when disabled', async () => {
-		const screen = render(SwitchTest, { disabled: true });
+		const screen = await render(SwitchTest, { disabled: true });
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot
@@ -163,7 +163,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('does not set data-pressed when disabled', async () => {
-		const screen = render(SwitchTest, { disabled: true });
+		const screen = await render(SwitchTest, { disabled: true });
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot.element()?.dispatchEvent(
@@ -179,7 +179,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('does not toggle when readonly', async () => {
-		const screen = render(SwitchTest, { readonly: true });
+		const screen = await render(SwitchTest, { readonly: true });
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 
 		switchRoot
@@ -191,7 +191,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('syncs the hidden input for forms', async () => {
-		render(SwitchTest, {
+		await render(SwitchTest, {
 			id: 'digest',
 			name: 'digest',
 			value: 'daily',
@@ -210,7 +210,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('supports sibling label click through the hidden input id', async () => {
-		render(SwitchLabelTest);
+		await render(SwitchLabelTest);
 
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
 		const label = document.querySelector<HTMLLabelElement>('label');
@@ -224,7 +224,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('does not toggle on associated label click when readonly', async () => {
-		render(SwitchLabelTest, { readonly: true });
+		await render(SwitchLabelTest, { readonly: true });
 
 		const root = document.querySelector('[data-switch-root="true"]');
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
@@ -238,7 +238,7 @@ describe('Switch.Root', () => {
 
 	it('keeps the controlled state when the parent ignores onCheckedChange', async () => {
 		const checkedChanges: boolean[] = [];
-		const screen = render(SwitchControlledTest, {
+		const screen = await render(SwitchControlledTest, {
 			onCheckedChange: (checked: boolean) => checkedChanges.push(checked)
 		});
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
@@ -252,7 +252,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('updates the controlled state when the parent accepts onCheckedChange', async () => {
-		const screen = render(SwitchControlledTest, { acceptChanges: true });
+		const screen = await render(SwitchControlledTest, { acceptChanges: true });
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
 
@@ -262,7 +262,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('restores the default state when the form resets', async () => {
-		const screen = render(SwitchFormTest);
+		const screen = await render(SwitchFormTest);
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
 		const form = document.querySelector('form');
@@ -277,7 +277,7 @@ describe('Switch.Root', () => {
 	});
 
 	it('restores defaultChecked when the form resets', async () => {
-		const screen = render(SwitchFormTest, { defaultChecked: true });
+		const screen = await render(SwitchFormTest, { defaultChecked: true });
 		const switchRoot = screen.getByRole('switch', { name: 'Enable notifications' });
 		const input = document.querySelector<HTMLInputElement>('[data-switch-input="true"]');
 		const form = document.querySelector('form');
@@ -294,7 +294,7 @@ describe('Switch.Root', () => {
 	it('invokes consumer onkeyup and onblur handlers', async () => {
 		let keyups = 0;
 		let blurs = 0;
-		const screen = render(SwitchTest, {
+		const screen = await render(SwitchTest, {
 			onkeyup: () => keyups++,
 			onblur: () => blurs++
 		});
@@ -313,7 +313,7 @@ describe('Switch.Root', () => {
 	// The modality can change while the element already holds focus, and no focus event fires
 	// there. React Aria and Base UI both bring the ring back on that key press.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		const screen = render(SwitchTest);
+		const screen = await render(SwitchTest);
 		const element = screen
 			.getByRole('switch', { name: 'Enable notifications' })
 			.element() as HTMLElement;
@@ -325,9 +325,9 @@ describe('Switch.Root', () => {
 		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
 	});
 
-	it('keeps the hidden input out of the switch element (no nested interactive content)', () => {
+	it('keeps the hidden input out of the switch element (no nested interactive content)', async () => {
 		// axe `nested-interactive`: a focusable input inside an element with a widget role.
-		render(SwitchLabelTest);
+		await render(SwitchLabelTest);
 		const root = document.querySelector<HTMLElement>('[role="switch"]') as HTMLElement;
 		const input = document.querySelector<HTMLInputElement>(
 			'[data-switch-input="true"]'
@@ -342,7 +342,7 @@ describe('Switch.Root', () => {
 
 	it('takes its name from the <label for> of its hidden input', async () => {
 		// The label names the input, which is hidden; the switch must carry the name itself.
-		const screen = render(SwitchLabelTest, { ariaLabel: '' });
+		const screen = await render(SwitchLabelTest, { ariaLabel: '' });
 		const root = screen.getByRole('switch', { name: 'Notifications', exact: true });
 		await expect.element(root).toBeInTheDocument();
 
@@ -352,8 +352,8 @@ describe('Switch.Root', () => {
 		expect(element.getAttribute('aria-labelledby')).toBe(label.id);
 	});
 
-	it('keeps an explicit aria-label over the <label for>', () => {
-		render(SwitchLabelTest);
+	it('keeps an explicit aria-label over the <label for>', async () => {
+		await render(SwitchLabelTest);
 		const root = document.querySelector<HTMLElement>('[role="switch"]') as HTMLElement;
 		expect(root.getAttribute('aria-label')).toBe('Notifications');
 		expect(root.hasAttribute('aria-labelledby')).toBe(false);

@@ -40,7 +40,7 @@ describe('Drawer, the exit after a swipe', () => {
 	afterEach(() => sheet.remove());
 
 	it('forgets the swipe when the drawer opens again in the middle of it', async () => {
-		const screen = render(DrawerTest, { defaultOpen: true, modal: false });
+		const screen = await render(DrawerTest, { defaultOpen: true, modal: false });
 		await expect.poll(panel).toBeTruthy();
 		await swipe([40, 120, 200], 20);
 		await expect.poll(() => panel()?.hasAttribute('data-swipe-dismiss')).toBe(true);
@@ -57,7 +57,7 @@ describe('Drawer, the exit after a swipe', () => {
 	});
 
 	it('does not take the speed of an earlier swipe that did not close it', async () => {
-		render(DrawerTest, { defaultOpen: true, dismissible: false });
+		await render(DrawerTest, { defaultOpen: true, dismissible: false });
 		await expect.poll(panel).toBeTruthy();
 		await swipe([40, 120, 200], 20);
 		expect(Number(variable('--drawer-swipe-strength'))).toBeLessThan(1);

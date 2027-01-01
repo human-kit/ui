@@ -43,7 +43,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('is a toolbar with a name, an orientation and no axe violation', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		const toolbar = get('toolbar');
 		expect(toolbar.getAttribute('role')).toBe('toolbar');
 		expect(toolbar.getAttribute('aria-label')).toBe('Formatting');
@@ -53,7 +53,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('has one tab stop, and Tab goes in and out of it', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		await expect.poll(tabStops).toEqual(['undo']);
 		get('before').focus();
 		await userEvent.tab();
@@ -67,7 +67,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('goes through each control with the arrow keys, in the order of the document', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('undo').focus();
 		for (const testId of ORDER.slice(1)) {
 			await press('ArrowRight');
@@ -83,7 +83,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('comes back to the last item with Tab', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('undo').focus();
 		await press('ArrowRight', 'ArrowRight', 'ArrowRight');
 		expect(focused()).toBe('italic');
@@ -94,7 +94,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('goes to the ends with Home and End', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('code').focus();
 		await press('End');
 		expect(focused()).toBe('link');
@@ -103,7 +103,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('does not open a select or a menu with Home, End and the arrow keys of its axis', async () => {
-		render(ToolbarTest, { orientation: 'vertical' });
+		await render(ToolbarTest, { orientation: 'vertical' });
 		get('menu').focus();
 		await press('ArrowDown');
 		expect(focused()).toBe('select');
@@ -115,7 +115,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('stops at the ends with loop={false}, and a toggle group at the end does not loop', async () => {
-		render(ToolbarTest, { loop: false });
+		await render(ToolbarTest, { loop: false });
 		get('undo').focus();
 		await press('ArrowLeft');
 		expect(focused()).toBe('undo');
@@ -125,7 +125,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('uses the up and down keys when it is vertical', async () => {
-		render(ToolbarTest, { orientation: 'vertical' });
+		await render(ToolbarTest, { orientation: 'vertical' });
 		expect(get('toolbar').getAttribute('aria-orientation')).toBe('vertical');
 		get('undo').focus();
 		await press('ArrowRight');
@@ -143,7 +143,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('mirrors the arrow keys on a right-to-left page', async () => {
-		render(ToolbarTest, { dir: 'rtl', query: '' });
+		await render(ToolbarTest, { dir: 'rtl', query: '' });
 		get('undo').focus();
 		await press('ArrowLeft');
 		expect(focused()).toBe('redo');
@@ -152,7 +152,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('gives the focus ring of the keyboard to the item', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		await userEvent.click(get('undo'));
 		expect(get('undo').dataset.focusVisible).toBeUndefined();
 		await press('ArrowRight', 'ArrowRight');
@@ -160,7 +160,7 @@ describe('Toolbar.Root', () => {
 	});
 
 	it('makes a clicked item the tab stop', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		await userEvent.click(get('code'));
 		await expect.poll(tabStops).toEqual(['code']);
 	});
@@ -169,7 +169,7 @@ describe('Toolbar.Root', () => {
 describe('Toolbar: the controls keep their work', () => {
 	it('activates buttons and toggles with Enter and Space', async () => {
 		const pressed: string[] = [];
-		render(ToolbarTest, { onPress: (name) => pressed.push(name) });
+		await render(ToolbarTest, { onPress: (name) => pressed.push(name) });
 		get('undo').focus();
 		await press('Enter');
 		await press('ArrowRight', 'Enter');
@@ -181,7 +181,7 @@ describe('Toolbar: the controls keep their work', () => {
 	});
 
 	it('opens a menu with the down key, and the focus comes back to the trigger', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('menu').focus();
 		await press('ArrowDown');
 		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Copy');
@@ -194,7 +194,7 @@ describe('Toolbar: the controls keep their work', () => {
 	});
 
 	it('changes a select with the keyboard', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('select').focus();
 		await press('ArrowDown');
 		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Sans');
@@ -205,7 +205,7 @@ describe('Toolbar: the controls keep their work', () => {
 	});
 
 	it('opens a popover, and Escape gives the focus back', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('popover').focus();
 		await press('Enter');
 		await expect.poll(() => document.querySelector('[role="dialog"]')).not.toBeNull();
@@ -214,7 +214,7 @@ describe('Toolbar: the controls keep their work', () => {
 	});
 
 	it('shows the tooltip of an item when the arrow keys reach it', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('undo').focus();
 		await press('ArrowRight');
 		await expect
@@ -223,7 +223,7 @@ describe('Toolbar: the controls keep their work', () => {
 	});
 
 	it('steps a number field with the keys that cross the toolbar', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('number').focus();
 		await press('ArrowUp');
 		expect(get<HTMLInputElement>('number').value).toBe('13');
@@ -234,7 +234,7 @@ describe('Toolbar: the controls keep their work', () => {
 
 describe('Toolbar: text fields', () => {
 	it('selects the text of the field that it enters', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		get('popover').focus();
 		await press('ArrowRight');
 		const input = get<HTMLInputElement>('input');
@@ -243,7 +243,7 @@ describe('Toolbar: text fields', () => {
 	});
 
 	it('keeps the caret keys, and gives the focus only at the edges of the text', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		const input = get<HTMLInputElement>('input');
 		input.focus();
 		input.setSelectionRange(1, 1);
@@ -267,7 +267,7 @@ describe('Toolbar: text fields', () => {
 	});
 
 	it('keeps Shift and the word keys in the field', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		const input = get<HTMLInputElement>('input');
 		input.focus();
 		input.setSelectionRange(3, 3);
@@ -281,7 +281,7 @@ describe('Toolbar: text fields', () => {
 	});
 
 	it('reads the edges in the direction of the text', async () => {
-		render(ToolbarTest, { dir: 'rtl' });
+		await render(ToolbarTest, { dir: 'rtl' });
 		const input = get<HTMLInputElement>('input');
 		input.focus();
 		input.setSelectionRange(3, 3);
@@ -295,7 +295,7 @@ describe('Toolbar: text fields', () => {
 
 describe('Toolbar: disabled items', () => {
 	it('skips a disabled button, and starts at the next one', async () => {
-		render(ToolbarTest, { undoDisabled: true });
+		await render(ToolbarTest, { undoDisabled: true });
 		await expect.poll(tabStops).toEqual(['redo']);
 		get('redo').focus();
 		await press('ArrowLeft');
@@ -304,7 +304,7 @@ describe('Toolbar: disabled items', () => {
 
 	it('stops at a disabled button that stays focusable', async () => {
 		const pressed: string[] = [];
-		render(ToolbarTest, {
+		await render(ToolbarTest, {
 			undoDisabled: true,
 			undoFocusable: true,
 			onPress: (name) => pressed.push(name)
@@ -316,7 +316,7 @@ describe('Toolbar: disabled items', () => {
 	});
 
 	it('moves the tab stop when its item becomes disabled', async () => {
-		const screen = render(ToolbarTest);
+		const screen = await render(ToolbarTest);
 		await expect.poll(tabStops).toEqual(['undo']);
 		await screen.rerender({ undoDisabled: true });
 		await expect.poll(tabStops).toEqual(['redo']);
@@ -324,7 +324,7 @@ describe('Toolbar: disabled items', () => {
 
 	it('blocks the items of a disabled group, which stay focusable', async () => {
 		const pressed: string[] = [];
-		const screen = render(ToolbarTest, {
+		const screen = await render(ToolbarTest, {
 			groupDisabled: true,
 			onPress: (name) => pressed.push(name)
 		});
@@ -348,7 +348,7 @@ describe('Toolbar: disabled items', () => {
 		['aria-disabled', 'data-disabled'].map((name) => get(id).getAttribute(name));
 
 	it('gives the two disabled attributes to its items, and takes them back', async () => {
-		const screen = render(ToolbarTest, { disabled: true });
+		const screen = await render(ToolbarTest, { disabled: true });
 		const items = ['undo', 'redo', 'bold', 'code', 'menu', 'select', 'popover', 'input', 'link'];
 		for (const id of items) await expect.poll(() => attributes(id)).toEqual(['true', 'true']);
 		await screen.rerender({ disabled: false });
@@ -357,7 +357,7 @@ describe('Toolbar: disabled items', () => {
 
 	it('leaves the attributes to an item that is disabled by itself', async () => {
 		const undo = { undoDisabled: true, undoFocusable: true };
-		const screen = render(ToolbarTest, { ...undo, disabled: true });
+		const screen = await render(ToolbarTest, { ...undo, disabled: true });
 		await expect.poll(() => attributes('redo')).toEqual(['true', 'true']);
 		await screen.rerender({ disabled: false });
 		await expect.poll(() => attributes('redo')).toEqual([null, null]);
@@ -365,7 +365,7 @@ describe('Toolbar: disabled items', () => {
 	});
 
 	it('follows an item that changes by itself while the toolbar is disabled', async () => {
-		const screen = render(ToolbarTest, { disabled: true, undoFocusable: true });
+		const screen = await render(ToolbarTest, { disabled: true, undoFocusable: true });
 		await expect.poll(() => attributes('undo')).toEqual(['true', 'true']);
 		await screen.rerender({ undoDisabled: true });
 		await screen.rerender({ disabled: false });
@@ -380,7 +380,7 @@ describe('Toolbar: disabled items', () => {
 	});
 
 	it('follows an item that changes in the same step as the toolbar', async () => {
-		const screen = render(ToolbarTest, { disabled: true, undoFocusable: true });
+		const screen = await render(ToolbarTest, { disabled: true, undoFocusable: true });
 		await expect.poll(() => attributes('undo')).toEqual(['true', 'true']);
 		await screen.rerender({ disabled: false, undoDisabled: true });
 		await expect.poll(() => attributes('redo')).toEqual([null, null]);
@@ -390,7 +390,7 @@ describe('Toolbar: disabled items', () => {
 	it('keeps the focus on an item when the toolbar becomes disabled, and after a click', async () => {
 		const pressed: string[] = [];
 		const onPress = (name: string) => pressed.push(name);
-		const screen = render(ToolbarTest, { onPress });
+		const screen = await render(ToolbarTest, { onPress });
 		get('redo').focus();
 		await screen.rerender({ disabled: true });
 		expect(focused()).toBe('redo');
@@ -403,7 +403,7 @@ describe('Toolbar: disabled items', () => {
 	});
 
 	it('ends the press of an item when the toolbar becomes disabled', async () => {
-		const screen = render(ToolbarTest);
+		const screen = await render(ToolbarTest);
 		const undo = get('undo');
 		const touch = (type: string, target: EventTarget) =>
 			target.dispatchEvent(
@@ -420,7 +420,7 @@ describe('Toolbar: disabled items', () => {
 	});
 
 	it('shows the tooltip of a disabled item on hover and on focus', async () => {
-		render(ToolbarTest, { disabled: true });
+		await render(ToolbarTest, { disabled: true });
 		const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent?.trim();
 		await expect.poll(() => attributes('redo')).toEqual(['true', 'true']);
 		await userEvent.hover(get('redo'), { force: true });
@@ -436,7 +436,7 @@ describe('Toolbar: disabled items', () => {
 	});
 
 	it('blocks every item of a disabled toolbar', async () => {
-		render(ToolbarTest, { disabled: true });
+		await render(ToolbarTest, { disabled: true });
 		expect(get('toolbar').getAttribute('aria-disabled')).toBe('true');
 		get('bold').focus();
 		await press('Space');
@@ -456,7 +456,7 @@ describe('Toolbar: disabled items', () => {
 
 describe('Toolbar: dynamic items', () => {
 	it('takes in an item that comes later, without a second tab stop', async () => {
-		const screen = render(ToolbarTest);
+		const screen = await render(ToolbarTest);
 		await screen.rerender({ withExtra: true });
 		await expect.poll(() => get('extra').tabIndex).toBe(-1);
 		get('undo').focus();
@@ -468,7 +468,7 @@ describe('Toolbar: dynamic items', () => {
 	});
 
 	it('skips an item that styles hide', async () => {
-		render(ToolbarTest, { hideUndo: true });
+		await render(ToolbarTest, { hideUndo: true });
 		await expect.poll(tabStops).toEqual(['redo']);
 		get('link').focus();
 		await press('ArrowRight');
@@ -476,7 +476,7 @@ describe('Toolbar: dynamic items', () => {
 	});
 
 	it('stops to listen when it goes away', async () => {
-		const screen = render(ToolbarTest);
+		const screen = await render(ToolbarTest);
 		const toolbar = get('toolbar');
 		const undo = get('undo');
 		screen.unmount();

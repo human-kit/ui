@@ -169,7 +169,7 @@ describe('overlays: the press that dismisses does not act under them', () => {
 		const onOpenChange = vi.fn();
 		const onAction = vi.fn();
 		const onSurfaceClick = vi.fn();
-		const screen = render(ClickOutsideTest, {
+		const screen = await render(ClickOutsideTest, {
 			kind,
 			onUnderneathClick,
 			onOpenChange,

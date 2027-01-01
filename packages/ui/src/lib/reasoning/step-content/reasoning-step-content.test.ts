@@ -7,8 +7,8 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 }
 
 describe('Reasoning.StepContent', () => {
-	it('is closed at the start, hidden and inert, without its detail in the DOM', () => {
-		render(ReasoningTest, {
+	it('is closed at the start, hidden and inert, without its detail in the DOM', async () => {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [{ id: 'a', label: 'Search', detail: 'Three results' }]
 		});

@@ -9,46 +9,46 @@ import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js
 describe('ListBox', () => {
 	describe('Accessibility', () => {
 		it('has role="listbox"', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await expect.element(listbox).toBeInTheDocument();
 		});
 
 		it('has aria-label', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await expect.element(listbox).toHaveAttribute('aria-label', 'Fruits list');
 		});
 
 		it('has aria-multiselectable false for single mode', async () => {
-			const screen = render(ListBoxTest, { selectionMode: 'single' });
+			const screen = await render(ListBoxTest, { selectionMode: 'single' });
 			const listbox = screen.getByRole('listbox');
 			await expect.element(listbox).toHaveAttribute('aria-multiselectable', 'false');
 		});
 
 		it('has aria-multiselectable true for multiple mode', async () => {
-			const screen = render(ListBoxTest, { selectionMode: 'multiple' });
+			const screen = await render(ListBoxTest, { selectionMode: 'multiple' });
 			const listbox = screen.getByRole('listbox');
 			await expect.element(listbox).toHaveAttribute('aria-multiselectable', 'true');
 		});
 
 		it('has tabindex="0" for keyboard focus', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await expect.element(listbox).toHaveAttribute('tabindex', '0');
 		});
 
 		it('does not render the empty placeholder while static items are mounting', async () => {
-			render(ListBoxTest);
+			await render(ListBoxTest);
 
 			expect(document.querySelector('[data-empty-placeholder]')).toBeNull();
 		});
 
 		it('exposes root focus contract attributes during keyboard flow', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -64,7 +64,7 @@ describe('ListBox', () => {
 
 	describe('Keyboard Navigation', () => {
 		it('focuses an item on ArrowDown', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -75,7 +75,7 @@ describe('ListBox', () => {
 		});
 
 		it('navigates through items with ArrowDown', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -91,7 +91,7 @@ describe('ListBox', () => {
 		});
 
 		it('navigates up with ArrowUp', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -104,7 +104,7 @@ describe('ListBox', () => {
 		});
 
 		it('focuses first item on Home', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -116,7 +116,7 @@ describe('ListBox', () => {
 		});
 
 		it('focuses last item on End', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -128,7 +128,7 @@ describe('ListBox', () => {
 		});
 
 		it('never serializes false focus attributes during keyboard focus flow', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -142,7 +142,7 @@ describe('ListBox', () => {
 
 	describe('Selection', () => {
 		it('selects item on Enter', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -154,7 +154,7 @@ describe('ListBox', () => {
 		});
 
 		it('selects item on Space', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -167,7 +167,7 @@ describe('ListBox', () => {
 		});
 
 		it('toggles selection in toggle mode', async () => {
-			const screen = render(ListBoxTest, { selectionBehavior: 'toggle' });
+			const screen = await render(ListBoxTest, { selectionBehavior: 'toggle' });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -185,7 +185,7 @@ describe('ListBox', () => {
 		});
 
 		it('supports multiple selection', async () => {
-			const screen = render(ListBoxTest, { selectionMode: 'multiple' });
+			const screen = await render(ListBoxTest, { selectionMode: 'multiple' });
 			const listbox = screen.getByRole('listbox');
 
 			// Click to select items directly
@@ -200,7 +200,7 @@ describe('ListBox', () => {
 		});
 
 		it('selects item on click', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -211,7 +211,7 @@ describe('ListBox', () => {
 		});
 
 		it('continues keyboard navigation from the clicked item', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -226,7 +226,7 @@ describe('ListBox', () => {
 
 	describe('Value binding (uncontrolled + bound)', () => {
 		it('updates bind:value when an item is selected on click', async () => {
-			const screen = render(ListBoxBindValueTest);
+			const screen = await render(ListBoxBindValueTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -238,7 +238,7 @@ describe('ListBox', () => {
 		});
 
 		it('updates bind:value when the selection is toggled off', async () => {
-			const screen = render(ListBoxBindValueTest);
+			const screen = await render(ListBoxBindValueTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -255,7 +255,7 @@ describe('ListBox', () => {
 	describe('Controlled mode', () => {
 		it('keeps the UI selection unchanged when the parent ignores onChange', async () => {
 			const onChange = vi.fn();
-			const screen = render(ListBoxControlledTest, { onChange });
+			const screen = await render(ListBoxControlledTest, { onChange });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -270,7 +270,7 @@ describe('ListBox', () => {
 		});
 
 		it('applies the selection when the parent passes the new value back down', async () => {
-			const screen = render(ListBoxControlledTest, { applyChanges: true });
+			const screen = await render(ListBoxControlledTest, { applyChanges: true });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -286,7 +286,7 @@ describe('ListBox', () => {
 
 	describe('Loop', () => {
 		it('does not wrap past the last item by default', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -298,7 +298,7 @@ describe('ListBox', () => {
 		});
 
 		it('wraps from the last item to the first when loop is true', async () => {
-			const screen = render(ListBoxTest, { loop: true });
+			const screen = await render(ListBoxTest, { loop: true });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -310,7 +310,7 @@ describe('ListBox', () => {
 		});
 
 		it('wraps from the first item to the last when loop is true', async () => {
-			const screen = render(ListBoxTest, { loop: true });
+			const screen = await render(ListBoxTest, { loop: true });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -324,7 +324,7 @@ describe('ListBox', () => {
 
 	describe('Typeahead', () => {
 		it('focuses the option matching the typed characters when typeahead is true', async () => {
-			const screen = render(ListBoxTest, { typeahead: true });
+			const screen = await render(ListBoxTest, { typeahead: true });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -336,7 +336,7 @@ describe('ListBox', () => {
 		});
 
 		it('focuses the matching option by default', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -348,7 +348,7 @@ describe('ListBox', () => {
 		});
 
 		it('matches more than one typed character and cycles on a repeated one', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -358,7 +358,7 @@ describe('ListBox', () => {
 		});
 
 		it('ignores typed characters when typeahead is false', async () => {
-			const screen = render(ListBoxTest, { typeahead: false });
+			const screen = await render(ListBoxTest, { typeahead: false });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -372,7 +372,7 @@ describe('ListBox', () => {
 
 	describe('Reactive options', () => {
 		it('applies selectionMode changes at runtime', async () => {
-			const screen = render(ListBoxTest, { selectionMode: 'single' });
+			const screen = await render(ListBoxTest, { selectionMode: 'single' });
 			const listbox = screen.getByRole('listbox');
 
 			await screen.rerender({ selectionMode: 'multiple' });
@@ -388,7 +388,7 @@ describe('ListBox', () => {
 
 	describe('Disabled Items', () => {
 		it('skips disabled items during navigation', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: ['banana'] });
+			const screen = await render(ListBoxTest, { disabledKeys: ['banana'] });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -400,7 +400,7 @@ describe('ListBox', () => {
 		});
 
 		it('prevents selection of disabled items', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: ['banana'] });
+			const screen = await render(ListBoxTest, { disabledKeys: ['banana'] });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -411,7 +411,7 @@ describe('ListBox', () => {
 		});
 
 		it('has aria-disabled on disabled items', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: ['banana'] });
+			const screen = await render(ListBoxTest, { disabledKeys: ['banana'] });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -419,7 +419,7 @@ describe('ListBox', () => {
 		});
 
 		it('updates aria-disabled when disabledKeys changes at runtime', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: [] });
+			const screen = await render(ListBoxTest, { disabledKeys: [] });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');

@@ -12,7 +12,7 @@ const frames = async () => {
 async function setup(props: Record<string, unknown> = {}) {
 	const onSelect = vi.fn();
 	const onSubmit = vi.fn();
-	const screen = render(AutocompleteServerResultsTest, {
+	const screen = await render(AutocompleteServerResultsTest, {
 		local: true,
 		mark: 'never',
 		onSelect,

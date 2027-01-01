@@ -30,7 +30,7 @@ const dialog = () => document.querySelector('[role="dialog"][data-state="open"]'
 
 describe('Chart.Tooltip after Escape', () => {
 	it('stays closed at the same point, and opens at another one', async () => {
-		render(EscapeTest);
+		await render(EscapeTest);
 		await userEvent.keyboard('{Tab}');
 		await send('pointermove', 200, 184);
 		expect(text()).toBe('20 A 80');
@@ -44,7 +44,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('opens at the same point after the pointer leaves the point or the plot', async () => {
-		render(EscapeTest);
+		await render(EscapeTest);
 		await userEvent.keyboard('{Tab}');
 		for (const leave of [
 			() => send('pointermove', 200, 40),
@@ -64,7 +64,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('opens for a new tap at the same point', async () => {
-		render(EscapeTest);
+		await render(EscapeTest);
 		await userEvent.keyboard('{Tab}');
 		const tap = async () => {
 			for (const type of ['enter', 'down', 'up', 'leave']) {
@@ -80,7 +80,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('shows the next point of the keyboard', async () => {
-		render(EscapeTest);
+		await render(EscapeTest);
 		await userEvent.keyboard('{Tab}');
 		await send('pointermove', 200, 184);
 		await userEvent.keyboard('{Escape}');
@@ -91,7 +91,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('closes when the focus is not in the plot, and takes one Escape', async () => {
-		render(EscapeDialogTest, { inside: false });
+		await render(EscapeDialogTest, { inside: false });
 		for (const focus of [document.body, document.querySelector('input')!]) {
 			focus.focus();
 			await send('pointerenter', 200, 184);
@@ -107,7 +107,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('leaves an Escape that something else took', async () => {
-		render(EscapeTest);
+		await render(EscapeTest);
 		await send('pointermove', 200, 184);
 		const take = (event: Event) => event.preventDefault();
 		window.addEventListener('keydown', take, { capture: true, once: true });
@@ -116,7 +116,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('closes before the dialog that holds the chart', async () => {
-		render(EscapeDialogTest, { inside: true });
+		await render(EscapeDialogTest, { inside: true });
 		await vi.waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
 		await send('pointermove', 200, 184);
 		expect(text()).toBe('20 A 80');
@@ -128,7 +128,7 @@ describe('Chart.Tooltip after Escape', () => {
 	});
 
 	it('leaves Escape to a dialog over the chart', async () => {
-		render(EscapeDialogTest, { inside: false });
+		await render(EscapeDialogTest, { inside: false });
 		// The box of a tap stays, and the tap opens the dialog.
 		for (const type of ['pointerenter', 'pointerdown', 'pointerup', 'pointerleave', 'click']) {
 			await send(type, 200, 184, 'touch');
@@ -150,7 +150,7 @@ describe('Chart.Tooltip after Escape', () => {
 					spy.mock.calls.filter(([type, , capture]) => type === 'keydown' && capture === true)
 						.length
 			);
-		const { unmount } = render(EscapeTest);
+		const { unmount } = await render(EscapeTest);
 		expect(count()).toEqual([0, 0]);
 		await send('pointermove', 200, 184);
 		await send('pointermove', 395, 4);

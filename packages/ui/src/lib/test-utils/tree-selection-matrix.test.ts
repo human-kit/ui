@@ -31,7 +31,7 @@ describe('tree selection matrix', () => {
 					const label = `${selectionMode} / ${selectionBehavior} / ${selectionPropagation}${disallowEmptySelection ? ' / no empty' : ''}`;
 					it.each(SCRIPTS)(`${label}: keeps its rules after %s`, async (_name, keys) => {
 						const onSelectionChange = vi.fn();
-						render(Tree, {
+						await render(Tree, {
 							selectionMode,
 							selectionBehavior,
 							selectionPropagation,
@@ -63,7 +63,7 @@ describe('tree selection matrix', () => {
 		['empty is allowed', false, 0],
 		['empty is not allowed', true, 1]
 	])('clears the last selected item when %s', async (_name, disallowEmptySelection, expected) => {
-		render(Tree, {
+		await render(Tree, {
 			selectionMode: 'single',
 			disallowEmptySelection,
 			defaultSelectedKeys: ['c']
@@ -78,7 +78,7 @@ describe('tree selection matrix', () => {
 		['empty is allowed', false, 0],
 		['empty is not allowed', true, 1]
 	])('unselects the last of many when %s', async (_name, disallowEmptySelection, expected) => {
-		render(Tree, {
+		await render(Tree, {
 			selectionMode: 'multiple',
 			disallowEmptySelection,
 			defaultSelectedKeys: ['c']
@@ -90,7 +90,7 @@ describe('tree selection matrix', () => {
 	});
 
 	it('selects the children with the parent when the propagation says so', async () => {
-		render(Tree, { selectionPropagation: 'descendants' });
+		await render(Tree, { selectionPropagation: 'descendants' });
 		byName('Berry').focus();
 		await userEvent.keyboard(' ');
 		await settle();
@@ -98,7 +98,7 @@ describe('tree selection matrix', () => {
 	});
 
 	it('does not select a disabled child through its parent', async () => {
-		render(Tree, { selectionPropagation: 'descendants', disabledKeys: ['b2'] });
+		await render(Tree, { selectionPropagation: 'descendants', disabledKeys: ['b2'] });
 		byName('Berry').focus();
 		await userEvent.keyboard(' ');
 		await settle();
@@ -113,7 +113,7 @@ describe('tree selection matrix', () => {
 		['bl', 'Blue'],
 		['z', 'Alpha']
 	])('moves to the item that starts with %s when the user types', async (typed, expected) => {
-		render(Tree, { selectionMode: 'none' });
+		await render(Tree, { selectionMode: 'none' });
 		byName('Alpha').focus();
 		await userEvent.keyboard(typed);
 		await settle();
@@ -127,7 +127,7 @@ describe('tree selection matrix', () => {
 		['ArrowDown past the end', '{End}{ArrowDown}', 'Date'],
 		['ArrowUp past the start', '{Home}{ArrowUp}', 'Alpha']
 	])('keeps the focus on an item with %s', async (_name, keys, expected) => {
-		render(Tree, { selectionMode: 'none' });
+		await render(Tree, { selectionMode: 'none' });
 		byName('Cherry').focus();
 		await userEvent.keyboard(keys);
 		await settle();
@@ -139,7 +139,7 @@ describe('tree selection matrix', () => {
 		['ArrowRight on an open branch goes to the first child', 'Alpha', '{ArrowRight}', 'Apple'],
 		['ArrowLeft on a child goes to the parent', 'Blue', '{ArrowLeft}', 'Berry']
 	])('%s', async (_name, from, keys, expected) => {
-		render(Tree, { selectionMode: 'none' });
+		await render(Tree, { selectionMode: 'none' });
 		byName(from).focus();
 		await userEvent.keyboard(keys);
 		await settle();
@@ -148,7 +148,7 @@ describe('tree selection matrix', () => {
 
 	it('does not run an action on a disabled item', async () => {
 		const onAction = vi.fn();
-		render(Tree, { selectionMode: 'none', disabledKeys: ['d'], onAction });
+		await render(Tree, { selectionMode: 'none', disabledKeys: ['d'], onAction });
 		byName('Date').click();
 		await settle();
 		expect(onAction).not.toHaveBeenCalledWith('d');
@@ -159,7 +159,12 @@ describe('tree selection matrix', () => {
 		['all', 'all']
 	] as const)('treats a disabled item with the %s behavior', async (_name, disabledBehavior) => {
 		const onAction = vi.fn();
-		render(Tree, { selectionMode: 'multiple', disabledBehavior, disabledKeys: ['d'], onAction });
+		await render(Tree, {
+			selectionMode: 'multiple',
+			disabledBehavior,
+			disabledKeys: ['d'],
+			onAction
+		});
 		byName('Date').click();
 		await settle();
 		expect(selectedNames()).not.toContain('Date');

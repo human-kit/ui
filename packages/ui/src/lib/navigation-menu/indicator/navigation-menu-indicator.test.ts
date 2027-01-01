@@ -10,7 +10,7 @@ const indicator = () => document.querySelector<HTMLElement>('[data-navigation-me
 const variable = (name: string) => indicator()?.style.getPropertyValue(`--active-trigger-${name}`);
 
 it('gives the box of the open trigger, and goes away on close', async () => {
-	render(NavigationMenuTest, { indicator: true });
+	await render(NavigationMenuTest, { indicator: true });
 	expect(indicator()).toBeNull();
 	await userEvent.click(trigger('Products'));
 	await expect

@@ -41,8 +41,8 @@ afterEach(() => {
 });
 
 describe('Shimmer.Status', () => {
-	it('shows the first label, with its text and position in data attributes', () => {
-		render(ShimmerTest, { text: null, labels: LABELS });
+	it('shows the first label, with its text and position in data attributes', async () => {
+		await render(ShimmerTest, { text: null, labels: LABELS });
 		const status = byTestId('status');
 		expect(status?.tagName).toBe('SPAN');
 		expect(status?.textContent).toBe('Searching');
@@ -52,7 +52,7 @@ describe('Shimmer.Status', () => {
 	});
 
 	it('shows each label for one interval, and goes back to the first after the last', async () => {
-		render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
+		await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
 		const status = byTestId('status');
 
 		await advance(999);
@@ -68,7 +68,7 @@ describe('Shimmer.Status', () => {
 	});
 
 	it('uses an interval of 3000 milliseconds by default', async () => {
-		render(ShimmerTest, { text: null, labels: LABELS });
+		await render(ShimmerTest, { text: null, labels: LABELS });
 		await advance(2999);
 		expect(byTestId('status')?.textContent).toBe('Searching');
 		await advance(1);
@@ -76,7 +76,7 @@ describe('Shimmer.Status', () => {
 	});
 
 	it('changes the live region once per label', async () => {
-		render(ShimmerTest, { text: null, labels: LABELS, interval: 1000, elapsed: true });
+		await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000, elapsed: true });
 		const live = watchAnnouncements(byTestId('root') as HTMLElement);
 
 		await advance(3000);
@@ -87,14 +87,14 @@ describe('Shimmer.Status', () => {
 	});
 
 	it('keeps the last label without loop', async () => {
-		render(ShimmerTest, { text: null, labels: LABELS, interval: 1000, loop: false });
+		await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000, loop: false });
 		await advance(5000);
 		expect(byTestId('status')?.textContent).toBe('Writing');
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it('stops while the work does not run, and starts again from the first label', async () => {
-		const screen = render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
+		const screen = await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
 		await advance(1000);
 		expect(byTestId('status')?.textContent).toBe('Reading');
 
@@ -117,13 +117,13 @@ describe('Shimmer.Status', () => {
 					removeEventListener: () => {}
 				}) as unknown as MediaQueryList
 		);
-		render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
+		await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
 		await advance(5000);
 		expect(byTestId('status')?.textContent).toBe('Searching');
 	});
 
 	it('holds a shorter list at its last label', async () => {
-		const screen = render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
+		const screen = await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
 		await advance(2000);
 		expect(byTestId('status')?.textContent).toBe('Writing');
 
@@ -134,7 +134,7 @@ describe('Shimmer.Status', () => {
 	});
 
 	it('gives the label and its position to its children', async () => {
-		render(StatusChildrenTest, { labels: LABELS, interval: 1000 });
+		await render(StatusChildrenTest, { labels: LABELS, interval: 1000 });
 		const status = byTestId('status');
 		expect(status?.textContent).toBe('1/3 Searching');
 		await advance(1000);
@@ -142,7 +142,7 @@ describe('Shimmer.Status', () => {
 	});
 
 	it('clears its timer when it goes', async () => {
-		const screen = render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
+		const screen = await render(ShimmerTest, { text: null, labels: LABELS, interval: 1000 });
 		expect(vi.getTimerCount()).toBe(1);
 		await screen.rerender({ mounted: false });
 		expect(vi.getTimerCount()).toBe(0);

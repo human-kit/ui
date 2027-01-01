@@ -19,7 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('Pagination', () => {
 	it('is a navigation landmark with named controls', async () => {
-		const screen = render(PaginationTest, { count: 20, defaultPage: 10 });
+		const screen = await render(PaginationTest, { count: 20, defaultPage: 10 });
 		expect(page.getByRole('navigation', { name: 'Pagination' }).element()).toBeTruthy();
 		expect(row()).toEqual(['1', '…', '9', '10', '11', '…', '20']);
 		expect(control('Page 10').element().getAttribute('aria-current')).toBe('page');
@@ -29,7 +29,7 @@ describe('Pagination', () => {
 
 	it('keeps the number of places on each page', async () => {
 		const props = $state({ count: 20, page: 1 });
-		render(PaginationTest, props);
+		await render(PaginationTest, props);
 		for (let next = 1; next <= 20; next++) {
 			props.page = next;
 			flushSync();
@@ -42,7 +42,7 @@ describe('Pagination', () => {
 		['no value', {}],
 		['values with no binding', { page: 1, pageSize: 10 }]
 	])('keeps the page and its size when a spread changes, from %s', async (_name, given) => {
-		const { rerender } = render(PaginationSpreadTest, { total: 200, ...given, 'data-n': 1 });
+		const { rerender } = await render(PaginationSpreadTest, { total: 200, ...given, 'data-n': 1 });
 		await userEvent.click(page.getByTestId('size'));
 		await userEvent.click(control('Next page'));
 		expect(text('state')).toBe('2 of 20');
@@ -55,7 +55,7 @@ describe('Pagination', () => {
 	it('goes to a page, and to the ones next to it', async () => {
 		const onPageChange = vi.fn();
 		const props = $state({ count: 20, page: 1, onPageChange });
-		render(PaginationTest, props);
+		await render(PaginationTest, props);
 		await userEvent.click(control('Page 4'));
 		expect(props.page).toBe(4);
 		await userEvent.click(control('Next page'));
@@ -68,7 +68,7 @@ describe('Pagination', () => {
 	});
 
 	it('keeps the focus on the page that the user pressed while the row changes', async () => {
-		render(PaginationTest, { count: 20 });
+		await render(PaginationTest, { count: 20 });
 		(control('Page 5').element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
 		expect(row()).toEqual(['1', '…', '4', '5', '6', '…', '20']);
@@ -85,7 +85,7 @@ describe('Pagination', () => {
 	});
 
 	it('keeps the arrow and its focus at an end', async () => {
-		render(PaginationTest, { count: 3, defaultPage: 2 });
+		await render(PaginationTest, { count: 3, defaultPage: 2 });
 		(control('Next page').element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
 		expect(current()).toBe('3');
@@ -99,7 +99,7 @@ describe('Pagination', () => {
 
 	it('is links with a real address when you give `href`', async () => {
 		const onPageChange = vi.fn();
-		const screen = render(PaginationTest, {
+		const screen = await render(PaginationTest, {
 			count: 20,
 			page: 1,
 			href: (n: number) => `#page-${n}`,
@@ -117,8 +117,11 @@ describe('Pagination', () => {
 		history.replaceState(null, '', location.pathname + location.search);
 	});
 
-	it.each(['button', 'link'] as const)('shows the press of a finger on a %s', (role) => {
-		render(PaginationTest, { count: 20, href: role === 'link' ? (n) => `#page-${n}` : undefined });
+	it.each(['button', 'link'] as const)('shows the press of a finger on a %s', async (role) => {
+		await render(PaginationTest, {
+			count: 20,
+			href: role === 'link' ? (n) => `#page-${n}` : undefined
+		});
 		const touch = (type: string, target: EventTarget) =>
 			target.dispatchEvent(
 				new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
@@ -137,7 +140,7 @@ describe('Pagination', () => {
 	});
 
 	it('has only the arrows when nobody knows the total', async () => {
-		const screen = render(PaginationTest, { hasNext: true });
+		const screen = await render(PaginationTest, { hasNext: true });
 		expect(page.getByTestId('list').query()).toBeNull();
 		expect(text('status')).toBe('Page 1');
 		expect(off('Previous page')).toBe(true);
@@ -150,7 +153,7 @@ describe('Pagination', () => {
 
 	it('counts the items, and keeps the first one in view when the page size changes', async () => {
 		const props = $state({ total: 97, pageSize: 10, page: 6 });
-		render(PaginationTest, props);
+		await render(PaginationTest, props);
 		expect(text('status')).toBe('Page 6 of 10');
 		expect(text('range')).toBe('51-60');
 		await userEvent.click(page.getByTestId('size'));
@@ -163,7 +166,7 @@ describe('Pagination', () => {
 
 	it('follows a list that becomes shorter, and waits for one that is empty', async () => {
 		const props = $state({ total: 97, pageSize: 10, page: 9 });
-		render(PaginationTest, props);
+		await render(PaginationTest, props);
 		props.total = 0;
 		flushSync();
 		expect(props.page).toBe(9);
@@ -176,7 +179,7 @@ describe('Pagination', () => {
 
 	it('is disabled as a whole', async () => {
 		const onPageChange = vi.fn();
-		render(PaginationTest, { count: 20, disabled: true, onPageChange });
+		await render(PaginationTest, { count: 20, disabled: true, onPageChange });
 		expect(page.getByTestId('root').element().hasAttribute('data-disabled')).toBe(true);
 		(control('Page 3').element() as HTMLElement).click();
 		(control('Next page').element() as HTMLElement).click();
@@ -184,7 +187,7 @@ describe('Pagination', () => {
 	});
 
 	it('draws the row on its own, in the language and the digits of the page', async () => {
-		const screen = render(PaginationTest, { count: 3, locale: 'es-CO', plain: true });
+		const screen = await render(PaginationTest, { count: 3, locale: 'es-CO', plain: true });
 		expect(page.getByRole('navigation', { name: 'Paginación' }).element()).toBeTruthy();
 		expect(control('Página 2').element().textContent?.trim()).toBe('2');
 		expect(text('status')).toBe('Página 1 de 3');

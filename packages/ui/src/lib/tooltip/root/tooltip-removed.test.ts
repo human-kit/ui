@@ -44,7 +44,7 @@ describe('Tooltip whose trigger leaves the page', () => {
 	});
 
 	async function open(how: keyof typeof OPENERS, props = {}) {
-		const screen = render(TooltipRemovedTest, { props: { onOpenChange, ...props } });
+		const screen = await render(TooltipRemovedTest, { props: { onOpenChange, ...props } });
 		await expect.poll(trigger).toBeDefined();
 		await OPENERS[how]();
 		await expect.poll(content).not.toBeNull();
@@ -77,7 +77,7 @@ describe('Tooltip whose trigger leaves the page', () => {
 		['focus', true]
 	] as const)('only asks, one time, with controlledOpen (%s, triggerRef %s)', async (...args) => {
 		const [how, external] = args;
-		const screen = render(TooltipRemovedTest, {
+		const screen = await render(TooltipRemovedTest, {
 			props: { onOpenChange, open: true, controlledOpen: true, external }
 		});
 		await expect.poll(content).not.toBeNull();
@@ -132,7 +132,7 @@ describe('Tooltip whose trigger leaves the page', () => {
 	});
 
 	it('does not open for a trigger that left while the delay ran', async () => {
-		const screen = render(TooltipRemovedTest, { props: { onOpenChange, delay: 150 } });
+		const screen = await render(TooltipRemovedTest, { props: { onOpenChange, delay: 150 } });
 		await userEvent.hover(trigger()!);
 
 		await screen.rerender({ trigger: 'none' });
@@ -154,7 +154,9 @@ describe('Tooltip whose trigger leaves the page', () => {
 	});
 
 	it('leaves a tooltip that never had a trigger as it is', async () => {
-		render(TooltipRemovedTest, { props: { onOpenChange, trigger: 'none', defaultOpen: true } });
+		await render(TooltipRemovedTest, {
+			props: { onOpenChange, trigger: 'none', defaultOpen: true }
+		});
 
 		await wait(50);
 

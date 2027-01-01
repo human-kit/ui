@@ -84,9 +84,9 @@
 			<Kanban.Overlay data-testid="overlay" />
 		{/if}
 	</Kanban.Root>
-	<output data-testid="order"
-		>{JSON.stringify(
+	<output data-testid="order">
+		{JSON.stringify(
 			Object.fromEntries(columns.map((column) => [column.id, column.cards.map((card) => card.id)]))
-		)}</output
-	>
+		)}
+	</output>
 </div>

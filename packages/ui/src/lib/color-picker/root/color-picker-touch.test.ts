@@ -35,8 +35,8 @@ async function touch(target: Element, type: string, fractionX: number, offsetY =
 }
 
 describe('ColorPicker sliders, with a finger', () => {
-	it('lets the page scroll across a channel slider, and keeps the area as it is', () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+	it('lets the page scroll across a channel slider, and keeps the area as it is', async () => {
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		expect(byTestId('hue-slider').style.touchAction).toBe('pan-y');
 		expect(byTestId('hue-thumb').style.touchAction).toBe('pan-y');
@@ -44,7 +44,7 @@ describe('ColorPicker sliders, with a finger', () => {
 	});
 
 	it('sets the channel with a tap on the track', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 		const track = byTestId('hue-slider');
 
 		await touch(track, 'pointerdown', 0.5);
@@ -56,7 +56,7 @@ describe('ColorPicker sliders, with a finger', () => {
 	});
 
 	it('keeps the color for a swipe that starts on the track and goes across it', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 		const track = byTestId('hue-slider');
 
 		await touch(track, 'pointerdown', 0.5);
@@ -67,7 +67,7 @@ describe('ColorPicker sliders, with a finger', () => {
 	});
 
 	it('drags along the track, and goes back to the color of the press on a cancel', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 		const track = byTestId('hue-slider');
 
 		await touch(track, 'pointerdown', 0.5);
@@ -79,7 +79,7 @@ describe('ColorPicker sliders, with a finger', () => {
 	});
 
 	it('never changes the color for a page scroll that starts on the thumb', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 		const thumb = byTestId('hue-thumb');
 		const thumbRect = thumb.getBoundingClientRect();
 		const track = byTestId('hue-slider').getBoundingClientRect();

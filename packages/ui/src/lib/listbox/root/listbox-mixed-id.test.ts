@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ListBoxMixedIdTest from './listbox-mixed-id-test.svelte';
 
-function optionFor(screen: ReturnType<typeof render>, text: string): HTMLElement {
+function optionFor(screen: Awaited<ReturnType<typeof render>>, text: string): HTMLElement {
 	return screen.getByText(text).element().closest('[role="option"]') as HTMLElement;
 }
 
 describe('ListBox mixed id types ("1" vs 1)', () => {
 	it('tracks focus strictly per id type (no String coercion)', async () => {
-		const screen = render(ListBoxMixedIdTest);
+		const screen = await render(ListBoxMixedIdTest);
 
 		await screen.getByText('String one').click();
 
@@ -23,7 +23,7 @@ describe('ListBox mixed id types ("1" vs 1)', () => {
 	});
 
 	it('selects strictly per id type', async () => {
-		const screen = render(ListBoxMixedIdTest);
+		const screen = await render(ListBoxMixedIdTest);
 
 		await screen.getByText('Number one').click();
 

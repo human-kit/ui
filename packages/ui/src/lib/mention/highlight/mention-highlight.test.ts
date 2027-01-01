@@ -12,8 +12,8 @@ function field() {
 }
 
 describe('Mention.Highlight', () => {
-	it('makes the text of the field, with a span around each token', () => {
-		render(MentionTest, {
+	it('makes the text of the field, with a span around each token', async () => {
+		await render(MentionTest, {
 			highlight: true,
 			defaultValue: 'Hi @[Ana Gómez](user:1) and #[design](topic:1)'
 		});
@@ -26,7 +26,7 @@ describe('Mention.Highlight', () => {
 	});
 
 	it('follows the edits of the field', async () => {
-		render(MentionTest, { highlight: true });
+		await render(MentionTest, { highlight: true });
 		await userEvent.click(field());
 		await userEvent.keyboard('to @c{Enter}');
 		await expect
@@ -37,7 +37,7 @@ describe('Mention.Highlight', () => {
 	});
 
 	it('copies the text layout of the field and follows its scroll', async () => {
-		render(MentionTest, {
+		await render(MentionTest, {
 			highlight: true,
 			defaultValue: Array.from({ length: 12 }, (_, index) => `line ${index}`).join('\n')
 		});
@@ -51,7 +51,7 @@ describe('Mention.Highlight', () => {
 	});
 
 	it('puts each token at the same place as in the field', async () => {
-		render(MentionTest, {
+		await render(MentionTest, {
 			highlight: true,
 			defaultValue: 'some words before @[Ana Gómez](user:1)'
 		});
@@ -64,7 +64,7 @@ describe('Mention.Highlight', () => {
 	});
 
 	it('lays the tokens out again when the direction of the page changes', async () => {
-		render(MentionTest, { highlight: true, defaultValue: 'Hi @[Ana Gómez](user:1)' });
+		await render(MentionTest, { highlight: true, defaultValue: 'Hi @[Ana Gómez](user:1)' });
 		expect(getComputedStyle(layer()).direction).toBe('ltr');
 		// The observer of the size runs once at the start: it must not be what copies the change.
 		await new Promise((resolve) => setTimeout(resolve, 100));
@@ -92,7 +92,7 @@ describe('Mention.Highlight', () => {
 		['as the engine gives it', false],
 		['without the padding', true]
 	])('copies an input with its clientWidth %s', async (_, withoutPadding) => {
-		render(MentionTest, {
+		await render(MentionTest, {
 			highlight: true,
 			field: 'input',
 			defaultValue: 'Checkout fails with a saved card #[bug](topic:1)',
@@ -160,7 +160,7 @@ describe('Mention.Highlight', () => {
 		document.documentElement.setAttribute('dir', dir);
 		document.documentElement.style.zoom = String(zoom);
 		try {
-			render(MentionTest, {
+			await render(MentionTest, {
 				highlight: true,
 				field: 'input',
 				defaultValue: long,
@@ -177,7 +177,7 @@ describe('Mention.Highlight', () => {
 	});
 
 	it('gives the layer no more width, and takes the room away with the long text', async () => {
-		render(MentionTest, {
+		await render(MentionTest, {
 			highlight: true,
 			field: 'input',
 			defaultValue: long,
@@ -202,7 +202,7 @@ describe('Mention.Highlight', () => {
 		const context = document.createElement('canvas').getContext('2d')!;
 		context.font = '16px monospace';
 		const width = Math.floor(context.measureText(text).width);
-		render(MentionTest, {
+		await render(MentionTest, {
 			highlight: true,
 			field: 'input',
 			defaultValue: text,
@@ -216,7 +216,7 @@ describe('Mention.Highlight', () => {
 	it.each(['left', 'center', 'right'])(
 		'adds nothing to a text that fits, aligned %s',
 		async (side) => {
-			render(MentionTest, {
+			await render(MentionTest, {
 				highlight: true,
 				field: 'input',
 				defaultValue: 'Hi @[Ana Gómez](user:1)',
@@ -236,7 +236,11 @@ describe('Mention.Highlight', () => {
 		['right to left', 'direction: rtl; scrollbar-gutter: stable;'],
 		['on both sides', 'scrollbar-gutter: stable both-edges;']
 	])('gives the text of a textarea the room that it has, %s', async (_, fieldStyle) => {
-		render(MentionTest, { highlight: true, fieldStyle, defaultValue: 'Hi @[Ana Gómez](user:1)' });
+		await render(MentionTest, {
+			highlight: true,
+			fieldStyle,
+			defaultValue: 'Hi @[Ana Gómez](user:1)'
+		});
 		await expect.poll(() => layer().offsetWidth).toBe(field().offsetWidth);
 		// The text starts after the left border, the left scrollbar and the padding.
 		expect(px(layer(), 'borderLeftWidth') + px(layer(), 'paddingLeft')).toBe(

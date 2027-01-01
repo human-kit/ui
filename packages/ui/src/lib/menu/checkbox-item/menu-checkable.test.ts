@@ -28,7 +28,7 @@ function highlightedText() {
 	return menu?.querySelector('[data-navigation-item][data-highlighted]')?.textContent?.trim();
 }
 
-async function open(screen: ReturnType<typeof render>) {
+async function open(screen: Awaited<ReturnType<typeof render>>) {
 	await screen.getByRole('button', { name: 'View' }).click();
 	await expect.poll(() => queryOpenMenus().length).toBe(1);
 }
@@ -40,7 +40,7 @@ describe('Menu checkable items', () => {
 
 	describe('Semantics', () => {
 		it('sets the roles, aria-checked and the state attributes', async () => {
-			const screen = render(MenuCheckableTest);
+			const screen = await render(MenuCheckableTest);
 			await open(screen);
 
 			const grid = item('Show grid');
@@ -61,7 +61,7 @@ describe('Menu checkable items', () => {
 		});
 
 		it('keeps the plain item free of checked attributes', async () => {
-			const screen = render(MenuCheckableTest, { withSubmenu: true });
+			const screen = await render(MenuCheckableTest, { withSubmenu: true });
 			await open(screen);
 			const trigger = item('More options');
 			expect(trigger.getAttribute('role')).toBe('menuitem');
@@ -70,7 +70,7 @@ describe('Menu checkable items', () => {
 		});
 
 		it('makes the radio group a role="group" named by its label', async () => {
-			const screen = render(MenuCheckableTest);
+			const screen = await render(MenuCheckableTest);
 			await open(screen);
 			const group = item('Name').closest('[role="group"]') as HTMLElement;
 			expect(group).toBeTruthy();
@@ -81,7 +81,7 @@ describe('Menu checkable items', () => {
 		});
 
 		it('shows the indicator only while its item is checked, unless forceMount keeps it', async () => {
-			const screen = render(MenuCheckableTest);
+			const screen = await render(MenuCheckableTest);
 			await open(screen);
 
 			const grid = document.querySelector('[data-testid="grid-indicator"]');
@@ -101,7 +101,7 @@ describe('Menu checkable items', () => {
 	describe('CheckboxItem', () => {
 		it('toggles on click and keeps the menu open by default', async () => {
 			const onCheckedChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onCheckedChange });
+			const screen = await render(MenuCheckableTest, { onCheckedChange });
 			await open(screen);
 
 			await page.elementLocator(item('Show grid')).click();
@@ -115,11 +115,11 @@ describe('Menu checkable items', () => {
 		});
 
 		it('writes the bound value and follows a change from outside', async () => {
-			const screen = render(MenuCheckableTest);
+			const screen = await render(MenuCheckableTest);
 			await open(screen);
 
 			await page.elementLocator(item('Show rulers')).click();
-			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('true');
+			await expect.element(screen.getByTestId('rulers')).toMatchTextContent('true');
 			expect(item('Show rulers').getAttribute('aria-checked')).toBe('true');
 
 			// The first press on the outside button only closes the menu: the press that closes a
@@ -128,16 +128,16 @@ describe('Menu checkable items', () => {
 			const outside = screen.getByRole('button', { name: 'Toggle rulers outside' });
 			await outside.click();
 			await expect.poll(() => queryOpenMenus().length).toBe(0);
-			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('true');
+			await expect.element(screen.getByTestId('rulers')).toMatchTextContent('true');
 			await outside.click();
-			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('false');
+			await expect.element(screen.getByTestId('rulers')).toMatchTextContent('false');
 			await open(screen);
 			expect(item('Show rulers').getAttribute('aria-checked')).toBe('false');
 		});
 
 		it('toggles with Enter and with Space', async () => {
 			const onCheckedChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onCheckedChange });
+			const screen = await render(MenuCheckableTest, { onCheckedChange });
 			screen.getByRole('button', { name: 'View' }).element().focus();
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => highlightedText()).toContain('Show grid');
@@ -149,7 +149,7 @@ describe('Menu checkable items', () => {
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => highlightedText()).toContain('Show rulers');
 			await userEvent.keyboard(' ');
-			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('true');
+			await expect.element(screen.getByTestId('rulers')).toMatchTextContent('true');
 			expect(onCheckedChange.mock.calls).toEqual([
 				['grid', false],
 				['rulers', true]
@@ -159,7 +159,7 @@ describe('Menu checkable items', () => {
 
 		it('closes the menu and returns the focus when closeOnSelect is true', async () => {
 			const onCheckedChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onCheckedChange });
+			const screen = await render(MenuCheckableTest, { onCheckedChange });
 			const trigger = screen.getByRole('button', { name: 'View' });
 			trigger.element().focus();
 			await userEvent.keyboard('{ArrowUp}');
@@ -177,7 +177,7 @@ describe('Menu checkable items', () => {
 
 		it('does not toggle a disabled item and skips it in the navigation', async () => {
 			const onCheckedChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onCheckedChange });
+			const screen = await render(MenuCheckableTest, { onCheckedChange });
 			await open(screen);
 
 			const snap = item('Snap to grid');
@@ -196,12 +196,12 @@ describe('Menu checkable items', () => {
 	describe('RadioGroup and RadioItem', () => {
 		it('checks one item at a time and closes the menu by default', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onValueChange });
+			const screen = await render(MenuCheckableTest, { onValueChange });
 			await open(screen);
 
 			await page.elementLocator(item('Date')).click();
 			expect(onValueChange).toHaveBeenCalledWith('sort', 'date');
-			await expect.element(screen.getByTestId('sort')).toHaveTextContent('date');
+			await expect.element(screen.getByTestId('sort')).toMatchTextContent('date');
 			await expect.poll(() => queryOpenMenus().length).toBe(0);
 
 			await open(screen);
@@ -212,15 +212,15 @@ describe('Menu checkable items', () => {
 
 		it('does not call onValueChange for the item that is already checked', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onValueChange });
+			const screen = await render(MenuCheckableTest, { onValueChange });
 			await open(screen);
 			await page.elementLocator(item('Name')).click();
 			expect(onValueChange).not.toHaveBeenCalled();
-			await expect.element(screen.getByTestId('sort')).toHaveTextContent('name');
+			await expect.element(screen.getByTestId('sort')).toMatchTextContent('name');
 		});
 
 		it('follows a change of the bound value from outside', async () => {
-			const screen = render(MenuCheckableTest);
+			const screen = await render(MenuCheckableTest);
 			await screen.getByRole('button', { name: 'Sort by date outside' }).click();
 			await open(screen);
 			expect(item('Date').getAttribute('aria-checked')).toBe('true');
@@ -229,7 +229,7 @@ describe('Menu checkable items', () => {
 
 		it('holds its own value when it is not controlled', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onValueChange, closeOnSelect: false });
+			const screen = await render(MenuCheckableTest, { onValueChange, closeOnSelect: false });
 			await open(screen);
 			expect(item('Light').getAttribute('aria-checked')).toBe('true');
 
@@ -242,32 +242,32 @@ describe('Menu checkable items', () => {
 		});
 
 		it('checks with Enter and with Space', async () => {
-			const screen = render(MenuCheckableTest, { groupCloseOnSelect: false });
+			const screen = await render(MenuCheckableTest, { groupCloseOnSelect: false });
 			await open(screen);
 			item('Name').focus();
 
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => highlightedText()).toBe('Date');
 			await userEvent.keyboard(' ');
-			await expect.element(screen.getByTestId('sort')).toHaveTextContent('date');
+			await expect.element(screen.getByTestId('sort')).toMatchTextContent('date');
 
 			await userEvent.keyboard('{ArrowUp}');
 			await expect.poll(() => highlightedText()).toContain('Name');
 			await userEvent.keyboard('{Enter}');
-			await expect.element(screen.getByTestId('sort')).toHaveTextContent('name');
+			await expect.element(screen.getByTestId('sort')).toMatchTextContent('name');
 			expect(queryOpenMenus().length).toBe(1);
 		});
 
 		it('keeps the menu open when the group sets closeOnSelect to false', async () => {
-			const screen = render(MenuCheckableTest, { groupCloseOnSelect: false });
+			const screen = await render(MenuCheckableTest, { groupCloseOnSelect: false });
 			await open(screen);
 			await page.elementLocator(item('Date')).click();
-			await expect.element(screen.getByTestId('sort')).toHaveTextContent('date');
+			await expect.element(screen.getByTestId('sort')).toMatchTextContent('date');
 			expect(queryOpenMenus().length).toBe(1);
 		});
 
 		it('lets an item replace the closeOnSelect value of its group and of the Root', async () => {
-			const screen = render(MenuCheckableTest);
+			const screen = await render(MenuCheckableTest);
 			await open(screen);
 			await page.elementLocator(item('Dark')).click();
 			await expect.poll(() => item('Dark').getAttribute('aria-checked')).toBe('true');
@@ -275,16 +275,16 @@ describe('Menu checkable items', () => {
 		});
 
 		it('follows the closeOnSelect value of the Root', async () => {
-			const screen = render(MenuCheckableTest, { closeOnSelect: false });
+			const screen = await render(MenuCheckableTest, { closeOnSelect: false });
 			await open(screen);
 			await page.elementLocator(item('Date')).click();
-			await expect.element(screen.getByTestId('sort')).toHaveTextContent('date');
+			await expect.element(screen.getByTestId('sort')).toMatchTextContent('date');
 			expect(queryOpenMenus().length).toBe(1);
 		});
 
 		it('does not check a disabled item or an item of a disabled group', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(MenuCheckableTest, { onValueChange, groupDisabled: false });
+			const screen = await render(MenuCheckableTest, { onValueChange, groupDisabled: false });
 			await open(screen);
 			item('Size').dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			expect(onValueChange).not.toHaveBeenCalled();
@@ -292,37 +292,40 @@ describe('Menu checkable items', () => {
 			screen.unmount();
 			queryMenus().forEach((m) => m.remove());
 
-			const disabledScreen = render(MenuCheckableTest, { onValueChange, groupDisabled: true });
+			const disabledScreen = await render(MenuCheckableTest, {
+				onValueChange,
+				groupDisabled: true
+			});
 			await open(disabledScreen);
 			for (const name of ['Name', 'Date', 'Size']) {
 				expect(item(name).getAttribute('aria-disabled')).toBe('true');
 			}
 			item('Date').dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			expect(onValueChange).not.toHaveBeenCalled();
-			await expect.element(disabledScreen.getByTestId('sort')).toHaveTextContent('name');
+			await expect.element(disabledScreen.getByTestId('sort')).toMatchTextContent('name');
 		});
 	});
 
 	describe('Inside a submenu', () => {
-		async function openSubmenu(screen: ReturnType<typeof render>) {
+		async function openSubmenu(screen: Awaited<ReturnType<typeof render>>) {
 			await open(screen);
 			await page.elementLocator(item('More options')).click();
 			await expect.poll(() => queryOpenMenus().length).toBe(2);
 		}
 
 		it('toggles a checkbox item and keeps the whole chain open', async () => {
-			const screen = render(MenuCheckableTest, { withSubmenu: true });
+			const screen = await render(MenuCheckableTest, { withSubmenu: true });
 			await openSubmenu(screen);
 			expect(item('Word wrap').getAttribute('aria-checked')).toBe('true');
 
 			await page.elementLocator(item('Word wrap')).click();
-			await expect.element(screen.getByTestId('wrap')).toHaveTextContent('false');
+			await expect.element(screen.getByTestId('wrap')).toMatchTextContent('false');
 			expect(item('Word wrap').getAttribute('aria-checked')).toBe('false');
 			expect(queryOpenMenus().length).toBe(2);
 		});
 
 		it('checks a radio item with the keyboard and closes the whole chain', async () => {
-			const screen = render(MenuCheckableTest, { withSubmenu: true });
+			const screen = await render(MenuCheckableTest, { withSubmenu: true });
 			const trigger = screen.getByRole('button', { name: 'View' });
 			await open(screen);
 			item('More options').focus();
@@ -335,7 +338,7 @@ describe('Menu checkable items', () => {
 			await expect.poll(() => highlightedText()).toBe('Comfortable');
 			await userEvent.keyboard('{Enter}');
 
-			await expect.element(screen.getByTestId('density')).toHaveTextContent('comfortable');
+			await expect.element(screen.getByTestId('density')).toMatchTextContent('comfortable');
 			await expect.poll(() => queryOpenMenus().length).toBe(0);
 			await expect.poll(() => document.activeElement).toBe(trigger.element());
 		});

@@ -11,8 +11,8 @@ const input = () => document.querySelector<HTMLInputElement>('input[role="combob
 const highlighted = () => input().getAttribute('aria-activedescendant');
 
 async function openList(name: 'ComboBox' | 'Autocomplete') {
-	if (name === 'ComboBox') render(ComboBoxTest);
-	else render(AutocompleteTest);
+	if (name === 'ComboBox') await render(ComboBoxTest);
+	else await render(AutocompleteTest);
 	await userEvent.click(input());
 	// A ComboBox shows its list as the user types. The list of an Autocomplete is always there.
 	if (name === 'ComboBox') await userEvent.keyboard('a');
@@ -61,14 +61,14 @@ describe.each(['ComboBox', 'Autocomplete'] as const)('%s and the keys of the tex
 
 describe('a closed ComboBox', () => {
 	it('opens with Alt+ArrowDown', async () => {
-		render(ComboBoxTest);
+		await render(ComboBoxTest);
 		input().focus();
 		await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
 		await expect.poll(() => input().getAttribute('aria-expanded')).toBe('true');
 	});
 
 	it('leaves Shift+ArrowDown to the text', async () => {
-		render(ComboBoxTest);
+		await render(ComboBoxTest);
 		input().focus();
 		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
 		await new Promise((resolve) => setTimeout(resolve, 50));

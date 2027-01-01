@@ -169,8 +169,10 @@
 					dy="0.32em"
 					data-category={String(p.x)}
 					data-arc-label=""
-					visibility={fits(i) ? undefined : 'hidden'}>{labelText(p)}</text
+					visibility={fits(i) ? undefined : 'hidden'}
 				>
+					{labelText(p)}
+				</text>
 			{/each}
 		</g>
 	{/if}

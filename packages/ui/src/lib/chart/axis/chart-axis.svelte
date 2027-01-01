@@ -200,8 +200,9 @@
 					{dy}
 					style:transform-origin={ctx.origin(ends[2], ends[3])}
 					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}
-					>{lines(tick.label)[0]}</text
 				>
+					{lines(tick.label)[0]}
+				</text>
 			</g>
 		{/each}
 		{#each secondLines as { value, position: x, label } (value)}
@@ -210,8 +211,10 @@
 				y={ends[3]}
 				dy={sign > 0 ? '1.91em' : '-1.2em'}
 				text-anchor="middle"
-				style:transform-origin={ctx.origin(x, ends[3])}>{lines(label)[1]}</text
+				style:transform-origin={ctx.origin(x, ends[3])}
 			>
+				{lines(label)[1]}
+			</text>
 		{/each}
 	</g>
 	{#if label}
@@ -222,7 +225,9 @@
 			text-anchor="middle"
 			dy={sign > 0 ? '0.71em' : '0'}
 			transform="translate({place(middle, distance)}){horizontal ? '' : ' rotate(-90)'}"
-			style:transform-origin={horizontal ? ctx.origin(middle, distance) : undefined}>{label}</text
+			style:transform-origin={horizontal ? ctx.origin(middle, distance) : undefined}
 		>
+			{label}
+		</text>
 	{/if}
 </g>

@@ -20,6 +20,6 @@ not write the props object for `rest.valueOf()` would. -->
 	give();
 </script>
 
-<button type="button" aria-label="Write" onclick={() => (kept.value = 'written')}
-	>{kept.value}</button
->
+<button type="button" aria-label="Write" onclick={() => (kept.value = 'written')}>
+	{kept.value}
+</button>

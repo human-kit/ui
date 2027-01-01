@@ -21,11 +21,11 @@ const frames = async () => {
 	for (let i = 0; i < 4; i += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
 };
 
-function setup(props: Record<string, unknown> = {}) {
+async function setup(props: Record<string, unknown> = {}) {
 	const onSelect = vi.fn();
 	const onRun = vi.fn();
 	const onSubmit = vi.fn();
-	const screen = render(ComboBoxServerResultsTest, {
+	const screen = await render(ComboBoxServerResultsTest, {
 		local: true,
 		mark: 'never',
 		onSelect,
@@ -52,7 +52,7 @@ describe('ComboBox with a held Enter', () => {
 	it.each(['single', 'multiple'])(
 		'opens the list and selects nothing, in the %s mode',
 		async (selectionMode) => {
-			const { input, onSelect, onSubmit, press } = setup({ selectionMode });
+			const { input, onSelect, onSubmit, press } = await setup({ selectionMode });
 
 			await press('{Enter>6/}');
 			expect(isOpen(input)).toBe(true);
@@ -62,7 +62,7 @@ describe('ComboBox with a held Enter', () => {
 	);
 
 	it('selects once and does not open the list again', async () => {
-		const { input, onSelect, onSubmit, press, open } = setup();
+		const { input, onSelect, onSubmit, press, open } = await setup();
 		await open();
 
 		await press('{Enter>6/}');
@@ -72,7 +72,7 @@ describe('ComboBox with a held Enter', () => {
 	});
 
 	it('toggles the row once in the multiple mode', async () => {
-		const { onSelect, press, open } = setup({ selectionMode: 'multiple' });
+		const { onSelect, press, open } = await setup({ selectionMode: 'multiple' });
 		await open();
 
 		await press('{Enter>6/}');
@@ -83,7 +83,7 @@ describe('ComboBox with a held Enter', () => {
 	});
 
 	it('runs an action once', async () => {
-		const { onRun, press, open } = setup({ asActions: true });
+		const { onRun, press, open } = await setup({ asActions: true });
 		await open();
 
 		await press('{Enter>6/}');

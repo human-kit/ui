@@ -119,7 +119,7 @@ describe('the place of Chart.Tooltip', () => {
 					for (const dir of ['ltr', 'rtl'] as const) {
 						// The last one is wider than half of the chart on a phone.
 						for (const size of [60, 100, 190]) {
-							const { unmount } = render(PlacementTest, {
+							const { unmount } = await render(PlacementTest, {
 								values: PEAKS,
 								mark,
 								dir,
@@ -148,7 +148,7 @@ describe('the place of Chart.Tooltip', () => {
 	}
 
 	it('is above the point when there is room', async () => {
-		render(PlacementTest, { values: [50, 50, 50], box: CARD });
+		await render(PlacementTest, { values: [50, 50, 50], box: CARD });
 		await frame();
 		await open(1, 'mouse', 'line');
 		const point = anchorOf(points()[1], 'line');
@@ -162,7 +162,7 @@ describe('the place of Chart.Tooltip', () => {
 	it.each(['area', 'bar'] as const)('is above a shape without a size: %s', async (mark) => {
 		// Different heights: the place of a shape has a rounding error, and it must not count.
 		for (const low of [-50, -43, -37, -29, -23, -17, -13]) {
-			const { unmount } = render(PlacementTest, {
+			const { unmount } = await render(PlacementTest, {
 				values: [50, 0, 60],
 				mark,
 				low,
@@ -184,7 +184,7 @@ describe('the place of Chart.Tooltip', () => {
 	});
 
 	it('is above a horizontal bar, and below the end of a negative one', async () => {
-		const { unmount } = render(PlacementTest, {
+		const { unmount } = await render(PlacementTest, {
 			values: [40, 60],
 			mark: 'horizontal',
 			box: CARD
@@ -195,7 +195,7 @@ describe('the place of Chart.Tooltip', () => {
 		expect(tooltip().getBoundingClientRect().bottom).toBeCloseTo(bar.top - 8, 0);
 		unmount();
 
-		render(PlacementTest, { values: [60, -40, 60], low: -100, mark: 'bar', box: CARD });
+		await render(PlacementTest, { values: [60, -40, 60], low: -100, mark: 'bar', box: CARD });
 		await frame();
 		await open(1, 'mouse', 'bar');
 		bar = points()[1].getBoundingClientRect();
@@ -204,7 +204,7 @@ describe('the place of Chart.Tooltip', () => {
 
 	it('starts above again each time that it opens', async () => {
 		// The second point has room above, but not enough to come back from another side.
-		render(PlacementTest, { values: [100, 70, 60], title: false, box: CARD });
+		await render(PlacementTest, { values: [100, 70, 60], title: false, box: CARD });
 		await frame();
 		await open(0, 'mouse', 'line');
 		expect(tooltip().getBoundingClientRect().bottom).toBeGreaterThan(
@@ -217,7 +217,11 @@ describe('the place of Chart.Tooltip', () => {
 	});
 
 	it('goes past the top of the figure when nothing cuts it there', async () => {
-		render(PlacementTest, { values: [100, 100, 100], title: false, box: 'padding-top: 80px' });
+		await render(PlacementTest, {
+			values: [100, 100, 100],
+			title: false,
+			box: 'padding-top: 80px'
+		});
 		await frame();
 		await open(1, 'mouse', 'line');
 		const box = tooltip().getBoundingClientRect();
@@ -226,7 +230,7 @@ describe('the place of Chart.Tooltip', () => {
 	});
 
 	it('stays in the part of the chart that a scrolled box shows', async () => {
-		render(PlacementTest, {
+		await render(PlacementTest, {
 			values: [100, 80, 60, 40, 100, 100, 100],
 			mark: 'bar',
 			box: 'overflow: auto; height: 150px; width: 300px'
@@ -240,7 +244,7 @@ describe('the place of Chart.Tooltip', () => {
 	});
 
 	it('stays in the window when the page scrolled', async () => {
-		render(PlacementTest, { values: PEAKS, box: 'padding: 400px 0 900px' });
+		await render(PlacementTest, { values: PEAKS, box: 'padding: 400px 0 900px' });
 		await frame();
 		window.scrollTo(0, plot().getBoundingClientRect().top + window.scrollY - 10);
 		try {
@@ -255,7 +259,7 @@ describe('the place of Chart.Tooltip', () => {
 	});
 
 	it('covers the point only when no side has room, and shows all of it', async () => {
-		render(PlacementTest, {
+		await render(PlacementTest, {
 			values: [50, 50, 50],
 			tooltip: 180,
 			title: false,
@@ -271,7 +275,7 @@ describe('the place of Chart.Tooltip', () => {
 	it('chooses the side of a point with the size of its own tooltip', async () => {
 		// The second point has room above for its tooltip, but not for the one of the first point.
 		const values = [10, 75, 10];
-		render(PlacementTest, { values, heights: [120], title: false, box: CARD });
+		await render(PlacementTest, { values, heights: [120], title: false, box: CARD });
 		await frame();
 		await open(0, 'mouse', 'line');
 		await frame();
@@ -286,7 +290,7 @@ describe('the place of Chart.Tooltip', () => {
 	it('keeps its side while the pointer moves along points at the limit', async () => {
 		// The heights of the points are a few pixels around the height that has just enough room.
 		const values = Array.from({ length: 24 }, (_, i) => 83 + ((i * 7) % 5) * 1.5);
-		render(PlacementTest, { values, tooltip: 40, title: false, box: CARD });
+		await render(PlacementTest, { values, tooltip: 40, title: false, box: CARD });
 		await frame();
 		const sides: string[] = [];
 		for (let i = 0; i < values.length; i++) {
@@ -302,7 +306,7 @@ describe('the place of Chart.Tooltip', () => {
 
 	it('is in its place in the frame of a point with wider content', async () => {
 		await page.viewport(390, 720);
-		render(PlacementTest, { values: PEAKS, tooltip: 40, grow: 30, box: CARD });
+		await render(PlacementTest, { values: PEAKS, tooltip: 40, grow: 30, box: CARD });
 		await frame();
 		for (let i = 0; i < PEAKS.length; i++) {
 			await open(i, 'mouse', 'line');
@@ -313,7 +317,7 @@ describe('the place of Chart.Tooltip', () => {
 
 	it('stays away from the finger that drags, when it follows it', async () => {
 		await page.viewport(360, 720);
-		render(PlacementTest, { values: PEAKS, mark: 'bar', follow: true, box: CARD });
+		await render(PlacementTest, { values: PEAKS, mark: 'bar', follow: true, box: CARD });
 		await frame();
 		const area = plot().getBoundingClientRect();
 		press('pointerdown', area.left + 20, area.top + 60, 'touch');

@@ -13,7 +13,7 @@ function empty() {
 
 describe('Mention.Empty', () => {
 	it('shows only when the source gave no item, with the reason', async () => {
-		render(MentionTest, {
+		await render(MentionTest, {
 			triggers: [
 				{ char: '@', items: [] },
 				{ char: '#', items: [{ id: 'a', label: 'alpha' }] }

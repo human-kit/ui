@@ -52,9 +52,9 @@
 						>
 							{attribute.name}
 						</span>
-						<span class="text-sm text-subtle-foreground"
-							><CodeText text={attribute.description} /></span
-						>
+						<span class="text-sm text-subtle-foreground">
+							<CodeText text={attribute.description} />
+						</span>
 					</div>
 				{/each}
 			</div>

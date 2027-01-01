@@ -40,9 +40,9 @@
 				<Drawer.Title id={ownId} data-testid="own">Own</Drawer.Title>
 			{:else}
 				{#each list as entry (entry.key)}
-					<Drawer.Title id={changing ?? entry.id} data-testid="title-{entry.key}"
-						>Default</Drawer.Title
-					>
+					<Drawer.Title id={changing ?? entry.id} data-testid="title-{entry.key}">
+						Default
+					</Drawer.Title>
 				{/each}
 				{#if swapAtMount}
 					<span {@attach () => void swapNow()}></span>

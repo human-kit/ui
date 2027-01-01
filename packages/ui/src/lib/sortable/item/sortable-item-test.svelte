@@ -23,9 +23,9 @@
 					style="height: 40px;"
 				>
 					{#snippet children({ dragging, placeholder, focused, focusVisible, disabled })}
-						<span data-testid={`state-${entry.id}`}
-							>{JSON.stringify({ dragging, placeholder, focused, focusVisible, disabled })}</span
-						>
+						<span data-testid={`state-${entry.id}`}>
+							{JSON.stringify({ dragging, placeholder, focused, focusVisible, disabled })}
+						</span>
 						{entry.label}
 					{/snippet}
 				</Sortable.Item>

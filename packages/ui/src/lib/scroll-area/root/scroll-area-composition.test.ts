@@ -10,7 +10,7 @@ import OverlaysTest from './scroll-area-overlays-test.svelte';
 import ViewportPropTest from './scroll-area-viewport-prop-test.svelte';
 
 beforeEach(async () => {
-	await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+	await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 });
 
 function wheel(target: Element, deltaY: number) {
@@ -21,7 +21,7 @@ function wheel(target: Element, deltaY: number) {
 
 describe('ScrollArea with the scroller of another component', () => {
 	it('follows a virtualized list, and hides its native scrollbar', async () => {
-		render(ViewportPropTest);
+		await render(ViewportPropTest);
 		await measured();
 		const list = byTestId('viewport');
 		expect(list.getAttribute('role')).toBe('listbox');
@@ -39,7 +39,7 @@ describe('ScrollArea with the scroller of another component', () => {
 	});
 
 	it('follows the keyboard of the list, and a new number of rows', async () => {
-		const screen = render(ViewportPropTest, { count: 20 });
+		const screen = await render(ViewportPropTest, { count: 20 });
 		await measured();
 		await expect.poll(() => byTestId('thumb-y').offsetHeight).toBe(100);
 		byTestId('viewport').focus();
@@ -52,7 +52,7 @@ describe('ScrollArea with the scroller of another component', () => {
 	});
 
 	it('gives the native scrollbar back when the viewport goes', async () => {
-		const screen = render(ViewportPropTest);
+		const screen = await render(ViewportPropTest);
 		await measured();
 		await screen.rerender({ attached: false });
 		expect(byTestId('viewport').hasAttribute('data-scroll-area-viewport')).toBe(false);
@@ -69,7 +69,7 @@ describe('ScrollArea with a plain scroller of the consumer', () => {
 	const tabindex = () => byTestId('viewport').getAttribute('tabindex');
 
 	it('makes it a tab stop while the content overflows, as ScrollArea.Viewport is', async () => {
-		const screen = render(ExternalTest);
+		const screen = await render(ExternalTest);
 		await measured();
 		expect(tabindex()).toBe('0');
 		expect(await axeViolations()).toBe('');
@@ -86,7 +86,7 @@ describe('ScrollArea with a plain scroller of the consumer', () => {
 		{ tabindex: -1, expected: '-1' },
 		{ control: true, expected: null }
 	])('leaves the keyboard of a component as it is: %o', async ({ expected, ...props }) => {
-		const screen = render(ExternalTest, props);
+		const screen = await render(ExternalTest, props);
 		await measured();
 		await frames();
 		expect(tabindex()).toBe(expected);
@@ -95,7 +95,7 @@ describe('ScrollArea with a plain scroller of the consumer', () => {
 	});
 
 	it('keeps the thumb in the track when another part makes the root shorter', async () => {
-		const screen = render(ExternalTest, { footer: true });
+		const screen = await render(ExternalTest, { footer: true });
 		await measured();
 		byTestId('viewport').scrollTop = 300;
 		// The thumb is a quarter of the track, and it is at the end.
@@ -106,7 +106,7 @@ describe('ScrollArea with a plain scroller of the consumer', () => {
 	});
 
 	it('gives the edges with hidden content to bind:context', async () => {
-		render(ExternalTest);
+		await render(ExternalTest);
 		const text = () => byTestId('context').textContent?.trim().replace(/\s+/g, ' ');
 		await expect.poll(text).toBe('true false true false');
 		byTestId('viewport').scrollTop = 50;
@@ -118,7 +118,7 @@ describe('ScrollArea with a plain scroller of the consumer', () => {
 
 describe('ScrollArea with a scroller that starts at its end', () => {
 	it('shows the thumb at the end, and follows the scroll', async () => {
-		render(ReversedTest);
+		await render(ReversedTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		const root = byTestId('root');
@@ -134,7 +134,7 @@ describe('ScrollArea with a scroller that starts at its end', () => {
 	});
 
 	it('scrolls with a press on the track', async () => {
-		render(ReversedTest);
+		await render(ReversedTest);
 		await measured();
 		const bar = byTestId('bar-y');
 		const { left, top } = bar.getBoundingClientRect();
@@ -154,7 +154,7 @@ describe('ScrollArea with a scroller that starts at its end', () => {
 
 describe('ScrollArea in a ScrollArea', () => {
 	it('keeps the state of each area apart', async () => {
-		render(NestedTest);
+		await render(NestedTest);
 		const outer = byTestId('outer');
 		const inner = byTestId('inner');
 		await expect.poll(() => inner.getAttribute('data-has-overflow-y')).toBe('true');
@@ -173,7 +173,7 @@ describe('ScrollArea in a ScrollArea', () => {
 	});
 
 	it('does not give the edges of the outer area to an inner one that fits', async () => {
-		render(NestedTest, { innerHeight: 20 });
+		await render(NestedTest, { innerHeight: 20 });
 		await expect.poll(() => byTestId('outer').hasAttribute('data-has-overflow-y')).toBe(true);
 		expect(byTestId('inner').hasAttribute('data-overflow-y-end')).toBe(false);
 		expect(
@@ -184,7 +184,7 @@ describe('ScrollArea in a ScrollArea', () => {
 
 describe('ScrollArea in an overlay', () => {
 	it('works in a dialog, which locks the scroll of the page', async () => {
-		render(OverlaysTest);
+		await render(OverlaysTest);
 		await measured();
 		expect(wheel(byTestId('viewport'), 20).defaultPrevented).toBe(false);
 		// WebKit also scrolls for the wheel event of a script.
@@ -198,7 +198,7 @@ describe('ScrollArea in an overlay', () => {
 	});
 
 	it('works in a select, which stays open and keeps the focus', async () => {
-		render(OverlaysTest);
+		await render(OverlaysTest);
 		await measured();
 		await userEvent.click(byTestId('trigger'));
 		await expect

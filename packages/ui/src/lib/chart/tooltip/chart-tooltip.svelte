@@ -435,9 +435,12 @@
 						: undefined}
 				>
 					{#if series}<span data-swatch=""></span>{/if}
-					{#if label}<span data-tooltip-series="" style={row ? 'margin-inline-end:auto' : undefined}
-							>{label}</span
-						>{/if}
+					{#if label}<span
+							data-tooltip-series=""
+							style={row ? 'margin-inline-end:auto' : undefined}
+						>
+							{label}
+						</span>{/if}
 					{text}
 				</div>
 			{/each}

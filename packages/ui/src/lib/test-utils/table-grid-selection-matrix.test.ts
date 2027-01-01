@@ -70,7 +70,7 @@ describe.each(FLAVORS)('%s selection matrix', (_flavor, Grid) => {
 			for (const disabledBehavior of DISABLED) {
 				describe(`${selectionMode} / ${selectionBehavior} / disabled ${disabledBehavior}`, () => {
 					it.each(SCRIPTS)('keeps its rules after %s', async (_name, gestures) => {
-						render(Grid, {
+						await render(Grid, {
 							selectionMode,
 							selectionBehavior,
 							disabledBehavior,
@@ -95,7 +95,7 @@ describe.each(FLAVORS)('%s selection matrix', (_flavor, Grid) => {
 		['keeps one row selected when empty is not allowed', true, 1],
 		['can clear the last row when empty is allowed', false, 0]
 	])('%s', async (_name, disallowEmptySelection, expected) => {
-		render(Grid, {
+		await render(Grid, {
 			selectionMode: 'single',
 			disallowEmptySelection,
 			initialSelectedKeys: ['danilo']
@@ -112,7 +112,7 @@ describe.each(FLAVORS)('%s selection matrix', (_flavor, Grid) => {
 	] as const)(
 		'moves in the %s keyboard mode with %s without leaving the table',
 		async (keyboardNavigation, key) => {
-			render(Grid, { keyboardNavigation, selectionMode: 'multiple' });
+			await render(Grid, { keyboardNavigation, selectionMode: 'multiple' });
 			const cell = rows()[0].querySelector<HTMLElement>('[role="gridcell"], [role="rowheader"]')!;
 			cell.focus();
 			await userEvent.keyboard(`{${key}}{ArrowDown}{End}{Home}`);
@@ -125,7 +125,7 @@ describe.each(FLAVORS)('%s selection matrix', (_flavor, Grid) => {
 	);
 
 	it('reports an action for Enter on a row', async () => {
-		render(Grid, { selectionMode: 'none' });
+		await render(Grid, { selectionMode: 'none' });
 		const cell = rows()[1].querySelector<HTMLElement>('[role="gridcell"], [role="rowheader"]')!;
 		cell.focus();
 		await userEvent.keyboard('{Enter}');
@@ -138,7 +138,7 @@ describe.each(FLAVORS)('%s selection matrix', (_flavor, Grid) => {
 		['one column hidden', ['group']],
 		['both columns hidden', ['group', 'email']]
 	])('survives %s', async (_name, hiddenColumns) => {
-		render(Grid, { defaultHiddenColumns: hiddenColumns });
+		await render(Grid, { defaultHiddenColumns: hiddenColumns });
 		await settle();
 		expect(document.querySelector('[data-testid="hidden-columns"], body')).toBeTruthy();
 	});

@@ -5,7 +5,7 @@ import FieldControlTest from './field-control-test.svelte';
 
 describe('Field.Control', () => {
 	it('connects a control that is not native, and follows its value', async () => {
-		render(FieldControlTest);
+		await render(FieldControlTest);
 		const control = page.getByTestId('control').element() as HTMLElement;
 		const error = page.getByTestId('error').element();
 		await userEvent.click(page.getByRole('button', { name: 'Save' }));
@@ -19,6 +19,8 @@ describe('Field.Control', () => {
 
 	it('throws with no field around it', async () => {
 		const { default: FieldControl } = await import('./field-control.svelte');
-		expect(() => render(FieldControl, { children: (() => {}) as never })).toThrow('Field.Root');
+		await expect(render(FieldControl, { children: (() => {}) as never })).rejects.toThrow(
+			'Field.Root'
+		);
 	});
 });

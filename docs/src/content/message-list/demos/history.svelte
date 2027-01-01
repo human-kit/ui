@@ -99,9 +99,9 @@
 					class="flex flex-col items-start pt-1 outline-none transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:translate-y-2 data-starting-style:opacity-0 motion-reduce:transition-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
 				>
 					{#if isNewDay || previous?.author !== message.author}
-						<span class="mt-2 mb-1 text-xs text-neutral-500 dark:text-neutral-400"
-							>{message.author}</span
-						>
+						<span class="mt-2 mb-1 text-xs text-neutral-500 dark:text-neutral-400">
+							{message.author}
+						</span>
 					{:else}
 						<span class="sr-only">{message.author}</span>
 					{/if}

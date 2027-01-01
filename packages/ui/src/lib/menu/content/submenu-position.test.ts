@@ -7,7 +7,7 @@ const part = (id: string) => document.querySelector<HTMLElement>(`[data-testid="
 const rect = (element: Element) => element.getBoundingClientRect();
 
 async function openSubmenu(props: Record<string, unknown> = {}) {
-	const result = render(SubmenuPositionTest, props);
+	const result = await render(SubmenuPositionTest, props);
 	document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!.click();
 	await expect.poll(() => !!part('row')).toBe(true);
 	part('row').click();
@@ -267,7 +267,7 @@ describe('Menu: a submenu with no room at the sides', () => {
 
 	it('stays open when the pen that opened it with its hover taps the row', async () => {
 		await page.viewport(390, 700);
-		render(SubmenuPositionTest);
+		await render(SubmenuPositionTest);
 		document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!.click();
 		await expect.poll(() => !!part('row')).toBe(true);
 		const init = { bubbles: true, pointerType: 'pen' };
@@ -283,7 +283,7 @@ describe('Menu: a submenu with no room at the sides', () => {
 
 	it('stays open when the finger that opened it holds the row before it goes up', async () => {
 		await page.viewport(390, 700);
-		render(SubmenuPositionTest);
+		await render(SubmenuPositionTest);
 		document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!.click();
 		await expect.poll(() => !!part('row')).toBe(true);
 		const init = { bubbles: true, pointerType: 'touch' };
@@ -356,7 +356,7 @@ describe('Menu: from right to left', () => {
 	])('mirrors the arrow keys and the side: %s, %s', async (_, __, props) => {
 		if (!('dir' in props)) document.documentElement.dir = 'rtl';
 		await page.viewport(900, 700);
-		render(SubmenuPositionTest, { triggerStyle: 'left: 400px; top: 100px', ...props });
+		await render(SubmenuPositionTest, { triggerStyle: 'left: 400px; top: 100px', ...props });
 		if (props.surface) {
 			part('surface').dispatchEvent(
 				new MouseEvent('contextmenu', {
@@ -394,7 +394,9 @@ describe('Menu: from right to left', () => {
 	it('gives no direction to a panel from left to right', async () => {
 		await page.viewport(900, 700);
 		await openSubmenu();
-		expect(part('parent').hasAttribute('dir')).toBe(false);
-		expect(part('child').hasAttribute('dir')).toBe(false);
+		// Polled: Svelte writes an empty `dir` at the mount, which gives no direction, and the next
+		// update of the attributes removes it.
+		await expect.poll(() => part('parent').hasAttribute('dir')).toBe(false);
+		await expect.poll(() => part('child').hasAttribute('dir')).toBe(false);
 	});
 });

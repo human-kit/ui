@@ -162,7 +162,7 @@ afterEach(() => {
 describe.each(CONTAINERS)('floating surfaces inside a %s', (container) => {
 	describe.each(FLOATING)('%s', (floating) => {
 		it('opens in a surface that is neither inert nor aria-hidden', async () => {
-			render(Matrix, { floating, container });
+			await render(Matrix, { floating, container });
 			await openContainer(container);
 			await openFloating(floating);
 
@@ -178,7 +178,7 @@ describe.each(CONTAINERS)('floating surfaces inside a %s', (container) => {
 		it('lets the user pick with the pointer', async (ctx) => {
 			const { pick, picked } = SURFACE[floating];
 			if (!pick) return ctx.skip();
-			render(Matrix, { floating, container });
+			await render(Matrix, { floating, container });
 			await openContainer(container);
 			await openFloating(floating);
 
@@ -190,7 +190,7 @@ describe.each(CONTAINERS)('floating surfaces inside a %s', (container) => {
 			}
 
 			if (picked) {
-				await expect.element(page.getByTestId('picked')).toHaveTextContent(picked);
+				await expect.element(page.getByTestId('picked')).toMatchTextContent(picked);
 			} else {
 				await expect
 					.poll(() => page.getByTestId('picked').element().textContent)
@@ -203,7 +203,7 @@ describe.each(CONTAINERS)('floating surfaces inside a %s', (container) => {
 		it('closes on Escape and leaves the modal open', async (ctx) => {
 			// A bare Portal has no dismiss logic of its own.
 			if (floating === 'bare-portal') return ctx.skip();
-			render(Matrix, { floating, container });
+			await render(Matrix, { floating, container });
 			await openContainer(container);
 			await openFloating(floating);
 			await userEvent.keyboard('{Escape}');
@@ -220,7 +220,7 @@ describe('keyboard inside a modal', () => {
 		['combobox', 'drawer'],
 		['select', 'drawer']
 	] as const)('%s picks with the keyboard in a %s', async (floating, container) => {
-		render(Matrix, { floating, container });
+		await render(Matrix, { floating, container });
 		await openContainer(container);
 		(floating === 'select' ? page.getByTestId('floating-trigger') : page.getByRole('combobox'))
 			.element()
@@ -247,7 +247,7 @@ describe('a surface that opens in the same frame as its modal', () => {
 		['menu', '[role="menu"]'],
 		['select', '[role="listbox"]']
 	] as const)('keeps the focus in a %s', async (floating, surface) => {
-		render(Matrix, { floating, container: 'dialog' });
+		await render(Matrix, { floating, container: 'dialog' });
 		// The dialog sets its first focus in the next frame: all this comes before it.
 		query('[data-testid="container-trigger"]')!.click();
 		await settle();
@@ -263,14 +263,14 @@ describe('a surface that opens in the same frame as its modal', () => {
 
 describe('checkable menu items inside a modal', () => {
 	it.each(CONTAINERS)('checks a radio item with the keyboard in a %s', async (container) => {
-		render(Matrix, { floating: 'menu-checkable', container });
+		await render(Matrix, { floating: 'menu-checkable', container });
 		await openContainer(container);
 		page.getByTestId('floating-trigger').element().focus();
 		await userEvent.keyboard('{ArrowUp}');
 		await expect.poll(() => query('[role="menu"]'), { timeout: 3000 }).toBeTruthy();
 		// The focus is on the last item, Date.
 		await userEvent.keyboard('{Enter}');
-		await expect.element(page.getByTestId('picked')).toHaveTextContent('date');
+		await expect.element(page.getByTestId('picked')).toMatchTextContent('date');
 		// A radio item closes the menu, and only the menu.
 		await expect.poll(() => query('[role="menu"][data-state="open"]')).toBeNull();
 		expect(query('[data-testid="container"]')).toBeTruthy();
@@ -279,7 +279,7 @@ describe('checkable menu items inside a modal', () => {
 
 describe('time picker inside a modal', () => {
 	it.each(CONTAINERS)('changes the hour with the keyboard in a %s', async (container) => {
-		render(Matrix, { floating: 'timepicker', container });
+		await render(Matrix, { floating: 'timepicker', container });
 		await openContainer(container);
 		await openFloating('timepicker');
 		// The hour segment of the input is a spinbutton too: wait for the focus on the hour wheel.
@@ -298,7 +298,7 @@ describe('time picker inside a modal', () => {
 
 describe('regression e99a567: ComboBox popover has role=presentation', () => {
 	it('is exempt from the modal hide although it is not a dialog', async () => {
-		render(Matrix, { floating: 'combobox', container: 'dialog' });
+		await render(Matrix, { floating: 'combobox', container: 'dialog' });
 		await openContainer('dialog');
 		await openFloating('combobox');
 
@@ -309,11 +309,11 @@ describe('regression e99a567: ComboBox popover has role=presentation', () => {
 		expect(panel.closest('[aria-hidden="true"]')).toBeNull();
 		await expect.element(page.getByRole('option', { name: 'Brazil' })).toBeVisible();
 		await page.getByRole('option', { name: 'Brazil' }).click();
-		await expect.element(page.getByTestId('picked')).toHaveTextContent('br');
+		await expect.element(page.getByTestId('picked')).toMatchTextContent('br');
 	});
 
 	it('Select.Popover (also role=presentation) is exempt too', async () => {
-		render(Matrix, { floating: 'select', container: 'dialog' });
+		await render(Matrix, { floating: 'select', container: 'dialog' });
 		await openContainer('dialog');
 		await openFloating('select');
 		const panel = query('[data-select-popover]')!;
@@ -323,7 +323,7 @@ describe('regression e99a567: ComboBox popover has role=presentation', () => {
 
 	it('a popover the app gives a custom role is exempt too', async () => {
 		// The exemption must not depend on the role at all.
-		render(Matrix, { floating: 'popover', container: 'dialog' });
+		await render(Matrix, { floating: 'popover', container: 'dialog' });
 		await openContainer('dialog');
 		await openFloating('popover');
 		const panel = query('[aria-label="Details"]')!;

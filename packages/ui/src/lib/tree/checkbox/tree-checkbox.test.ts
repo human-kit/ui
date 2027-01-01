@@ -6,17 +6,17 @@ import TreeLabelFallbackTest from '../root/tree-label-fallback-test.svelte';
 
 describe('Tree.Checkbox', () => {
 	it('renders when selection is enabled', async () => {
-		render(TreeCheckboxTest, { selectionMode: 'multiple' });
+		await render(TreeCheckboxTest, { selectionMode: 'multiple' });
 		expect(document.querySelector('[data-tree-checkbox="true"]')).toBeTruthy();
 	});
 
 	it('does not render when selection is disabled', async () => {
-		render(TreeCheckboxTest, { selectionMode: 'none' });
+		await render(TreeCheckboxTest, { selectionMode: 'none' });
 		expect(document.querySelector('[data-tree-checkbox="true"]')).toBeNull();
 	});
 
 	it('toggles item selection explicitly without expanding the branch', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			defaultExpandedKeys: []
 		});
@@ -38,7 +38,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('reflects the indeterminate state for partially selected branches', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'descendants',
 			defaultSelectedKeys: ['reports']
@@ -51,7 +51,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('keeps ancestor checkboxes unchecked in flat selection mode', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'none',
 			defaultSelectedKeys: ['reports']
@@ -68,7 +68,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('allows deselecting a child after selecting the parent branch in descendant mode', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'descendants',
 			defaultExpandedKeys: ['documents']
@@ -103,7 +103,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('keeps keyboard focus on the item while arrow keys expand and collapse', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			defaultExpandedKeys: ['documents']
 		});
@@ -141,7 +141,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('toggles only once when pressing Space on the focused item even with a checkbox present', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			defaultExpandedKeys: ['documents']
 		});
@@ -167,7 +167,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('does not expose expansion semantics for leaf items with a checkbox', async () => {
-		render(TreeCheckboxTest, {
+		await render(TreeCheckboxTest, {
 			selectionMode: 'multiple',
 			defaultExpandedKeys: ['documents']
 		});
@@ -195,7 +195,7 @@ describe('Tree.Checkbox', () => {
 	});
 
 	it('uses the rendered Tree.Label as the checkbox accessible name by default', async () => {
-		const screen = render(TreeLabelFallbackTest);
+		const screen = await render(TreeLabelFallbackTest);
 
 		await expect.element(screen.getByRole('checkbox', { name: 'Documents' })).toBeInTheDocument();
 	});

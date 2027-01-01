@@ -12,8 +12,8 @@ function panel(): HTMLElement {
 }
 
 describe('Collapsible (docs wrapper)', () => {
-	it('bakes the shared animation into the panel and merges caller classes', () => {
-		render(Harness);
+	it('bakes the shared animation into the panel and merges caller classes', async () => {
+		await render(Harness);
 		const cls = panel().className;
 		// The shared open/close animation from the recipe…
 		expect(cls).toContain('transition-[height,opacity]');
@@ -23,7 +23,7 @@ describe('Collapsible (docs wrapper)', () => {
 	});
 
 	it('reveals the panel content only after the trigger is clicked', async () => {
-		render(Harness);
+		await render(Harness);
 		const visible = () =>
 			document.querySelector<HTMLElement>('[data-testid="content"]')?.checkVisibility() ?? false;
 		expect(visible()).toBe(false);

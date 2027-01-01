@@ -13,43 +13,43 @@ function getSpinbuttons(): NodeListOf<HTMLElement> {
 
 describe('Clock.Root', () => {
 	it('renders the clock container with data attribute', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 
 		await expect.poll(() => getClockRoot()).toBeTruthy();
 	});
 
 	it('renders default wheel columns for minute granularity with 24h cycle', async () => {
-		render(ClockRootTest, { granularity: 'minute', hourCycle: 24 });
+		await render(ClockRootTest, { granularity: 'minute', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(2);
 	});
 
 	it('renders three wheel columns for second granularity with 24h cycle', async () => {
-		render(ClockRootTest, { granularity: 'second', hourCycle: 24 });
+		await render(ClockRootTest, { granularity: 'second', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(3);
 	});
 
 	it('renders dayPeriod column for 12h cycle', async () => {
-		render(ClockRootTest, { granularity: 'minute', hourCycle: 12 });
+		await render(ClockRootTest, { granularity: 'minute', hourCycle: 12 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(3);
 	});
 
 	it('renders four columns for second granularity with 12h cycle', async () => {
-		render(ClockRootTest, { granularity: 'second', hourCycle: 12 });
+		await render(ClockRootTest, { granularity: 'second', hourCycle: 12 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(4);
 	});
 
 	it('renders only hour column when granularity is hour', async () => {
-		render(ClockRootTest, { granularity: 'hour', hourCycle: 24 });
+		await render(ClockRootTest, { granularity: 'hour', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(1);
 	});
 
 	it('renders custom column snippet when provided', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			granularity: 'second',
 			hourCycle: 12,
 			useSnippet: true
@@ -62,7 +62,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('renders overlay children together with column snippet', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			granularity: 'minute',
 			hourCycle: 24,
 			useSnippet: true,
@@ -76,7 +76,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('applies axis height when provided', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			granularity: 'minute',
 			hourCycle: 24,
 			useSnippet: true,
@@ -90,7 +90,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('omits minute and second columns when granularity is hour with snippet', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			granularity: 'hour',
 			hourCycle: 24,
 			useSnippet: true
@@ -102,7 +102,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('displays the initial value', async () => {
-		render(ClockRootTest, { defaultValue: '09:15' });
+		await render(ClockRootTest, { defaultValue: '09:15' });
 
 		await expect
 			.poll(() => document.querySelector('[data-testid="clock-value"]')?.textContent)
@@ -110,7 +110,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('updates value via wheel keyboard navigation', async () => {
-		render(ClockRootTest, { defaultValue: '14:30', hourCycle: 24 });
+		await render(ClockRootTest, { defaultValue: '14:30', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().item(0)).toBeTruthy();
 		const hourEl = getSpinbuttons().item(0);
@@ -123,7 +123,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('does not allow interaction when disabled', async () => {
-		render(ClockRootTest, { defaultValue: '14:30', disabled: true });
+		await render(ClockRootTest, { defaultValue: '14:30', disabled: true });
 
 		await expect.poll(() => getSpinbuttons().item(0)).toBeTruthy();
 		const spinbutton = getSpinbuttons().item(0) as HTMLElement;
@@ -158,7 +158,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('rebuilds the draft when hourCycle changes with a committed value', async () => {
-		render(ClockRootTest, { defaultValue: '14:30', hourCycle: 12 });
+		await render(ClockRootTest, { defaultValue: '14:30', hourCycle: 12 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(3);
 
@@ -176,7 +176,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('commits the exact offered hour with 12h cycle and hourStep greater than 1', async () => {
-		render(ClockRootTest, { defaultValue: '14:30', hourCycle: 12, hourStep: 3 });
+		await render(ClockRootTest, { defaultValue: '14:30', hourCycle: 12, hourStep: 3 });
 
 		await expect.poll(() => getSpinbuttons().item(0)).toBeTruthy();
 		const hourColumn = getSpinbuttons().item(0);
@@ -196,7 +196,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('marks out-of-range options as disabled with min/max', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '09:30',
 			minValue: '09:00',
 			maxValue: '17:00'
@@ -211,7 +211,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('exposes data-invalid while the draft is partial and clears it once committeable', async () => {
-		render(ClockRootTest, { defaultValue: null, hourCycle: 24, granularity: 'minute' });
+		await render(ClockRootTest, { defaultValue: null, hourCycle: 24, granularity: 'minute' });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(2);
 		expect(getClockRoot()?.getAttribute('data-invalid')).toBeNull();
@@ -240,7 +240,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('offers the boundary hour and clamps the minute onto the max', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '16:30',
 			hourCycle: 24,
 			minValue: '09:00',
@@ -266,7 +266,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('ignores clicks on hours that have no in-range time at all', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '16:30',
 			hourCycle: 24,
 			minValue: '09:00',
@@ -290,7 +290,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('keeps an out-of-range external value in the binding and flags it invalid', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '10:00',
 			minValue: '09:00',
 			maxValue: '17:00',
@@ -310,7 +310,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('keeps an out-of-range initial default value in the binding and flags it invalid', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '08:00',
 			minValue: '09:00',
 			maxValue: '17:00'
@@ -322,7 +322,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('accepts an H:mm initial value and normalizes the binding to HH:mm', async () => {
-		render(ClockRootTest, { defaultValue: '9:30' });
+		await render(ClockRootTest, { defaultValue: '9:30' });
 
 		await expect
 			.poll(() => document.querySelector('[data-testid="clock-value"]')?.textContent)
@@ -333,7 +333,7 @@ describe('Clock.Root', () => {
 	});
 
 	it('normalizes an H:mm external value update to HH:mm', async () => {
-		render(ClockRootTest, { defaultValue: '10:00', externalValue: '9:45' });
+		await render(ClockRootTest, { defaultValue: '10:00', externalValue: '9:45' });
 
 		await expect
 			.poll(() => document.querySelector('[data-testid="clock-value"]')?.textContent)
@@ -356,7 +356,7 @@ describe('Clock.Root', () => {
 			it: 'Periodo del giorno'
 		};
 		for (const [locale, name] of Object.entries(names)) {
-			const screen = render(ClockLocaleTest, { locale });
+			const screen = await render(ClockLocaleTest, { locale });
 			await expect.poll(() => getSpinbuttons().length).toBe(3);
 			expect(
 				Array.from(getSpinbuttons()).some((wheel) => wheel.getAttribute('aria-label') === name)

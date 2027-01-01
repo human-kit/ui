@@ -6,7 +6,7 @@ import DrawerFocusReturnTest from './drawer-focus-return-test.svelte';
 
 const panel = () => document.querySelector('[data-drawer-content]');
 
-async function openDrawer(screen: ReturnType<typeof render>) {
+async function openDrawer(screen: Awaited<ReturnType<typeof render>>) {
 	const trigger = screen.getByRole('button', { name: 'Open Drawer' });
 	// Read now: while the modal is open the page is inert and the locator finds nothing.
 	const element = trigger.element() as HTMLElement;
@@ -23,7 +23,7 @@ describe('Drawer focus return', () => {
 	});
 
 	it('returns the focus to the trigger on Escape', async () => {
-		const screen = render(DrawerFocusReturnTest);
+		const screen = await render(DrawerFocusReturnTest);
 		const trigger = await openDrawer(screen);
 
 		await userEvent.keyboard('{Escape}');
@@ -33,7 +33,7 @@ describe('Drawer focus return', () => {
 	});
 
 	it('returns the focus to the trigger after Drawer.Close', async () => {
-		const screen = render(DrawerFocusReturnTest);
+		const screen = await render(DrawerFocusReturnTest);
 		const trigger = await openDrawer(screen);
 
 		await screen.getByRole('button', { name: 'Dismiss' }).click();
@@ -43,7 +43,7 @@ describe('Drawer focus return', () => {
 	});
 
 	it('returns the focus to the trigger when a button in the panel sets the bound open to false', async () => {
-		const screen = render(DrawerFocusReturnTest);
+		const screen = await render(DrawerFocusReturnTest);
 		const trigger = await openDrawer(screen);
 
 		await screen.getByRole('button', { name: 'Set open false' }).click();
@@ -53,7 +53,7 @@ describe('Drawer focus return', () => {
 	});
 
 	it('returns the focus to the trigger when the parent sets the bound open to false', async () => {
-		const screen = render(DrawerFocusReturnTest);
+		const screen = await render(DrawerFocusReturnTest);
 		const trigger = await openDrawer(screen);
 
 		flushSync(() => screen.component.closeFromOutside());
@@ -63,7 +63,7 @@ describe('Drawer focus return', () => {
 	});
 
 	it('returns the focus to the trigger after an outside press on nothing focusable', async () => {
-		const screen = render(DrawerFocusReturnTest);
+		const screen = await render(DrawerFocusReturnTest);
 		const trigger = await openDrawer(screen);
 
 		// The panel is 200px tall at the bottom: the top of the page is outside it.
@@ -77,7 +77,7 @@ describe('Drawer focus return', () => {
 	it.each(['page', 'pane'])(
 		'does not scroll the %s to a trigger that is off the screen',
 		async (kind) => {
-			const screen = render(DrawerFocusReturnTest, { tall: true });
+			const screen = await render(DrawerFocusReturnTest, { tall: true });
 			if (kind === 'pane') screen.container.style.cssText = 'height: 300px; overflow: auto';
 			const scroller = kind === 'pane' ? screen.container : document.documentElement;
 			const trigger = screen.getByRole('button', { name: 'Open Drawer' }).element();

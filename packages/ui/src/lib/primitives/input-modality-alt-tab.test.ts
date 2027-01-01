@@ -11,7 +11,7 @@ vi.hoisted(() => {
 });
 
 it('does not show a focus ring when Alt+Tab changes the window, or when the user comes back', async () => {
-	const { container } = render(Button.Root);
+	const { container } = await render(Button.Root);
 	const button = container.querySelector('button')!;
 	button.style.cssText = 'width: 80px; height: 30px';
 	// Safari does not focus a button on a click, thus `focus()` does it. The library counts a focus

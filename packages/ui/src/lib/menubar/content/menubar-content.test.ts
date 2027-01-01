@@ -18,7 +18,7 @@ restCursor();
 describe('Menubar.Content keyboard', () => {
 	it('goes to the next and the previous menu and keeps one open', async () => {
 		const onChange = vi.fn();
-		render(MenubarTest, { onChange });
+		await render(MenubarTest, { onChange });
 		trigger('File').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(focusedText).toBe('New');
@@ -39,7 +39,7 @@ describe('Menubar.Content keyboard', () => {
 	it('gives the cause of each change, and the consumer can stop it', async () => {
 		const seen: [MenubarValue | null, string][] = [];
 		let refuse: MenubarValue | null | undefined;
-		render(MenubarTest, {
+		await render(MenubarTest, {
 			onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => {
 				seen.push([value, details.reason]);
 				if (value === refuse) details.cancel();
@@ -80,7 +80,7 @@ describe('Menubar.Content keyboard', () => {
 		const marks = () =>
 			all().map((panel) => [panel.dataset.state, panel.hasAttribute('data-switching')]);
 		try {
-			render(MenubarTest);
+			await render(MenubarTest);
 			trigger('Edit').focus();
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(focusedText).toBe('Undo');
@@ -120,7 +120,7 @@ describe('Menubar.Content keyboard', () => {
 				panel.querySelector('[role="menuitem"]')?.textContent?.trim()
 			);
 		try {
-			render(MenubarTest);
+			await render(MenubarTest);
 			trigger('Edit').focus();
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(focusedText).toBe('Undo');
@@ -149,7 +149,7 @@ describe('Menubar.Content keyboard', () => {
 	});
 
 	it('keeps the menu open at the ends without loop', async () => {
-		render(MenubarTest, { loop: false });
+		await render(MenubarTest, { loop: false });
 		trigger('File').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(focusedText).toBe('New');
@@ -159,7 +159,7 @@ describe('Menubar.Content keyboard', () => {
 	});
 
 	it('opens and closes a submenu, and goes to the next menu from it', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(focusedText).toBe('New');
@@ -178,7 +178,7 @@ describe('Menubar.Content keyboard', () => {
 	});
 
 	it('leaves the arrow keys to a field in the panel', async () => {
-		render(MenubarTest, { defaultValue: 'edit' });
+		await render(MenubarTest, { defaultValue: 'edit' });
 		await expect.poll(() => panels().length).toBe(1);
 		const input = document.querySelector<HTMLInputElement>('input[aria-label="Find"]')!;
 		input.closest('[role="menuitem"]')!.removeAttribute('role');
@@ -189,7 +189,7 @@ describe('Menubar.Content keyboard', () => {
 	});
 
 	it('returns the focus to the trigger with Escape', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(focusedText).toBe('New');
@@ -206,7 +206,7 @@ describe('Menubar.Content keyboard', () => {
 	});
 
 	it('follows fast presses through the menus', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(focusedText).toBe('New');
@@ -221,7 +221,7 @@ describe('Menubar.Content keyboard', () => {
 
 	it('runs an item and closes', async () => {
 		const onAction = vi.fn();
-		render(MenubarTest, { onAction });
+		await render(MenubarTest, { onAction });
 		trigger('File').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(focusedText).toBe('New');
@@ -234,7 +234,7 @@ describe('Menubar.Content keyboard', () => {
 
 describe('Menubar right to left', () => {
 	it('swaps the arrow keys of the bar and of the submenus', async () => {
-		render(MenubarTest, { dir: 'rtl' });
+		await render(MenubarTest, { dir: 'rtl' });
 		trigger('File').focus();
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(focusedText()).toBe('Edit');
@@ -260,7 +260,7 @@ describe('Menubar right to left', () => {
 
 describe('Menubar vertical', () => {
 	it('moves with the up and down keys, and opens at the side', async () => {
-		render(MenubarTest, { orientation: 'vertical' });
+		await render(MenubarTest, { orientation: 'vertical' });
 		expect(bar().getAttribute('aria-orientation')).toBe('vertical');
 		trigger('File').focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -281,7 +281,7 @@ describe('Menubar vertical', () => {
 	] as const)(
 		'goes into a submenu and out of the bar, one level for each key, in %s',
 		async (dir, into, out, side) => {
-			render(MenubarTest, { orientation: 'vertical', dir });
+			await render(MenubarTest, { orientation: 'vertical', dir });
 			await userEvent.click(trigger('File'));
 			await expect.poll(() => panels()[0]?.getAttribute('data-placement')).toBe(side);
 			// In the panel the up and down keys go to its items, and not to the next menu.
@@ -302,7 +302,7 @@ describe('Menubar vertical', () => {
 	);
 
 	it('puts the first row of each level on the line of its row in the parent', async () => {
-		render(MenubarTest, { orientation: 'vertical' });
+		await render(MenubarTest, { orientation: 'vertical' });
 		const css = document.createElement('style');
 		css.textContent = '[role="menu"] { padding: 7px; border: 3px solid; }';
 		document.head.append(css);
@@ -326,7 +326,7 @@ describe('Menubar vertical', () => {
 	it('opens under the row when no side has room, and hides no part of the row', async () => {
 		await page.viewport(260, 700);
 		try {
-			render(MenubarTest, { orientation: 'vertical' });
+			await render(MenubarTest, { orientation: 'vertical' });
 			const css = document.createElement('style');
 			css.textContent = '[role="menu"] { width: 200px; }';
 			document.head.append(css);
@@ -348,7 +348,7 @@ describe('Menubar vertical', () => {
 	});
 
 	it('opens with ArrowLeft in a right-to-left page', async () => {
-		render(MenubarTest, { orientation: 'vertical', dir: 'rtl' });
+		await render(MenubarTest, { orientation: 'vertical', dir: 'rtl' });
 		trigger('File').focus();
 		await userEvent.keyboard('{ArrowLeft}');
 		await expect.poll(focusedText).toBe('New');

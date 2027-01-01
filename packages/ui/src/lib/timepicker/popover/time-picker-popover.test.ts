@@ -10,17 +10,17 @@ describe('TimePicker.Popover', () => {
 	});
 
 	it('is hidden by default', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		expect(document.querySelector('[role="dialog"]')).toBeNull();
 	});
 
 	it('respects defaultOpen from root', async () => {
-		render(TimePickerTest, { defaultOpen: true });
+		await render(TimePickerTest, { defaultOpen: true });
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 	});
 
 	it('supports dialog accessible name', async () => {
-		const screen = render(TimePickerTest, {
+		const screen = await render(TimePickerTest, {
 			defaultOpen: true,
 			popoverAriaLabel: 'Time picker panel'
 		});
@@ -30,7 +30,7 @@ describe('TimePicker.Popover', () => {
 	});
 
 	it('follows the props that change while it is open', async () => {
-		const { rerender } = render(TimePickerTest, {
+		const { rerender } = await render(TimePickerTest, {
 			defaultOpen: true,
 			popoverPlacement: 'bottom-start'
 		});
@@ -43,7 +43,7 @@ describe('TimePicker.Popover', () => {
 	});
 
 	it('ignores unsafe forbidden Popover props and preserves internal dialog id', async () => {
-		render(TimePickerPopoverUnsafePropsTest);
+		await render(TimePickerPopoverUnsafePropsTest);
 		await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).toBeTruthy();
 		const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
 

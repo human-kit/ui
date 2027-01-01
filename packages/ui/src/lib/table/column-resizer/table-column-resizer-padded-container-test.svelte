@@ -62,6 +62,6 @@
 	</Table.Root>
 </div>
 
-<output data-testid="padded-relative-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}</output
->
+<output data-testid="padded-relative-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}
+</output>

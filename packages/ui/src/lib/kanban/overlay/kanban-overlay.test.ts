@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 describe('Kanban.Overlay', () => {
 	it('shows a copy during a pointer drag, and says when a drop moves nothing', async () => {
-		render(KanbanTest, {
+		await render(KanbanTest, {
 			withOverlay: true,
 			columns: [
 				{ id: 'todo', title: 'To do', cards: [{ id: 'a', title: 'Alpha' }] },
@@ -44,7 +44,7 @@ describe('Kanban.Overlay', () => {
 	});
 
 	it('leaves no card marked after a drop when the overlay is only there during the drag', async () => {
-		render(KanbanTest, { withOverlay: true, overlayOnlyInDrag: true });
+		await render(KanbanTest, { withOverlay: true, overlayOnlyInDrag: true });
 
 		const point = center(byTestId('list-done'));
 		await startDrag(byTestId('card-a'), point);
@@ -59,7 +59,7 @@ describe('Kanban.Overlay', () => {
 	});
 
 	it('paints the lifted card of a finger over the columns that have a z-index', async () => {
-		render(KanbanTest, { withOverlay: true, columnZIndex: 10, touchDelay: 20 });
+		await render(KanbanTest, { withOverlay: true, columnZIndex: 10, touchDelay: 20 });
 		const finger = { pointerType: 'touch', pointerId: 5 };
 		const card = byTestId('card-a');
 		const start = center(card);
@@ -100,7 +100,7 @@ function layout(node: Element) {
 
 describe('Kanban.Overlay without children', () => {
 	async function lift(props: Record<string, unknown>, id: string) {
-		render(KanbanDropTest, props);
+		await render(KanbanDropTest, props);
 		const handle = byTestId(id.startsWith('card') ? id : id.replace('column', 'header'));
 		const node = byTestId(id);
 		const atRest = layout(node);
@@ -131,7 +131,7 @@ describe('Kanban.Overlay without children', () => {
 	});
 
 	it('keeps the scroll of a column', async () => {
-		render(KanbanDropTest, { listHeight: 100 });
+		await render(KanbanDropTest, { listHeight: 100 });
 		byTestId('list-todo').scrollTop = 40;
 		const handle = byTestId('header-todo');
 		await startDrag(handle, center(handle, 30, 0));
@@ -142,7 +142,7 @@ describe('Kanban.Overlay without children', () => {
 	});
 
 	it.skipIf(server.browser !== 'chromium')('keeps the column under a real finger', async () => {
-		render(KanbanDropTest, {});
+		await render(KanbanDropTest, {});
 		const column = byTestId('column-todo');
 		const atRest = layout(column);
 		const finger = createFinger();

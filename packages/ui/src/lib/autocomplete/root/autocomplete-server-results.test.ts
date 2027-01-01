@@ -26,7 +26,7 @@ async function setup(props: Record<string, unknown> = {}) {
 	const requests: { query: string; answer: Answer }[] = [];
 	const onSelect = vi.fn();
 	const onSubmit = vi.fn();
-	const screen = render(AutocompleteServerResultsTest, {
+	const screen = await render(AutocompleteServerResultsTest, {
 		onRequest: (query: string, answer: Answer) => requests.push({ query, answer }),
 		onSelect,
 		onSubmit,

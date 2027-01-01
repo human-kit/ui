@@ -11,8 +11,8 @@ function count() {
 }
 
 describe('Avatar.Group', () => {
-	it('is a named group that shows every avatar without a limit, and no count', () => {
-		render(AvatarGroupTest);
+	it('is a named group that shows every avatar without a limit, and no count', async () => {
+		await render(AvatarGroupTest);
 		const group = document.querySelector('[data-testid="group"]');
 
 		expect(group?.getAttribute('role')).toBe('group');
@@ -29,8 +29,8 @@ describe('Avatar.Group', () => {
 		expect(count()).toBeNull();
 	});
 
-	it('shows the first max avatars, and counts the rest for the screen reader', () => {
-		render(AvatarGroupTest, { max: 3 });
+	it('shows the first max avatars, and counts the rest for the screen reader', async () => {
+		await render(AvatarGroupTest, { max: 3 });
 
 		expect(avatars()).toHaveLength(3);
 		expect(
@@ -44,13 +44,13 @@ describe('Avatar.Group', () => {
 		expect(count()?.getAttribute('aria-label')).toBe('2 more');
 	});
 
-	it('speaks the locale', () => {
-		render(AvatarGroupTest, { max: 4, locale: 'es' });
+	it('speaks the locale', async () => {
+		await render(AvatarGroupTest, { max: 4, locale: 'es' });
 		expect(count()?.getAttribute('aria-label')).toBe('1 más');
 	});
 
 	it('keeps the elements of its avatars when one more joins', async () => {
-		const screen = render(AvatarGroupTest, { names: ['Ada', 'Grace'] });
+		const screen = await render(AvatarGroupTest, { names: ['Ada', 'Grace'] });
 		const [first, second] = avatars();
 
 		await screen.rerender({ names: ['Ada', 'Grace', 'Katherine'] });
@@ -61,7 +61,7 @@ describe('Avatar.Group', () => {
 	});
 
 	it('follows the list: an avatar that leaves lets the next one in', async () => {
-		const screen = render(AvatarGroupTest, { max: 3 });
+		const screen = await render(AvatarGroupTest, { max: 3 });
 		expect(count()?.textContent?.trim()).toBe('+2');
 
 		await screen.rerender({ max: 3, names: ['Grace', 'Katherine', 'Mary', 'Dorothy'] });

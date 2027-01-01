@@ -16,7 +16,7 @@ import SortableItemTest from './sortable-item-test.svelte';
 
 describe('Sortable.Item', () => {
 	it('is a list item that a screen reader knows as a sortable item, with instructions', async () => {
-		render(SortableTest, { instructions: 'Use Space to move.' });
+		await render(SortableTest, { instructions: 'Use Space to move.' });
 
 		const item = byTestId('item-a');
 		expect(item.getAttribute('role')).toBe('listitem');
@@ -27,7 +27,7 @@ describe('Sortable.Item', () => {
 	});
 
 	it('gives the default instructions in the locale', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const describedBy = byTestId('item-a').getAttribute('aria-describedby') ?? '';
 		expect(document.getElementById(describedBy)?.textContent).toContain(
@@ -36,7 +36,7 @@ describe('Sortable.Item', () => {
 	});
 
 	it('makes one item of each list the tab stop', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		expect(byTestId('item-a').getAttribute('tabindex')).toBe('0');
 		expect(byTestId('item-b').getAttribute('tabindex')).toBe('-1');
@@ -45,7 +45,7 @@ describe('Sortable.Item', () => {
 	});
 
 	it('shows the focus in data attributes, and the ring only for the keyboard', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await userEvent.click(byTestId('item-b'));
 		expect(byTestId('item-b').getAttribute('data-focused')).toBe('true');
@@ -60,7 +60,7 @@ describe('Sortable.Item', () => {
 
 	it('does not move while disabled, and keeps its place in the tab order', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, {
+		await render(SortableTest, {
 			first: [
 				{ id: 'a', label: 'Apple', disabled: true },
 				{ id: 'b', label: 'Banana' }
@@ -95,7 +95,7 @@ describe('Sortable.Item render state and locale', () => {
 	}
 
 	it('gives the render state to a snippet', async () => {
-		render(SortableItemTest);
+		await render(SortableItemTest);
 
 		expect(state('a')).toEqual({
 			dragging: false,
@@ -111,7 +111,7 @@ describe('Sortable.Item render state and locale', () => {
 	});
 
 	it('shows the placeholder state during a pointer drag with an overlay', async () => {
-		render(SortableItemTest, { withOverlay: true });
+		await render(SortableItemTest, { withOverlay: true });
 
 		await startDrag(byTestId('item-a'), below(byTestId('item-b')));
 		expect(state('a').placeholder).toBe(true);
@@ -122,7 +122,7 @@ describe('Sortable.Item render state and locale', () => {
 	});
 
 	it('speaks the language of the LocaleProvider', async () => {
-		render(SortableItemTest, { locale: 'es' });
+		await render(SortableItemTest, { locale: 'es' });
 
 		const item = byTestId('item-a');
 		expect(item.getAttribute('aria-roledescription')).toBe('elemento ordenable');

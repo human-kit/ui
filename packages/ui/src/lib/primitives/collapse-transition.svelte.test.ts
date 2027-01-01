@@ -16,18 +16,18 @@ function toggle() {
 }
 
 describe('createCollapseTransition', () => {
-	it('starts unmounted when closed and not kept mounted', () => {
-		render(CollapseTransitionTest, { initialOpen: false, forceMount: false });
+	it('starts unmounted when closed and not kept mounted', async () => {
+		await render(CollapseTransitionTest, { initialOpen: false, forceMount: false });
 		expect(panel()?.getAttribute('data-mounted')).toBe('false');
 	});
 
-	it('stays mounted when closed but kept mounted', () => {
-		render(CollapseTransitionTest, { initialOpen: false, forceMount: true });
+	it('stays mounted when closed but kept mounted', async () => {
+		await render(CollapseTransitionTest, { initialOpen: false, forceMount: true });
 		expect(panel()?.getAttribute('data-mounted')).toBe('true');
 	});
 
 	it('mounts immediately on open, then unmounts only after the exit animation finishes', async () => {
-		render(CollapseTransitionTest, { initialOpen: false, forceMount: false });
+		await render(CollapseTransitionTest, { initialOpen: false, forceMount: false });
 		expect(panel()?.getAttribute('data-mounted')).toBe('false');
 
 		// Open: content mounts right away so the enter transition has something to animate.
@@ -47,7 +47,7 @@ describe('createCollapseTransition', () => {
 
 	it('keeps the content through the whole exit transition', async () => {
 		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-		render(CollapseTransitionTest, { duration: 300 });
+		await render(CollapseTransitionTest, { duration: 300 });
 		await userEvent.click(toggle());
 		await expect.poll(() => panel()?.getAttribute('data-status')).toBe('idle');
 		// The open transition ends first: a close in the middle of it reverses it, shorter.
@@ -60,7 +60,7 @@ describe('createCollapseTransition', () => {
 	});
 
 	it('does not wait for an animation that repeats without end', async () => {
-		render(CollapseTransitionTest);
+		await render(CollapseTransitionTest);
 		await userEvent.click(toggle());
 		await expect.poll(() => panel()?.getAttribute('data-status')).toBe('idle');
 		(panel() as HTMLElement).animate([{ opacity: 1 }, { opacity: 0.9 }], {

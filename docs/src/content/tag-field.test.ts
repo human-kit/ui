@@ -165,7 +165,7 @@ describe.runIf(chromium)('the fields with tags on a touch screen', () => {
 		const demos = { Hero, Suggestions, Validation, ComboBoxTags };
 		const measured: Record<string, Awaited<ReturnType<typeof measure>>> = {};
 		for (const [name, Demo] of Object.entries(demos)) {
-			const screen = render(Demo);
+			const screen = await render(Demo);
 			expect(matchMedia('(pointer: coarse)').matches).toBe(true);
 			measured[name] = await measure();
 			await screen.unmount();
@@ -174,7 +174,7 @@ describe.runIf(chromium)('the fields with tags on a touch screen', () => {
 	});
 
 	it('ComboBox: the trigger keeps its whole box while the tags fill the rows', async () => {
-		render(ComboBoxTags);
+		await render(ComboBoxTags);
 		await addOptions('Apple', 'Banana', 'Cherry', 'Grape', 'Mango', 'Orange');
 		const field = rect(box());
 		const button = rect(trigger());
@@ -192,7 +192,7 @@ describe.runIf(chromium)('the fields with tags on a touch screen', () => {
 	it.each(['closed', 'open'])(
 		'ComboBox, list %s: a tap on a name keeps the tag, and one on its cross removes it only',
 		async (list) => {
-			render(ComboBoxTags);
+			await render(ComboBoxTags);
 			await addOptions('Apple', 'Banana', 'Cherry', 'Mango');
 			if (list === 'open') {
 				await userEvent.click(trigger());

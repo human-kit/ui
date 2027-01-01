@@ -43,9 +43,9 @@
 								style={listStyle}
 							>
 								{#each inner as innerId (innerId)}
-									<Sortable.Item id={innerId} data-testid={`item-${innerId}`} style={itemStyle}
-										>{innerId}</Sortable.Item
-									>
+									<Sortable.Item id={innerId} data-testid={`item-${innerId}`} style={itemStyle}>
+										{innerId}
+									</Sortable.Item>
 								{/each}
 							</Sortable.List>
 						</Sortable.Root>

@@ -214,8 +214,10 @@
 		onmousedown={handleEvent}
 		onmouseup={handleEvent}
 		onfocusin={handleEvent}
-		onfocusout={handleEvent}>{@render hostContent(host)}</button
+		onfocusout={handleEvent}
 	>
+		{@render hostContent(host)}
+	</button>
 {/snippet}
 
 {#snippet triggerServer()}

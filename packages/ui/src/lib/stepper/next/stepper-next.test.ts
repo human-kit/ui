@@ -12,7 +12,7 @@ const planPanel = () => document.querySelector('[name="plan"]')!.closest('[data-
 
 describe('Stepper.Next', () => {
 	it('has a different text in the last step, and is not a submit button', async () => {
-		render(Fixture, { props: { value: 'plan' } });
+		await render(Fixture, { props: { value: 'plan' } });
 		expect(next().type).toBe('button');
 		expect(next().textContent!.trim()).toBe('Next');
 		await page.getByRole('button', { name: 'Next' }).click();
@@ -23,7 +23,9 @@ describe('Stepper.Next', () => {
 
 describe('Stepper.Next with a field that is not correct', () => {
 	it('gives the focus to the field, also when the application cancels the bubble', async () => {
-		render(Fixture, { props: { steps: [{ value: 'account', field: true }, { value: 'plan' }] } });
+		await render(Fixture, {
+			props: { steps: [{ value: 'account', field: true }, { value: 'plan' }] }
+		});
 		const field = document.querySelector<HTMLInputElement>('[name="account"]')!;
 		const oninvalid = vi.fn((event: Event) => event.preventDefault());
 		field.addEventListener('invalid', oninvalid);
@@ -36,8 +38,8 @@ describe('Stepper.Next with a field that is not correct', () => {
 
 describe('Stepper.Next with a double click', () => {
 	/** The button stays under the pointer when the height of a step is different. */
-	function renderPinned(options: { props: ComponentProps<typeof Fixture> }) {
-		render(Fixture, options);
+	async function renderPinned(options: { props: ComponentProps<typeof Fixture> }) {
+		await render(Fixture, options);
 		next().style.cssText = 'position:fixed;top:0;left:0';
 	}
 	const withField = (plan: Partial<TestStep>): TestStep[] => [
@@ -47,7 +49,7 @@ describe('Stepper.Next with a double click', () => {
 	];
 
 	it('does not check the step that the first click opened', async () => {
-		renderPinned({ props: { steps: withField({ field: true }) } });
+		await renderPinned({ props: { steps: withField({ field: true }) } });
 		await userEvent.dblClick(next());
 		await expect.poll(position).toBe('2/3');
 		expect(error()).toBe('');
@@ -61,7 +63,7 @@ describe('Stepper.Next with a double click', () => {
 
 	it('does not start the `validate` of the step that the first click opened', async () => {
 		const validate = vi.fn(() => 'Select a plan');
-		renderPinned({ props: { steps: withField({ validate }) } });
+		await renderPinned({ props: { steps: withField({ validate }) } });
 		await userEvent.dblClick(next());
 		await expect.poll(position).toBe('2/3');
 		expect(validate).not.toHaveBeenCalled();
@@ -72,7 +74,7 @@ describe('Stepper.Next with a double click', () => {
 	it('does not complete the last step when the first click opened it', async () => {
 		const onComplete = vi.fn();
 		const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-		renderPinned({ props: { value: 'plan', inForm: true, root: { onComplete }, onsubmit } });
+		await renderPinned({ props: { value: 'plan', inForm: true, root: { onComplete }, onsubmit } });
 		await userEvent.dblClick(next());
 		await expect.poll(position).toBe('3/3');
 		expect(onComplete).not.toHaveBeenCalled();
@@ -82,7 +84,7 @@ describe('Stepper.Next with a double click', () => {
 	});
 
 	it('keeps the message of a step that was open before', async () => {
-		renderPinned({ props: { value: 'plan', steps: withField({ field: true }) } });
+		await renderPinned({ props: { value: 'plan', steps: withField({ field: true }) } });
 		await userEvent.dblClick(next());
 		await expect.poll(error).not.toBe('');
 		expect(position()).toBe('2/3');
@@ -90,14 +92,14 @@ describe('Stepper.Next with a double click', () => {
 
 	it('goes on with each quick click when the steps have nothing to check', async () => {
 		const steps = [1, 2, 3, 4, 5].map((value) => ({ value }));
-		renderPinned({ props: { steps } });
+		await renderPinned({ props: { steps } });
 		await userEvent.tripleClick(next());
 		await expect.poll(position).toBe('4/5');
 	});
 
 	it('checks each step with the keyboard', async () => {
 		const steps = withField({ field: true });
-		renderPinned({ props: { steps, root: { focusTarget: 'none' } } });
+		await renderPinned({ props: { steps, root: { focusTarget: 'none' } } });
 		await userEvent.click(next());
 		await expect.poll(position).toBe('2/3');
 		await userEvent.keyboard('{Enter}{Enter}');

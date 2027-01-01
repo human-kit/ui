@@ -20,7 +20,7 @@ describe('calendar value from the owner', () => {
 		['a date in another year', '2027-01-03', '2027'],
 		['an earlier date', '2025-11-20', 'November']
 	])('shows the month of %s when the value changes', async (_name, next, expected) => {
-		const screen = render(Calendar, { value: '2026-02-10' });
+		const screen = await render(Calendar, { value: '2026-02-10' });
 		await screen.rerender({ value: next });
 		await expect.poll(() => heading()).toContain(expected);
 		expect(gridcell(next)?.getAttribute('data-selected')).toBe('true');
@@ -31,7 +31,7 @@ describe('calendar value from the owner', () => {
 		['an impossible date', '2026-02-31'],
 		['nothing', null]
 	])('keeps its month for %s', async (_name, next) => {
-		const screen = render(Calendar, { value: '2026-02-10' });
+		const screen = await render(Calendar, { value: '2026-02-10' });
 		await screen.rerender({ value: next as never });
 		await settle();
 		expect(heading()).toContain('February');
@@ -39,7 +39,7 @@ describe('calendar value from the owner', () => {
 	});
 
 	it('starts from the month of the default value', async () => {
-		render(Calendar, { defaultValue: '2026-09-15' });
+		await render(Calendar, { defaultValue: '2026-09-15' });
 		expect(heading()).toContain('September');
 	});
 
@@ -47,7 +47,7 @@ describe('calendar value from the owner', () => {
 		['a range', { start: '2026-03-02', end: '2026-03-05' }, 'March'],
 		['a range later in the year', { start: '2026-10-02', end: '2026-10-04' }, 'October']
 	])('shows the month of %s from the owner', async (_name, next, expected) => {
-		const screen = render(Calendar, {
+		const screen = await render(Calendar, {
 			selectionMode: 'range',
 			value: { start: '2026-02-10', end: '2026-02-12' }
 		});
@@ -62,7 +62,7 @@ describe('calendar value from the owner', () => {
 	])('does not select %s', async (_name, next) => {
 		// A pointer that another file left on the calendar would show the preview of a started range.
 		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
-		const screen = render(Calendar, {
+		const screen = await render(Calendar, {
 			selectionMode: 'range',
 			value: { start: '2026-02-03', end: '2026-02-05' }
 		});
@@ -74,7 +74,7 @@ describe('calendar value from the owner', () => {
 
 describe('calendar range draft', () => {
 	it('cancels a started range with Escape and gives the focus back', async () => {
-		render(Calendar, {
+		await render(Calendar, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-03', end: '2026-02-05' }
 		});
@@ -85,7 +85,7 @@ describe('calendar range draft', () => {
 	});
 
 	it('shows the draft range while the pointer moves before the second press', async () => {
-		render(Calendar, {
+		await render(Calendar, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-03', end: '2026-02-05' }
 		});
@@ -101,7 +101,7 @@ describe('calendar range draft', () => {
 		['backward', '2026-02-13', '2026-02-10']
 	])('commits a range chosen %s in order', async (_name, first, second) => {
 		const onChange = vi.fn();
-		render(Calendar, {
+		await render(Calendar, {
 			selectionMode: 'range',
 			onChange,
 			defaultValue: { start: '2026-02-01', end: '2026-02-02' }
@@ -115,7 +115,7 @@ describe('calendar range draft', () => {
 
 	it('refuses a range that crosses an unavailable date', async () => {
 		const onChange = vi.fn();
-		render(Calendar, {
+		await render(Calendar, {
 			selectionMode: 'range',
 			onChange,
 			unavailable: ['2026-02-12'],
@@ -129,7 +129,7 @@ describe('calendar range draft', () => {
 	});
 
 	it('extends the draft with Shift and the arrows', async () => {
-		render(Calendar, {
+		await render(Calendar, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-01', end: '2026-02-02' }
 		});
@@ -145,7 +145,7 @@ describe('calendar buttons and limits', () => {
 		['the minimum stops the previous button', { minValue: '2026-02-01' }, 'Previous'],
 		['the maximum stops the next button', { maxValue: '2026-02-28' }, 'Next']
 	])('%s', async (_name, props, label) => {
-		render(Calendar, { defaultValue: '2026-02-10', ...props });
+		await render(Calendar, { defaultValue: '2026-02-10', ...props });
 		const button = page.getByRole('button', { name: label }).element();
 		expect(button.hasAttribute('disabled') || button.getAttribute('aria-disabled') === 'true').toBe(
 			true
@@ -161,7 +161,7 @@ describe('calendar buttons and limits', () => {
 		['Shift+PageDown moves by a month too', '{Shift>}{PageDown}{/Shift}', '2026-03-10'],
 		['Shift+PageUp moves by a month too', '{Shift>}{PageUp}{/Shift}', '2026-01-10']
 	])('moves by a month or a year with %s', async (_name, keys, expected) => {
-		render(Calendar, { defaultValue: '2026-02-10' });
+		await render(Calendar, { defaultValue: '2026-02-10' });
 		cell('2026-02-10')!.focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(focused).toBe(expected);
@@ -181,7 +181,7 @@ describe('calendar buttons and limits', () => {
 			'2026-02-12'
 		]
 	])('keeps the focus inside the range: %s', async (_name, props, keys, expected) => {
-		render(Calendar, { defaultValue: '2026-02-10', ...props });
+		await render(Calendar, { defaultValue: '2026-02-10', ...props });
 		cell('2026-02-10')!.focus();
 		await userEvent.keyboard(keys);
 		await settle();
@@ -190,7 +190,7 @@ describe('calendar buttons and limits', () => {
 
 	it('lets the focus reach an unavailable date but not pick it', async () => {
 		const onChange = vi.fn();
-		render(Calendar, { defaultValue: '2026-02-10', unavailable: ['2026-02-11'], onChange });
+		await render(Calendar, { defaultValue: '2026-02-10', unavailable: ['2026-02-11'], onChange });
 		cell('2026-02-10')!.focus();
 		await userEvent.keyboard('{ArrowRight}{Enter}');
 		await settle();
@@ -202,7 +202,7 @@ describe('calendar buttons and limits', () => {
 		['readonly', { readonly: true }]
 	])('does not move the value with the keyboard when it is %s', async (_name, props) => {
 		const onChange = vi.fn();
-		render(Calendar, { defaultValue: '2026-02-10', onChange, ...props });
+		await render(Calendar, { defaultValue: '2026-02-10', onChange, ...props });
 		(cell('2026-02-10') ?? gridcell('2026-02-10'))!.focus();
 		await userEvent.keyboard('{ArrowRight}{Enter}');
 		await settle();
@@ -210,7 +210,7 @@ describe('calendar buttons and limits', () => {
 	});
 
 	it('shows more than one month and moves the focus across them', async () => {
-		render(Calendar, { defaultValue: '2026-02-26', visibleMonths: 2 });
+		await render(Calendar, { defaultValue: '2026-02-26', visibleMonths: 2 });
 		cell('2026-02-26')!.focus();
 		await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
 		await expect.poll(focused).toBe('2026-03-01');
@@ -237,7 +237,7 @@ describe('slider with two thumbs', () => {
 		['the lower thumb by a large step', 0, '{PageUp}', ['30', '60']],
 		['the upper thumb by a large step', 1, '{PageDown}', ['20', '50']]
 	])('moves %s', async (_name, index, keys, expected) => {
-		render(SliderHarness, { defaultValue: [20, 60] });
+		await render(SliderHarness, { defaultValue: [20, 60] });
 		thumbInput(index).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(sliderValues).toEqual(expected);
@@ -247,7 +247,7 @@ describe('slider with two thumbs', () => {
 		['lower thumb stops at the upper thumb', 0, '{End}', ['60', '60']],
 		['upper thumb stops at the lower thumb', 1, '{Home}', ['20', '20']]
 	])('the %s', async (_name, index, keys, expected) => {
-		render(SliderHarness, { defaultValue: [20, 60] });
+		await render(SliderHarness, { defaultValue: [20, 60] });
 		thumbInput(index).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(sliderValues).toEqual(expected);
@@ -257,7 +257,7 @@ describe('slider with two thumbs', () => {
 		['lower', 0, '{End}', ['50', '60']],
 		['upper', 1, '{Home}', ['20', '30']]
 	])('keeps the steps between thumbs for the %s thumb', async (_name, index, keys, expected) => {
-		render(SliderHarness, { defaultValue: [20, 60], minStepsBetweenThumbs: 10 });
+		await render(SliderHarness, { defaultValue: [20, 60], minStepsBetweenThumbs: 10 });
 		thumbInput(index).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(sliderValues).toEqual(expected);
@@ -265,7 +265,7 @@ describe('slider with two thumbs', () => {
 
 	it('reports the end of a change once per key release', async () => {
 		const onChangeEnd = vi.fn();
-		render(SliderHarness, { defaultValue: [20, 60], onChangeEnd });
+		await render(SliderHarness, { defaultValue: [20, 60], onChangeEnd });
 		thumbInput(0).focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(() => onChangeEnd).toHaveBeenCalled();
@@ -280,7 +280,7 @@ describe('slider orientation, direction and text', () => {
 		['vertical up', 'vertical', 'ltr', '{ArrowUp}', '51'],
 		['vertical down', 'vertical', 'ltr', '{ArrowDown}', '49']
 	] as const)('moves for %s', async (_name, orientation, dir, keys, expected) => {
-		render(SliderHarness, { defaultValue: 50, orientation, dir });
+		await render(SliderHarness, { defaultValue: 50, orientation, dir });
 		thumbInput(0).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => thumbInput(0).value).toBe(expected);
@@ -290,14 +290,17 @@ describe('slider orientation, direction and text', () => {
 		['percent', { style: 'percent' }, '%'],
 		['a decimal with units', { style: 'unit', unit: 'kilometer' }, 'km']
 	] as const)('formats the value as %s', async (_name, formatOptions, mark) => {
-		render(SliderHarness, { defaultValue: 50, min: 0, max: 100, formatOptions });
+		await render(SliderHarness, { defaultValue: 50, min: 0, max: 100, formatOptions });
 		await expect
 			.poll(() => document.querySelector('[data-testid="output"]')?.textContent ?? '')
 			.toContain(mark);
 	});
 
 	it('writes the text of the app for the value', async () => {
-		render(SliderHarness, { defaultValue: 50, getValueText: (value: number) => `${value} points` });
+		await render(SliderHarness, {
+			defaultValue: 50,
+			getValueText: (value: number) => `${value} points`
+		});
 		expect(thumbInput(0).getAttribute('aria-valuetext')).toBe('50 points');
 	});
 
@@ -306,14 +309,14 @@ describe('slider orientation, direction and text', () => {
 		['a decimal step', { step: 0.5, min: 0, max: 100 }, '{ArrowRight}', '50.5'],
 		['a large step of 25', { largeStep: 25 }, '{PageUp}', '75']
 	])('moves by %s', async (_name, props, keys, expected) => {
-		render(SliderHarness, { defaultValue: 50, ...props });
+		await render(SliderHarness, { defaultValue: 50, ...props });
 		thumbInput(0).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => thumbInput(0).value).toBe(expected);
 	});
 
 	it('jumps to a press on the track', async () => {
-		render(SliderHarness, { defaultValue: 10 });
+		await render(SliderHarness, { defaultValue: 10 });
 		const track = document.querySelector<HTMLElement>('[data-testid="track"]')!;
 		const box = track.getBoundingClientRect();
 		track.dispatchEvent(
@@ -332,7 +335,7 @@ describe('slider orientation, direction and text', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('does not move when it is %s', async (_name, props) => {
-		render(SliderHarness, { defaultValue: 50, ...props });
+		await render(SliderHarness, { defaultValue: 50, ...props });
 		thumbInput(0).focus();
 		await userEvent.keyboard('{ArrowRight}{End}');
 		await settle();
@@ -341,7 +344,7 @@ describe('slider orientation, direction and text', () => {
 
 	it('lets the owner refuse a change', async () => {
 		const onChange = vi.fn();
-		render(SliderHarness, { value: 50, controlledValue: true, onChange });
+		await render(SliderHarness, { value: 50, controlledValue: true, onChange });
 		thumbInput(0).focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(() => onChange).toHaveBeenCalled();
@@ -363,7 +366,7 @@ describe('time picker segments', () => {
 		['seconds', { hourCycle: 24, granularity: 'second' }, ['hour', 'minute', 'second']],
 		['hours only', { hourCycle: 24, granularity: 'hour' }, ['hour']]
 	] as const)('shows the segments of %s', async (_name, props, expected) => {
-		render(TimePickerHarness, { defaultValue: '14:30', ...props });
+		await render(TimePickerHarness, { defaultValue: '14:30', ...props });
 		expect(segments()).toEqual(expected);
 	});
 
@@ -377,7 +380,7 @@ describe('time picker segments', () => {
 		['Home on the hour', 'hour', '{Home}', '00:30'],
 		['End on the hour', 'hour', '{End}', '23:30']
 	])('changes the value with %s', async (_name, type, keys, expected) => {
-		render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24 });
 		segment(type).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(tpValue).toBe(expected);
@@ -389,7 +392,7 @@ describe('time picker segments', () => {
 		['the minute wraps after 59', '10:59', 'minute', '{ArrowUp}', '10:00'],
 		['the minute wraps before 0', '10:00', 'minute', '{ArrowDown}', '10:59']
 	])('%s', async (_name, start, type, keys, expected) => {
-		render(TimePickerHarness, { defaultValue: start, hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: start, hourCycle: 24 });
 		segment(type).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(tpValue).toBe(expected);
@@ -399,7 +402,7 @@ describe('time picker segments', () => {
 		['a full time', '0945', '09:45'],
 		['a late time', '2359', '23:59']
 	])('types %s', async (_name, typed, expected) => {
-		render(TimePickerHarness, { defaultValue: '', hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: '', hourCycle: 24 });
 		segment('hour').focus();
 		await userEvent.keyboard(typed);
 		await expect
@@ -411,7 +414,7 @@ describe('time picker segments', () => {
 		['an hour above 23', '25'],
 		['text that is not a number', 'zz']
 	])('does not take %s in the hour', async (_name, typed) => {
-		render(TimePickerHarness, { defaultValue: '', hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: '', hourCycle: 24 });
 		segment('hour').focus();
 		await userEvent.keyboard(typed);
 		await settle();
@@ -422,14 +425,14 @@ describe('time picker segments', () => {
 		['a', 'AM'],
 		['p', 'PM']
 	])('sets the day period with the letter %s', async (letter, expected) => {
-		render(TimePickerHarness, { defaultValue: '09:30', hourCycle: 12 });
+		await render(TimePickerHarness, { defaultValue: '09:30', hourCycle: 12 });
 		segment('dayPeriod').focus();
 		await userEvent.keyboard(letter);
 		await expect.poll(() => segment('dayPeriod').textContent?.trim()).toBe(expected);
 	});
 
 	it('flips the day period with the arrows and moves the hour value', async () => {
-		render(TimePickerHarness, { defaultValue: '09:30', hourCycle: 12 });
+		await render(TimePickerHarness, { defaultValue: '09:30', hourCycle: 12 });
 		segment('dayPeriod').focus();
 		await userEvent.keyboard('{ArrowUp}');
 		await expect.poll(tpValue).toBe('21:30');
@@ -441,14 +444,14 @@ describe('time picker segments', () => {
 		['ArrowRight', '{ArrowRight}', 'minute'],
 		['ArrowLeft', '{ArrowLeft}', 'hour']
 	])('moves between segments with %s', async (_name, keys, expected) => {
-		render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24 });
 		segment(keys === '{ArrowRight}' ? 'hour' : 'minute').focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => document.activeElement?.getAttribute('data-type')).toBe(expected);
 	});
 
 	it('deletes the last digit of a segment with Backspace', async () => {
-		render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24 });
 		segment('hour').focus();
 		await userEvent.keyboard('{Backspace}');
 		await expect.poll(() => tpValue() ?? '').not.toBe('14:30');
@@ -458,7 +461,7 @@ describe('time picker segments', () => {
 		['before the minimum', { minValue: '10:00' }, '{Home}'],
 		['after the maximum', { maxValue: '18:00' }, '{End}']
 	])('does not go %s', async (_name, props, keys) => {
-		render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24, ...props });
+		await render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24, ...props });
 		segment('hour').focus();
 		await userEvent.keyboard(keys);
 		await settle();
@@ -471,7 +474,7 @@ describe('time picker segments', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('takes no key when it is %s', async (_name, props) => {
-		render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24, ...props });
+		await render(TimePickerHarness, { defaultValue: '14:30', hourCycle: 24, ...props });
 		segment('hour').focus();
 		await userEvent.keyboard('{ArrowUp}09');
 		await settle();
@@ -500,7 +503,7 @@ describe('date range picker segments', () => {
 		['the end day down', 'end', 1, '{ArrowDown}', '2026-02-10/2026-02-11'],
 		['the end year up', 'end', 2, '{ArrowUp}', '2026-02-10/2027-02-12']
 	] as const)('changes %s', async (_name, which, index, keys, expected) => {
-		render(DateRangePickerHarness, {});
+		await render(DateRangePickerHarness, {});
 		part(which)[index].focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(value).toBe(expected);
@@ -510,7 +513,7 @@ describe('date range picker segments', () => {
 		['the start after the end', 'start', 1, '{PageUp}'],
 		['the end before the start', 'end', 1, '{PageDown}']
 	] as const)('keeps a valid order when %s is pushed', async (_name, which, index, keys) => {
-		render(DateRangePickerHarness, {});
+		await render(DateRangePickerHarness, {});
 		part(which)[index].focus();
 		await userEvent.keyboard(keys.repeat(3));
 		await settle();
@@ -519,14 +522,14 @@ describe('date range picker segments', () => {
 	});
 
 	it('clears a segment of the start with Backspace', async () => {
-		render(DateRangePickerHarness, {});
+		await render(DateRangePickerHarness, {});
 		part('start')[0].focus();
 		await userEvent.keyboard('{Backspace}');
 		await expect.poll(() => value() ?? '').not.toBe('2026-02-10/2026-02-12');
 	});
 
 	it('moves from the start to the end with ArrowRight past the last segment', async () => {
-		render(DateRangePickerHarness, {});
+		await render(DateRangePickerHarness, {});
 		const startSegments = part('start');
 		startSegments[startSegments.length - 1].focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -536,7 +539,7 @@ describe('date range picker segments', () => {
 	});
 
 	it('types a date in the end segments', async () => {
-		render(DateRangePickerHarness, { defaultValue: null });
+		await render(DateRangePickerHarness, { defaultValue: null });
 		part('end')[0].focus();
 		await userEvent.keyboard('03152026');
 		await settle();
@@ -547,7 +550,7 @@ describe('date range picker segments', () => {
 		['minimum', { minValue: '2026-02-09' }],
 		['maximum', { maxValue: '2026-02-13' }]
 	])('keeps both ends inside the %s', async (_name, props) => {
-		render(DateRangePickerHarness, props);
+		await render(DateRangePickerHarness, props);
 		part('end')[1].focus();
 		await userEvent.keyboard('{PageUp}{PageUp}{PageUp}{PageUp}');
 		await settle();

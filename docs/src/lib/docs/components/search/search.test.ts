@@ -52,7 +52,7 @@ describe('Search', () => {
 	});
 
 	it('opens on the platform shortcut', async () => {
-		render(Search, { props: { load } });
+		await render(Search, { props: { load } });
 
 		await userEvent.keyboard('{Control>}k{/Control}');
 
@@ -60,7 +60,7 @@ describe('Search', () => {
 	});
 
 	it('asks the on-screen keyboard for a search key, with no capital letter and no spell check', async () => {
-		render(Search, { props: { load } });
+		await render(Search, { props: { load } });
 		await userEvent.keyboard('{Control>}k{/Control}');
 		await expect.poll(searchBox).toBeTruthy();
 
@@ -71,7 +71,7 @@ describe('Search', () => {
 	});
 
 	it('opens on a bare slash', async () => {
-		render(Search, { props: { load } });
+		await render(Search, { props: { load } });
 
 		await userEvent.keyboard('/');
 
@@ -79,7 +79,7 @@ describe('Search', () => {
 	});
 
 	it('leaves the slash alone while the reader is writing somewhere else', async () => {
-		render(Search, { props: { load } });
+		await render(Search, { props: { load } });
 		const field = document.createElement('input');
 		document.body.append(field);
 		field.focus();
@@ -92,7 +92,7 @@ describe('Search', () => {
 	});
 
 	it('files the results under a heading, and reads each one as a path', async () => {
-		const screen = render(Search, { props: { load } });
+		const screen = await render(Search, { props: { load } });
 
 		await userEvent.keyboard('{Control>}k{/Control}');
 		await expect.poll(searchBox).not.toBeNull();
@@ -110,7 +110,7 @@ describe('Search', () => {
 	});
 
 	it('sends the reader to the heading of the result they pick', async () => {
-		const screen = render(Search, { props: { load } });
+		const screen = await render(Search, { props: { load } });
 
 		await userEvent.keyboard('{Control>}k{/Control}');
 		await expect.poll(searchBox).not.toBeNull();
@@ -123,7 +123,7 @@ describe('Search', () => {
 	});
 
 	it('says so when nothing matches', async () => {
-		const screen = render(Search, { props: { load } });
+		const screen = await render(Search, { props: { load } });
 
 		await userEvent.keyboard('{Control>}k{/Control}');
 		await expect.poll(searchBox).not.toBeNull();

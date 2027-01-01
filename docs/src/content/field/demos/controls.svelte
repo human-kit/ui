@@ -177,8 +177,9 @@
 		<Button.Root
 			type="submit"
 			class="h-8 pointer-coarse:h-10 border border-neutral-900 bg-neutral-900 px-4 text-sm text-white outline-none transition-colors duration-100 data-[pressed=true]:duration-0 data-[hovered=true]:bg-neutral-700 data-[pressed=true]:bg-neutral-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid data-[pending=true]:opacity-60 dark:border-white dark:bg-white dark:text-neutral-900 dark:data-[hovered=true]:bg-neutral-200 dark:data-[pressed=true]:bg-neutral-300 dark:data-[focus-visible=true]:outline-white"
-			>Book</Button.Root
 		>
+			Book
+		</Button.Root>
 		<output class="text-xs break-words text-neutral-500 dark:text-neutral-400">{result}</output>
 	</Form.Root>
 </LocaleProvider>

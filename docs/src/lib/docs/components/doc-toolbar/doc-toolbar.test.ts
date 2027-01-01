@@ -5,10 +5,10 @@ import DocToolbar from './doc-toolbar.svelte';
 import { setPage } from '../../test-stubs/app-state.svelte.js';
 
 describe('DocToolbar', () => {
-	it('links prev/next to the neighbouring pages in nav order', () => {
+	it('links prev/next to the neighbouring pages in nav order', async () => {
 		// "quick-start" is the first nav item → no previous page, next is "accessibility".
 		setPage({ params: { slug: 'quick-start' } });
-		render(DocToolbar);
+		await render(DocToolbar);
 		const next = document.querySelector('a[aria-label^="Next:"]');
 		expect(next?.getAttribute('href')).toBe('/docs/accessibility');
 		// Previous is rendered as a disabled placeholder (not a link).
@@ -18,7 +18,7 @@ describe('DocToolbar', () => {
 
 	it('opens a menu with the markdown and source actions', async () => {
 		setPage({ params: { slug: 'button' } });
-		render(DocToolbar);
+		await render(DocToolbar);
 		await userEvent.click(document.querySelector('button[aria-label="Page options"]')!);
 		await expect
 			.poll(() =>
@@ -35,7 +35,7 @@ describe('DocToolbar', () => {
 
 	it('points the markdown action at the in-app raw markdown route via a real navigation', async () => {
 		setPage({ params: { slug: 'button' } });
-		render(DocToolbar);
+		await render(DocToolbar);
 		// The menu items navigate imperatively (onAction), so just assert the trigger
 		// and both actions are present and labelled — navigation targets are unit-tested
 		// by the +server route separately.
@@ -56,7 +56,7 @@ describe('DocToolbar', () => {
 			return null;
 		}) as typeof window.open;
 		try {
-			render(DocToolbar);
+			await render(DocToolbar);
 			await userEvent.click(document.querySelector('button[aria-label="Page options"]')!);
 			const claude = () =>
 				[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(

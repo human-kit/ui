@@ -10,7 +10,9 @@ const xRange = () => ['x1', 'x2'].map((end) => Number(line('bottom').getAttribut
 /** A chart, and the context of its root. */
 async function chart(props: Omit<ComponentProps<typeof ReserveTest>, 'onstart'>) {
 	let context!: ChartContext;
-	const screen = render(ReserveTest, { props: { ...props, onstart: (ctx) => (context = ctx) } });
+	const screen = await render(ReserveTest, {
+		props: { ...props, onstart: (ctx) => (context = ctx) }
+	});
 	flushSync();
 	await tick();
 	return { context, screen };
@@ -109,7 +111,7 @@ describe('the space around the plot', () => {
 		box = document.createElement('div');
 		box.style.width = `${size}px`;
 		document.body.append(box);
-		const screen = render(ReserveTest, { target: box, props });
+		const screen = await render(ReserveTest, { target: box, props });
 		flushSync();
 		await tick();
 		const measured = xRange();

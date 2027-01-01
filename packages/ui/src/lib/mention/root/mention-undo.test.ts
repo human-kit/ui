@@ -113,7 +113,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['a delete of all the text', () => userEvent.keyboard('{Backspace}')],
 		['a letter over all the text', () => userEvent.keyboard('x')]
 	])('brings the mention back with an undo of %s, and takes it with a redo', async (_, edit) => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await typeHello();
 		await expect.poll(() => valueOf('first')).toBe(HELLO);
 		await selectAll();
@@ -129,7 +129,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('brings the mention back with a redo of the pick', async () => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await typeHello();
 		await undoUntil('');
 		await redoUntil(HELLO);
@@ -138,7 +138,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	it.skipIf(NO_CLIPBOARD)(
 		'keeps the mention through a cut and a paste, and through their undo',
 		async () => {
-			render(MentionUndoTest, { field: kind });
+			await render(MentionUndoTest, { field: kind });
 			await typeHello();
 			await selectAll();
 			await cut();
@@ -154,7 +154,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	);
 
 	it('makes a cut of a mention its own undo step', async () => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await typeHello();
 		await expect.poll(() => valueOf('first')).toBe(HELLO);
 		field('First').setSelectionRange(5, 21);
@@ -170,7 +170,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	it.skipIf(NO_CLIPBOARD)(
 		'keeps the mention in a copy to another field, at the place of the paste',
 		async () => {
-			render(MentionUndoTest, { field: kind });
+			await render(MentionUndoTest, { field: kind });
 			await typeHello();
 			await selectAll();
 			await copy();
@@ -184,7 +184,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	);
 
 	it.skipIf(NO_CLIPBOARD)('gives plain text to other fields', async () => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await typeHello();
 		await selectAll();
 		await copy();
@@ -196,7 +196,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	it.skipIf(NO_CLIPBOARD)(
 		'does not give a mention to the same text from another place',
 		async () => {
-			render(MentionUndoTest, { field: kind });
+			await render(MentionUndoTest, { field: kind });
 			await typeHello();
 			await selectAll();
 			await copy();
@@ -211,7 +211,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	);
 
 	it.skipIf(NO_CLIPBOARD)('leaves a part of a mention as plain text in a paste', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		field('First').setSelectionRange(0, 10);
 		await copy();
@@ -223,7 +223,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	it.skipIf(NO_CLIPBOARD)(
 		'gives the pasted person, when the paste replaces the same name of a different person',
 		async () => {
-			render(MentionUndoTest, { field: kind, initial: '@[Ana](u3)' });
+			await render(MentionUndoTest, { field: kind, initial: '@[Ana](u3)' });
 			await userEvent.click(field('Second'));
 			await pick(1);
 			await expect.poll(() => valueOf('second')).toBe('@[Ana](u2) ');
@@ -241,7 +241,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	);
 
 	it('gives each of two people with the same name in the order of the undo steps', async () => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await userEvent.click(field('First'));
 		await pick(1);
 		await expect.poll(() => valueOf('first')).toBe('@[Ana](u2) ');
@@ -254,7 +254,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('keeps a mention that the user edited as plain text, and brings it back with the undo', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		field('First').setSelectionRange(21, 21);
 		await userEvent.keyboard('{Backspace}');
@@ -264,7 +264,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('keeps plain text that the user typed again as plain text, also after an undo', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		await selectAll();
 		await userEvent.keyboard('hola @Lucía Fernández chau');
@@ -277,7 +277,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('brings the mentions back after a new value from the app', async () => {
-		render(MentionUndoTest, { field: kind, next: 'otro texto' });
+		await render(MentionUndoTest, { field: kind, next: 'otro texto' });
 		await typeHello();
 		await selectAll();
 		await userEvent.keyboard('{Backspace}');
@@ -293,7 +293,11 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('gives no mention of a value that a form reset replaced to the same plain text', async () => {
-		render(MentionUndoTest, { field: kind, initial: 'hola @Lucía Fernández chau', next: HELLO });
+		await render(MentionUndoTest, {
+			field: kind,
+			initial: 'hola @Lucía Fernández chau',
+			next: HELLO
+		});
 		await document.querySelector<HTMLButtonElement>('button[type="button"]')!.click();
 		await expect.poll(() => valueOf('first')).toBe(HELLO);
 		await document.querySelector<HTMLButtonElement>('button[type="reset"]')!.click();
@@ -306,7 +310,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it.skipIf(NO_CLIPBOARD)('keeps the mention with emoji and accents before it', async () => {
-		render(MentionUndoTest, { field: kind, initial: `👩‍👩‍👧 é ${LUCIA} 🎉` });
+		await render(MentionUndoTest, { field: kind, initial: `👩‍👩‍👧 é ${LUCIA} 🎉` });
 		const value = `👩‍👩‍👧 é ${LUCIA} 🎉`;
 		await userEvent.click(field('First'));
 		await selectAll();
@@ -322,7 +326,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		[24, `hola ${LUCIA} ch`],
 		[10, 'hola @Lucí']
 	])('keeps the whole mentions of a paste that maxlength %i cuts', async (limit, value) => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 26);
 		const { data } = clipboardEvent(field('First'), 'copy');
 		const target = field('Second');
@@ -336,7 +340,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it.skipIf(NO_CLIPBOARD)('keeps the mentions of a real paste that maxlength cuts', async () => {
-		render(MentionUndoTest, { field: kind, initial: `${LUCIA} @[Ana](u2) chau` });
+		await render(MentionUndoTest, { field: kind, initial: `${LUCIA} @[Ana](u2) chau` });
 		await userEvent.click(field('First'));
 		await selectAll();
 		await copy();
@@ -351,7 +355,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['in the field', 'First', ` chau${LUCIA}`],
 		['to another field', 'Second', LUCIA]
 	] as const)('keeps a mention that the user drags %s', async (_, name, value) => {
-		render(MentionUndoTest, { field: kind, initial: `${LUCIA} chau` });
+		await render(MentionUndoTest, { field: kind, initial: `${LUCIA} chau` });
 		const source = field('First');
 		await userEvent.click(source);
 		source.setSelectionRange(0, 16);
@@ -365,7 +369,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('writes the copied mentions next to the shown text', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 26);
 		const { data, event } = clipboardEvent(field('First'), 'copy');
 		expect(event.defaultPrevented).toBe(true);
@@ -379,7 +383,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('removes the text of a cut with mentions', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		await selectAll();
 		const { data, event } = clipboardEvent(field('First'), 'cut');
@@ -391,7 +395,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it.skipIf(NO_CLIPBOARD)('removes the text when the app itself runs the cut', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		const button = document.body.appendChild(document.createElement('button'));
 		button.textContent = 'Cut all';
 		button.onclick = () => {
@@ -427,7 +431,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['moves the caret', (first: HTMLTextAreaElement) => first.setSelectionRange(0, 0), [0, 0]],
 		['selects all the text', (first: HTMLTextAreaElement) => first.select(), [0, 10]]
 	])('removes only the cut text when the app then %s', async (_, then, after) => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		await cutByTheApp(then);
 		await expect.poll(() => valueOf('first')).toBe('hola  chau');
@@ -440,7 +444,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	it.skipIf(NO_CLIPBOARD)(
 		'removes only the cut text when the app then goes to another field',
 		async () => {
-			render(MentionUndoTest, { field: kind, initial: HELLO });
+			await render(MentionUndoTest, { field: kind, initial: HELLO });
 			await userEvent.click(field('First'));
 			await cutByTheApp(() => {
 				const other = field('Plain');
@@ -456,7 +460,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	);
 
 	it.skipIf(NO_CLIPBOARD)('removes the cut text when the app then leaves the field', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		await cutByTheApp((first) => first.blur());
 		await expect.poll(() => valueOf('first')).toBe('hola  chau');
@@ -464,7 +468,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it.skipIf(NO_CLIPBOARD)('keeps the other mention of two that are equal', async () => {
-		render(MentionUndoTest, { field: kind, initial: '@[Ana](u2) @[Ana](u3)' });
+		await render(MentionUndoTest, { field: kind, initial: '@[Ana](u2) @[Ana](u3)' });
 		await userEvent.click(field('First'));
 		const button = document.body.appendChild(document.createElement('button'));
 		button.textContent = 'Cut the first';
@@ -481,7 +485,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it.skipIf(NO_CLIPBOARD)('keeps a new text that the app writes after its cut', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		await cutByTheApp((first) => (first.value = 'something else, and longer than before'));
 		await new Promise((resolve) => setTimeout(resolve, 50));
@@ -491,7 +495,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	// The browser cuts this one itself, thus the field hears the `input` inside the command, and
 	// the write of the app that comes after it has no event.
 	it('keeps a new text that the app writes after a cut with no mention', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		const button = document.body.appendChild(document.createElement('button'));
 		button.textContent = 'Cut the last word';
@@ -509,7 +513,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('leaves a copy without a whole mention to the browser', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 10);
 		const { data, event } = clipboardEvent(field('First'), 'copy');
 		expect(event.defaultPrevented).toBe(false);
@@ -521,7 +525,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['a label that is not the pasted text', { trigger: '@', id: 'u1', label: 'Otra' }],
 		['no token', null]
 	])('pastes plain text for a clipboard with %s', async (_, token) => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await userEvent.click(field('First'));
 		const data = new DataTransfer();
 		data.setData('text/plain', '@Lucía Fernández');
@@ -546,7 +550,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['a range that ends after the text', '@Ana', [{ ...ana(0), end: 9 }]],
 		['a token with no id', '@Ana', [{ ...ana(0), token: { trigger: '@', label: 'Ana' } }]]
 	])('pastes plain text for a clipboard with %s', async (_, text, ranges) => {
-		render(MentionUndoTest, { field: kind, initial: 'x ' });
+		await render(MentionUndoTest, { field: kind, initial: 'x ' });
 		await userEvent.click(field('First'));
 		field('First').setSelectionRange(2, 2);
 		const data = new DataTransfer();
@@ -557,7 +561,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('removes the text of a cut in a field of another document', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		const frame = document.body.appendChild(document.createElement('iframe'));
 		const target = field('First');
 		frame.contentDocument!.body.append(target);
@@ -569,7 +573,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('leaves the copy to a handler of the app that prevents it', async () => {
-		render(MentionUndoTest, {
+		await render(MentionUndoTest, {
 			field: kind,
 			initial: HELLO,
 			oncopy: (event: Event) => event.preventDefault()
@@ -586,7 +590,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['two Delete', '{Delete}{Delete}', 4],
 		['a run of Delete', '{Delete>9/}', 0]
 	])('brings the mention back after %s and an undo', async (_, keys, caret) => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await typeHello();
 		field('First').setSelectionRange(caret, caret);
 		await userEvent.keyboard(keys);
@@ -597,7 +601,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['right after the pick', false],
 		['after the caret moved', true]
 	])('brings the mention of a pick back after two Backspace, %s', async (_, moved) => {
-		render(MentionUndoTest, { field: kind });
+		await render(MentionUndoTest, { field: kind });
 		await userEvent.click(field('First'));
 		await pick();
 		if (moved) {
@@ -617,7 +621,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		['one mention', 'ab '],
 		['the second of two mentions', `${LUCIA} `]
 	])('gives %s with a redo after an edit that followed an undo', async (_, initial) => {
-		render(MentionUndoTest, { field: kind, initial });
+		await render(MentionUndoTest, { field: kind, initial });
 		await userEvent.click(field('First'));
 		field('First').setSelectionRange(99, 99);
 		await pick();
@@ -629,7 +633,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('brings the mention of a value of the app back after two Backspace', async () => {
-		render(MentionUndoTest, { field: kind, initial: `${LUCIA} ` });
+		await render(MentionUndoTest, { field: kind, initial: `${LUCIA} ` });
 		await userEvent.click(field('First'));
 		field('First').setSelectionRange(17, 17);
 		await userEvent.keyboard('{Backspace}{Backspace}');
@@ -639,7 +643,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 
 	it('brings both mentions back after a run of Backspace through them', async () => {
 		const both = `${LUCIA} @[Ana](u2) `;
-		render(MentionUndoTest, { field: kind, initial: both });
+		await render(MentionUndoTest, { field: kind, initial: both });
 		await userEvent.click(field('First'));
 		field('First').setSelectionRange(22, 22);
 		await userEvent.keyboard('{Backspace>12/}');
@@ -647,7 +651,7 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 	});
 
 	it('brings the mention back after a long text typed over it', async () => {
-		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await render(MentionUndoTest, { field: kind, initial: HELLO });
 		await userEvent.click(field('First'));
 		await selectAll();
 		await userEvent.keyboard('abcdefghij'.repeat(15));
@@ -685,7 +689,10 @@ const CHROMIUM = /Chrome/.test(navigator.userAgent);
 async function fuzz(kind: 'textarea' | 'input', seed: number, steps: number) {
 	const random = randomFrom(seed);
 	const below = (count: number) => Math.floor(random() * count);
-	const screen = render(MentionUndoTest, { field: kind, initial: `ab ${LUCIA} cd @[Ana](u2) ` });
+	const screen = await render(MentionUndoTest, {
+		field: kind,
+		initial: `ab ${LUCIA} cd @[Ana](u2) `
+	});
 	const component = screen.component as unknown as {
 		get: () => string;
 		set: (value: string) => void;

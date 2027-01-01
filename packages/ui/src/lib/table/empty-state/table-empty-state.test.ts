@@ -4,7 +4,7 @@ import TableTest from '../root/table-test.svelte';
 
 describe('Table.EmptyState', () => {
 	it('renders a single semantic row when the body is empty', async () => {
-		render(TableTest, { rows: [] });
+		await render(TableTest, { rows: [] });
 		expect(document.querySelectorAll('tbody tr[data-empty]').length).toBe(1);
 	});
 });

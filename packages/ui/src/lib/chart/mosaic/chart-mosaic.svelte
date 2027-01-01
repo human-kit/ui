@@ -272,8 +272,10 @@
 						round(x),
 						round(ctx.height - ctx.margin.bottom + LINE * (1 + Math.max(line, 0)))
 					)}
-					visibility={line < 0 ? 'hidden' : undefined}>{labelTexts[i]}</text
+					visibility={line < 0 ? 'hidden' : undefined}
 				>
+					{labelTexts[i]}
+				</text>
 			{/each}
 		</g>
 	{/if}

@@ -18,7 +18,7 @@ describe('Dialog', () => {
 
 	describe('Visibility', () => {
 		it('is hidden by default', async () => {
-			render(DialogTest);
+			await render(DialogTest);
 
 			// Dialog should not be visible initially
 			const dialog = document.querySelector('[role="dialog"]');
@@ -26,7 +26,7 @@ describe('Dialog', () => {
 		});
 
 		it('opens when clicking the trigger', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -36,7 +36,7 @@ describe('Dialog', () => {
 		});
 
 		it('closes when pressing Escape', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open dialog
@@ -51,7 +51,7 @@ describe('Dialog', () => {
 		});
 
 		it('respects shouldCloseOnEscape=false', async () => {
-			const screen = render(DialogTest, { shouldCloseOnEscape: false });
+			const screen = await render(DialogTest, { shouldCloseOnEscape: false });
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open dialog
@@ -68,7 +68,7 @@ describe('Dialog', () => {
 		});
 
 		it('closes when clicking outside (on overlay area)', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open dialog
@@ -83,7 +83,7 @@ describe('Dialog', () => {
 		});
 
 		it('returns the focus to the trigger after an outside press, so the keyboard can open it again', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -107,7 +107,7 @@ describe('Dialog', () => {
 		});
 
 		it('respects shouldCloseOnInteractOutside=false', async () => {
-			const screen = render(DialogTest, { shouldCloseOnInteractOutside: false });
+			const screen = await render(DialogTest, { shouldCloseOnInteractOutside: false });
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open dialog
@@ -124,7 +124,7 @@ describe('Dialog', () => {
 		});
 
 		it('keeps the focus in a dialog that a press outside does not close', async () => {
-			const screen = render(DialogTest, { shouldCloseOnInteractOutside: false });
+			const screen = await render(DialogTest, { shouldCloseOnInteractOutside: false });
 			await screen.getByRole('button', { name: 'Open Dialog' }).click();
 			const panel = () => document.querySelector('[role="dialog"]');
 			await expect.poll(() => panel()?.contains(document.activeElement)).toBe(true);
@@ -137,7 +137,7 @@ describe('Dialog', () => {
 
 	describe('Accessibility', () => {
 		it('has role="dialog"', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -145,7 +145,7 @@ describe('Dialog', () => {
 		});
 
 		it('has aria-modal="true"', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -155,7 +155,7 @@ describe('Dialog', () => {
 		});
 
 		it('returns focus to trigger when closed', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open dialog
@@ -175,7 +175,7 @@ describe('Dialog', () => {
 			// The exit animation keeps the content mounted past the close, so the
 			// `inert` that hides the rest of the page from the open dialog is still on
 			// the trigger when the focus lands. It used to stay on the `<body>`.
-			const screen = render(DialogExitAnimationTest);
+			const screen = await render(DialogExitAnimationTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -197,7 +197,7 @@ describe('Dialog', () => {
 		// came back and closed again. A busy page makes that frame late now and then; here every
 		// frame callback runs 30ms late, so the case comes every time.
 		it('removes the panel on the end event of its exit animation, when the frames run late', async () => {
-			const screen = render(DialogExitKeyframesTest);
+			const screen = await render(DialogExitKeyframesTest);
 			await screen.getByRole('button', { name: 'Open Dialog' }).click();
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 			const panel = document.querySelector<HTMLElement>('[role="dialog"]');
@@ -231,7 +231,7 @@ describe('Dialog', () => {
 
 	describe('Overlay', () => {
 		it('renders overlay when dialog is open', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -239,7 +239,7 @@ describe('Dialog', () => {
 		});
 
 		it('overlay is not visible when dialog is closed', async () => {
-			render(DialogTest);
+			await render(DialogTest);
 
 			const overlay = document.querySelector('[data-dialog-overlay]');
 			expect(overlay).toBeNull();
@@ -248,7 +248,7 @@ describe('Dialog', () => {
 
 	describe('Snippet API', () => {
 		it('close function from snippet closes the dialog', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open dialog
@@ -270,7 +270,7 @@ describe('Dialog', () => {
 		// originated inside the component — Escape, the close button wired to the context —
 		// was then reported and dropped, leaving a dialog that could not be dismissed.
 		it('closes on Escape when bound with bind:open', async () => {
-			const screen = render(DialogBindTest);
+			const screen = await render(DialogBindTest);
 
 			await screen.getByRole('button', { name: 'Open Dialog' }).click();
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -281,7 +281,7 @@ describe('Dialog', () => {
 		});
 
 		it('writes the new state back to the bound variable', async () => {
-			const screen = render(DialogBindTest);
+			const screen = await render(DialogBindTest);
 			const bound = () => document.querySelector('[data-testid="bound-state"]')?.textContent;
 
 			await screen.getByRole('button', { name: 'Open Dialog' }).click();
@@ -295,7 +295,7 @@ describe('Dialog', () => {
 
 	describe('Controlled Mode', () => {
 		it('respects controlled open prop', async () => {
-			render(DialogTest, { open: true });
+			await render(DialogTest, { open: true });
 
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 		});
@@ -305,7 +305,7 @@ describe('Dialog', () => {
 			// down, the dialog must remain open (the child must not overwrite the prop).
 			// This requires opting in — passing `open` alone no longer implies it, because
 			// `bind:open={value}` looks identical from here and must keep working.
-			render(DialogTest, { open: true, controlledOpen: true, onOpenChange: () => {} });
+			await render(DialogTest, { open: true, controlledOpen: true, onOpenChange: () => {} });
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 			await userEvent.keyboard('{Escape}');
@@ -318,7 +318,7 @@ describe('Dialog', () => {
 			const { vi } = await import('vitest');
 			const onOpenChangeMock = vi.fn();
 
-			const screen = render(DialogTest, { onOpenChange: onOpenChangeMock });
+			const screen = await render(DialogTest, { onOpenChange: onOpenChangeMock });
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -330,7 +330,7 @@ describe('Dialog', () => {
 			const { vi } = await import('vitest');
 			const onOpenChangeMock = vi.fn();
 
-			const screen = render(DialogTest, { onOpenChange: onOpenChangeMock });
+			const screen = await render(DialogTest, { onOpenChange: onOpenChangeMock });
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open
@@ -346,7 +346,7 @@ describe('Dialog', () => {
 
 	describe('Positioning', () => {
 		it('is centered in the viewport', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -368,7 +368,7 @@ describe('Dialog labelling', () => {
 	});
 
 	it('names the dialog from Dialog.Title and describes it from Dialog.Description', async () => {
-		const screen = render(DialogTest, { defaultOpen: true });
+		const screen = await render(DialogTest, { defaultOpen: true });
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 		const dialog = document.querySelector('[role="dialog"]')!;
@@ -385,13 +385,13 @@ describe('Dialog labelling', () => {
 	});
 
 	it('renders the title as a heading', async () => {
-		render(DialogTest, { defaultOpen: true });
+		await render(DialogTest, { defaultOpen: true });
 		await expect.poll(() => document.querySelector('[data-dialog-title]')).toBeTruthy();
 		expect(document.querySelector('[data-dialog-title]')?.tagName).toBe('H2');
 	});
 
 	it('closes from Dialog.Close', async () => {
-		render(DialogTest, { defaultOpen: true });
+		await render(DialogTest, { defaultOpen: true });
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 		document.querySelector<HTMLButtonElement>('[data-dialog-close]')!.click();

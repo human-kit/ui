@@ -29,9 +29,9 @@
 		<CheckboxGroup.Label id={ownId} data-testid="own">Own</CheckboxGroup.Label>
 	{:else}
 		{#each list as entry (entry.key)}
-			<CheckboxGroup.Label id={entry.id} data-testid="label-{entry.key}"
-				>Default</CheckboxGroup.Label
-			>
+			<CheckboxGroup.Label id={entry.id} data-testid="label-{entry.key}">
+				Default
+			</CheckboxGroup.Label>
 		{/each}
 		{#if swapAtMount}
 			<span {@attach () => void swapNow()}></span>

@@ -4,7 +4,7 @@ import CalendarRootTest from '../root/calendar-root-test.svelte';
 
 describe('Calendar.TriggerNext', () => {
 	it('navigates to next page when clicked', async () => {
-		const screen = render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		const screen = await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const heading = screen.getByRole('heading');
 		const nextButton = screen.getByRole('button', { name: 'Next' });
 
@@ -16,14 +16,14 @@ describe('Calendar.TriggerNext', () => {
 	});
 
 	it('is disabled when calendar is disabled', async () => {
-		const screen = render(CalendarRootTest, { disabled: true });
+		const screen = await render(CalendarRootTest, { disabled: true });
 		const nextButton = screen.getByRole('button', { name: 'Next' });
 
 		await expect.element(nextButton).toBeDisabled();
 	});
 
 	it('localizes the default aria-label in Spanish through LocaleProvider', async () => {
-		const screen = render(CalendarRootTest, { locale: 'es' });
+		const screen = await render(CalendarRootTest, { locale: 'es' });
 		const nextButton = screen.getByRole('button', { name: 'Página siguiente' });
 
 		await expect.element(nextButton).toHaveAttribute('aria-label', 'Página siguiente');

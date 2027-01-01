@@ -4,7 +4,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.Header', () => {
 	it('renders a table head section', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		expect(document.querySelector('[data-datagrid-header][data-datagrid-header]')).toBeTruthy();
 	});
 });

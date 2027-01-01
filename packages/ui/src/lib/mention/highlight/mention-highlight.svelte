@@ -171,6 +171,7 @@
 	{#each parts as part (part.start)}{#if part.type === 'text'}{part.text}{:else if token}{@render token(
 				part.range,
 				part.text
-			)}{:else}<span data-mention-token="" data-trigger={part.range.token.trigger}>{part.text}</span
-			>{/if}{/each}{#if !isInput}&#8203;{/if}
+			)}{:else}<span data-mention-token="" data-trigger={part.range.token.trigger}>
+				{part.text}
+			</span>{/if}{/each}{#if !isInput}&#8203;{/if}
 </div>

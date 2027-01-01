@@ -13,14 +13,14 @@ describe('Dialog.Overlay', () => {
 
 	describe('Visibility', () => {
 		it('is not visible when dialog is closed', async () => {
-			render(DialogTest);
+			await render(DialogTest);
 
 			const overlay = document.querySelector('[data-dialog-overlay]');
 			expect(overlay).toBeNull();
 		});
 
 		it('is visible when dialog is open', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -28,7 +28,7 @@ describe('Dialog.Overlay', () => {
 		});
 
 		it('disappears when dialog is closed', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open
@@ -45,7 +45,7 @@ describe('Dialog.Overlay', () => {
 
 	describe('Styling', () => {
 		it('has fixed positioning', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -58,7 +58,7 @@ describe('Dialog.Overlay', () => {
 		});
 
 		it('covers the full viewport with inset: 0', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -71,7 +71,7 @@ describe('Dialog.Overlay', () => {
 		});
 
 		it('has lower z-index than content', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -89,7 +89,7 @@ describe('Dialog.Overlay', () => {
 		});
 
 		it('has semi-transparent background', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();

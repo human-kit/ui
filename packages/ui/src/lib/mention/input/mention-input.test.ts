@@ -8,15 +8,15 @@ function input() {
 }
 
 describe('Mention.Input', () => {
-	it('makes a text input with the plain text of the value', () => {
-		render(MentionTest, { field: 'input', defaultValue: 'Hi @[Ana Gómez](user:1)' });
+	it('makes a text input with the plain text of the value', async () => {
+		await render(MentionTest, { field: 'input', defaultValue: 'Hi @[Ana Gómez](user:1)' });
 		expect(input().type).toBe('text');
 		expect(input().value).toBe('Hi @Ana Gómez');
 		expect(input().getAttribute('autocomplete')).toBe('off');
 	});
 
 	it('takes the combobox role while the suggestions show', async () => {
-		render(MentionTest, { field: 'input', id: 'one' });
+		await render(MentionTest, { field: 'input', id: 'one' });
 		await userEvent.click(input());
 		await userEvent.keyboard('@b');
 		await expect.poll(() => input().getAttribute('role')).toBe('combobox');
@@ -29,7 +29,7 @@ describe('Mention.Input', () => {
 	});
 
 	it('writes the value with the markup to a hidden input', async () => {
-		render(MentionTest, { field: 'input', name: 'body' });
+		await render(MentionTest, { field: 'input', name: 'body' });
 		await userEvent.click(input());
 		await userEvent.keyboard('@c{Enter}');
 		const hidden = document.querySelector('input[name="body"]') as HTMLInputElement;
@@ -38,7 +38,7 @@ describe('Mention.Input', () => {
 
 	it('reports the value and the ranges in onValueChange', async () => {
 		const onValueChange = vi.fn();
-		render(MentionTest, { field: 'input', onValueChange });
+		await render(MentionTest, { field: 'input', onValueChange });
 		await userEvent.click(input());
 		await userEvent.keyboard('@a{Enter}');
 		expect(onValueChange).toHaveBeenLastCalledWith('@[Ana Gómez](user:1) ', {
@@ -49,7 +49,7 @@ describe('Mention.Input', () => {
 	});
 
 	it('keeps the token text when the user types an undo', async () => {
-		render(MentionTest, { field: 'input' });
+		await render(MentionTest, { field: 'input' });
 		await userEvent.click(input());
 		await userEvent.keyboard('@a{Enter}');
 		expect(input().value).toBe('@Ana Gómez ');

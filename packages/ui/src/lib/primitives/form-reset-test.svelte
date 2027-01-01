@@ -139,13 +139,15 @@
 {#snippet hex()}<ColorPicker.HexField />{/snippet}
 {#snippet lists()}
 	<TransferList.Source label="Available">
-		{#snippet children(item: Fruit)}<TransferList.Item {item}>{item.name}</TransferList.Item
-			>{/snippet}
+		{#snippet children(item: Fruit)}<TransferList.Item {item}>
+				{item.name}
+			</TransferList.Item>{/snippet}
 	</TransferList.Source>
 	<TransferList.MoveAll to="target">Move all</TransferList.MoveAll>
 	<TransferList.Target label="Selected">
-		{#snippet children(item: Fruit)}<TransferList.Item {item}>{item.name}</TransferList.Item
-			>{/snippet}
+		{#snippet children(item: Fruit)}<TransferList.Item {item}>
+				{item.name}
+			</TransferList.Item>{/snippet}
 	</TransferList.Target>
 {/snippet}
 

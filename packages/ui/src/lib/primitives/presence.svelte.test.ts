@@ -58,7 +58,7 @@ describe('a transition', () => {
 		for (const [enter, exit] of NAMES) {
 			it(`of ${surface} written with ${enter} moves by the second frame`, async () => {
 				css(fade('panel', enter, exit, 400));
-				render(PresenceMotionTest, { surface });
+				await render(PresenceMotionTest, { surface });
 				await nextFrame();
 				toggle();
 
@@ -76,7 +76,7 @@ describe('a transition', () => {
 
 			it(`of ${surface} written with ${enter} turns back from where it is`, async () => {
 				css(fade('panel', enter, exit, 1500));
-				render(PresenceMotionTest, { surface, open: true });
+				await render(PresenceMotionTest, { surface, open: true });
 				await framesUntil(() => opacity('panel') === 1, 4000);
 				toggle();
 				await framesUntil(() => opacity('panel') < 0.5);
@@ -104,7 +104,7 @@ describe('a transition', () => {
 		css(`${fade('overlay', 'data-entering', 'data-exiting', 400)}
 			@keyframes hk-in { from { opacity: 0; } }
 			[data-testid='panel'][data-entering] { animation: hk-in 400ms linear; }`);
-		render(PresenceMotionTest, { surface: 'dialog' });
+		await render(PresenceMotionTest, { surface: 'dialog' });
 		await nextFrame();
 		toggle();
 
@@ -116,7 +116,7 @@ describe('a transition', () => {
 
 	it('with starting styles keeps data-entering until it ends', async () => {
 		css(fade('panel', 'data-starting-style', 'data-ending-style', 300));
-		render(PresenceMotionTest, { surface: 'popover' });
+		await render(PresenceMotionTest, { surface: 'popover' });
 		toggle();
 		await framesUntil(() => opacity('panel') > 0.3);
 
@@ -129,7 +129,7 @@ describe('a transition', () => {
 	it('of a drawer keeps data-entering until the slide ends', async () => {
 		css(`[data-testid='panel'] { transition: translate 300ms linear; }
 			[data-testid='panel'][data-starting-style] { translate: 0 100%; }`);
-		render(PresenceMotionTest, { surface: 'drawer' });
+		await render(PresenceMotionTest, { surface: 'drawer' });
 		toggle();
 		await nextFrame();
 		await nextFrame();
@@ -148,7 +148,7 @@ describe('a keyframe animation', () => {
 
 	it('plays to its end while data-entering is on', async () => {
 		css(`${KEYFRAMES} [data-testid='panel'][data-entering] { animation: hk-in 300ms linear; }`);
-		render(PresenceMotionTest, { surface: 'popover' });
+		await render(PresenceMotionTest, { surface: 'popover' });
 		toggle();
 		await framesUntil(() => opacity('panel') > 0.5 && opacity('panel') < 1);
 
@@ -164,7 +164,7 @@ describe('a keyframe animation', () => {
 	it('plays on an element that has a transition too', async () => {
 		css(`${KEYFRAMES} [data-testid='panel'] { transition: color 100ms; }
 			[data-testid='panel'][data-entering] { animation: hk-in 300ms linear; }`);
-		render(PresenceMotionTest, { surface: 'popover' });
+		await render(PresenceMotionTest, { surface: 'popover' });
 		toggle();
 		await framesUntil(() => opacity('panel') > 0.6 && opacity('panel') < 1);
 
@@ -174,7 +174,7 @@ describe('a keyframe animation', () => {
 	it('of the content plays under a panel with a transition', async () => {
 		css(`${KEYFRAMES} [data-testid='panel'] { transition: opacity 400ms linear; }
 			[data-entering] [data-testid='child'] { animation: hk-in 400ms linear; }`);
-		render(PresenceMotionTest, { surface: 'popover' });
+		await render(PresenceMotionTest, { surface: 'popover' });
 		toggle();
 		await framesUntil(() => opacity('child') > 0.5 && opacity('child') < 1);
 
@@ -184,7 +184,7 @@ describe('a keyframe animation', () => {
 	it('of the overlay plays over a panel with a transition', async () => {
 		css(`${KEYFRAMES} ${fade('panel', 'data-entering', 'data-exiting', 100)}
 			[data-testid='overlay'][data-entering] { animation: hk-in 400ms linear; }`);
-		render(PresenceMotionTest, { surface: 'dialog' });
+		await render(PresenceMotionTest, { surface: 'dialog' });
 		toggle();
 		await framesUntil(() => opacity('overlay') > 0.6, 3000);
 
@@ -194,7 +194,7 @@ describe('a keyframe animation', () => {
 	it('that repeats without end does not hold the start values', async () => {
 		css(`${fade('panel', 'data-entering', 'data-exiting', 400)} ${KEYFRAMES}
 			[data-testid='child'] { animation: hk-in 400ms linear infinite; }`);
-		render(PresenceMotionTest, { surface: 'popover' });
+		await render(PresenceMotionTest, { surface: 'popover' });
 		await nextFrame();
 		toggle();
 
@@ -207,7 +207,7 @@ describe('a keyframe animation', () => {
 describe('a panel that is open from the start', () => {
 	it('shows with no enter', async () => {
 		css(fade('panel', 'data-starting-style', 'data-ending-style', 400));
-		render(PresenceMotionTest, { surface: 'dialog', open: true });
+		await render(PresenceMotionTest, { surface: 'dialog', open: true });
 
 		expect(get('panel').hasAttribute('data-starting-style')).toBe(false);
 		expect(get('panel').hasAttribute('data-entering')).toBe(false);
@@ -226,7 +226,7 @@ describe('an exit with no motion', () => {
 	}
 
 	it('never paints two parts that change places', async () => {
-		render(PresenceSwapTest);
+		await render(PresenceSwapTest);
 		expect(parts()).toBe(1);
 		expect(await framesAfterSwap(4)).toEqual([1, 1, 1, 1]);
 		expect(await framesAfterSwap(4)).toEqual([1, 1, 1, 1]);
@@ -239,20 +239,20 @@ describe('an exit with no motion', () => {
 		['an animation', 'animation-name:none;animation-duration:600ms']
 	]) {
 		it(`does not wait for the duration of ${name} that is none`, async () => {
-			render(PresenceSwapTest, { exit });
+			await render(PresenceSwapTest, { exit });
 			expect(await framesAfterSwap(4)).toEqual([1, 1, 1, 1]);
 		});
 	}
 
 	it('keeps the part that goes out until its motion ends', async () => {
-		render(PresenceSwapTest, { exit: 'opacity:0;transition:opacity 600ms' });
+		await render(PresenceSwapTest, { exit: 'opacity:0;transition:opacity 600ms' });
 		expect((await framesAfterSwap(2)).at(-1)).toBe(2);
 		await expect.poll(parts, { timeout: 3000 }).toBe(1);
 		expect(get('part').textContent).toBe('B');
 	});
 
 	it('keeps the element when it opens again before the exit is in the DOM', async () => {
-		render(PresenceMotionTest, { surface: 'popover' });
+		await render(PresenceMotionTest, { surface: 'popover' });
 		toggle();
 		await framesUntil(() => !!find('panel') && !get('panel').hasAttribute('data-entering'));
 		const panel = get('panel');
@@ -269,7 +269,7 @@ describe('an exit with no motion', () => {
 	});
 
 	it('goes in the frame of the close, and gives the focus back', async () => {
-		render(PresenceMotionTest, { surface: 'menu' });
+		await render(PresenceMotionTest, { surface: 'menu' });
 		const trigger = document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!;
 		trigger.focus();
 		trigger.click();
@@ -300,7 +300,7 @@ describe('a surface with display: none', () => {
 		] as const) {
 			it(`of ${surface} finishes its enter and its exit, with ${name}`, async () => {
 				css(`${motion} [data-testid='panel'] { display: none !important; }`);
-				render(PresenceMotionTest, { surface });
+				await render(PresenceMotionTest, { surface });
 				await nextFrame();
 
 				toggle();
@@ -319,7 +319,7 @@ describe('a surface with display: none', () => {
 			[data-toast-root][data-starting-style], [data-toast-root][data-ending-style] { opacity: 0; }
 			[data-toast-viewport] { display: none !important; }`);
 		let manager: ToastManager | undefined;
-		render(ToastTest, { timeout: 0, onManager: (value: ToastManager) => (manager = value) });
+		await render(ToastTest, { timeout: 0, onManager: (value: ToastManager) => (manager = value) });
 		await framesUntil(() => !!manager);
 		const toast = () => document.querySelector('[data-toast-root]');
 
@@ -333,7 +333,7 @@ describe('a surface with display: none', () => {
 
 	it('that hides in the middle of its exit goes away', async () => {
 		css(fade('panel', 'data-starting-style', 'data-ending-style', 300));
-		render(PresenceMotionTest, { surface: 'popover', open: true });
+		await render(PresenceMotionTest, { surface: 'popover', open: true });
 		await framesUntil(() => opacity('panel') === 1, 3000);
 
 		toggle();

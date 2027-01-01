@@ -14,8 +14,8 @@ async function scrollTo(scroller: HTMLElement, left: number) {
 	await frame();
 }
 
-function setup() {
-	const screen = render(DataGridCellSpanTest);
+async function setup() {
+	const screen = await render(DataGridCellSpanTest);
 	const scroller = screen.container.querySelector<HTMLElement>('[data-scroller]')!;
 	return { scroller, max: () => scroller.scrollWidth - scroller.clientWidth };
 }
@@ -36,7 +36,7 @@ const positions = [
 describe('DataGrid.Cell span', () => {
 	for (const [name, at] of positions) {
 		it(`lines every cell and filler up with its header at ${name}`, async () => {
-			const { scroller, max } = setup();
+			const { scroller, max } = await setup();
 			await frame();
 			await scrollTo(scroller, at(max()));
 			const heads = headers(scroller);
@@ -63,7 +63,7 @@ describe('DataGrid.Cell span', () => {
 		});
 
 		it(`keeps the right-pinned cell at the edge of the scroller at ${name}`, async () => {
-			const { scroller, max } = setup();
+			const { scroller, max } = await setup();
 			await frame();
 			await scrollTo(scroller, at(max()));
 			const box = scroller.getBoundingClientRect();
@@ -76,7 +76,7 @@ describe('DataGrid.Cell span', () => {
 	}
 
 	it('leaves the style text alone while the window of cells moves', async () => {
-		const { scroller, max } = setup();
+		const { scroller, max } = await setup();
 		await frame();
 		const style = scroller.querySelector('[role="grid"] > style')!;
 		const rewrites: MutationRecord[] = [];
@@ -98,7 +98,7 @@ describe('DataGrid.Cell span', () => {
 	});
 
 	it('makes rows as wide as every column together', async () => {
-		const { scroller, max } = setup();
+		const { scroller, max } = await setup();
 		await frame();
 		await scrollTo(scroller, max());
 		let total = 0;
@@ -110,7 +110,7 @@ describe('DataGrid.Cell span', () => {
 	});
 
 	it('follows a column resized under a filler while the board is being looked at', async () => {
-		const { scroller, max } = setup();
+		const { scroller, max } = await setup();
 		await frame();
 		await scrollTo(scroller, max());
 		const resizer = scroller.querySelector('[data-testid="resizer-c1"]')!;

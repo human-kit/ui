@@ -17,9 +17,9 @@
 
 <!-- The elements of the toast parts that `server-element.svelte` has no snippet for. -->
 {#snippet serverButton(part: ElementPart)}
-	<button {...serverAttributes(part)}
-		>{@render (part.content as Snippet<[ElementPart]> | undefined)?.(part)}</button
-	>
+	<button {...serverAttributes(part)}>
+		{@render (part.content as Snippet<[ElementPart]> | undefined)?.(part)}
+	</button>
 {/snippet}
 
 {#snippet serverParagraph(part: ElementPart)}

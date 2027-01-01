@@ -27,14 +27,14 @@ function pointer(type: string, at: Point, init: PointerEventInit = {}, axis = 'y
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 beforeEach(async () => {
-	await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+	await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 });
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('ScrollArea.Scrollbar', () => {
 	it('is hidden from assistive technology, and takes no focus', async () => {
-		render(ScrollAreaTest, { visibility: 'auto' });
+		await render(ScrollAreaTest, { visibility: 'auto' });
 		await measured();
 		const viewport = byTestId('viewport');
 		expect(byTestId('bar-y').getAttribute('aria-hidden')).toBe('true');
@@ -45,13 +45,13 @@ describe('ScrollArea.Scrollbar', () => {
 
 	// Safari knows only the name with the prefix.
 	it('selects no text under a long press on it', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		expect(getComputedStyle(byTestId('bar-y')).webkitUserSelect).toBe('none');
 	});
 
 	it('moves by a page on a press of the track, and stops at the edge', async () => {
-		render(ScrollAreaTest, { visibility: 'auto' });
+		await render(ScrollAreaTest, { visibility: 'auto' });
 		await measured();
 		const viewport = byTestId('viewport');
 		await userEvent.click(byTestId('bar-y'), { position: { x: 5, y: 95 } });
@@ -65,7 +65,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('repeats while the user holds the press, until the thumb is under the pointer', async () => {
-		render(ScrollAreaTest, { height: 1000 });
+		await render(ScrollAreaTest, { height: 1000 });
 		await measured();
 		const viewport = byTestId('viewport');
 		pointer('pointerdown', { x: 5, y: 60 });
@@ -91,7 +91,7 @@ describe('ScrollArea.Scrollbar', () => {
 
 	it('stops at the release of a long press, like a native scrollbar', async () => {
 		// Long enough that the repeats run ahead of a smooth scroll during the whole press.
-		render(ScrollAreaTest, { height: 100_000 });
+		await render(ScrollAreaTest, { height: 100_000 });
 		await measured();
 		const viewport = byTestId('viewport');
 		pointer('pointerdown', { x: 5, y: 95 });
@@ -108,7 +108,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('ignores the moves and the release of another pointer', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		const pen = { pointerId: 2, pointerType: 'pen' };
@@ -124,7 +124,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('keeps the press of the first pointer at a press of a second one', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		const finger = { pointerId: 2, pointerType: 'touch' };
@@ -141,7 +141,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('keeps the thumb under the pointer after a change of `dir` in a held press', async () => {
-		render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
+		await render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
 		await measured();
 		pointer('pointerdown', { x: 10, y: 5 }, {}, 'x');
 		byTestId('root').parentElement!.dir = 'rtl';
@@ -154,7 +154,7 @@ describe('ScrollArea.Scrollbar', () => {
 
 	// Such a bar gets no release, and each finger is a new pointer.
 	it('takes a new press after the bar of a held one left the page', async () => {
-		const screen = render(ScrollAreaTest);
+		const screen = await render(ScrollAreaTest);
 		await measured();
 		pointer('pointerdown', { x: 5, y: 10 }, { pointerId: 2, pointerType: 'touch' });
 		await screen.rerender({ bars: false });
@@ -168,7 +168,7 @@ describe('ScrollArea.Scrollbar', () => {
 
 	// Such a bar gets no release.
 	it('stops the repeats of a held press when its bar leaves the page', async () => {
-		const screen = render(ScrollAreaTest, { height: 100_000 });
+		const screen = await render(ScrollAreaTest, { height: 100_000 });
 		await measured();
 		const scrollTo = vi.spyOn(byTestId('viewport'), 'scrollTo');
 		pointer('pointerdown', { x: 5, y: 90 });
@@ -180,7 +180,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('ends a drag when its bar leaves the page', async () => {
-		const screen = render(ScrollAreaTest, { visibility: 'always' });
+		const screen = await render(ScrollAreaTest, { visibility: 'always' });
 		await measured();
 		pointer('pointerdown', { x: 5, y: 10 });
 		await expect.poll(() => byTestId('bar-y').getAttribute('data-dragging')).toBe('true');
@@ -192,7 +192,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('keeps a held press when its bar renders other content', async () => {
-		const screen = render(ScrollAreaTest, { height: 100_000 });
+		const screen = await render(ScrollAreaTest, { height: 100_000 });
 		await measured();
 		const scrollTo = vi.spyOn(byTestId('viewport'), 'scrollTo');
 		pointer('pointerdown', { x: 5, y: 90 });
@@ -212,7 +212,7 @@ describe('ScrollArea.Scrollbar', () => {
 		['pointerup', 'lostpointercapture'],
 		['lostpointercapture', 'pointerup']
 	])('ends the paging once, at %s and then %s', async (first, second) => {
-		render(ScrollAreaTest, { height: 100_000 });
+		await render(ScrollAreaTest, { height: 100_000 });
 		await measured();
 		// The content does not move, thus the repeats are ahead of it at the release.
 		const scrollTo = vi.spyOn(byTestId('viewport'), 'scrollTo').mockImplementation(() => undefined);
@@ -226,7 +226,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('goes to the pointer with Shift, and the thumb then follows it', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		pointer('pointerdown', { x: 5, y: 62 }, { shiftKey: true });
@@ -241,7 +241,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('drags the thumb, and keeps the point that the user pressed', async () => {
-		render(ScrollAreaTest, { hideDelay: 30 });
+		await render(ScrollAreaTest, { hideDelay: 30 });
 		await measured();
 		const viewport = byTestId('viewport');
 		const down = pointer('pointerdown', { x: 5, y: 10 });
@@ -267,7 +267,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('drags with a real pointer', async () => {
-		render(ScrollAreaTest, { visibility: 'auto' });
+		await render(ScrollAreaTest, { visibility: 'auto' });
 		await measured();
 		const thumb = byTestId('thumb-y');
 		await userEvent.dragAndDrop(thumb, byTestId('bar-y'), {
@@ -278,7 +278,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('lets a finger scroll through the track, and keeps the thumb for the finger', async () => {
-		render(ScrollAreaTest, { visibility: 'always' });
+		await render(ScrollAreaTest, { visibility: 'always' });
 		await measured();
 		const bar = byTestId('bar-y');
 		const rect = bar.getBoundingClientRect();
@@ -304,7 +304,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('ignores another button, and a content that fits', async () => {
-		const screen = render(ScrollAreaTest, { visibility: 'always' });
+		const screen = await render(ScrollAreaTest, { visibility: 'always' });
 		await measured();
 		expect(pointer('pointerdown', { x: 5, y: 90 }, { button: 2 }).defaultPrevented).toBe(false);
 		await screen.rerender({ height: 20 });
@@ -313,7 +313,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('drags the horizontal thumb from the right in a right-to-left area', async () => {
-		render(ScrollAreaTest, { orientation: 'horizontal', width: 400, dir: 'rtl' });
+		await render(ScrollAreaTest, { orientation: 'horizontal', width: 400, dir: 'rtl' });
 		await measured();
 		const viewport = byTestId('viewport');
 		await expect.poll(() => thumbOffset('x')).toBe(100);
@@ -328,7 +328,7 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('scrolls the content with a wheel over the scrollbar, and lets the page scroll at an edge', async () => {
-		render(ScrollAreaTest, { visibility: 'auto' });
+		await render(ScrollAreaTest, { visibility: 'auto' });
 		await measured();
 		const wheel = (init: WheelEventInit) => {
 			const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
@@ -345,25 +345,25 @@ describe('ScrollArea.Scrollbar', () => {
 	});
 
 	it('shows data-hovered while the pointer is on it', async () => {
-		render(ScrollAreaTest, { visibility: 'auto' });
+		await render(ScrollAreaTest, { visibility: 'auto' });
 		await measured();
 		await userEvent.hover(byTestId('bar-y'));
 		expect(byTestId('bar-y').getAttribute('data-hovered')).toBe('true');
 		expect(byTestId('thumb-y').getAttribute('data-hovered')).toBe('true');
-		await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+		await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 		expect(byTestId('bar-y').hasAttribute('data-hovered')).toBe(false);
 	});
 
 	it('calls the handler of the consumer', async () => {
 		const onpointerdown = vi.fn();
-		render(ScrollAreaTest, { barProps: { onpointerdown }, visibility: 'auto' });
+		await render(ScrollAreaTest, { barProps: { onpointerdown }, visibility: 'auto' });
 		await measured();
 		await userEvent.click(byTestId('bar-y'), { position: { x: 5, y: 5 } });
 		expect(onpointerdown).toHaveBeenCalledTimes(1);
 	});
 
 	it('ends a press when the area goes', async () => {
-		const screen = render(ScrollAreaTest, { height: 5000 });
+		const screen = await render(ScrollAreaTest, { height: 5000 });
 		await measured();
 		const viewport = byTestId('viewport');
 		const scrollTo = vi.spyOn(viewport, 'scrollTo');

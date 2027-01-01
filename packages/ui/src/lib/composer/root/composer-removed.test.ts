@@ -27,7 +27,7 @@ describe('Composer that leaves the page with the focus', () => {
 	});
 
 	it('throws nothing', async () => {
-		const screen = render(ComposerRemovedTest);
+		const screen = await render(ComposerRemovedTest);
 		await expect.poll(editor).not.toBeNull();
 		await userEvent.click(editor()!);
 		expect(document.activeElement).toBe(editor());
@@ -39,7 +39,7 @@ describe('Composer that leaves the page with the focus', () => {
 	});
 
 	it('throws nothing while the mention list is open', async () => {
-		const screen = render(ComposerRemovedTest, { props: { mention: true } });
+		const screen = await render(ComposerRemovedTest, { props: { mention: true } });
 		await expect.poll(editor).not.toBeNull();
 		await userEvent.click(editor()!);
 		await userEvent.keyboard('@');

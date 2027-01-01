@@ -15,7 +15,7 @@ type Case = {
 	given: () => unknown;
 	other: () => unknown;
 	/** `extra`: more props, for the controlled mode. */
-	mount: (value: unknown, extra?: object) => (value: unknown) => Promise<void>;
+	mount: (value: unknown, extra?: object) => Promise<(value: unknown) => Promise<void>>;
 	change: () => unknown;
 	read: () => unknown;
 };
@@ -45,9 +45,9 @@ const state = (
 	other,
 	change,
 	read: readState,
-	mount(value, extra) {
+	async mount(value, extra) {
 		const all = (next: unknown) => ({ ...props, ...extra, ...more(prop, next) });
-		const { rerender } = render(KeptPropTest, { state: name, more: all(value) });
+		const { rerender } = await render(KeptPropTest, { state: name, more: all(value) });
 		return (next) => rerender({ more: all(next) });
 	}
 });
@@ -57,10 +57,10 @@ const control = (name: ControlName, given: () => unknown, other: () => unknown):
 	other,
 	change: CASES[name].change,
 	read: readControl,
-	mount(value, extra) {
+	async mount(value, extra) {
 		const props = { control: name, style: 'default' as const, first: undefined };
 		const all = (next: unknown) => ({ ...extra, ...more('value', next) });
-		const { rerender } = render(FormResetTest, { ...props, more: all(value) });
+		const { rerender } = await render(FormResetTest, { ...props, more: all(value) });
 		return (next) => rerender({ more: all(next) });
 	}
 });
@@ -83,8 +83,8 @@ const table = (
 		hidden: ['name', 'role'].filter((id) => context.isColumnHidden(id)),
 		widths: [...context.getColumnWidths()]
 	}),
-	mount(value) {
-		const { rerender } = render(KeptContentTest, {
+	async mount(value) {
+		const { rerender } = await render(KeptContentTest, {
 			table: name,
 			more: more(prop, value),
 			onContext: (next: TableContext) => (context = next)
@@ -134,9 +134,9 @@ const cases: Record<string, Case> = {
 			await userEvent.keyboard('{ArrowLeft}');
 		},
 		read: () => page.getByRole('treeitem').elements().length,
-		mount(value, extra) {
+		async mount(value, extra) {
 			const all = (next: unknown) => ({ ...extra, ...more('expandedKeys', next) });
-			const { rerender } = render(KeptContentTreeTest, { more: all(value) });
+			const { rerender } = await render(KeptContentTreeTest, { more: all(value) });
 			return (next) => rerender({ more: all(next) });
 		}
 	},
@@ -184,7 +184,7 @@ for (const name of ['Table', 'DataGrid'] as const) {
 describe('a new object with the content that the parent gave last', () => {
 	describe.each(Object.entries(cases))('%s', (_, { given, other, mount, change, read }) => {
 		it('keeps what the user did, each time', async () => {
-			const give = mount(given());
+			const give = await mount(given());
 			await settle();
 			const before = read();
 			await change();
@@ -199,7 +199,7 @@ describe('a new object with the content that the parent gave last', () => {
 		});
 
 		it('follows the parent to a different content, and back', async () => {
-			const give = mount(other());
+			const give = await mount(other());
 			await settle();
 			const first = read();
 			await give(given());
@@ -231,7 +231,7 @@ describe('a new object with the content that the parent gave last', () => {
 		['Tree, expandedKeys', 'controlledExpandedKeys']
 	])('%s refuses a change with `%s`', async (name, flag) => {
 		const { given, other, mount, change, read } = cases[name];
-		const give = mount(given(), { [flag]: true });
+		const give = await mount(given(), { [flag]: true });
 		await settle();
 		const before = read();
 		await change();
@@ -268,7 +268,7 @@ describe('a new object with the content that the parent gave last', () => {
 		'%s takes the first %s back from a parent with a binding',
 		async (part, prop, act) => {
 			let refused = 0;
-			render(KeptContentBoundTest, {
+			await render(KeptContentBoundTest, {
 				part,
 				prop,
 				onContext: (next: TableContext) => (context = next),
@@ -296,7 +296,7 @@ describe('a new object with the content that the parent gave last', () => {
 					? control(name, apple, none)
 					: state(name, 'value', one, none, () => press('two'));
 			const value = name === 'CheckboxGroup' ? apple() : one();
-			const give = mount([]);
+			const give = await mount([]);
 			await give(value);
 			await settle();
 			const before = read();
@@ -316,7 +316,7 @@ describe('a new object with the content that the parent gave last', () => {
 	it('follows a list that the parent changed in place, then gave again as a copy', async () => {
 		const { given, mount, change, read } = cases.ListBox;
 		const value = given() as string[];
-		const give = mount(value);
+		const give = await mount(value);
 		await settle();
 		const before = read();
 		await change();

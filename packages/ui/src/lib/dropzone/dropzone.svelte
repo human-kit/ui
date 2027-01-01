@@ -309,6 +309,6 @@
 	onchange={handleInputChange}
 />
 
-<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}
-	>{announcement}</span
->
+<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>
+	{announcement}
+</span>

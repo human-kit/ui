@@ -30,7 +30,7 @@ async function setup(kind: 'input' | 'textarea' = 'textarea') {
 			asked = query;
 			request = { resolve, reject };
 		});
-	render(MentionTest, { field: kind, triggers: [{ char: '@', items, debounce: 0 }] });
+	await render(MentionTest, { field: kind, triggers: [{ char: '@', items, debounce: 0 }] });
 	await userEvent.click(field());
 	/** Waits for the request of the query, and answers it with a row for each label. */
 	const answer = async (query: string, labels: string[]) => {
@@ -155,7 +155,7 @@ it.each([true, false])(
 			{ id: '1', label: 'Alba' },
 			{ id: '2', label: 'Alma' }
 		];
-		render(MentionTest, { autoHighlight, triggers: [{ char: '@', items, debounce: 0 }] });
+		await render(MentionTest, { autoHighlight, triggers: [{ char: '@', items, debounce: 0 }] });
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await userEvent.keyboard(autoHighlight ? '{ArrowDown}' : '{ArrowDown}{ArrowDown}');

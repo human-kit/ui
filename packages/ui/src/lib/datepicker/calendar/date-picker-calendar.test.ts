@@ -44,7 +44,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('marks dates outside min/max as unavailable', async () => {
-		render(DatePickerTest, {
+		await render(DatePickerTest, {
 			defaultOpen: true,
 			minValue: '2026-02-10',
 			maxValue: '2026-02-20'
@@ -58,7 +58,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('disables the page triggers when the picker bounds confine the visible month', async () => {
-		const screen = render(DatePickerTest, {
+		const screen = await render(DatePickerTest, {
 			defaultOpen: true,
 			minValue: '2026-02-05',
 			maxValue: '2026-02-20'
@@ -72,7 +72,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('refreshes calendar availability when minValue changes while the popover is open', async () => {
-		const screen = render(DatePickerMinChangeTest, {
+		const screen = await render(DatePickerMinChangeTest, {
 			defaultValue: '2026-02-10',
 			nextMinValue: '2026-02-15'
 		});
@@ -91,7 +91,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('updates root value when selecting a valid calendar date', async () => {
-		render(DatePickerTest, { defaultOpen: true });
+		await render(DatePickerTest, { defaultOpen: true });
 		const dateCell = getGridCellByDate('2026-02-15');
 
 		await dateCell.click();
@@ -101,7 +101,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('applies custom date unavailability with min/max constraints', async () => {
-		render(DatePickerTest, {
+		await render(DatePickerTest, {
 			defaultOpen: true,
 			minValue: '2026-02-10',
 			maxValue: '2026-02-20',
@@ -116,7 +116,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('opens calendar on the typed short-year value instead of fallback month', async () => {
-		const screen = render(DatePickerLocaleTypingTest);
+		const screen = await render(DatePickerLocaleTypingTest);
 		const daySegment = getSegment('day');
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
@@ -140,7 +140,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('keeps initial focus implicit on selected date until arrow navigation', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -161,7 +161,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('shows initial calendar focus as focus-visible when opened from keyboard', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		trigger.element()?.focus();
@@ -176,7 +176,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('does not focus previous trigger while opening popover', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -186,7 +186,7 @@ describe('DatePicker.Calendar', () => {
 	});
 
 	it('keeps initial focus implicit on today when there is no selected value', async () => {
-		const screen = render(DatePickerEmptyTest);
+		const screen = await render(DatePickerEmptyTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 		const today = formatCalendarDate(getTodayUtcDate());
 		const tomorrow = formatCalendarDate(addDays(getTodayUtcDate(), 1));
@@ -213,7 +213,7 @@ describe('DatePicker.Calendar', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			render(DatePickerCalendarUnsafePropsTest);
+			await render(DatePickerCalendarUnsafePropsTest);
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 			const dayCell = getGridCellByDate('2026-02-12');

@@ -8,8 +8,8 @@ const rect = (id: string) =>
 afterEach(() => (document.documentElement.dir = ''));
 
 describe('Meter.Indicator', () => {
-	it('fills the track from the start edge', () => {
-		render(MeterTest, { value: 40 });
+	it('fills the track from the start edge', async () => {
+		await render(MeterTest, { value: 40 });
 		expect(rect('indicator').left).toBe(rect('track').left);
 		expect(rect('indicator').width).toBe(80);
 		expect(rect('indicator').height).toBe(8);
@@ -17,14 +17,14 @@ describe('Meter.Indicator', () => {
 		expect(document.querySelector('[data-testid="indicator"]')!.id).toBe('fill');
 	});
 
-	it('fills from the right on a right-to-left page', () => {
+	it('fills from the right on a right-to-left page', async () => {
 		document.documentElement.dir = 'rtl';
-		render(MeterTest, { value: 40 });
+		await render(MeterTest, { value: 40 });
 		expect(rect('indicator').right).toBe(rect('track').right);
 	});
 
-	it('fills a vertical track from the bottom', () => {
-		render(MeterTest, { value: 50, orientation: 'vertical' });
+	it('fills a vertical track from the bottom', async () => {
+		await render(MeterTest, { value: 50, orientation: 'vertical' });
 		expect(rect('indicator').bottom).toBe(rect('track').bottom);
 		expect(rect('indicator').height).toBe(4);
 		expect(rect('indicator').width).toBe(200);

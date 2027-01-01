@@ -178,8 +178,10 @@
 					style:transform-origin={ctx.origin(lx, ly)}
 					dy="0.32em"
 					text-anchor={side(index)}
-					visibility={circle.fits[index] ? undefined : 'hidden'}>{ctx.formatX(index)}</text
+					visibility={circle.fits[index] ? undefined : 'hidden'}
 				>
+					{ctx.formatX(index)}
+				</text>
 			{/each}
 		</g>
 	{/if}

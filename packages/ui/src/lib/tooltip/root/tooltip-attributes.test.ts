@@ -9,8 +9,8 @@ function byTestId(id: string): HTMLElement {
 }
 
 describe('Tooltip attributes', () => {
-	it('renders the trigger as a button with the attributes of the consumer and its own', () => {
-		render(TooltipAttributesTest);
+	it('renders the trigger as a button with the attributes of the consumer and its own', async () => {
+		await render(TooltipAttributesTest);
 		const trigger = byTestId('trigger');
 		const content = byTestId('content');
 		expect(trigger.tagName).toBe('BUTTON');
@@ -25,7 +25,7 @@ describe('Tooltip attributes', () => {
 	});
 
 	it('follows the props of the consumer that change, appear and go away', async () => {
-		const screen = render(TooltipAttributesTest);
+		const screen = await render(TooltipAttributesTest);
 		const trigger = byTestId('trigger');
 		await screen.rerender({ triggerClass: 'other', contentClass: 'other-panel', extra: true });
 		const content = byTestId('content');
@@ -40,8 +40,8 @@ describe('Tooltip attributes', () => {
 		expect(content.hasAttribute('data-extra')).toBe(false);
 	});
 
-	it('keeps the role of the panel over a role that the consumer passes', () => {
-		render(TooltipAttributesTest);
+	it('keeps the role of the panel over a role that the consumer passes', async () => {
+		await render(TooltipAttributesTest);
 		const content = byTestId('content');
 		expect(content.getAttribute('role')).toBe('tooltip');
 		expect(content.className).toBe('panel');
@@ -51,7 +51,7 @@ describe('Tooltip attributes', () => {
 
 	it('runs the click handler of the consumer, and disables the button natively', async () => {
 		const onTriggerClick = vi.fn();
-		const screen = render(TooltipAttributesTest, { onTriggerClick });
+		const screen = await render(TooltipAttributesTest, { onTriggerClick });
 		const trigger = byTestId('trigger') as HTMLButtonElement;
 		trigger.click();
 		expect(onTriggerClick).toHaveBeenCalledTimes(1);

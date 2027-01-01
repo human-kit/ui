@@ -32,7 +32,7 @@ describe('Menu item that leaves the page while a key is down on it', () => {
 		['Enter', '{Enter>}', '{/Enter}'],
 		['Space', '{ >}', '{/ }']
 	])('throws nothing with %s down', async (_, down, up) => {
-		const screen = render(MenuItemRemovedTest);
+		const screen = await render(MenuItemRemovedTest);
 		await userEvent.click(document.querySelector('button')!);
 		await expect.poll(first).toBeDefined();
 		first()!.focus();

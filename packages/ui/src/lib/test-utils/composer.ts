@@ -13,7 +13,7 @@ export async function setupComposer(
 	props: Record<string, unknown> = {}
 ) {
 	let context: ComposerContext | undefined;
-	const screen = render(harness, {
+	const screen = await render(harness, {
 		...props,
 		onContext: (value: ComposerContext) => (context = value)
 	});

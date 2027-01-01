@@ -37,9 +37,9 @@
 						</Stepper.Title>
 					</Stepper.Item>
 				</Stepper.List>
-				<span class="text-neutral-500 tabular-nums dark:text-neutral-400"
-					>{index + 1} of {count}</span
-				>
+				<span class="text-neutral-500 tabular-nums dark:text-neutral-400">
+					{index + 1} of {count}
+				</span>
 			</div>
 			<div class="mt-2 h-1 bg-neutral-200 dark:bg-neutral-800">
 				<div

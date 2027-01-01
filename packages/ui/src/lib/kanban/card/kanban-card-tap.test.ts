@@ -13,7 +13,7 @@ const menu = () => document.querySelector('[role="menu"]');
 describe('Kanban card, a slow tap on its menu button', () => {
 	it('opens the menu, with synthetic pointers', async () => {
 		const onDragStart = vi.fn();
-		render(KanbanTest, { withMenus: true, onDragStart });
+		await render(KanbanTest, { withMenus: true, onDragStart });
 		const trigger = byTestId('trigger-a');
 		const touch = { pointerType: 'touch', pointerId: 7 };
 		firePointer(trigger, 'pointerdown', center(trigger), touch);
@@ -30,7 +30,7 @@ describe('Kanban card, a slow tap on its menu button', () => {
 
 	it.skipIf(server.browser !== 'chromium')('opens the menu, with a real finger', async () => {
 		const onDragStart = vi.fn();
-		render(KanbanTest, { withMenus: true, onDragStart });
+		await render(KanbanTest, { withMenus: true, onDragStart });
 		const finger = createFinger();
 		await finger.down(byTestId('trigger-a'));
 		await wait(300);

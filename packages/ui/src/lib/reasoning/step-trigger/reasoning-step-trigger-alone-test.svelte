@@ -14,6 +14,6 @@
 </Reasoning.Steps>
 
 <button type="button" data-testid="add-content" onclick={() => (withContent = true)}>Add</button>
-<button type="button" data-testid="remove-content" onclick={() => (withContent = false)}
-	>Remove</button
->
+<button type="button" data-testid="remove-content" onclick={() => (withContent = false)}>
+	Remove
+</button>

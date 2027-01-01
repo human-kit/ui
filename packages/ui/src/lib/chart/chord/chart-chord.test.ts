@@ -21,9 +21,9 @@ const shapesOf = (group: string) =>
 const EXACT = { nodeWidth: 10, padding: 0, labels: false };
 
 describe('Chart.Chord', () => {
-	it('draws an arc for each node and a ribbon for each link', () => {
+	it('draws an arc for each node and a ribbon for each link', async () => {
 		// 12 units on the circle, thus a unit is 30 degrees: North 4, South 5 and West 3 units.
-		render(ChordTest, { chord: EXACT });
+		await render(ChordTest, { chord: EXACT });
 		expect(document.querySelector('[data-mark="chord"]')!.getAttribute('transform')).toBe(
 			'translate(200,100)'
 		);
@@ -39,8 +39,8 @@ describe('Chart.Chord', () => {
 		);
 	});
 
-	it('has the two amounts in the name of a node, and the two nodes in the name of a link', () => {
-		render(ChordTest, { chord: { valueLabel: 'People' } });
+	it('has the two amounts in the name of a node, and the two nodes in the name of a link', async () => {
+		await render(ChordTest, { chord: { valueLabel: 'People' } });
 		expect(names().sort()).toEqual([
 			'North → South, People 3',
 			'North, Out 3, In 1',
@@ -57,13 +57,13 @@ describe('Chart.Chord', () => {
 		]);
 	});
 
-	it('uses the names of the amounts from `valueLabels`', () => {
-		render(ChordTest, { chord: { valueLabels: { out: 'Salidas', in: 'Entradas' } } });
+	it('uses the names of the amounts from `valueLabels`', async () => {
+		await render(ChordTest, { chord: { valueLabels: { out: 'Salidas', in: 'Entradas' } } });
 		expect(names()).toContain('North, Salidas 3, Entradas 1');
 	});
 
 	it('goes around the circle and along the links with the arrow keys', async () => {
-		render(ChordTest, {
+		await render(ChordTest, {
 			data: [
 				{ from: 'North', to: 'South', people: 3 },
 				{ from: 'North', to: 'West', people: 2 }
@@ -94,7 +94,7 @@ describe('Chart.Chord', () => {
 	});
 
 	it('shows the node or the ribbon under the pointer in the tooltip', async () => {
-		render(ChordTest, { chord: EXACT });
+		await render(ChordTest, { chord: EXACT });
 		const svg = document.querySelector('svg')!;
 		// The ring at 45 degrees, then a position near the ring at 75 degrees, which is in the ribbon
 		// from North to South only. Then the ribbon from South to West, at 240 degrees.
@@ -114,7 +114,7 @@ describe('Chart.Chord', () => {
 	it('finds a thin ribbon near the pointer', async () => {
 		// With gaps of 40 pixels, the thin ribbon is the vertical line in the center. Below the
 		// center, the nearest thick ribbon starts at 157 degrees.
-		render(ChordTest, {
+		await render(ChordTest, {
 			chord: { ...EXACT, padding: 40 },
 			data: [
 				{ from: 'a', to: 'b', people: 1000 },
@@ -129,7 +129,7 @@ describe('Chart.Chord', () => {
 
 	it('finds a wide ribbon far from its edges', async () => {
 		// The one ribbon fills the circle.
-		render(ChordTest, { chord: EXACT, data: [{ from: 'a', to: 'b', people: 5 }] });
+		await render(ChordTest, { chord: EXACT, data: [{ from: 'a', to: 'b', people: 5 }] });
 		const svg = document.querySelector('svg')!;
 		for (const [x, y] of [
 			[260, 100],
@@ -145,7 +145,7 @@ describe('Chart.Chord', () => {
 	});
 
 	it('finds the ribbon that is on top of the other ones', async () => {
-		render(ChordTest, {
+		await render(ChordTest, {
 			chord: EXACT,
 			// The first link puts the nodes in the order a, b, c and d, thus the two wide ribbons cross.
 			data: [
@@ -172,7 +172,7 @@ describe('Chart.Chord', () => {
 	});
 
 	it('puts the tooltip of a ribbon at the middle of its curve', async () => {
-		render(ChordTest, { chord: EXACT });
+		await render(ChordTest, { chord: EXACT });
 		await userEvent.keyboard('{Tab}{ArrowDown}');
 		expect(focusedName()).toContain('North → South');
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['North → South']);
@@ -183,8 +183,8 @@ describe('Chart.Chord', () => {
 		expect(parseFloat(tooltip.style.top)).toBeCloseTo(115.9 - 8, 0);
 	});
 
-	it('puts each label on its side of the circle', () => {
-		render(ChordTest);
+	it('puts each label on its side of the circle', async () => {
+		await render(ChordTest);
 		const labels = [...document.querySelectorAll('[data-node-labels] text')];
 		// The middles of the arcs are at 60, 195 and 315 degrees, before the gaps.
 		expect(labels.map((text) => [text.textContent, text.getAttribute('text-anchor')])).toEqual([
@@ -194,8 +194,8 @@ describe('Chart.Chord', () => {
 		]);
 	});
 
-	it('gives the two amounts to a label function', () => {
-		render(ChordTest, {
+	it('gives the two amounts to a label function', async () => {
+		await render(ChordTest, {
 			chord: { labels: ({ name, out, in: into }) => `${name} ${out - into}` }
 		});
 		expect(texts('[data-node-labels] text')).toEqual(['North 2', 'South -1', 'West -1']);
@@ -234,19 +234,19 @@ describe('Chart.Chord', () => {
 			],
 			5
 		]
-	])('draws %s', (_name, data, count) => {
-		render(ChordTest, { data });
+	])('draws %s', async (_name, data, count) => {
+		await render(ChordTest, { data });
 		expect(points()).toHaveLength(count);
 		expect(broken()).toEqual([]);
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(ChordTest, { width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(ChordTest, { width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
 	it('keeps the focus on a node after an update', async () => {
-		const screen = render(ChordTest);
+		const screen = await render(ChordTest);
 		points()
 			.find((p) => p.getAttribute('aria-label') === 'West, Out 1, In 2')!
 			.focus();
@@ -255,25 +255,25 @@ describe('Chart.Chord', () => {
 		expect(focusedName()).toBe('West, Out 10, In 0');
 	});
 
-	it('draws 1,000 links', () => {
+	it('draws 1,000 links', async () => {
 		const data = Array.from({ length: 1000 }, (_, i) => ({
 			from: `n${i % 40}`,
 			to: `n${i % 37}`,
 			people: 1 + (i % 9)
 		}));
-		render(ChordTest, { data });
+		await render(ChordTest, { data });
 		expect(points()).toHaveLength(1040);
 		expect(broken()).toEqual([]);
 	});
 
 	it('has no accessibility violation', async () => {
-		render(ChordTest);
+		await render(ChordTest);
 		expect(await axeViolations()).toBe('');
 	});
 
-	it('does not let a long press select the labels', () => {
+	it('does not let a long press select the labels', async () => {
 		// A finger that stays on a chord selects the word that is near it, and the system shows its handles.
-		render(ChordTest);
+		await render(ChordTest);
 		const group = document.querySelector('[data-node-labels]')!;
 		expect(group.querySelector('text')).not.toBeNull();
 		// WebKit has the prefixed name only.
@@ -287,7 +287,7 @@ describe('Chart.Chord', () => {
 			{ from: 'South', to: 'Western region', people: 2 },
 			{ from: 'Western region', to: 'North', people: 1 }
 		];
-		render(ChordTest, { data, width: 300, height: 300 });
+		await render(ChordTest, { data, width: 300, height: 300 });
 		for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
 		const svg = document.querySelector('svg')!.getBoundingClientRect();
 		const all = [...document.querySelectorAll('[data-node-labels] text')];

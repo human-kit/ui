@@ -10,13 +10,13 @@ describe('Menu.Overlay', () => {
 		document.querySelectorAll('[data-menu-overlay]').forEach((o) => o.remove());
 	});
 
-	it('is not rendered while the menu is closed', () => {
-		render(MenuOverlayTest);
+	it('is not rendered while the menu is closed', async () => {
+		await render(MenuOverlayTest);
 		expect(document.querySelector('[data-menu-overlay]')).toBeNull();
 	});
 
 	it('renders a fixed backdrop beneath the menu panel when open', async () => {
-		const screen = render(MenuOverlayTest, { overlayClass: 'backdrop-dim' });
+		const screen = await render(MenuOverlayTest, { overlayClass: 'backdrop-dim' });
 		const trigger = screen.getByRole('button', { name: 'Open Menu' });
 
 		await trigger.click();
@@ -33,7 +33,7 @@ describe('Menu.Overlay', () => {
 	});
 
 	it('exposes presence data attributes while entering', async () => {
-		const screen = render(MenuOverlayTest, { overlayClass: 'presence-overlay' });
+		const screen = await render(MenuOverlayTest, { overlayClass: 'presence-overlay' });
 		const trigger = screen.getByRole('button', { name: 'Open Menu' });
 
 		await trigger.click();
@@ -48,7 +48,7 @@ describe('Menu.Overlay', () => {
 	});
 
 	it('stays mounted while exiting and unmounts after its motion ends', async () => {
-		const screen = render(MenuOverlayTest, { overlayClass: 'presence-overlay' });
+		const screen = await render(MenuOverlayTest, { overlayClass: 'presence-overlay' });
 		const trigger = screen.getByRole('button', { name: 'Open Menu' });
 
 		await trigger.click();
@@ -67,7 +67,7 @@ describe('Menu.Overlay', () => {
 	});
 
 	it('closes the menu when the backdrop is pressed', async () => {
-		const screen = render(MenuOverlayTest);
+		const screen = await render(MenuOverlayTest);
 		const trigger = screen.getByRole('button', { name: 'Open Menu' });
 
 		await trigger.click();

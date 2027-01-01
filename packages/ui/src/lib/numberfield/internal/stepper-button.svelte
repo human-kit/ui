@@ -35,8 +35,10 @@
 		onpointerout={stepper.handleEvent}
 		onmousedown={stepper.handleEvent}
 		onfocusin={stepper.handleEvent}
-		onfocusout={stepper.handleEvent}>{@render hostContent(stepper)}</button
+		onfocusout={stepper.handleEvent}
 	>
+		{@render hostContent(stepper)}
+	</button>
 {/snippet}
 
 {#snippet stepperServer(stepper: StepperPart)}

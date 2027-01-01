@@ -20,7 +20,7 @@ describe('a control with a spread that changes', () => {
 
 		it('keeps what the user did, from no value', async () => {
 			const props = { control, style: 'default' as const, first };
-			const { rerender } = render(FormResetTest, { ...props, more: { 'data-n': 1 } });
+			const { rerender } = await render(FormResetTest, { ...props, more: { 'data-n': 1 } });
 			await settle();
 			const before = read();
 			await change();
@@ -40,7 +40,10 @@ describe('a control with a spread that changes', () => {
 			const value = control === 'Autocomplete' ? (first as { text: string }).text : first;
 			const props = { control, style: 'default' as const, first: undefined };
 			const more = { [valueProp(control)]: value };
-			const { rerender } = render(FormResetTest, { ...props, more: { ...more, 'data-n': 1 } });
+			const { rerender } = await render(FormResetTest, {
+				...props,
+				more: { ...more, 'data-n': 1 }
+			});
 			await settle();
 			const before = read();
 			await change();
@@ -62,12 +65,12 @@ describe('the warning for a control with a value and a default value', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const count = () => warn.mock.calls.filter(([text]) => /Both "value"/.test(text)).length;
 		try {
-			const { unmount } = render(FormResetTest, { control, style: 'default', first });
+			const { unmount } = await render(FormResetTest, { control, style: 'default', first });
 			await change();
 			await settle();
 			expect(count()).toBe(0);
 			unmount();
-			render(FormResetTest, { control, style: 'default', first, more: { value: first } });
+			await render(FormResetTest, { control, style: 'default', first, more: { value: first } });
 			await settle();
 			expect(count()).toBe(1);
 		} finally {
@@ -79,7 +82,7 @@ describe('the warning for a control with a value and a default value', () => {
 it.each(['Switch', 'Checkbox'] as const)(
 	'%s shows the first press on `checked`',
 	async (control) => {
-		render(FormResetTest, { control, style: 'default', more: { checked: true } });
+		await render(FormResetTest, { control, style: 'default', more: { checked: true } });
 		await settle();
 		const before = read();
 		await CASES[control].change();

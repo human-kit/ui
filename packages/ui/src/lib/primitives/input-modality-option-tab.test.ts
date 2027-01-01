@@ -58,7 +58,7 @@ describe('Option+Tab on an Apple platform, after a pointer press', () => {
 	// The other engines do not move the focus with these keys on the systems that run the tests.
 	it.runIf(server.browser === 'webkit')('shows the focus ring of a button', async () => {
 		const field = document.body.appendChild(document.createElement('input'));
-		const { container } = render(Button.Root);
+		const { container } = await render(Button.Root);
 		const button = container.querySelector('button')!;
 		await userEvent.click(field);
 		await userEvent.keyboard('{Alt>}{Tab}{/Alt}');

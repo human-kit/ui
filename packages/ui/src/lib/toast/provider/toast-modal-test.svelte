@@ -7,9 +7,9 @@
 </script>
 
 <Toast.Provider bind:manager>
-	<button type="button" data-testid="add" onclick={() => manager?.add({ title: 'Saved' })}
-		>Add</button
-	>
+	<button type="button" data-testid="add" onclick={() => manager?.add({ title: 'Saved' })}>
+		Add
+	</button>
 	<Dialog.Root defaultOpen>
 		<Dialog.Portal>
 			<Dialog.Content data-testid="dialog">

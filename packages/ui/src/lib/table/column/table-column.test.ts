@@ -4,7 +4,7 @@ import TableTest from '../root/table-test.svelte';
 
 describe('Table.Column', () => {
 	it('registers column metadata without rendering an extra wrapper element', async () => {
-		render(TableTest);
+		await render(TableTest);
 		expect(document.querySelectorAll('thead [role="columnheader"]').length).toBe(2);
 		expect(document.querySelector('[data-table-column]')).toBeFalsy();
 	});

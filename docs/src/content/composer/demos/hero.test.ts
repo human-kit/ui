@@ -9,8 +9,8 @@ import '../../../app.css';
 // The demo of the docs page, driven as a user does: send, the counter, the link form and the
 // line of tools on a narrow screen.
 
-function setup() {
-	const screen = render(Hero);
+async function setup() {
+	const screen = await render(Hero);
 	return {
 		screen,
 		message: screen.getByRole('textbox', { name: 'Message' }),
@@ -20,7 +20,7 @@ function setup() {
 
 describe('Composer demo', () => {
 	it('sends only a message with content, and keeps the focus in the editor', async () => {
-		const { screen, message, send } = setup();
+		const { screen, message, send } = await setup();
 		await expect.element(send).toHaveAttribute('aria-disabled', 'true');
 
 		await message.click();
@@ -28,13 +28,13 @@ describe('Composer demo', () => {
 		await expect.element(send).not.toHaveAttribute('aria-disabled');
 		await send.click();
 
-		await expect.element(screen.getByRole('listitem')).toHaveTextContent('Hello');
-		await expect.element(message).toHaveTextContent('');
+		await expect.element(screen.getByRole('listitem')).toMatchTextContent('Hello');
+		await expect.element(message).toMatchTextContent('');
 		expect(document.activeElement).toBe(message.element());
 	});
 
 	it('keeps a placeholder that is too long on one line, in its box', async () => {
-		const { message } = setup();
+		const { message } = await setup();
 		const editor = message.element() as HTMLElement;
 		const paragraph = editor.querySelector<HTMLElement>('p[data-placeholder]')!;
 		const line = paragraph.clientHeight;
@@ -46,7 +46,7 @@ describe('Composer demo', () => {
 	});
 
 	it('shows the counter only near the limit', async () => {
-		const { screen, message } = setup();
+		const { screen, message } = await setup();
 		await message.click();
 		await userEvent.keyboard('Hello');
 		expect(screen.getByText('characters left').query()).toBeNull();
@@ -55,11 +55,11 @@ describe('Composer demo', () => {
 		await expect.element(screen.getByText('35 characters left')).toBeInTheDocument();
 		await expect
 			.element(screen.getByRole('status'))
-			.toHaveTextContent('You are near the character limit.');
+			.toMatchTextContent('You are near the character limit.');
 	});
 
 	it('adds, refuses and removes a link', async () => {
-		const { screen, message } = setup();
+		const { screen, message } = await setup();
 		await message.click();
 		await userEvent.keyboard('Docs{Shift>}{Home}{/Shift}');
 		await screen.getByRole('button', { name: 'Link' }).click();
@@ -84,7 +84,7 @@ describe('Composer demo', () => {
 	});
 
 	it('shows why a file was refused, until the next accepted file or change of the text', async () => {
-		const { screen, message } = setup();
+		const { screen, message } = await setup();
 		const editor = message.element() as HTMLElement;
 		const drop = (...files: File[]) => {
 			const data = new DataTransfer();
@@ -128,7 +128,7 @@ describe('Composer demo', () => {
 		try {
 			for (const width of [320, 390, 1280]) {
 				await page.viewport(width, 800);
-				const screen = render(Demo);
+				const screen = await render(Demo);
 				const editor = screen.getByRole('textbox', { name: label }).element() as HTMLElement;
 				const root = screen.container.firstElementChild!;
 				const height = root.getBoundingClientRect().height;
@@ -154,7 +154,7 @@ describe('Composer demo', () => {
 	});
 
 	it('keeps the tools on one line, and the keyboard reaches the tools out of view', async () => {
-		const { screen, message } = setup();
+		const { screen, message } = await setup();
 		screen.container.style.width = '300px';
 		const toolbar = screen.getByRole('toolbar').element();
 		expect(toolbar.clientHeight).toBeLessThan(48);

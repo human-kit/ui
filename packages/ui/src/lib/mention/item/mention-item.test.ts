@@ -15,7 +15,7 @@ function option(label: string) {
 
 describe('Mention.Item', () => {
 	it('shows the active option with data-focused, and the pointer moves it', async () => {
-		render(MentionTest);
+		await render(MentionTest);
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await expect.poll(() => option('Ana Gómez')?.getAttribute('data-focused')).toBe('true');
@@ -26,7 +26,7 @@ describe('Mention.Item', () => {
 	});
 
 	it('marks a disabled option, and a press on it inserts nothing', async () => {
-		render(MentionTest, { disabledId: 'user:2' });
+		await render(MentionTest, { disabledId: 'user:2' });
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await expect.poll(() => option('Bruno Díaz')?.getAttribute('aria-disabled')).toBe('true');

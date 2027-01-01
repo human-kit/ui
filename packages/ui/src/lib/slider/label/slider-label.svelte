@@ -94,8 +94,10 @@
 		data-slider-label="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}
-		onclick={handleClick}>{@render hostContent(host)}</span
+		onclick={handleClick}
 	>
+		{@render hostContent(host)}
+	</span>
 {/snippet}
 
 {#snippet partServer()}

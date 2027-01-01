@@ -7,8 +7,8 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 }
 
 describe('Reasoning.SourcesContent', () => {
-	it('is closed at the start, without the list in the DOM', () => {
-		render(ReasoningTest, { sources: [{ title: 'Page', url: 'https://example.com' }] });
+	it('is closed at the start, without the list in the DOM', async () => {
+		await render(ReasoningTest, { sources: [{ title: 'Page', url: 'https://example.com' }] });
 		const content = byTestId('sources-content')!;
 		expect(content.getAttribute('data-reasoning-sources-content')).toBe('true');
 		expect(content.hidden).toBe(true);

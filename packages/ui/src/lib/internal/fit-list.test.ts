@@ -14,7 +14,7 @@ const scrolls = (element: Element) =>
 	element.scrollHeight > element.clientHeight + 1;
 
 async function open(props: { kind: (typeof KINDS)[number]; scrollsOn?: 'list' | 'panel' }) {
-	render(FitListTest, props);
+	await render(FitListTest, props);
 	await userEvent.click(document.querySelector('[data-testid="open"]')!);
 	await expect.poll(() => document.querySelector('[role="listbox"]')).not.toBeNull();
 	const list = document.querySelector<HTMLElement>('[role="listbox"]')!;

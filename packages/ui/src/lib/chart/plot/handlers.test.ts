@@ -16,7 +16,7 @@ describe('the handlers of the consumer on Chart.Plot', () => {
 	it('run together with the ones of the chart', async () => {
 		const names = ['onclick', 'onkeydown', 'onfocusin', 'onfocusout'] as const;
 		const handlers = Object.fromEntries(names.map((name) => [name, vi.fn()]));
-		render(HandlersTest, { handlers });
+		await render(HandlersTest, { handlers });
 
 		points()[0].focus();
 		expect(handlers.onfocusin).toHaveBeenCalledOnce();
@@ -34,7 +34,7 @@ describe('the handlers of the consumer on Chart.Plot', () => {
 
 	it('stop the ones of the chart with `preventDefault`', async () => {
 		const prevent = (event: Event) => event.preventDefault();
-		render(HandlersTest, { handlers: { onclick: prevent, onkeydown: prevent } });
+		await render(HandlersTest, { handlers: { onclick: prevent, onkeydown: prevent } });
 		points()[0].focus();
 		press('ArrowRight');
 		expect(document.activeElement).toBe(points()[0]);

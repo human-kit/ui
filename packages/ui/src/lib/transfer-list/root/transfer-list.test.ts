@@ -73,14 +73,14 @@ function tap(element: Element, clientX: number, clientY: number) {
 describe('TransferList', () => {
 	describe('moving', () => {
 		it('starts with everything on the source side', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expect(labels('source')).toEqual(['Apple', 'Banana', 'Cherry', 'Grape', 'Orange']);
 			expect(labels('target')).toEqual([]);
 		});
 
 		it('moves the selection to the target', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(button('Add'));
@@ -90,7 +90,7 @@ describe('TransferList', () => {
 		});
 
 		it('moves a whole range selected with shift', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await shiftClick('source', 'Grape');
@@ -100,7 +100,7 @@ describe('TransferList', () => {
 		});
 
 		it('keeps the target in the order items were moved, not the original order', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Orange'));
 			await userEvent.click(button('Add'));
@@ -111,7 +111,7 @@ describe('TransferList', () => {
 		});
 
 		it('moves everything with move-all and back again', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(button('Add all'));
 			expect(labels('source')).toEqual([]);
@@ -123,7 +123,7 @@ describe('TransferList', () => {
 		});
 
 		it('moves an item on double click', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.dblClick(option('source', 'Cherry'));
 
@@ -131,7 +131,7 @@ describe('TransferList', () => {
 		});
 
 		it('does not move a row when the two taps of a double click landed on different rows', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 			const banana = option('source', 'Banana');
 			const cherry = option('source', 'Cherry');
 
@@ -147,7 +147,7 @@ describe('TransferList', () => {
 		});
 
 		it('moves a row when both taps of a double click landed on it', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 			const cherry = option('source', 'Cherry');
 
 			tap(cherry, 40, 40);
@@ -158,7 +158,7 @@ describe('TransferList', () => {
 		});
 
 		it('clears the selection after a move, so the return trip is not one stray click', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(button('Add'));
@@ -169,7 +169,7 @@ describe('TransferList', () => {
 
 		it('reports the new value and what moved', async () => {
 			const onChange = vi.fn();
-			render(TransferListTest, { onChange });
+			await render(TransferListTest, { onChange });
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(option('source', 'Grape'));
@@ -186,7 +186,7 @@ describe('TransferList', () => {
 		});
 
 		it('honours defaultValue', async () => {
-			render(TransferListTest, { defaultValue: ['cherry', 'apple'] });
+			await render(TransferListTest, { defaultValue: ['cherry', 'apple'] });
 
 			expect(labels('source')).toEqual(['Banana', 'Grape', 'Orange']);
 			expect(labels('target')).toEqual(['Cherry', 'Apple']);
@@ -194,7 +194,7 @@ describe('TransferList', () => {
 
 		it('does not move anything in controlled mode until the parent says so', async () => {
 			const onChange = vi.fn();
-			render(TransferListTest, { value: [], controlledValue: true, onChange });
+			await render(TransferListTest, { value: [], controlledValue: true, onChange });
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(button('Add'));
@@ -207,7 +207,7 @@ describe('TransferList', () => {
 
 	describe('disabled items', () => {
 		it('never moves them, not even with move-all', async () => {
-			render(TransferListTest, { disabledKeys: ['cherry'] });
+			await render(TransferListTest, { disabledKeys: ['cherry'] });
 
 			await userEvent.click(button('Add all'));
 
@@ -216,7 +216,7 @@ describe('TransferList', () => {
 		});
 
 		it('leaves them out of a range selection', async () => {
-			render(TransferListTest, { disabledKeys: ['cherry'] });
+			await render(TransferListTest, { disabledKeys: ['cherry'] });
 
 			await userEvent.click(option('source', 'Banana'));
 			await shiftClick('source', 'Grape');
@@ -226,7 +226,7 @@ describe('TransferList', () => {
 		});
 
 		it('does not move on double click', async () => {
-			render(TransferListTest, { disabledKeys: ['cherry'] });
+			await render(TransferListTest, { disabledKeys: ['cherry'] });
 
 			// Dispatched rather than driven through userEvent: a disabled row fails its
 			// actionability check, so the helper waits for a click that will never land.
@@ -238,7 +238,7 @@ describe('TransferList', () => {
 
 	describe('button states', () => {
 		it('disables move-selected until something movable is selected', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expectUnavailable(button('Add'));
 
@@ -247,7 +247,7 @@ describe('TransferList', () => {
 		});
 
 		it('disables move-all when the side it drains is empty', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expectUnavailable(button('Remove all'));
 
@@ -257,7 +257,7 @@ describe('TransferList', () => {
 		});
 
 		it('disables move-all when every remaining item is pinned', async () => {
-			render(TransferListTest, { disabledKeys: ['cherry'], defaultValue: [] });
+			await render(TransferListTest, { disabledKeys: ['cherry'], defaultValue: [] });
 
 			await userEvent.click(button('Add all'));
 
@@ -267,7 +267,7 @@ describe('TransferList', () => {
 		});
 
 		it('names the buttons after the list items go to', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expect(button('Add')).toHaveAttribute('aria-label', 'Move selected to Selected');
 			expect(button('Add all')).toHaveAttribute('aria-label', 'Move all to Selected');
@@ -284,7 +284,7 @@ describe('TransferList', () => {
 		}
 
 		it('stays on the button, which keeps holding focus after it runs out of work', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await pressWithKeyboard(button('Add'));
@@ -297,7 +297,7 @@ describe('TransferList', () => {
 		});
 
 		it('stays on the button when a controlled parent rejects the move', async () => {
-			render(TransferListTest, { value: [], controlledValue: true });
+			await render(TransferListTest, { value: [], controlledValue: true });
 
 			await userEvent.click(option('source', 'Banana'));
 			await pressWithKeyboard(button('Add'));
@@ -307,7 +307,7 @@ describe('TransferList', () => {
 		});
 
 		it('keeps every action reachable by keyboard, available or not', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			// Nothing is selected, so most of these have no work — and would be gone from the
 			// tab order entirely if they were natively disabled.
@@ -317,7 +317,7 @@ describe('TransferList', () => {
 		});
 
 		it('lands on the row that took the place of a double-clicked item', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.dblClick(option('source', 'Banana'));
 
@@ -325,7 +325,7 @@ describe('TransferList', () => {
 		});
 
 		it('lands on the last row when the double-clicked item was the last one', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.dblClick(option('source', 'Orange'));
 
@@ -333,7 +333,7 @@ describe('TransferList', () => {
 		});
 
 		it('moves to the destination list when the side is emptied by a double click', async () => {
-			render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry', 'grape'] });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry', 'grape'] });
 
 			await userEvent.dblClick(option('source', 'Orange'));
 
@@ -344,13 +344,13 @@ describe('TransferList', () => {
 
 	describe('filtering', () => {
 		it('shows only the matching items', async () => {
-			render(TransferListTest, { sourceQuery: 'an' });
+			await render(TransferListTest, { sourceQuery: 'an' });
 
 			expect(labels('source')).toEqual(['Banana', 'Orange']);
 		});
 
 		it('moves only what the filter is showing, not the whole side', async () => {
-			render(TransferListTest, { sourceQuery: 'an' });
+			await render(TransferListTest, { sourceQuery: 'an' });
 
 			await userEvent.click(button('Add all'));
 
@@ -359,7 +359,7 @@ describe('TransferList', () => {
 		});
 
 		it('disables move-all when the filter matches nothing', async () => {
-			render(TransferListTest, { sourceQuery: 'zzz' });
+			await render(TransferListTest, { sourceQuery: 'zzz' });
 
 			expect(labels('source')).toEqual([]);
 			expectUnavailable(button('Add all'));
@@ -368,7 +368,7 @@ describe('TransferList', () => {
 
 	describe('reordering the target', () => {
 		it('moves the selection one position up and down', async () => {
-			render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry'] });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry'] });
 
 			await userEvent.click(option('target', 'Cherry'));
 			await userEvent.click(button('Up'));
@@ -379,7 +379,7 @@ describe('TransferList', () => {
 		});
 
 		it('keeps a selected block together', async () => {
-			render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry', 'grape'] });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry', 'grape'] });
 
 			await userEvent.click(option('target', 'Cherry'));
 			await userEvent.click(option('target', 'Grape'));
@@ -389,7 +389,7 @@ describe('TransferList', () => {
 		});
 
 		it('stops at the ends instead of doing nothing quietly', async () => {
-			render(TransferListTest, { defaultValue: ['apple', 'banana'] });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana'] });
 
 			await userEvent.click(option('target', 'Apple'));
 			expectUnavailable(button('Up'));
@@ -401,14 +401,14 @@ describe('TransferList', () => {
 		});
 
 		it('is disabled while the right-hand list has no selection', async () => {
-			render(TransferListTest, { defaultValue: ['apple', 'banana'] });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana'] });
 
 			expectUnavailable(button('Up'));
 			expectUnavailable(button('Down'));
 		});
 
 		it('keeps the selection so the button can be pressed again', async () => {
-			render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry'] });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana', 'cherry'] });
 
 			await userEvent.click(option('target', 'Cherry'));
 			await userEvent.click(button('Up'));
@@ -419,7 +419,7 @@ describe('TransferList', () => {
 
 		it('reports the reorder and announces it', async () => {
 			const onChange = vi.fn();
-			render(TransferListTest, { defaultValue: ['apple', 'banana'], onChange });
+			await render(TransferListTest, { defaultValue: ['apple', 'banana'], onChange });
 
 			await userEvent.click(option('target', 'Banana'));
 			await userEvent.click(button('Up'));
@@ -438,7 +438,7 @@ describe('TransferList', () => {
 
 	describe('keyboard shortcut', () => {
 		it('sends the selection to the other list without leaving it', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -447,7 +447,7 @@ describe('TransferList', () => {
 		});
 
 		it('sends it back from the other side, with no direction to get wrong', async () => {
-			render(TransferListTest, { defaultValue: ['banana'] });
+			await render(TransferListTest, { defaultValue: ['banana'] });
 
 			await userEvent.click(option('target', 'Banana'));
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -457,7 +457,7 @@ describe('TransferList', () => {
 		});
 
 		it('leaves focus on the row that took the moved one place', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -466,7 +466,7 @@ describe('TransferList', () => {
 		});
 
 		it('does not toggle the option it fires on', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -476,7 +476,7 @@ describe('TransferList', () => {
 		});
 
 		it('does nothing while disabled', async () => {
-			render(TransferListTest, { moveShortcut: false });
+			await render(TransferListTest, { moveShortcut: false });
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.keyboard('{Control>}{Enter}{/Control}');
@@ -485,7 +485,7 @@ describe('TransferList', () => {
 		});
 
 		it('announces itself on each list', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expect(list('source')).toHaveAttribute('aria-keyshortcuts', 'Control+Enter');
 			expect(list('target')).toHaveAttribute('aria-keyshortcuts', 'Control+Enter');
@@ -494,7 +494,7 @@ describe('TransferList', () => {
 
 	describe('form integration', () => {
 		it('renders one hidden input per key, in order', async () => {
-			render(TransferListTest, { name: 'columns', defaultValue: ['cherry', 'apple'] });
+			await render(TransferListTest, { name: 'columns', defaultValue: ['cherry', 'apple'] });
 
 			const inputs = Array.from(
 				document.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="columns"]')
@@ -503,7 +503,7 @@ describe('TransferList', () => {
 		});
 
 		it('keeps the inputs in step with the moves', async () => {
-			render(TransferListTest, { name: 'columns' });
+			await render(TransferListTest, { name: 'columns' });
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(button('Add'));
@@ -515,7 +515,7 @@ describe('TransferList', () => {
 		});
 
 		it('renders nothing without a name', async () => {
-			render(TransferListTest, { defaultValue: ['apple'] });
+			await render(TransferListTest, { defaultValue: ['apple'] });
 
 			expect(document.querySelectorAll('input[type="hidden"]')).toHaveLength(0);
 		});
@@ -523,7 +523,7 @@ describe('TransferList', () => {
 
 	describe('accessibility', () => {
 		it('labels both lists and marks them multi-selectable', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expect(list('source')).toHaveAttribute('aria-label', 'Available');
 			expect(list('target')).toHaveAttribute('aria-label', 'Selected');
@@ -531,7 +531,7 @@ describe('TransferList', () => {
 		});
 
 		it('announces each move', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(button('Add'));
@@ -542,7 +542,7 @@ describe('TransferList', () => {
 		});
 
 		it('marks an emptied side', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			expect(list('target')).toHaveAttribute('data-empty', 'true');
 
@@ -552,7 +552,7 @@ describe('TransferList', () => {
 		});
 
 		it('groups the two lists and the buttons once it has a name', async () => {
-			render(TransferListTest, { label: 'Visible columns' });
+			await render(TransferListTest, { label: 'Visible columns' });
 
 			const root = document.querySelector('[data-transfer-list]')!;
 			expect(root).toHaveAttribute('role', 'group');
@@ -560,7 +560,7 @@ describe('TransferList', () => {
 		});
 
 		it('stays a plain element when there is no name to group under', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			// An unlabelled group is skipped by assistive technology, so claiming the role
 			// without a name would only add noise.
@@ -568,7 +568,7 @@ describe('TransferList', () => {
 		});
 
 		it('never reports a false focus state', async () => {
-			render(TransferListTest);
+			await render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
 			await userEvent.click(button('Add'));

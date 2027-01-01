@@ -6,7 +6,7 @@ import ComboBoxMultiselectTest from '../root/combobox-multiselect-test.svelte';
 describe('ComboBox.ItemIndicator', () => {
 	describe('Rendering', () => {
 		it('renders when item is selected', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -21,7 +21,7 @@ describe('ComboBox.ItemIndicator', () => {
 		});
 
 		it('does not render when item is not selected', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -36,7 +36,7 @@ describe('ComboBox.ItemIndicator', () => {
 		});
 
 		it('toggles when selection changes', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: [] });
+			const screen = await render(ComboBoxMultiselectTest, { value: [] });
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -59,7 +59,7 @@ describe('ComboBox.ItemIndicator', () => {
 		});
 
 		it('has aria-hidden="true"', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -73,7 +73,7 @@ describe('ComboBox.ItemIndicator', () => {
 		});
 
 		it('has data-state attribute reflecting selection', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Open popover

@@ -16,7 +16,7 @@ import { getContentZIndex, pushLayer, removeLayer } from '../../primitives/layer
 
 describe('Sortable.Overlay', () => {
 	it('follows the pointer with the size of the item during a pointer drag', async () => {
-		render(SortableTest, { withOverlay: true });
+		await render(SortableTest, { withOverlay: true });
 
 		expect(queryTestId('overlay')).toBeNull();
 		const item = byTestId('item-a');
@@ -43,7 +43,7 @@ describe('Sortable.Overlay', () => {
 	});
 
 	it('works in a Portal inside the root, under the pointer in a transformed page', async () => {
-		render(SortableTest, { withOverlay: true, overlayPortal: true, transformed: true });
+		await render(SortableTest, { withOverlay: true, overlayPortal: true, transformed: true });
 
 		const item = byTestId('item-a');
 		const start = center(item);
@@ -65,7 +65,7 @@ describe('Sortable.Overlay', () => {
 	});
 
 	it('tells whether a drop moves the item', async () => {
-		render(SortableTest, { withOverlay: true });
+		await render(SortableTest, { withOverlay: true });
 
 		const item = byTestId('item-a');
 		await startDrag(item, center(byTestId('outside')));
@@ -78,7 +78,7 @@ describe('Sortable.Overlay', () => {
 	});
 
 	it('is not in the document during a keyboard drag', async () => {
-		render(SortableTest, { withOverlay: true });
+		await render(SortableTest, { withOverlay: true });
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' {ArrowDown}');
@@ -103,7 +103,7 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 	const props = { withOverlay: true, overlayWhen: 'pointer-drag' } as const;
 
 	it('leaves no item marked after a drop', async () => {
-		render(SortableTest, props);
+		await render(SortableTest, props);
 
 		const item = byTestId('item-a');
 		const point = below(byTestId('item-b'));
@@ -118,7 +118,7 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 	});
 
 	it('leaves no item marked after a cancel with Escape', async () => {
-		render(SortableTest, props);
+		await render(SortableTest, props);
 
 		await startDrag(byTestId('item-a'), below(byTestId('item-b')));
 		await userEvent.keyboard('{Escape}');
@@ -129,7 +129,7 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 	});
 
 	it('updates the item when the overlay goes away during the drag', async () => {
-		const view = render(SortableTest, props);
+		const view = await render(SortableTest, props);
 
 		const item = byTestId('item-a');
 		const point = center(item);
@@ -145,7 +145,7 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 	});
 
 	it('keeps the placeholder when a new overlay replaces the old one', async () => {
-		const view = render(SortableTest, props);
+		const view = await render(SortableTest, props);
 
 		const item = byTestId('item-a');
 		const point = center(item);
@@ -161,7 +161,7 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 	});
 
 	it('writes the new target when the overlay goes away with the same change', async () => {
-		render(SortableTest, { withOverlay: true, overlayWhen: 'target' });
+		await render(SortableTest, { withOverlay: true, overlayWhen: 'target' });
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-x')));
@@ -178,7 +178,7 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 
 describe('Sortable.Overlay above the page', () => {
 	it('takes the z-index of the floating layers, and the one of your style wins', async () => {
-		const view = render(SortableTest, { withOverlay: true });
+		const view = await render(SortableTest, { withOverlay: true });
 
 		const item = byTestId('item-a');
 		await startDrag(item, center(item));
@@ -186,7 +186,7 @@ describe('Sortable.Overlay above the page', () => {
 		firePointer(item, 'pointerup', center(item));
 		view.unmount();
 
-		render(SortableTest, { withOverlay: true, overlayStyle: 'z-index: 5' });
+		await render(SortableTest, { withOverlay: true, overlayStyle: 'z-index: 5' });
 		const other = byTestId('item-a');
 		await startDrag(other, center(other));
 		expect(getComputedStyle(byTestId('overlay')).zIndex).toBe('5');
@@ -196,7 +196,7 @@ describe('Sortable.Overlay above the page', () => {
 	it('is above a modal dialog that is open when the drag starts', async () => {
 		const dialog = pushLayer('dialog');
 		try {
-			render(SortableTest, { withOverlay: true });
+			await render(SortableTest, { withOverlay: true });
 			const item = byTestId('item-a');
 			await startDrag(item, center(item));
 			expect(Number(getComputedStyle(byTestId('overlay')).zIndex)).toBeGreaterThan(
@@ -225,7 +225,12 @@ const copyOf = () => byTestId('overlay').firstElementChild!.firstElementChild as
 
 describe('Sortable.Overlay without children', () => {
 	it('holds a copy of the item with its layout, and no state of the drag', async () => {
-		render(SortableTest, { withOverlay: true, plainOverlay: true, withButton: true, follow: true });
+		await render(SortableTest, {
+			withOverlay: true,
+			plainOverlay: true,
+			withButton: true,
+			follow: true
+		});
 
 		const item = byTestId('item-b');
 		const atRest = layout(item);
@@ -252,7 +257,7 @@ describe('Sortable.Overlay without children', () => {
 	});
 
 	it('takes the text styles of the list', async () => {
-		render(SortableTest, { withOverlay: true, plainOverlay: true });
+		await render(SortableTest, { withOverlay: true, plainOverlay: true });
 
 		byTestId('list-first').style.fontSize = '22px';
 		const item = byTestId('item-a');

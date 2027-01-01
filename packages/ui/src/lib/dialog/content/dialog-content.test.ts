@@ -14,7 +14,7 @@ describe('Dialog.Content', () => {
 	});
 
 	it('takes new options while it is open, and leaves the focus and the scroll lock alone', async () => {
-		const screen = render(DialogTest, { shouldCloseOnInteractOutside: false });
+		const screen = await render(DialogTest, { shouldCloseOnInteractOutside: false });
 		await screen.getByRole('button', { name: 'Open Dialog' }).click();
 		const close = screen.getByRole('button', { name: 'Close' });
 		const dismiss = screen.getByRole('button', { name: 'Dismiss' });
@@ -45,7 +45,7 @@ describe('Dialog.Content', () => {
 
 	describe('Visibility', () => {
 		it('is hidden by default', async () => {
-			render(DialogTest);
+			await render(DialogTest);
 
 			// Dialog should not be visible initially
 			const dialog = document.querySelector('[role="dialog"]');
@@ -53,7 +53,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('opens when trigger is clicked', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -62,7 +62,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('closes when pressing Escape', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -74,7 +74,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('respects shouldCloseOnEscape=false', async () => {
-			const screen = render(DialogTest, { shouldCloseOnEscape: false });
+			const screen = await render(DialogTest, { shouldCloseOnEscape: false });
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -91,7 +91,7 @@ describe('Dialog.Content', () => {
 
 	describe('Accessibility', () => {
 		it('has role="dialog"', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -99,7 +99,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('has aria-modal="true"', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -109,7 +109,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('has data-dialog-content attribute', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -119,7 +119,7 @@ describe('Dialog.Content', () => {
 
 	describe('Focus Management', () => {
 		it('traps focus within the dialog', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -135,7 +135,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('returns focus to trigger when closed', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -151,7 +151,7 @@ describe('Dialog.Content', () => {
 
 	describe('Positioning', () => {
 		it('places the panel inside a fixed positioning layer', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -164,7 +164,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('centers the panel via grid, leaving the panel transform free for animations', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -182,7 +182,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('has z-index for stacking on the positioning layer', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -195,7 +195,7 @@ describe('Dialog.Content', () => {
 
 	describe('ComboBox Inside Dialog', () => {
 		it('does not close dialog when selecting a combobox option', async () => {
-			const screen = render(DialogWithComboboxTest, { comboboxTrigger: 'input' });
+			const screen = await render(DialogWithComboboxTest, { comboboxTrigger: 'input' });
 			const trigger = screen.getByTestId('dialog-trigger');
 
 			await trigger.click();
@@ -230,7 +230,7 @@ describe('Dialog.Content', () => {
 		});
 
 		it('ComboBox with trigger="focus" works when opened manually', async () => {
-			const screen = render(DialogWithComboboxTest, {
+			const screen = await render(DialogWithComboboxTest, {
 				comboboxTrigger: 'focus',
 				comboboxAutofocus: false
 			});

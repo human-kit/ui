@@ -67,9 +67,9 @@
 							/>
 							<!-- On a phone only the current step has its title, so the three steps and the two lines
 						     between them fit in 340px. The other titles stay for a screen reader. -->
-							<Stepper.Title class="max-sm:group-not-data-[state=current]:sr-only"
-								>{title}</Stepper.Title
-							>
+							<Stepper.Title class="max-sm:group-not-data-[state=current]:sr-only">
+								{title}
+							</Stepper.Title>
 						</Stepper.Trigger>
 						<Stepper.Separator
 							class="h-px min-w-4 flex-1 bg-neutral-300 transition-colors data-[state=completed]:bg-neutral-900 in-[li:last-child]:hidden dark:bg-neutral-700 dark:data-[state=completed]:bg-white"

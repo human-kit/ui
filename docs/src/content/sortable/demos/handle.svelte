@@ -39,9 +39,9 @@
 					<GripVertical class="size-4" aria-hidden="true" />
 				</Sortable.Handle>
 				<div class="flex flex-1 items-center justify-between gap-2">
-					<label for="{uid}-{field.id}" class="flex-1 cursor-pointer select-none"
-						>{field.label}</label
-					>
+					<label for="{uid}-{field.id}" class="flex-1 cursor-pointer select-none">
+						{field.label}
+					</label>
 					<Checkbox.Root
 						id={`${uid}-${field.id}`}
 						checked={field.visible}

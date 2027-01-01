@@ -23,7 +23,7 @@ async function frames(count = 4) {
 
 async function setup(props: Record<string, unknown> = {}) {
 	let context!: MessageListContext;
-	const view = render(MessageListTest, {
+	const view = await render(MessageListTest, {
 		props: { ...props, onContext: (value: MessageListContext) => (context = value) }
 	});
 	await frames();
@@ -334,7 +334,7 @@ describe('MessageList.Root', () => {
 		const host = document.createElement('div');
 		host.style.display = 'none';
 		document.body.append(host);
-		render(MessageListTest, { props: { items: makeMessages(100) }, target: host });
+		await render(MessageListTest, { props: { items: makeMessages(100) }, target: host });
 		await frames();
 		host.style.display = '';
 		await frames(8);
@@ -503,7 +503,9 @@ describe('MessageList and the text selection', () => {
 		getSelection()!.selectAllChildren(byId('m48')!);
 		await frames();
 		await rerender({ items: makeMessages(51) });
-		await expect.poll(() => Math.abs(Math.round(bottomOf('m50')))).toBe(0);
+		// The measure of the new row stops the smooth scroll here, thus the list arrives with the
+		// jump that ends such a scroll after a second.
+		await expect.poll(() => Math.abs(Math.round(bottomOf('m50'))), { timeout: 2000 }).toBe(0);
 		expect(context.atBottom).toBe(true);
 	});
 

@@ -86,9 +86,9 @@
 	<Breadcrumbs.Root maxItems={2} {...more}>
 		<Breadcrumbs.List>
 			{#each names as name, index (name)}
-				<Breadcrumbs.Item
-					><Breadcrumbs.Link href="#{name}">{name}</Breadcrumbs.Link></Breadcrumbs.Item
-				>
+				<Breadcrumbs.Item>
+					<Breadcrumbs.Link href="#{name}">{name}</Breadcrumbs.Link>
+				</Breadcrumbs.Item>
 				{#if index === 0}<Breadcrumbs.Ellipsis />{/if}
 			{/each}
 		</Breadcrumbs.List>
@@ -197,9 +197,9 @@
 {:else if state === 'PreviewCard'}
 	<PreviewCard.Root delay={0} {...more}>
 		<!-- Not under the pointer of the test before this one. -->
-		<PreviewCard.Trigger href="#one" style="position: fixed; inset: auto 0 0 auto"
-			>one</PreviewCard.Trigger
-		>
+		<PreviewCard.Trigger href="#one" style="position: fixed; inset: auto 0 0 auto">
+			one
+		</PreviewCard.Trigger>
 		<PreviewCard.Content>Panel</PreviewCard.Content>
 	</PreviewCard.Root>
 {:else if state === 'Separator'}

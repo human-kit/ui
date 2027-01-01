@@ -14,7 +14,7 @@ describe('Dialog opened from a menu item', () => {
 	for (const mode of ['bound-open', 'trigger-in-item'] as const) {
 		for (const close of ['Escape', 'Dismiss'] as const) {
 			it(`keeps the focus on an element that exists after ${close} (${mode})`, async () => {
-				const screen = render(DialogFromMenuTest, { mode });
+				const screen = await render(DialogFromMenuTest, { mode });
 				const trigger = screen.getByRole('button', { name: 'Actions' }).element() as HTMLElement;
 
 				await userEvent.click(trigger);
@@ -33,7 +33,7 @@ describe('Dialog opened from a menu item', () => {
 	}
 
 	it('returns the focus to the menu trigger after a selection with the keyboard', async () => {
-		const screen = render(DialogFromMenuTest);
+		const screen = await render(DialogFromMenuTest);
 		const trigger = screen.getByRole('button', { name: 'Actions' }).element() as HTMLElement;
 
 		trigger.focus();

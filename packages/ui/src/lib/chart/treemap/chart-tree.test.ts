@@ -28,8 +28,8 @@ const visible = () =>
 		.map((text) => text.textContent);
 
 describe('Chart.Treemap geometry', () => {
-	it('puts the tiles of the children in the tile of their parent', () => {
-		render(TreeTest, { mark: { padding: 0, header: 20 } });
+	it('puts the tiles of the children in the tile of their parent', async () => {
+		await render(TreeTest, { mark: { padding: 0, header: 20 } });
 		expect(shapes()).toEqual([
 			// Two halves of 200 × 200. The children divide 200 × 180, below a header of 20 pixels.
 			'M0,0h200v200h-200Z',
@@ -40,8 +40,8 @@ describe('Chart.Treemap geometry', () => {
 		]);
 	});
 
-	it('has a space between the tiles, and no header without labels', () => {
-		render(TreeTest, { mark: { padding: 4, labels: false } });
+	it('has a space between the tiles, and no header without labels', async () => {
+		await render(TreeTest, { mark: { padding: 4, labels: false } });
 		expect(shapes()[0]).toBe('M2,2h196v196h-196Z');
 		// The tile of the parent, less a half padding for its own edge and one for the child.
 		expect(shapes()[4]).toBe('M206,6h188v188h-188Z');
@@ -53,7 +53,7 @@ describe('Chart.Treemap geometry', () => {
 			{ id: 'A name', sales: 100 },
 			{ id: 'A very long name for a tile this small', sales: 3 }
 		];
-		const screen = render(TreeTest, { data });
+		const screen = await render(TreeTest, { data });
 		await tick();
 		expect(visible()).toEqual(['A name']);
 		await screen.rerender({ data, mark: { labels: () => 'x' } });
@@ -63,8 +63,8 @@ describe('Chart.Treemap geometry', () => {
 });
 
 describe('Chart.Sunburst geometry', () => {
-	it('has one ring for each level, and the children in the angle of their parent', () => {
-		render(TreeTest, { shape: 'sunburst', mark: { inner: 0.2 } });
+	it('has one ring for each level, and the children in the angle of their parent', async () => {
+		await render(TreeTest, { shape: 'sunburst', mark: { inner: 0.2 } });
 		const [europe, france, , asia] = shapes();
 		// The radius is 100 and the hole is 20, thus a ring is 40 pixels. Europe is the right half.
 		expect(europe).toBe('M0,-60A60,60 0 0 1 0,60L0,20A20,20 0 0 0 0,-20Z');
@@ -74,14 +74,14 @@ describe('Chart.Sunburst geometry', () => {
 		expect(france).toContain(`M0,-100A100,100 0 0 1 ${+x.toFixed(2)},${+y.toFixed(2)}`);
 	});
 
-	it('draws one node as a full ring', () => {
-		render(TreeTest, { shape: 'sunburst', data: [{ id: 'a', sales: 1 }] });
+	it('draws one node as a full ring', async () => {
+		await render(TreeTest, { shape: 'sunburst', data: [{ id: 'a', sales: 1 }] });
 		expect(shapes()[0].match(/A/g)).toHaveLength(4);
 		expect(names()).toEqual(['a, 1, 100%']);
 	});
 
-	it('keeps the text of the left half upright', () => {
-		render(TreeTest, { shape: 'sunburst' });
+	it('keeps the text of the left half upright', async () => {
+		await render(TreeTest, { shape: 'sunburst' });
 		const turns = [...document.querySelectorAll('[data-slice-label]')].map((text) =>
 			Number(text.getAttribute('transform')!.match(/rotate\((.+)\)/)![1])
 		);
@@ -90,8 +90,8 @@ describe('Chart.Sunburst geometry', () => {
 });
 
 describe('Chart.Icicle geometry', () => {
-	it('has one row for each level, and the children below their parent', () => {
-		render(TreeTest, { shape: 'icicle', mark: { padding: 0 } });
+	it('has one row for each level, and the children below their parent', async () => {
+		await render(TreeTest, { shape: 'icicle', mark: { padding: 0 } });
 		expect(shapes()).toEqual([
 			'M0,0h200v100h-200Z',
 			'M0,100h120v100h-120Z',
@@ -101,8 +101,8 @@ describe('Chart.Icicle geometry', () => {
 		]);
 	});
 
-	it('goes from left to right when it is horizontal, with a space between the tiles', () => {
-		render(TreeTest, { shape: 'icicle', mark: { padding: 4, orientation: 'horizontal' } });
+	it('goes from left to right when it is horizontal, with a space between the tiles', async () => {
+		await render(TreeTest, { shape: 'icicle', mark: { padding: 4, orientation: 'horizontal' } });
 		expect(shapes().slice(0, 2)).toEqual(['M2,2h196v96h-196Z', 'M202,2h196v56h-196Z']);
 		expect(document.querySelector('[data-mark]')!.getAttribute('data-orientation')).toBe(
 			'horizontal'
@@ -118,8 +118,8 @@ describe('Chart.Pack geometry', () => {
 			return { x: x + r, y, r };
 		});
 
-	it('has an area in proportion to the value, and the children in their parent', () => {
-		render(TreeTest, { shape: 'pack' });
+	it('has an area in proportion to the value, and the children in their parent', async () => {
+		await render(TreeTest, { shape: 'pack' });
 		const [europe, france, spain, , japan] = circles();
 		expect((france.r / spain.r) ** 2).toBeCloseTo(30 / 20, 1);
 		expect((japan.r / spain.r) ** 2).toBeCloseTo(50 / 20, 1);
@@ -130,7 +130,7 @@ describe('Chart.Pack geometry', () => {
 	});
 
 	it('writes the name of a node without children when it fits', async () => {
-		render(TreeTest, { shape: 'pack' });
+		await render(TreeTest, { shape: 'pack' });
 		await tick();
 		expect(visible()).toEqual(['France', 'Spain', 'Japan']);
 	});
@@ -147,8 +147,8 @@ describe('Chart.Tree geometry', () => {
 			return [x + r, y];
 		});
 
-	it('puts the children side by side, and a parent in the middle of them', () => {
-		render(TreeTest, { shape: 'tree', mark: { labels: false, r: 3 } });
+	it('puts the children side by side, and a parent in the middle of them', async () => {
+		await render(TreeTest, { shape: 'tree', mark: { labels: false, r: 3 } });
 		// Three nodes without children in 200 pixels. The two levels are at the edges of the plot.
 		expect(spots().map(([x]) => x)).toEqual([5, 395, 395, 5, 395]);
 		const third = 200 / 3;
@@ -158,16 +158,16 @@ describe('Chart.Tree geometry', () => {
 		expect(document.querySelectorAll('[data-tree-links] path')).toHaveLength(2);
 	});
 
-	it('goes down when it is vertical', () => {
-		render(TreeTest, {
+	it('goes down when it is vertical', async () => {
+		await render(TreeTest, {
 			shape: 'tree',
 			mark: { labels: false, r: 3, orientation: 'vertical' }
 		});
 		expect(spots().map(([, y]) => y)).toEqual([5, 195, 195, 5, 195]);
 	});
 
-	it('needs no values: then it has only names, in the order of the data', () => {
-		render(TreeTest, { shape: 'tree', mark: { value: undefined } });
+	it('needs no values: then it has only names, in the order of the data', async () => {
+		await render(TreeTest, { shape: 'tree', mark: { value: undefined } });
 		expect(names()).toEqual([
 			'Europe',
 			'Europe / France',
@@ -183,7 +183,7 @@ describe('Chart.Tree geometry', () => {
 			{ id: 'three', up: 'two' },
 			{ id: 'four', up: 'two' }
 		];
-		render(TreeTest, { shape: 'tree', data, mark: { value: undefined } });
+		await render(TreeTest, { shape: 'tree', data, mark: { value: undefined } });
 		expect(names().slice(5)).toEqual([
 			'boss',
 			'boss / one',
@@ -196,7 +196,7 @@ describe('Chart.Tree geometry', () => {
 	it('gives the last level the space of its longest name, and cuts a very long one', async () => {
 		const tree = (name: string) => [{ id: 'a' }, { id: 'b', up: 'a', name }, { id: 'c', up: 'a' }];
 		const label = () => document.querySelectorAll('[data-tree-labels] text')[1];
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			shape: 'tree',
 			data: tree('Conservation dept'),
 			mark: { value: undefined }
@@ -215,19 +215,22 @@ describe('Chart.Tree geometry', () => {
 		expect(names()[1]).toBe('a / Conservation and restoration of paintings');
 	});
 
-	it.each(['horizontal', 'vertical'] as const)('keeps the %s labels in the plot', (orientation) => {
-		render(TreeTest, { shape: 'tree', mark: { orientation } });
-		const plot = document.querySelector('svg')!.getBoundingClientRect();
-		const shown = [...document.querySelectorAll('[data-tree-labels] text:not([visibility])')];
-		expect(shown).toHaveLength(5);
-		for (const label of shown) {
-			const box = label.getBoundingClientRect();
-			expect(box.left).toBeGreaterThanOrEqual(plot.left);
-			expect(box.right).toBeLessThanOrEqual(plot.right);
-			expect(box.top).toBeGreaterThanOrEqual(plot.top - 1);
-			expect(box.bottom).toBeLessThanOrEqual(plot.bottom + 1);
+	it.each(['horizontal', 'vertical'] as const)(
+		'keeps the %s labels in the plot',
+		async (orientation) => {
+			await render(TreeTest, { shape: 'tree', mark: { orientation } });
+			const plot = document.querySelector('svg')!.getBoundingClientRect();
+			const shown = [...document.querySelectorAll('[data-tree-labels] text:not([visibility])')];
+			expect(shown).toHaveLength(5);
+			for (const label of shown) {
+				const box = label.getBoundingClientRect();
+				expect(box.left).toBeGreaterThanOrEqual(plot.left);
+				expect(box.right).toBeLessThanOrEqual(plot.right);
+				expect(box.top).toBeGreaterThanOrEqual(plot.top - 1);
+				expect(box.bottom).toBeLessThanOrEqual(plot.bottom + 1);
+			}
 		}
-	});
+	);
 });
 
 /** A position on the node of France. */
@@ -240,8 +243,8 @@ const FRANCE = {
 };
 
 describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s', (shape) => {
-	it('has the path, the value and the share in each name', () => {
-		render(TreeTest, { shape });
+	it('has the path, the value and the share in each name', async () => {
+		await render(TreeTest, { shape });
 		expect(names()).toEqual(NAMES);
 		expect(points().map((p) => p.getAttribute('data-depth'))).toEqual(['0', '1', '1', '0', '1']);
 		expect(points().map((p) => p.getAttribute('data-category'))).toEqual([
@@ -254,7 +257,7 @@ describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s'
 	});
 
 	it('moves in the hierarchy with the arrow keys, with one tab stop', async () => {
-		render(TreeTest, { shape });
+		await render(TreeTest, { shape });
 		await userEvent.keyboard('{Tab}');
 		expect(focusedName()).toBe(NAMES[0]);
 		const path: [string, number][] = [
@@ -281,7 +284,7 @@ describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s'
 	});
 
 	it('shows the deepest node under the pointer in the tooltip', async () => {
-		render(TreeTest, { shape });
+		await render(TreeTest, { shape });
 		const svg = document.querySelector('svg')!;
 		const [box, plot] = [points()[1], svg].map((element) => element.getBoundingClientRect());
 		const position = FRANCE[shape] ?? {
@@ -293,8 +296,8 @@ describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s'
 		expect(texts('[data-tooltip-value]')).toEqual(['30', '30%']);
 	});
 
-	it('lists the top level in the legend, and each node in the table', () => {
-		render(TreeTest, { shape, mark: { valueLabel: 'Sales' } });
+	it('lists the top level in the legend, and each node in the table', async () => {
+		await render(TreeTest, { shape, mark: { valueLabel: 'Sales' } });
 		expect(texts('[data-legend] li')).toEqual(['Europe', 'Asia']);
 		const rows = table();
 		expect(rows[0].slice(1)).toEqual(['Sales', '%']);
@@ -338,15 +341,15 @@ describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s'
 			],
 			2
 		]
-	])('draws %s', (_name, data, count) => {
-		render(TreeTest, { shape, data });
+	])('draws %s', async (_name, data, count) => {
+		await render(TreeTest, { shape, data });
 		expect(points()).toHaveLength(count);
 		expect(broken()).toEqual([]);
 	});
 
-	it('warns about a duplicate key and about a loop', () => {
+	it('warns about a duplicate key and about a loop', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		render(TreeTest, {
+		await render(TreeTest, {
 			shape,
 			data: [
 				{ id: 'a', sales: 1 },
@@ -362,13 +365,13 @@ describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s'
 		warn.mockRestore();
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(TreeTest, { shape, width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(TreeTest, { shape, width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
 	it('keeps the focus on a node by its key after an update', async () => {
-		const screen = render(TreeTest, { shape });
+		const screen = await render(TreeTest, { shape });
 		points()[2].focus();
 		await screen.rerender({
 			shape,
@@ -382,19 +385,19 @@ describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s'
 		expect(focusedName()).toBe('Europe / Spain, 10, 10%');
 	});
 
-	it('draws 1,000 nodes', () => {
+	it('draws 1,000 nodes', async () => {
 		const data = Array.from({ length: 1000 }, (_, i) => ({
 			id: `${i}`,
 			up: i < 20 ? null : `${i % 20}`,
 			sales: 1 + (i % 7)
 		}));
-		render(TreeTest, { shape, data });
+		await render(TreeTest, { shape, data });
 		expect(points()).toHaveLength(1000);
 		expect(broken()).toEqual([]);
 	});
 
 	it('has no accessibility violation', async () => {
-		render(TreeTest, { shape });
+		await render(TreeTest, { shape });
 		expect(await axeViolations()).toBe('');
 	});
 

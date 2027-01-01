@@ -96,16 +96,18 @@
 			{#snippet children({ targets, triggerLabel })}
 				{#if mode === 'menu'}
 					<Menu.Root>
-						<Menu.Trigger aria-label={triggerLabel} data-testid={`trigger-${entry.id}`}
-							>...</Menu.Trigger
-						>
+						<Menu.Trigger aria-label={triggerLabel} data-testid={`trigger-${entry.id}`}>
+							...
+						</Menu.Trigger>
 						<Menu.Content data-testid={`menu-${entry.id}`}>
 							{#each targets as target (target.key)}
 								<Menu.Item
 									disabled={target.disabled}
 									onAction={target.move}
-									data-testid={`target-${entry.id}-${target.key}`}>{target.label}</Menu.Item
+									data-testid={`target-${entry.id}-${target.key}`}
 								>
+									{target.label}
+								</Menu.Item>
 							{/each}
 						</Menu.Content>
 					</Menu.Root>
@@ -117,8 +119,10 @@
 								disabled={target.disabled}
 								data-kind={target.kind}
 								data-testid={`target-${entry.id}-${target.key}`}
-								onclick={target.move}>{target.label}</button
+								onclick={target.move}
 							>
+								{target.label}
+							</button>
 						{/each}
 					</span>
 				{/if}
@@ -178,9 +182,9 @@
 					{#snippet children({ targets, triggerLabel })}
 						<div role="toolbar" aria-label={triggerLabel} data-testid="toolbar">
 							{#each targets as target (target.key)}
-								<button type="button" disabled={target.disabled} onclick={target.move}
-									>{target.label}</button
-								>
+								<button type="button" disabled={target.disabled} onclick={target.move}>
+									{target.label}
+								</button>
 							{/each}
 						</div>
 					{/snippet}
@@ -189,10 +193,10 @@
 		</Sortable.Root>
 	</div>
 </LocaleProvider>
-<output data-testid="order"
-	>{JSON.stringify({
+<output data-testid="order">
+	{JSON.stringify({
 		first: first.map((entry) => entry.id),
 		second: second.map((entry) => entry.id),
 		third: third.map((entry) => entry.id)
-	})}</output
->
+	})}
+</output>

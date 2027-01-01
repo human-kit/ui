@@ -222,20 +222,26 @@
 					x={round(x)}
 					y={round(scale.range[1] - 24)}
 					style:transform-origin={ctx.origin(round(x), round(scale.range[1] - 24))}
-					data-parallel-label="">{dimensions[i].label}</text
+					data-parallel-label=""
 				>
+					{dimensions[i].label}
+				</text>
 				<text
 					x={round(x)}
 					y={round(scale.range[1] - 8)}
 					style:transform-origin={ctx.origin(round(x), round(scale.range[1] - 8))}
-					data-parallel-tick="">{format(high)}</text
+					data-parallel-tick=""
 				>
+					{format(high)}
+				</text>
 				<text
 					x={round(x)}
 					y={round(scale.range[0] + 16)}
 					style:transform-origin={ctx.origin(round(x), round(scale.range[0] + 16))}
-					data-parallel-tick="">{format(low)}</text
+					data-parallel-tick=""
 				>
+					{format(low)}
+				</text>
 			</g>
 		{/each}
 	</g>

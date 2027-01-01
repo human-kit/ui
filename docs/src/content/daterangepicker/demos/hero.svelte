@@ -131,9 +131,9 @@
 							/>
 						{/snippet}
 					</DateRangePicker.Input>
-					<span class="text-sm text-neutral-400 pointer-coarse:text-[16px]" aria-hidden="true"
-						>–</span
-					>
+					<span class="text-sm text-neutral-400 pointer-coarse:text-[16px]" aria-hidden="true">
+						–
+					</span>
 				</div>
 				<DateRangePicker.Input
 					part="end"
@@ -158,9 +158,9 @@
 		</div>
 		{#if phone.current}
 			<PickerSheet bind:open {trigger} title="Dates" doneDisabled={needsEnd}>
-				<DateRangePicker.Popover positioning={false} role="group"
-					>{@render panel()}</DateRangePicker.Popover
-				>
+				<DateRangePicker.Popover positioning={false} role="group">
+					{@render panel()}
+				</DateRangePicker.Popover>
 			</PickerSheet>
 		{:else}
 			<DateRangePicker.Popover

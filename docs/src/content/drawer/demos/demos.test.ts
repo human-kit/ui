@@ -128,7 +128,7 @@ describe('a panel of the demos', () => {
 		'leaves from the finger to the edge: %s',
 		async (_, Demo, trigger, side) => {
 			await page.viewport(412, 839);
-			render(Demo);
+			await render(Demo);
 			const sheet = await open(trigger);
 			const release = await drag(sheet, side);
 			const from = inView(sheet, side);
@@ -142,7 +142,7 @@ describe('a panel of the demos', () => {
 
 	it('leaves from a snap point to the edge', async () => {
 		await page.viewport(412, 839);
-		render(SnapPoints);
+		await render(SnapPoints);
 		const sheet = await open('Open sheet');
 		const from = inView(sheet, 'bottom');
 		expect(from).toBeLessThan(sheet.getBoundingClientRect().height / 2);
@@ -158,7 +158,7 @@ describe('a panel of the demos', () => {
 	it.skipIf(!chromium)('leaves to the edge with its content: a picker sheet', async () => {
 		await devtools('Emulation.setTouchEmulationEnabled', { enabled: true });
 		await page.viewport(412, 839);
-		render(TimePickerSheet);
+		await render(TimePickerSheet);
 		// The default name of the trigger is in the language of the browser.
 		const sheet = await open(/choose time|elegir hora|escolher hora/i);
 		const from = inView(sheet, 'bottom');
@@ -174,7 +174,7 @@ describe('a panel of the demos', () => {
 			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
 		});
 		await page.viewport(412, 839);
-		render(Hero);
+		await render(Hero);
 		const sheet = await open('Open drawer');
 		const release = await drag(sheet, 'bottom');
 		const from = inView(sheet, 'bottom');

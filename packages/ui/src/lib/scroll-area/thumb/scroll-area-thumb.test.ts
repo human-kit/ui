@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('ScrollArea.Thumb', () => {
 	it('has the length of the visible part of the content, and fills the other side', async () => {
-		render(ScrollAreaTest, { height: 200 });
+		await render(ScrollAreaTest, { height: 200 });
 		await measured();
 		const thumb = byTestId('thumb-y');
 		expect(thumb.offsetHeight).toBe(50);
@@ -16,7 +16,7 @@ describe('ScrollArea.Thumb', () => {
 	});
 
 	it('is never shorter than minThumbSize, and reaches the end of the track', async () => {
-		render(ScrollAreaTest, { height: 100_000 });
+		await render(ScrollAreaTest, { height: 100_000 });
 		await measured();
 		expect(byTestId('thumb-y').offsetHeight).toBe(24);
 		byTestId('viewport').scrollTop = 100_000;
@@ -24,13 +24,13 @@ describe('ScrollArea.Thumb', () => {
 	});
 
 	it('takes another minimum', async () => {
-		render(ScrollAreaTest, { height: 100_000, barProps: { minThumbSize: 40 } });
+		await render(ScrollAreaTest, { height: 100_000, barProps: { minThumbSize: 40 } });
 		await measured();
 		expect(byTestId('thumb-y').offsetHeight).toBe(40);
 	});
 
 	it('stays in the padding of the track', async () => {
-		render(ScrollAreaTest, { height: 200, barStyle: 'padding: 2px; box-sizing: border-box' });
+		await render(ScrollAreaTest, { height: 200, barStyle: 'padding: 2px; box-sizing: border-box' });
 		await measured();
 		expect(byTestId('thumb-y').offsetHeight).toBe(48);
 		expect(thumbOffset()).toBe(2);
@@ -40,7 +40,7 @@ describe('ScrollArea.Thumb', () => {
 
 	it('follows the scroll in a browser without scroll timelines', async () => {
 		vi.stubGlobal('ScrollTimeline', undefined);
-		render(ScrollAreaTest, { height: 200 });
+		await render(ScrollAreaTest, { height: 200 });
 		await measured();
 		const [animation] = byTestId('thumb-y').getAnimations();
 		expect(animation.playState).toBe('paused');
@@ -52,7 +52,7 @@ describe('ScrollArea.Thumb', () => {
 	});
 
 	it('keeps its place when the content grows', async () => {
-		const screen = render(ScrollAreaTest, { height: 200 });
+		const screen = await render(ScrollAreaTest, { height: 200 });
 		await measured();
 		byTestId('viewport').scrollTop = 100;
 		await expect.poll(() => thumbOffset()).toBe(50);

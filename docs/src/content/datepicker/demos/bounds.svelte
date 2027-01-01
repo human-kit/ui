@@ -99,8 +99,9 @@
 			</div>
 			{#if phone.current}
 				<PickerSheet bind:open {trigger} title="Date">
-					<DatePicker.Popover positioning={false} role="group">{@render panel()}</DatePicker.Popover
-					>
+					<DatePicker.Popover positioning={false} role="group">
+						{@render panel()}
+					</DatePicker.Popover>
 				</PickerSheet>
 			{:else}
 				<DatePicker.Popover

@@ -5,7 +5,7 @@ import Fixture from '../root/stepper-test.svelte';
 
 describe('Stepper.Title', () => {
 	it('names the trigger and the panel', async () => {
-		render(Fixture, { props: {} });
+		await render(Fixture, { props: {} });
 		await expect.element(page.getByRole('button', { name: 'Account', exact: true })).toBeVisible();
 		await expect.element(page.getByRole('group', { name: 'Account', exact: true })).toBeVisible();
 	});

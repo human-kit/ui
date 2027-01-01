@@ -20,9 +20,9 @@
 
 <div class="flex w-full max-w-xs flex-col gap-1">
 	<Select.Root bind:value selectionMode="multiple" items={toppings}>
-		<Select.Label class="text-sm font-medium text-neutral-900 dark:text-white"
-			>Toppings</Select.Label
-		>
+		<Select.Label class="text-sm font-medium text-neutral-900 dark:text-white">
+			Toppings
+		</Select.Label>
 		<Select.Trigger class={triggerClass}>
 			{#snippet children({ open })}
 				<Select.Value class="truncate">

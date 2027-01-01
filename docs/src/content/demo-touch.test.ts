@@ -347,7 +347,7 @@ describe.runIf(chromium)('the text fields on a touch screen', () => {
 
 	it.each(withFields)('%s: text that does not zoom', async (demo) => {
 		setTheme('light');
-		render(await load(demo));
+		await render(await load(demo));
 		await frame();
 		await frame();
 		try {
@@ -374,7 +374,7 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 	describe.each(Object.entries(lists))('%s', (demo, opens) => {
 		it('rows for a finger, text that does not zoom, and a panel on the screen', async () => {
 			setTheme('light');
-			render(await load(demo));
+			await render(await load(demo));
 			for (const field of fields()) {
 				expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
 			}
@@ -400,7 +400,7 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 
 		it.each(themes)('%s: a press and the keyboard show on a row', async (theme) => {
 			setTheme(theme);
-			render(await load(demo));
+			await render(await load(demo));
 			await open(demo, opens);
 			const row = plainRow();
 			const { changed } = await press(row, () => null);
@@ -453,7 +453,7 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 			await page.viewport(390, height);
 			setTheme('light');
 			try {
-				const screen = render(await load(demo));
+				const screen = await render(await load(demo));
 				const trigger = await first(anchors[opens]!);
 				screen.container.style.marginTop = `${top - trigger.getBoundingClientRect().top}px`;
 				await frame();
@@ -504,7 +504,7 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 		await media('active');
 		try {
 			setTheme('light');
-			render(await load('mention/input'));
+			await render(await load('mention/input'));
 			await open('mention/input', 'mention');
 			await expect.poll(() => rows().find((row) => row.matches('[data-focused]'))).toBeDefined();
 			const row = rows().find((row) => row.matches('[data-focused]'))!;
@@ -525,7 +525,7 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 			await page.viewport(390, 400);
 			setTheme('light');
 			try {
-				render(await load(demo));
+				await render(await load(demo));
 				await open(demo, lists[demo]);
 				const row = rows()[0];
 				let panel = row.parentElement!;
@@ -547,7 +547,7 @@ describe.runIf(chromium)('the Select triggers on a phone', () => {
 	describe.each(selects)('%s', (demo) => {
 		it.each(themes)('%s: height, press and focus', async (theme) => {
 			setTheme(theme);
-			const screen = render(await load(demo));
+			const screen = await render(await load(demo));
 			const trigger = await first('[data-select-trigger]');
 			expect(trigger.offsetHeight).toBeGreaterThanOrEqual(40);
 			expect((await press(trigger, () => null)).changed, 'press').toBe(true);
@@ -598,7 +598,7 @@ async function openCalendar(kind: 'inline' | 'picker') {
 
 /** The look of each state of a day. */
 async function lookOfDays(demo: string, kind: 'inline' | 'picker') {
-	const screen = render(await load(demo));
+	const screen = await render(await load(demo));
 	await openCalendar(kind);
 	const look: Record<string, string> = {};
 
@@ -716,7 +716,7 @@ describe.runIf(chromium)('the buttons beside these fields on a phone', () => {
 
 	it.each(Object.entries(buttons))('%s: large, apart and with a press', async (demo, selector) => {
 		setTheme('light');
-		render(await load(demo));
+		await render(await load(demo));
 		// A field with text shows its clear button.
 		const text = all<HTMLInputElement>('input').find(shown);
 		if (text && demo.startsWith('combobox')) {

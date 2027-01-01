@@ -11,7 +11,7 @@ beforeEach(async () => {
 
 describe('Kanban.CardList', () => {
 	it('is a vertical list named after its column', async () => {
-		const screen = render(KanbanTest);
+		const screen = await render(KanbanTest);
 
 		const list = screen.getByRole('list', { name: 'Done' }).element();
 		expect(list).toBe(byTestId('list-done'));
@@ -20,7 +20,7 @@ describe('Kanban.CardList', () => {
 	});
 
 	it('grows by --sortable-list-shift when it takes a card', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const point = center(byTestId('list-done'));
 		await startDrag(byTestId('card-a'), point);

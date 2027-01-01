@@ -24,17 +24,17 @@ describe('Chart: a mark with its own rows', () => {
 	];
 
 	it.each(MARKS)('has the categories of a %s in the order of the rows', async (mark) => {
-		render(OwnDataTest, { mark, data });
+		await render(OwnDataTest, { mark, data });
 		expect(await categories()).toEqual(['x', 'y', 'z']);
 	});
 
 	it('has the categories of a horizontal bar in the order of the rows', async () => {
-		render(OwnDataTest, { mark: 'Bar', data, horizontal: true });
+		await render(OwnDataTest, { mark: 'Bar', data, horizontal: true });
 		expect(await categories('top')).toEqual(['x', 'y', 'z']);
 	});
 
 	it.each(MARKS)('has the categories of the rows after a change of a %s', async (mark) => {
-		const screen = render(OwnDataTest, { mark, data });
+		const screen = await render(OwnDataTest, { mark, data });
 		await screen.rerender({ data: [...data].reverse() });
 		expect(await categories()).toEqual(['z', 'y', 'x']);
 	});

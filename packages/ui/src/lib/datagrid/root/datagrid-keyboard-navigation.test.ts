@@ -21,7 +21,7 @@ function getFirstHeaderCell() {
 
 describe('DataGrid.Root keyboardNavigation', () => {
 	it('defaults to grid navigation, where body cells are the focus targets', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 
 		expect(document.querySelector('[role="grid"]')?.getAttribute('data-keyboard-navigation')).toBe(
 			'grid'
@@ -33,7 +33,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 
 	describe('row', () => {
 		it('takes body cells out of the focus order and leaves the rows in it', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row' });
+			await render(DataGridTest, { keyboardNavigation: 'row' });
 
 			await expect
 				.poll(() => getBodyCells().some((cell) => cell.hasAttribute('tabindex')))
@@ -42,7 +42,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		});
 
 		it('enters the body from the header and walks it row by row', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row' });
+			await render(DataGridTest, { keyboardNavigation: 'row' });
 			const rows = getBodyRows();
 
 			getFirstHeaderCell().focus();
@@ -60,7 +60,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		// this the horizontal keys would fall through to the cell path and focus a
 		// cell that is not a focus target in this mode.
 		it('ignores the horizontal keys inside the body', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row' });
+			await render(DataGridTest, { keyboardNavigation: 'row' });
 			const rows = getBodyRows();
 
 			getFirstHeaderCell().focus();
@@ -74,7 +74,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		});
 
 		it('leaves the body upwards, back into the header', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row' });
+			await render(DataGridTest, { keyboardNavigation: 'row' });
 
 			getFirstHeaderCell().focus();
 			await userEvent.keyboard('{ArrowDown}');
@@ -84,7 +84,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		});
 
 		it('jumps to the first and last row with ctrl+Home / ctrl+End', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row' });
+			await render(DataGridTest, { keyboardNavigation: 'row' });
 			const rows = getBodyRows();
 
 			getFirstHeaderCell().focus();
@@ -99,7 +99,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 
 		it('still presses the focused row with Enter', async () => {
 			const onRowAction = vi.fn();
-			render(DataGridTest, { keyboardNavigation: 'row', onRowAction });
+			await render(DataGridTest, { keyboardNavigation: 'row', onRowAction });
 
 			getFirstHeaderCell().focus();
 			await userEvent.keyboard('{ArrowDown}');
@@ -110,7 +110,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		});
 
 		it('still toggles the focused row with Space', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row', selectionMode: 'multiple' });
+			await render(DataGridTest, { keyboardNavigation: 'row', selectionMode: 'multiple' });
 
 			getFirstHeaderCell().focus();
 			await userEvent.keyboard('{ArrowDown}');
@@ -122,7 +122,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		});
 
 		it('moves row focus on click, so the keyboard carries on from there', async () => {
-			render(DataGridTest, { keyboardNavigation: 'row' });
+			await render(DataGridTest, { keyboardNavigation: 'row' });
 			const rows = getBodyRows();
 
 			await userEvent.click(
@@ -137,7 +137,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 
 	describe('none', () => {
 		it('leaves the whole body out of the focus order', async () => {
-			render(DataGridTest, { keyboardNavigation: 'none' });
+			await render(DataGridTest, { keyboardNavigation: 'none' });
 
 			await expect
 				.poll(() => getBodyCells().some((cell) => cell.hasAttribute('tabindex')))
@@ -147,7 +147,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 
 		it('keeps the pointer working on rows', async () => {
 			const onRowAction = vi.fn();
-			render(DataGridTest, { keyboardNavigation: 'none', onRowAction });
+			await render(DataGridTest, { keyboardNavigation: 'none', onRowAction });
 
 			await userEvent.click(
 				getBodyRows()[0].querySelector(
@@ -159,7 +159,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 		});
 
 		it('keeps the header navigable, which is where sorting and resizing live', async () => {
-			render(DataGridTest, { keyboardNavigation: 'none' });
+			await render(DataGridTest, { keyboardNavigation: 'none' });
 
 			getFirstHeaderCell().focus();
 			await userEvent.keyboard('{ArrowRight}');
@@ -169,7 +169,7 @@ describe('DataGrid.Root keyboardNavigation', () => {
 	});
 
 	it('registers and unregisters body cells as the mode changes at runtime', async () => {
-		render(DataGridTest, { showKeyboardNavigationToggle: true });
+		await render(DataGridTest, { showKeyboardNavigationToggle: true });
 
 		await userEvent.click(
 			document.querySelector<HTMLElement>('[data-testid="set-keyboard-navigation-row"]')!

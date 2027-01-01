@@ -66,9 +66,9 @@
 		{/snippet}
 	</Button.Root>
 
-	<button type="button" data-set-pending onclick={() => (pendingOverride = true)}
-		>Set pending</button
-	>
+	<button type="button" data-set-pending onclick={() => (pendingOverride = true)}>
+		Set pending
+	</button>
 	<button type="button" data-clear-pending onclick={() => (pendingOverride = false)}>
 		Clear pending
 	</button>

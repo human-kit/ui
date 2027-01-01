@@ -4,8 +4,8 @@ import { axeViolations } from '../../test-utils/axe.js';
 import Fixture from '../root/stepper-test.svelte';
 
 describe('Stepper.Item', () => {
-	it('has an attribute for each state', () => {
-		const { container } = render(Fixture, {
+	it('has an attribute for each state', async () => {
+		const { container } = await render(Fixture, {
 			props: {
 				value: 'b',
 				steps: [
@@ -27,7 +27,7 @@ describe('Stepper.Item', () => {
 	});
 
 	it('tells the state itself when it has no trigger', async () => {
-		const { container } = render(Fixture, { props: { display: true, value: 'plan' } });
+		const { container } = await render(Fixture, { props: { display: true, value: 'plan' } });
 		const items = () => [...container.querySelectorAll('li')];
 		expect(items().map((item) => item.getAttribute('aria-current'))).toEqual([null, 'step', null]);
 		expect(items().map((item) => item.textContent!.trim().replace(/\s+/g, ' '))).toEqual([
@@ -38,8 +38,8 @@ describe('Stepper.Item', () => {
 		expect(await axeViolations(container)).toBe('');
 	});
 
-	it('leaves the state to its trigger', () => {
-		const { container } = render(Fixture, { props: { value: 'plan' } });
+	it('leaves the state to its trigger', async () => {
+		const { container } = await render(Fixture, { props: { value: 'plan' } });
 		expect(container.querySelector('li[aria-current]')).toBeNull();
 		expect(container.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
 	});

@@ -80,8 +80,10 @@
 		class={className}
 		onclick={handleClick}
 		data-select-label="true"
-		data-disabled={ctx.isDisabled || undefined}>{@render hostContent(host)}</label
+		data-disabled={ctx.isDisabled || undefined}
 	>
+		{@render hostContent(host)}
+	</label>
 {/snippet}
 
 {#snippet labelServer()}
@@ -91,8 +93,10 @@
 		for={ctx.triggerId}
 		class={className}
 		data-select-label="true"
-		data-disabled={ctx.isDisabled || undefined}>{@render hostContent(host)}</label
+		data-disabled={ctx.isDisabled || undefined}
 	>
+		{@render hostContent(host)}
+	</label>
 {/snippet}
 
 {@render render()}

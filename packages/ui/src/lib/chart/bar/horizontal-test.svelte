@@ -43,5 +43,6 @@
 	</Chart.Plot>
 	<Chart.DataTable visibility="visible" />
 </Chart.Root>
-<output data-testid="selected">{selected ? `${selected.datum.team}:${selected.series}` : ''}</output
->
+<output data-testid="selected">
+	{selected ? `${selected.datum.team}:${selected.series}` : ''}
+</output>

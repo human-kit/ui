@@ -125,8 +125,7 @@
 	)}
 	oncompositionend={composeEventHandlers(host.handleCompositionEnd, oncompositionend ?? undefined)}
 	onscroll={composeEventHandlers(host.handleScroll, onscroll ?? undefined)}
-	{...restProps}
-></textarea>
+	{...restProps}></textarea>
 {#if name}
 	<input type="hidden" {name} value={host.value} />
 {/if}

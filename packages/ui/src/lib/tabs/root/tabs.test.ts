@@ -14,7 +14,7 @@ function selectedTabValue() {
 describe('Tabs', () => {
 	describe('the button state of a tab', () => {
 		it('shows hover and press as a button does', async () => {
-			const screen = render(TabsButtonStateTest);
+			const screen = await render(TabsButtonStateTest);
 			const tab = screen.getByRole('tab', { name: 'One' }).element() as HTMLButtonElement;
 
 			expect(tab.getAttribute('data-button-root')).toBe('true');
@@ -34,7 +34,7 @@ describe('Tabs', () => {
 		});
 
 		it('selects on a click and calls the focusin handler of the consumer', async () => {
-			const screen = render(TabsButtonStateTest);
+			const screen = await render(TabsButtonStateTest);
 			const two = screen.getByRole('tab', { name: 'Two' });
 
 			await two.click();
@@ -45,7 +45,7 @@ describe('Tabs', () => {
 	});
 
 	it('links tabs and panels with accessible roles and ARIA attributes', async () => {
-		const screen = render(TabsTest, { defaultValue: 'overview' });
+		const screen = await render(TabsTest, { defaultValue: 'overview' });
 		const tabList = screen.getByRole('tablist', { name: 'Account sections' });
 		const overviewTab = screen.getByRole('tab', { name: 'Overview' });
 		const overviewPanel = screen.getByRole('tabpanel', { name: 'Overview' });
@@ -63,7 +63,7 @@ describe('Tabs', () => {
 	});
 
 	it('supports defaultValue null without selecting a tab initially', async () => {
-		const screen = render(TabsTest, { defaultValue: null });
+		const screen = await render(TabsTest, { defaultValue: null });
 		const overviewTab = screen.getByRole('tab', { name: 'Overview' });
 
 		await expect.element(overviewTab).toHaveAttribute('tabindex', '0');
@@ -72,7 +72,7 @@ describe('Tabs', () => {
 	});
 
 	it('supports controlled value, bind:value updates, null clearing, and onChange', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			controlled: true,
 			value: 'overview',
 			showControls: true
@@ -97,7 +97,11 @@ describe('Tabs', () => {
 	it('reports no change of selection when the whole strip is taken off the page', async () => {
 		// A page that writes the bound tab into its URL navigated back to itself when it was
 		// left: each tab torn down handed the selection to the next one, the last one to null.
-		const screen = render(TabsTest, { controlled: true, value: 'billing', showControls: true });
+		const screen = await render(TabsTest, {
+			controlled: true,
+			value: 'billing',
+			showControls: true
+		});
 		await expect.poll(() => selectedTabValue()).toBe('billing');
 
 		await userEvent.click(screen.getByTestId('hide-tabs'));
@@ -108,7 +112,11 @@ describe('Tabs', () => {
 	});
 
 	it('hands the selection on when only the selected tab is taken away', async () => {
-		const screen = render(TabsTest, { controlled: true, value: 'security', showControls: true });
+		const screen = await render(TabsTest, {
+			controlled: true,
+			value: 'security',
+			showControls: true
+		});
 		await expect.poll(() => selectedTabValue()).toBe('security');
 
 		await userEvent.click(screen.getByTestId('hide-security'));
@@ -118,7 +126,7 @@ describe('Tabs', () => {
 	});
 
 	it('syncs bind:value after initial auto-selection without firing onChange', async () => {
-		render(TabsTest, { controlled: true });
+		await render(TabsTest, { controlled: true });
 
 		await expect.poll(() => selectedTabValue()).toBe('overview');
 		await expect
@@ -128,7 +136,7 @@ describe('Tabs', () => {
 	});
 
 	it('does not fire onChange when defaultValue points to a disabled tab on mount', async () => {
-		render(TabsTest, {
+		await render(TabsTest, {
 			defaultValue: 'billing',
 			billingDisabled: true
 		});
@@ -142,7 +150,7 @@ describe('Tabs', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			const screen = render(TabsTest, { defaultValue: 'billing' });
+			const screen = await render(TabsTest, { defaultValue: 'billing' });
 			screen.getByRole('tab', { name: 'Billing' }).element()?.focus();
 
 			// Visually right in RTL is the previous logical tab.
@@ -164,7 +172,7 @@ describe('Tabs', () => {
 	});
 
 	it('activates tabs automatically while roving focus with horizontal keys', async () => {
-		const screen = render(TabsTest, { defaultValue: 'overview' });
+		const screen = await render(TabsTest, { defaultValue: 'overview' });
 		const overviewTab = screen.getByRole('tab', { name: 'Overview' });
 
 		overviewTab.element()?.focus();
@@ -183,7 +191,7 @@ describe('Tabs', () => {
 	});
 
 	it('lets external keydown handlers cancel roving focus', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			defaultValue: 'overview',
 			cancelKeyDown: true
 		});
@@ -197,7 +205,7 @@ describe('Tabs', () => {
 	});
 
 	it('keeps selection unchanged during roving focus in manual activation mode', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			defaultValue: 'overview',
 			keyboardActivation: 'manual'
 		});
@@ -215,7 +223,7 @@ describe('Tabs', () => {
 	});
 
 	it('uses vertical arrow keys when orientation is vertical', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			defaultValue: 'overview',
 			orientation: 'vertical'
 		});
@@ -229,7 +237,7 @@ describe('Tabs', () => {
 	});
 
 	it('skips disabled tabs and prevents disabled tab activation', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			defaultValue: 'overview',
 			disabledKeys: ['billing'],
 			billingDisabled: true
@@ -248,7 +256,7 @@ describe('Tabs', () => {
 	});
 
 	it('falls back to the next enabled tab when the active tab becomes disabled', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			defaultValue: 'billing',
 			showControls: true
 		});
@@ -260,7 +268,7 @@ describe('Tabs', () => {
 	});
 
 	it('does not publish fallback selection when a controlled active tab becomes disabled', async () => {
-		const screen = render(TabsTest, {
+		const screen = await render(TabsTest, {
 			controlled: true,
 			// Genuinely parent-owned: the point of this test is that the component must
 			// not publish a fallback selection on its own. Opting in is now required.
@@ -278,7 +286,7 @@ describe('Tabs', () => {
 	});
 
 	it('keeps forced panels mounted while hidden and inert', async () => {
-		render(TabsTest, {
+		await render(TabsTest, {
 			defaultValue: 'overview',
 			securityForceMount: true
 		});
@@ -292,7 +300,7 @@ describe('Tabs', () => {
 	});
 
 	it('keeps number and string values distinct', async () => {
-		const screen = render(NumericStringTabsTest);
+		const screen = await render(NumericStringTabsTest);
 
 		const numberTab = screen.getByRole('tab', { name: 'Number' });
 		const stringTab = screen.getByRole('tab', { name: 'String' });
@@ -313,7 +321,7 @@ describe('Tabs', () => {
 	});
 
 	it('measures the active tab for the indicator and exposes direction data', async () => {
-		const screen = render(TabsTest, { defaultValue: 'overview' });
+		const screen = await render(TabsTest, { defaultValue: 'overview' });
 		const indicator = screen.getByTestId('tabs-indicator');
 
 		await expect
@@ -328,10 +336,10 @@ describe('Tabs', () => {
 			.not.toBe('');
 	});
 
-	it('renders only tabs inside the tablist', () => {
+	it('renders only tabs inside the tablist', async () => {
 		// axe `aria-required-children`: a `role="status"` next to every tab (the old live region of
 		// Button) is not a child a tablist may own.
-		render(TabsTest, { defaultValue: 'overview' });
+		await render(TabsTest, { defaultValue: 'overview' });
 		const tablist = document.querySelector('[role="tablist"]') as HTMLElement;
 		expect(tablist.querySelector('[role]:not([role="tab"])')).toBeNull();
 		expect(tablist.querySelectorAll('[role="tab"]').length).toBeGreaterThan(0);

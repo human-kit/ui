@@ -6,7 +6,7 @@ import PreviewCardTest from '../root/preview-card-test.svelte';
 restCursor();
 
 it('points at the middle of the link', async () => {
-	render(PreviewCardTest, { defaultOpen: true });
+	await render(PreviewCardTest, { defaultOpen: true });
 	const arrow = () => card()?.querySelector<HTMLElement>('[data-preview-card-arrow]');
 	await expect.poll(() => arrow()?.style.left).toBeTruthy();
 	expect(arrow()!.getAttribute('aria-hidden')).toBe('true');

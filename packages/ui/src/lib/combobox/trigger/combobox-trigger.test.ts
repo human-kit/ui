@@ -6,7 +6,7 @@ import ComboBoxTest from '../root/combobox-test.svelte';
 describe('ComboBox.Trigger', () => {
 	describe('Accessibility', () => {
 		it('has correct aria-label when closed', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const trigger = screen.getByRole('button', { name: 'Show options' });
 
 			await expect.element(trigger).toBeInTheDocument();
@@ -14,7 +14,7 @@ describe('ComboBox.Trigger', () => {
 		});
 
 		it('has correct aria-label when open', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -25,7 +25,7 @@ describe('ComboBox.Trigger', () => {
 		});
 
 		it('reflects pending state from the combobox root', async () => {
-			const screen = render(ComboBoxTest, { pending: true });
+			const screen = await render(ComboBoxTest, { pending: true });
 			const trigger = screen.getByRole('button', { name: 'Show options' });
 
 			await expect.element(trigger).toHaveAttribute('data-pending', 'true');
@@ -34,7 +34,7 @@ describe('ComboBox.Trigger', () => {
 	});
 
 	it('shows the keyboard focus while it is pending: it keeps the focus', async () => {
-		const screen = render(ComboBoxTest, { pending: true });
+		const screen = await render(ComboBoxTest, { pending: true });
 		const trigger = screen.getByRole('button', { name: 'Show options' }).element() as HTMLElement;
 		await userEvent.tab();
 		trigger.focus();
@@ -44,7 +44,7 @@ describe('ComboBox.Trigger', () => {
 
 	describe('Interaction', () => {
 		it('toggles popover on click', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('aria-expanded', 'false');
@@ -59,7 +59,7 @@ describe('ComboBox.Trigger', () => {
 		});
 
 		it('toggles the popover with Enter when focused (keyboard activation)', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 			const trigger = screen.getByRole('button', { name: 'Show options' });
 
@@ -70,7 +70,7 @@ describe('ComboBox.Trigger', () => {
 		});
 
 		it('toggles the popover with Space when focused (keyboard activation)', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 			const trigger = screen.getByRole('button', { name: 'Show options' });
 
@@ -81,7 +81,7 @@ describe('ComboBox.Trigger', () => {
 		});
 
 		it('exposes aria-controls only while expanded', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 			const trigger = screen.getByRole('button', { name: 'Show options' });
 
@@ -98,7 +98,7 @@ describe('ComboBox.Trigger', () => {
 		});
 
 		it('has tabindex -1 by default', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const trigger = screen.getByRole('button', { name: 'Show options' });
 
 			await expect.element(trigger).toHaveAttribute('tabindex', '-1');
@@ -107,7 +107,7 @@ describe('ComboBox.Trigger', () => {
 
 	describe('Visual State', () => {
 		it('has data-pressed when open', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();

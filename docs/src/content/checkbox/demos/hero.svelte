@@ -20,7 +20,7 @@
 			<CheckIcon class="size-3" />
 		</Checkbox.Indicator>
 	</Checkbox.Root>
-	<label for="terms" class="cursor-pointer text-sm text-neutral-900 select-none dark:text-white"
-		>Accept terms and conditions</label
-	>
+	<label for="terms" class="cursor-pointer text-sm text-neutral-900 select-none dark:text-white">
+		Accept terms and conditions
+	</label>
 </div>

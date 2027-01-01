@@ -26,7 +26,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Dialog',
 		open: async () => {
-			render(DialogTest, { defaultOpen: true });
+			await render(DialogTest, { defaultOpen: true });
 			await focused('[role="dialog"]');
 		},
 		isOpen: () => !!find('[role="dialog"][data-state="open"]')
@@ -34,7 +34,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Drawer',
 		open: async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await focused('[role="dialog"]');
 		},
 		isOpen: () => !!find('[role="dialog"][data-state="open"]')
@@ -42,7 +42,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Popover',
 		open: async () => {
-			render(PopoverTest, { defaultOpen: true });
+			await render(PopoverTest, { defaultOpen: true });
 			await focused('[role="dialog"]');
 		},
 		isOpen: () => !!find('[role="dialog"][data-state="open"]')
@@ -50,7 +50,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Menu',
 		open: async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button').first().click();
 			await focused('[role="menu"]');
 		},
@@ -59,7 +59,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Tooltip',
 		open: async () => {
-			render(TooltipTest, { defaultOpen: true });
+			await render(TooltipTest, { defaultOpen: true });
 			await expect.poll(() => find('[data-testid="content"]')).not.toBeNull();
 		},
 		isOpen: () => find<HTMLElement>('[data-testid="trigger"]')?.dataset.state === 'open'
@@ -67,7 +67,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'NavigationMenu',
 		open: async () => {
-			render(NavigationMenuTest, { defaultValue: 'products' });
+			await render(NavigationMenuTest, { defaultValue: 'products' });
 			await expect.poll(() => find('input[aria-label="Search"]')).not.toBeNull();
 			find<HTMLInputElement>('input[aria-label="Search"]')!.focus();
 		},
@@ -76,7 +76,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Toast',
 		open: async () => {
-			const screen = render(ToastTest, { timeout: 0 });
+			const screen = await render(ToastTest, { timeout: 0 });
 			await screen.getByTestId('add').click();
 			await expect.poll(() => find('[data-testid="viewport"] [role="dialog"]')).not.toBeNull();
 			find<HTMLElement>('[data-testid="viewport"] [role="dialog"]')!.focus();
@@ -86,7 +86,7 @@ const LAYERS: { name: string; open: () => Promise<void>; isOpen: () => boolean }
 	{
 		name: 'Chart.Tooltip',
 		open: async () => {
-			render(EscapeChartTest);
+			await render(EscapeChartTest);
 			await userEvent.keyboard('{Tab}{ArrowRight}');
 			await expect.poll(() => find('[data-tooltip]')).not.toBeNull();
 		},
@@ -121,7 +121,7 @@ describe.each(LAYERS)('$name and the Escape of an IME composition', (layer) => {
 
 describe.skipIf(server.browser !== 'chromium')('a real IME composition in a Dialog', () => {
 	it('keeps the dialog open at Escape', async () => {
-		render(DialogTest, { defaultOpen: true });
+		await render(DialogTest, { defaultOpen: true });
 		await focused('[role="dialog"]');
 		const input = document.createElement('input');
 		find('[role="dialog"]')!.append(input);

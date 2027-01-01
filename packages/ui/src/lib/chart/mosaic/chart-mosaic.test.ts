@@ -32,9 +32,9 @@ const area = (d: string) => {
 };
 
 describe('Chart.Mosaic', () => {
-	it('has a width for the total of a category, and a height for the share in it', () => {
+	it('has a width for the total of a category, and a height for the share in it', async () => {
 		// 60 and 40 of 100 on 200 pixels. The first series is at the top.
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		expect(shapes()).toEqual([
 			'M0,0h120v25h-120Z',
 			'M120,0h80v50h-80Z',
@@ -43,12 +43,12 @@ describe('Chart.Mosaic', () => {
 		]);
 	});
 
-	it('has an area in proportion to each value, for all data', () => {
+	it('has an area in proportion to each value, for all data', async () => {
 		const next = random(30);
 		const rows = ['a', 'b', 'c', 'd'].flatMap((k) =>
 			['one', 'two', 'three'].map((s) => ({ k, s, v: 5 + next() * 100 }))
 		);
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });
 		const total = rows.reduce((sum, row) => sum + row.v, 0);
 		const drawn = shapes().map(area);
 		expect(drawn.reduce((sum, a) => sum + a, 0)).toBeCloseTo(20_000, -2);
@@ -58,8 +58,8 @@ describe('Chart.Mosaic', () => {
 		});
 	});
 
-	it('has the share of the column and the share in the column in the texts', () => {
-		render(MarkTest, { ...base, markProps: { ...base.markProps, valueLabel: 'People' } });
+	it('has the share of the column and the share in the column in the texts', async () => {
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, valueLabel: 'People' } });
 		expect(names()[0]).toBe('a (60%), one, People 15, 25%');
 		expect(table()).toEqual([
 			['k', 's', 'People', '%'],
@@ -71,8 +71,8 @@ describe('Chart.Mosaic', () => {
 		expect(texts('[data-legend] li')).toEqual(['one', 'two']);
 	});
 
-	it('writes the name of each category below its column', () => {
-		render(MarkTest, { ...base, root: { data: [], margin: undefined } });
+	it('writes the name of each category below its column', async () => {
+		await render(MarkTest, { ...base, root: { data: [], margin: undefined } });
 		expect(texts('[data-mosaic-labels] text')).toEqual(['a', 'b']);
 	});
 
@@ -83,7 +83,7 @@ describe('Chart.Mosaic', () => {
 			{ k: 'Asia', v: 36, s: 'one' },
 			{ k: 'Australia', v: 2, s: 'one' }
 		];
-		render(MarkTest, {
+		await render(MarkTest, {
 			...base,
 			root: { data: [], margin: undefined },
 			markProps: { ...base.markProps, data: rows },
@@ -104,7 +104,7 @@ describe('Chart.Mosaic', () => {
 		}
 	});
 
-	it('keeps a name that ends at the edge of the chart, at each width', () => {
+	it('keeps a name that ends at the edge of the chart, at each width', async () => {
 		// The last name goes back from the edge: a rounding error must not hide it.
 		const rows = ['Europe', 'Antarctica', 'Asia', 'Australia'].map((k, i) => ({
 			k,
@@ -113,7 +113,7 @@ describe('Chart.Mosaic', () => {
 		}));
 		const hidden: number[] = [];
 		for (let width = 360; width <= 440; width++) {
-			const { unmount } = render(MarkTest, {
+			const { unmount } = await render(MarkTest, {
 				...base,
 				root: { data: [], margin: undefined },
 				markProps: { ...base.markProps, data: rows },
@@ -126,25 +126,25 @@ describe('Chart.Mosaic', () => {
 		expect(hidden).toEqual([]);
 	});
 
-	it('hides a name that has no room on the two lines', () => {
+	it('hides a name that has no room on the two lines', async () => {
 		const rows = [
 			{ k: 'a name that is longer than the whole width of the chart', v: 1, s: 'one' },
 			{ k: 'b', v: 99, s: 'one' }
 		];
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });
 		const hidden = [...document.querySelectorAll('[data-mosaic-labels] text')].map((text) =>
 			text.getAttribute('visibility')
 		);
 		expect(hidden).toEqual(['hidden', null]);
 	});
 
-	it('leaves space between the parts, on each side', () => {
-		render(MarkTest, { ...base, markProps: { ...base.markProps, gap: 4 } });
+	it('leaves space between the parts, on each side', async () => {
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, gap: 4 } });
 		expect(shapes()[0]).toBe('M2,2h116v21h-116Z');
 	});
 
 	it('moves in the grid with the arrows', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedName()).toMatch(/^b .*one/);

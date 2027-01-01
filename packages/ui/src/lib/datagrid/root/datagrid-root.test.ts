@@ -40,7 +40,7 @@ function tap(element: Element, clientX: number, clientY: number) {
 
 describe('DataGrid.Root', () => {
 	it('renders a grid with header, body and footer groups', async () => {
-		const screen = render(DataGridTest);
+		const screen = await render(DataGridTest);
 		const grid = screen.getByRole('grid');
 
 		await expect.element(grid).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('exposes aria row and column counts on the grid', async () => {
-		const screen = render(DataGridTest);
+		const screen = await render(DataGridTest);
 		const grid = screen.getByRole('grid');
 
 		await expect.element(grid).toHaveAttribute('aria-colcount', '2');
@@ -58,7 +58,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('hides configured columns across header, body, and footer while keeping visible column counts accurate', async () => {
-		const screen = render(DataGridTest, {
+		const screen = await render(DataGridTest, {
 			defaultHiddenColumns: ['group']
 		});
 		const grid = screen.getByRole('grid').element() as HTMLElement;
@@ -81,7 +81,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('updates hidden columns reactively through binding controls', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			showHiddenColumnsToggle: true
 		});
 
@@ -108,7 +108,7 @@ describe('DataGrid.Root', () => {
 
 	it('applies hidden columns through the public context API and reports the change', async () => {
 		const onHiddenColumnsChange = vi.fn();
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			showContextHiddenColumnsButton: true,
 			onHiddenColumnsChange
 		});
@@ -128,7 +128,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('skips hidden columns during horizontal keyboard navigation', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			defaultHiddenColumns: ['group']
 		});
 		const firstHeaderCell = document.querySelector<HTMLElement>(
@@ -142,7 +142,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves focus to nearest visible cell when the focused column is hidden', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			showHiddenColumnsToggle: true
 		});
 
@@ -167,7 +167,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('exposes aria-colindex on visible cells (1-indexed)', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 
 		await expect
 			.poll(() => document.querySelector('[role="columnheader"]')?.getAttribute('aria-colindex'))
@@ -185,7 +185,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('excludes footer cells from grid semantics', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 
 		expect(document.querySelector('[data-datagrid-footer]')?.getAttribute('role')).toBe('none');
 		const footer = document.querySelector('[data-datagrid-footer]')!;
@@ -197,7 +197,7 @@ describe('DataGrid.Root', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			render(DataGridTest, {
+			await render(DataGridTest, {
 				ariaLabel: '',
 				ariaLabelledby: undefined
 			});
@@ -213,7 +213,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('makes the first header cell the initial tab stop', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstHeaderCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-header] [role="columnheader"]'
 		);
@@ -222,7 +222,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves focus horizontally with arrow keys', async () => {
-		const screen = render(DataGridTest);
+		const screen = await render(DataGridTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -238,7 +238,7 @@ describe('DataGrid.Root', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			const screen = render(DataGridTest);
+			const screen = await render(DataGridTest);
 			const grid = screen.getByRole('grid').element() as HTMLElement;
 			const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -266,7 +266,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves focus vertically from header to body cells', async () => {
-		const screen = render(DataGridTest);
+		const screen = await render(DataGridTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader] = getHeaderCells(grid);
 
@@ -277,7 +277,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('updates header and body column indices when keyed columns reorder', async () => {
-		render(DataGridReorderTest);
+		await render(DataGridReorderTest);
 
 		expect(
 			document.querySelector('[data-testid="email-header"]')?.getAttribute('data-column-index')
@@ -332,7 +332,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves to row boundaries with Home and End', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 
 		firstBodyCell.focus();
@@ -347,7 +347,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves focus to the body row when navigating past the last cell and back into the row', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 		const firstRow = document.querySelector<HTMLElement>('[data-datagrid-body] [role="row"]')!;
 
@@ -365,7 +365,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('loops horizontally from a focused body row edge back to the first or last cell', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 
 		firstBodyCell.focus();
@@ -387,7 +387,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('preserves row-edge focus while moving vertically between body rows', async () => {
-		render(DataGridTest, { selectionMode: 'multiple' });
+		await render(DataGridTest, { selectionMode: 'multiple' });
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 		const rows = Array.from(
 			document.querySelectorAll<HTMLElement>('[data-datagrid-body] [role="row"]')
@@ -408,7 +408,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves to the first and last body rows with Home and End while a body row is focused', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 		const rows = Array.from(
 			document.querySelectorAll<HTMLElement>('[data-datagrid-body] [role="row"]')
@@ -426,7 +426,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves to grid boundaries with Ctrl+Home and Ctrl+End', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 
 		firstBodyCell.focus();
@@ -438,7 +438,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('selects a body row with keyboard', async () => {
-		render(DataGridTest, { selectionMode: 'multiple' });
+		await render(DataGridTest, { selectionMode: 'multiple' });
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		);
@@ -455,7 +455,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('runs onRowAction on click when selectionMode is none', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'none',
 			onRowAction: vi.fn()
 		});
@@ -473,7 +473,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('runs onRowAction on click in toggle mode when selection is empty', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			onRowAction: vi.fn()
@@ -493,7 +493,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('switches row click to selection in toggle mode once an active selection exists', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			initialSelectedKeys: ['danilo'],
@@ -511,7 +511,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('keeps running onRowAction on click in checkbox mode while a selection exists', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'checkbox',
 			initialSelectedKeys: ['danilo'],
@@ -528,7 +528,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('leaves the selection alone on click in checkbox mode without a row action', async () => {
-		render(DataGridTest, { selectionMode: 'multiple', selectionBehavior: 'checkbox' });
+		await render(DataGridTest, { selectionMode: 'multiple', selectionBehavior: 'checkbox' });
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		)!;
@@ -541,7 +541,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('still selects with Space in checkbox mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'checkbox',
 			onRowAction: vi.fn()
@@ -560,7 +560,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('uses Enter for action and Space for selection when onRowAction is provided', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			onRowAction: vi.fn()
@@ -588,7 +588,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('does not run the row action when the two taps of a double click landed on different rows', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onRowAction: vi.fn()
@@ -606,7 +606,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('runs the row action when both taps of a double click landed on the same row', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onRowAction: vi.fn()
@@ -625,7 +625,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('selects on click and runs action on double click in replace mode with callback ordering', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onRowAction: vi.fn()
@@ -645,7 +645,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('toggles off an already selected row when selectionBehavior is toggle', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			initialSelectedKeys: ['danilo']
@@ -665,7 +665,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('clears selection when selectionMode changes to none', async () => {
-		const screen = render(DataGridTest, {
+		const screen = await render(DataGridTest, {
 			selectionMode: 'multiple',
 			initialSelectedKeys: ['danilo', 'zahra'],
 			showSelectionModeToggle: true
@@ -686,7 +686,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('collapses selection to one row when selectionMode changes to single', async () => {
-		const screen = render(DataGridTest, {
+		const screen = await render(DataGridTest, {
 			selectionMode: 'multiple',
 			initialSelectedKeys: ['danilo', 'zahra'],
 			showSingleSelectionModeToggle: true
@@ -702,8 +702,8 @@ describe('DataGrid.Root', () => {
 		).toHaveLength(1);
 	});
 
-	it('normalizes the initial selected keys for single selection before hydration sync runs', () => {
-		render(DataGridTest, {
+	it('normalizes the initial selected keys for single selection before hydration sync runs', async () => {
+		await render(DataGridTest, {
 			selectionMode: 'single',
 			initialSelectedKeys: ['danilo', 'zahra']
 		});
@@ -724,7 +724,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('keeps an already selected row selected when selectionBehavior is replace', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			initialSelectedKeys: ['danilo']
@@ -744,7 +744,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('replaces selection on click when selectionBehavior is replace', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -763,7 +763,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('adds a non-contiguous row with Ctrl+Space when selectionBehavior is replace', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -783,7 +783,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('moves focus and selection together with vertical arrows in replace mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -801,7 +801,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('extends selection with Shift+ArrowDown in replace mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -822,7 +822,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('extends selection with Shift+Space in replace mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -839,7 +839,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('preserves the bottom anchor when extending upward with Shift+ArrowUp in replace mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -862,7 +862,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('extends selection with Shift+ArrowDown in toggle multiple mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle'
 		});
@@ -883,7 +883,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('ignores repeated Space keydown when toggling row selection', async () => {
-		render(DataGridTest, { selectionMode: 'multiple', selectionBehavior: 'toggle' });
+		await render(DataGridTest, { selectionMode: 'multiple', selectionBehavior: 'toggle' });
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		)!;
@@ -900,7 +900,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('allows Space to deselect the current row in replace mode when empty selection is allowed', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			initialSelectedKeys: ['danilo']
@@ -918,7 +918,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('keeps one row selected in replace mode when disallowEmptySelection is true', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			disallowEmptySelection: true,
@@ -937,7 +937,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('ignores repeated Space keydown when toggling sorting', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -962,7 +962,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('toggles sorting from a sortable header cell', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -979,7 +979,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('does not announce the initial sort state on mount', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' }
 		});
 
@@ -995,7 +995,7 @@ describe('DataGrid.Root', () => {
 
 	it('does not fire onSortChange on mount for a controlled sort descriptor', async () => {
 		const onSortChange = vi.fn();
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' },
 			onSortChange
 		});
@@ -1011,7 +1011,7 @@ describe('DataGrid.Root', () => {
 
 	it('fires onSortChange exactly once per sort trigger activation', async () => {
 		const onSortChange = vi.fn();
-		render(DataGridTest, { onSortChange });
+		await render(DataGridTest, { onSortChange });
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -1032,7 +1032,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('renders visually hidden accessibility nodes with fixed positioning', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			disabledBehavior: 'selection',
 			disabledKeys: ['zahra']
@@ -1056,7 +1056,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('announces sort changes through a polite live region', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -1083,7 +1083,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('clears controlled sorting when sortDescriptor becomes undefined', async () => {
-		const screen = render(DataGridTest, {
+		const screen = await render(DataGridTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' },
 			showSortClearButton: true
 		});
@@ -1112,7 +1112,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('cycles keyboard sorting between ascending and descending without a clear state', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -1135,7 +1135,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('keeps vertical navigation aligned with DOM order after sorting', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const grid = document.querySelector<HTMLElement>('[role="grid"]')!;
 		const [, groupHeader] = getHeaderCells(grid);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
@@ -1160,7 +1160,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('keeps sortable header cells reachable with arrow-key grid navigation', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const grid = document.querySelector<HTMLElement>('[role="grid"]')!;
 		const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -1171,7 +1171,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('renders the empty state when there are no body rows', async () => {
-		render(DataGridTest, { rows: [] });
+		await render(DataGridTest, { rows: [] });
 		const emptyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="gridcell"][aria-disabled="true"]'
 		);
@@ -1182,12 +1182,12 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('does not render the empty state alongside body rows', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		expect(document.querySelector('[data-datagrid-body] [data-empty]')).toBeNull();
 	});
 
 	it('prevents selection on disabled rows', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			disabledKeys: ['zahra']
 		});
@@ -1205,7 +1205,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('allows actions but blocks selection for disabled rows when disabledBehavior is selection', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			disabledBehavior: 'selection',
@@ -1237,7 +1237,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('allows Enter row actions on selection-disabled rows', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			disabledBehavior: 'selection',
 			disabledKeys: ['zahra'],
@@ -1255,7 +1255,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('blocks focus, selection, and actions for disabled rows when disabledBehavior is all', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			disabledBehavior: 'all',
 			disabledKeys: ['zahra'],
@@ -1275,7 +1275,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('does not make disabled body cells focusable', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			disabledKeys: ['zahra']
 		});
 
@@ -1288,7 +1288,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('marks disabled body cells with aria-disabled', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			disabledKeys: ['zahra']
 		});
 
@@ -1303,7 +1303,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('skips disabled rows when arrow-navigating in replace mode', async () => {
-		render(DataGridTest, {
+		await render(DataGridTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			disabledKeys: ['zahra']
@@ -1323,7 +1323,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('does not serialize false focus attributes during keyboard navigation', async () => {
-		const screen = render(DataGridTest);
+		const screen = await render(DataGridTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader] = getHeaderCells(grid);
 
@@ -1335,7 +1335,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('does not inject inline outline styles into cells or header cells', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const headerCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-header] [role="columnheader"]'
 		)!;
@@ -1353,7 +1353,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('shows focus-visible only for keyboard navigation, not pointer clicks', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		)!;
@@ -1370,7 +1370,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('clears header focus-visible when a pointer click takes over from keyboard navigation', async () => {
-		const screen = render(DataGridTest);
+		const screen = await render(DataGridTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -1384,7 +1384,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('marks focused rows with focus-within semantics instead of row-focused semantics', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		)!;
@@ -1401,7 +1401,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('clears focused cell state when focus leaves the table', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		)!;
@@ -1425,7 +1425,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('supports Ctrl+A for multiple row selection', async () => {
-		render(DataGridTest, { selectionMode: 'multiple' });
+		await render(DataGridTest, { selectionMode: 'multiple' });
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		);
@@ -1440,7 +1440,7 @@ describe('DataGrid.Root', () => {
 
 	it('does not emit a selection change when Ctrl+A repeats with all rows already selected', async () => {
 		const onSelectionChange = vi.fn();
-		render(DataGridTest, { selectionMode: 'multiple', onSelectionChange });
+		await render(DataGridTest, { selectionMode: 'multiple', onSelectionChange });
 		const firstBodyCell = document.querySelector<HTMLElement>(
 			'[data-datagrid-body] [role="rowheader"]'
 		);
@@ -1462,7 +1462,7 @@ describe('DataGrid.Root', () => {
 	});
 
 	it('renders body value cells as gridcells', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		expect(
 			getBodySecondColumnCells(document.body).map((cell) => cell.textContent?.trim())
 		).toContain('Admin');
@@ -1471,7 +1471,7 @@ describe('DataGrid.Root', () => {
 	// A row keeps the order of its cells in plain arrays, announced by an epoch: a cell that
 	// leaves from the middle has to move the ones after it down, in the header and the body.
 	it('moves the cells after a removed one down a column', async () => {
-		render(DataGridDropColumnTest);
+		await render(DataGridDropColumnTest);
 		const index = (testId: string) =>
 			document.querySelector(`[data-testid="${testId}"]`)?.getAttribute('data-column-index');
 

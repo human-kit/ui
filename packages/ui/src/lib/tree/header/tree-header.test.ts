@@ -4,7 +4,7 @@ import TreeHeaderTest from './tree-header-test.svelte';
 
 describe('Tree.Header', () => {
 	it('renders a section label that can label its parent section', async () => {
-		const screen = render(TreeHeaderTest);
+		const screen = await render(TreeHeaderTest);
 		const header = screen.getByText('Files');
 		const group = screen.getByRole('group');
 

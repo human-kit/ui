@@ -11,7 +11,7 @@ function getStatus(): HTMLElement | null {
 
 describe('ComboBox.Status', () => {
 	it('renders a polite live region that stays silent while closed', async () => {
-		render(ComboBoxStatusTest);
+		await render(ComboBoxStatusTest);
 
 		const status = getStatus();
 		expect(status).not.toBeNull();
@@ -20,7 +20,7 @@ describe('ComboBox.Status', () => {
 	});
 
 	it('announces the number of visible results while open', async () => {
-		const screen = render(ComboBoxStatusTest);
+		const screen = await render(ComboBoxStatusTest);
 		const input = screen.getByRole('combobox');
 
 		// trigger="press" (default): clicking the input opens the popover.
@@ -32,7 +32,7 @@ describe('ComboBox.Status', () => {
 	});
 
 	it('announces "no results" when nothing matches', async () => {
-		const screen = render(ComboBoxStatusTest);
+		const screen = await render(ComboBoxStatusTest);
 		const input = screen.getByRole('combobox');
 
 		await input.click();
@@ -42,7 +42,7 @@ describe('ComboBox.Status', () => {
 	});
 
 	it('counts disabled-but-visible items', async () => {
-		const screen = render(ComboBoxStatusTest, { disabledKeys: ['ar'] });
+		const screen = await render(ComboBoxStatusTest, { disabledKeys: ['ar'] });
 		const input = screen.getByRole('combobox');
 
 		await input.click();
@@ -54,7 +54,7 @@ describe('ComboBox.Status', () => {
 	});
 
 	it('clears the announcement when the popover closes', async () => {
-		const screen = render(ComboBoxStatusTest);
+		const screen = await render(ComboBoxStatusTest);
 		const input = screen.getByRole('combobox');
 
 		await input.click();
@@ -65,7 +65,7 @@ describe('ComboBox.Status', () => {
 	});
 
 	it('supports a custom formatMessage', async () => {
-		const screen = render(ComboBoxStatusTest, {
+		const screen = await render(ComboBoxStatusTest, {
 			formatMessage: (count: number) => `${count} países`
 		});
 		const input = screen.getByRole('combobox');

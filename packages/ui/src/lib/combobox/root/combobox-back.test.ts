@@ -23,7 +23,7 @@ async function typeAndClose(
 	between?: () => void
 ) {
 	const calls: string[] = [];
-	render(ComboBoxBackTest, { ...props, onCall: (call: string) => calls.push(call) });
+	await render(ComboBoxBackTest, { ...props, onCall: (call: string) => calls.push(call) });
 	await userEvent.click(input());
 	await userEvent.keyboard('{End}zz');
 	await expect.poll(list).toBeTruthy();

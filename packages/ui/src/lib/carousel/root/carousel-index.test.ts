@@ -94,7 +94,7 @@ const cases = layouts.flatMap(([name, props, stops]) =>
 
 describe('Carousel, its current index', () => {
 	it.each(cases)('is the last stop on each way to the end: %s', async (_, props, stops) => {
-		render(CarouselIndexTest, props);
+		await render(CarouselIndexTest, props);
 		await atRest();
 		const last = stops.at(-1)!;
 		const before = stops.at(-2)!;
@@ -160,7 +160,7 @@ describe('Carousel, its current index', () => {
 		['three slides, virtual', { slidesPerView: 3, virtual: true }, [0, 1, 2, 3, 4, 5, 6, 7, 8]],
 		['pages, virtual', { slidesPerView: 3, moveBy: 'page', virtual: true }, [0, 3, 6]]
 	])('is the last stop of a loop on each way: %s', async (_, props, stops) => {
-		render(CarouselIndexTest, { ...props, loop: true });
+		await render(CarouselIndexTest, { ...props, loop: true });
 		await atRest();
 		const last = stops.at(-1)!;
 		const ends: [string, () => unknown][] = [
@@ -180,14 +180,14 @@ describe('Carousel, its current index', () => {
 	});
 
 	it.each([false, true])('starts at the stop of the first index, virtual: %s', async (virtual) => {
-		render(CarouselIndexTest, { slidesPerView: 3, first: 8, virtual });
+		await render(CarouselIndexTest, { slidesPerView: 3, first: 8, virtual });
 		await expectIndex(6, 'the first layout');
 		byTestId('set-last').click();
 		await expectIndex(6, 'the same index again');
 	});
 
 	it('is the first slide of a page for each slide of it', async () => {
-		render(CarouselIndexTest, { slidesPerView: 3, moveBy: 'page' });
+		await render(CarouselIndexTest, { slidesPerView: 3, moveBy: 'page' });
 		await atRest();
 		for (const [index, stop] of [
 			[4, 3],
@@ -201,7 +201,7 @@ describe('Carousel, its current index', () => {
 	});
 
 	it('follows the stops of a new layout, and comes back with the old one', async () => {
-		const screen = render(CarouselIndexTest, { slidesPerView: 1 });
+		const screen = await render(CarouselIndexTest, { slidesPerView: 1 });
 		await atRest();
 		await press('End');
 		await expectIndex(8, 'one slide');

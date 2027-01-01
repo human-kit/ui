@@ -8,7 +8,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Reasoning.Trigger', () => {
 	it('is a disclosure button with the shimmer of the run in it', async () => {
-		const screen = render(ReasoningTest, { streaming: true });
+		const screen = await render(ReasoningTest, { streaming: true });
 		const trigger = byTestId<HTMLButtonElement>('trigger')!;
 		expect(trigger.getAttribute('type')).toBe('button');
 		expect(trigger.getAttribute('data-reasoning-trigger')).toBe('true');

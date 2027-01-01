@@ -10,7 +10,7 @@ describe('ListBox.Item', () => {
 
 	describe('Accessibility', () => {
 		it('has role="option"', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -18,7 +18,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has unique id for each item', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -28,7 +28,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has data-item-id attribute', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -39,7 +39,7 @@ describe('ListBox.Item', () => {
 
 	describe('Selection State', () => {
 		it('has aria-selected="false" by default', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -47,7 +47,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has aria-selected="true" when selected', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			// Click to select first item
@@ -58,7 +58,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has data-selected attribute when selected', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -71,7 +71,7 @@ describe('ListBox.Item', () => {
 
 	describe('Focus State', () => {
 		it('has data-focused when virtually focused', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -83,7 +83,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('moves focus when navigating', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -99,7 +99,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has tabindex based on focus state', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -113,7 +113,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has data-focus-visible when focused via keyboard navigation', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -124,7 +124,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('clears data-focus-visible after pointer interaction takes over', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -138,7 +138,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('replaces focus-visible with hovered on pointer hover', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -154,7 +154,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('clears hovered when keyboard focus-visible takes over again', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -169,7 +169,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('restores data-focus-visible when keyboard navigation returns to a pointer-selected item', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -187,7 +187,7 @@ describe('ListBox.Item', () => {
 
 	describe('Hover State', () => {
 		it('has data-hovered on mouse enter', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -197,7 +197,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('removes data-hovered on mouse leave', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -208,7 +208,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('does not steal DOM focus on hover while focus is outside the listbox', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 			const outside = screen.getByTestId('outside-input');
 
@@ -227,7 +227,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('moves DOM focus on hover when focus is already inside the listbox', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -242,7 +242,7 @@ describe('ListBox.Item', () => {
 
 	describe('Pressed State', () => {
 		it('has data-pressed while the pointer is held', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -260,7 +260,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('keeps pointer press state tied to the item that started the press', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -323,7 +323,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has data-pressed while Enter is held on the focused item', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -339,7 +339,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('supports controlled pressed override and clears it when disabled', async () => {
-			const screen = render(ListBoxTest, {
+			const screen = await render(ListBoxTest, {
 				pressedIds: ['banana', 'cherry'],
 				disabledKeys: ['cherry']
 			});
@@ -351,7 +351,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('clears pressed state when focus moves while Space is still held', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();
@@ -375,7 +375,7 @@ describe('ListBox.Item', () => {
 
 	describe('Disabled State', () => {
 		it('has aria-disabled when disabled', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: ['cherry'] });
+			const screen = await render(ListBoxTest, { disabledKeys: ['cherry'] });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -383,7 +383,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('has data-disabled attribute when disabled', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: ['cherry'] });
+			const screen = await render(ListBoxTest, { disabledKeys: ['cherry'] });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -391,7 +391,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('does not get hovered when disabled', async () => {
-			const screen = render(ListBoxTest, { disabledKeys: ['cherry'] });
+			const screen = await render(ListBoxTest, { disabledKeys: ['cherry'] });
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -403,7 +403,7 @@ describe('ListBox.Item', () => {
 
 	describe('Click Interaction', () => {
 		it('selects on click', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -414,7 +414,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('sets focus on click', async () => {
-			const screen = render(ListBoxTest);
+			const screen = await render(ListBoxTest);
 			const listbox = screen.getByRole('listbox');
 
 			const options = listbox.element().querySelectorAll('[role="option"]');
@@ -428,7 +428,7 @@ describe('ListBox.Item', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(ListBoxTest);
+		await render(ListBoxTest);
 		const option = document.querySelector<HTMLElement>('[role="option"]')!;
 
 		await userEvent.click(option);
@@ -452,7 +452,7 @@ describe('ListBox.Item', () => {
 			} as typeof original;
 
 			try {
-				render(ListBoxTest);
+				await render(ListBoxTest);
 				await expect.poll(() => document.querySelectorAll('[role="option"]').length).toBe(5);
 			} finally {
 				window.addEventListener = original;
@@ -463,7 +463,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('clears the pressed state when the pointer ends outside the item', async () => {
-			render(ListBoxTest);
+			await render(ListBoxTest);
 			const option = document.querySelector<HTMLElement>('[role="option"]')!;
 
 			option.dispatchEvent(
@@ -476,7 +476,7 @@ describe('ListBox.Item', () => {
 		});
 
 		it('keeps the pressed state when another pointer ends', async () => {
-			render(ListBoxTest);
+			await render(ListBoxTest);
 			const option = document.querySelector<HTMLElement>('[role="option"]')!;
 
 			option.dispatchEvent(

@@ -32,8 +32,8 @@ const stacked = ['one', 'two'].flatMap((s, i) => data.map((row) => ({ ...row, s,
 const radius = (d: string) => Number(d.match(/A([\d.]+),/)![1]);
 
 describe('Chart.PolarArea', () => {
-	it('gives each category one angle, and an area in proportion to its value', () => {
-		render(MarkTest, base);
+	it('gives each category one angle, and an area in proportion to its value', async () => {
+		await render(MarkTest, base);
 		// The square roots of 4, 16, 1 and 9 are 2, 4, 1 and 3 quarters of the radius.
 		expect(shapes()).toEqual([
 			'M0,-50A50,50 0 0 1 50,0L0,0Z',
@@ -44,11 +44,11 @@ describe('Chart.PolarArea', () => {
 		expect(names()).toEqual(['a, 4', 'b, 16', 'c, 1', 'd, 9']);
 	});
 
-	it('has areas in proportion, for all data', () => {
+	it('has areas in proportion, for all data', async () => {
 		const next = random(20);
 		const rows = Array.from({ length: 20 }, (_, i) => ({ k: `${i}`, v: 1 + next() * 1e5 }));
 		const largest = Math.max(...rows.map((row) => row.v));
-		render(MarkTest, {
+		await render(MarkTest, {
 			...base,
 			root: { ...base.root, data: rows, yScale: { domain: [0, largest], nice: false } }
 		});
@@ -57,12 +57,12 @@ describe('Chart.PolarArea', () => {
 		});
 	});
 
-	it('puts the series one on the other, and the domain has the totals', () => {
+	it('puts the series one on the other, and the domain has the totals', async () => {
 		const rows = [
 			{ k: 'a', v: 9, s: 'one' },
 			{ k: 'a', v: 16, s: 'two' }
 		];
-		render(MarkTest, {
+		await render(MarkTest, {
 			...base,
 			root: { data: rows, x: 'k', y: 'v', series: 's', yScale: { nice: false } }
 		});
@@ -78,7 +78,7 @@ describe('Chart.PolarArea', () => {
 	});
 
 	it('goes around the circle, and to the next series', async () => {
-		render(MarkTest, { ...base, root: { ...base.root, data: stacked, series: 's' } });
+		await render(MarkTest, { ...base, root: { ...base.root, data: stacked, series: 's' } });
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedName()).toBe('b, one, 16');
@@ -87,7 +87,7 @@ describe('Chart.PolarArea', () => {
 	});
 
 	it('finds the slice under the pointer, and nothing out of it', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 150, y: 150 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['b']);
@@ -96,8 +96,8 @@ describe('Chart.PolarArea', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual([]);
 	});
 
-	it('draws a ring for each tick at its area, and the names of the categories', () => {
-		render(MarkTest, { ...base, markProps: {} });
+	it('draws a ring for each tick at its area, and the names of the categories', async () => {
+		await render(MarkTest, { ...base, markProps: {} });
 		const rings = [...document.querySelectorAll('[data-ring]')].map((ring) =>
 			Number(ring.getAttribute('d')!.match(/a([\d.]+),/)![1])
 		);
@@ -106,8 +106,8 @@ describe('Chart.PolarArea', () => {
 		expect(texts('[data-polar-labels] text')).toEqual(['a', 'b', 'c', 'd']);
 	});
 
-	it('has the category on each slice', () => {
-		render(MarkTest, base);
+	it('has the category on each slice', async () => {
+		await render(MarkTest, base);
 		expect(points().map((p) => p.getAttribute('data-category'))).toEqual(['a', 'b', 'c', 'd']);
 	});
 
@@ -146,7 +146,7 @@ describe('Chart.PolarArea', () => {
 
 	it('makes the circle smaller for a long name of a category', async () => {
 		const long = data.map((row) => (row.k === 'b' ? { ...row, k: 'Long category' } : row));
-		render(MarkTest, {
+		await render(MarkTest, {
 			mark: 'PolarArea',
 			scales: { x: 'band' },
 			root: { data: long, x: 'k', y: 'v' },

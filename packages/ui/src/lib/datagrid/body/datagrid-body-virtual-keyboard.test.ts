@@ -39,7 +39,7 @@ async function scrollTo(index: number) {
 }
 
 async function setup(props: Record<string, unknown> = {}) {
-	render(DataGridVirtualKeyboardTest, props);
+	await render(DataGridVirtualKeyboardTest, props);
 	await expect.poll(() => row('HC-0001')).toBeTruthy();
 	await userEvent.click(
 		row('HC-0001')!.querySelectorAll(

@@ -5,7 +5,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.ColumnHeaderCell', () => {
 	it('reflects sortable state on sortable columns', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const headers = document.querySelectorAll<HTMLElement>(
 			'[data-datagrid-header] [role="columnheader"]'
 		);
@@ -16,7 +16,7 @@ describe('DataGrid.ColumnHeaderCell', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const header = document.querySelectorAll<HTMLElement>(
 			'[data-datagrid-header] [role="columnheader"]'
 		)[0]!;

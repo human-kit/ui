@@ -23,13 +23,13 @@
 			class="space-y-2"
 		>
 			<NumberField.Group class={groupClass}>
-				<NumberField.Decrement class={`${buttonClass} border-r`}
-					><MinusIcon class="size-3.5" /></NumberField.Decrement
-				>
+				<NumberField.Decrement class={`${buttonClass} border-r`}>
+					<MinusIcon class="size-3.5" />
+				</NumberField.Decrement>
 				<NumberField.Input aria-label="Amount" class={inputClass} />
-				<NumberField.Increment class={`${buttonClass} border-l`}
-					><PlusIcon class="size-3.5" /></NumberField.Increment
-				>
+				<NumberField.Increment class={`${buttonClass} border-l`}>
+					<PlusIcon class="size-3.5" />
+				</NumberField.Increment>
 			</NumberField.Group>
 		</NumberField.Root>
 	</LocaleProvider>

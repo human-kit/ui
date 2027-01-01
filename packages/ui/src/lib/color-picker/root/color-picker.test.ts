@@ -50,7 +50,7 @@ async function pointerAt(target: Element, type: string, fractionX: number, fract
 
 describe('ColorPicker', () => {
 	it('renders a group named by the label, with a slider for each axis of the square', async () => {
-		const screen = render(ColorPickerTest, { defaultValue: '#3366cc' });
+		const screen = await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		const group = screen.getByRole('group', { name: 'Brand color' });
 		expect(group.element()).toBe(byTestId('root'));
@@ -64,7 +64,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('gives the color, the hue and the alpha to the CSS of the page', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		const root = byTestId('root');
 		expect(root.style.getPropertyValue('--color-picker-value')).toBe('rgba(51, 102, 204, 1)');
@@ -76,7 +76,10 @@ describe('ColorPicker', () => {
 
 	it('moves the saturation and the brightness with a press in the square', async () => {
 		const ends: string[] = [];
-		render(ColorPickerTest, { defaultValue: '#ff0000', onChangeEnd: (value) => ends.push(value) });
+		await render(ColorPickerTest, {
+			defaultValue: '#ff0000',
+			onChangeEnd: (value) => ends.push(value)
+		});
 
 		const area = byTestId('area');
 		await pointerAt(area, 'pointerdown', 0.25, 0.5);
@@ -92,7 +95,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('moves the hue with a press on its track', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.5);
 
@@ -101,7 +104,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('mirrors the tracks in a right-to-left context', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000', dir: 'rtl' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000', dir: 'rtl' });
 
 		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.25);
 
@@ -109,7 +112,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('moves one step with an arrow, and ten with Shift', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		sliderInput('hue').focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -126,7 +129,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('takes the hue past the end of the circle back to the start', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		sliderInput('hue').focus();
 		await userEvent.keyboard('{ArrowLeft}');
@@ -135,7 +138,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('moves both axes of the square from either of its two sliders', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		areaInput('x').focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -150,7 +153,10 @@ describe('ColorPicker', () => {
 
 	it('reports one end for a held key, and one for each drag', async () => {
 		const ends: string[] = [];
-		render(ColorPickerTest, { defaultValue: '#3366cc', onChangeEnd: (value) => ends.push(value) });
+		await render(ColorPickerTest, {
+			defaultValue: '#3366cc',
+			onChangeEnd: (value) => ends.push(value)
+		});
 
 		sliderInput('hue').focus();
 		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
@@ -159,7 +165,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('reads the hex field when the focus leaves it, and at Enter', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		const hex = byTestId<HTMLInputElement>('hex');
 		expect(hex.value).toBe('#ff0000');
@@ -174,7 +180,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('takes the hex field back to the color when the text names no color', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		const hex = byTestId<HTMLInputElement>('hex');
 		await userEvent.fill(hex, 'not a color');
@@ -186,7 +192,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('holds one channel in a number field, with the limits of that channel', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		const red = byTestId<HTMLInputElement>('red');
 		expect(red.value).toBe('51');
@@ -199,7 +205,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('keeps the hue of a color that goes to black', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		await userEvent.fill(byTestId<HTMLInputElement>('red'), '0');
 		await userEvent.fill(byTestId<HTMLInputElement>('green'), '0');
@@ -214,7 +220,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('holds an alpha when the picker asks for one', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true, format: 'rgb' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true, format: 'rgb' });
 
 		expect(sliderInput('alpha').getAttribute('aria-label')).toBe('Alpha');
 
@@ -224,7 +230,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('names each swatch, and marks the one that is the color', async () => {
-		const screen = render(ColorPickerTest, { defaultValue: '#ff0000' });
+		const screen = await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		const list = screen.getByRole('listbox', { name: 'Color swatches' });
 		expect(list.element()).toBe(byTestId('swatches'));
@@ -234,7 +240,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('takes the color of a swatch at a press, and at Enter', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		await userEvent.click(byTestId('swatch-1'));
 		expect(boundValue()).toBe('#00ff00');
@@ -248,7 +254,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('mirrors only the left and right arrows of the swatches, right to left', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000', dir: 'rtl' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000', dir: 'rtl' });
 
 		byTestId('swatch-0').focus();
 		await userEvent.keyboard('{ArrowLeft}');
@@ -263,14 +269,14 @@ describe('ColorPicker', () => {
 	});
 
 	it('holds one swatch in the tab order', async () => {
-		render(ColorPickerTest, { defaultValue: '#00ff00' });
+		await render(ColorPickerTest, { defaultValue: '#00ff00' });
 
 		expect(byTestId('swatch-0').tabIndex).toBe(-1);
 		expect(byTestId('swatch-1').tabIndex).toBe(0);
 	});
 
 	it('hides the eye dropper of a browser that has none', async () => {
-		render(ColorPickerTest);
+		await render(ColorPickerTest);
 
 		const button = byTestId('eye-dropper');
 		expect(button.hasAttribute('data-unsupported')).toBe('EyeDropper' in window ? false : true);
@@ -278,7 +284,10 @@ describe('ColorPicker', () => {
 
 	it('reports one change for one move of the pointer in the square', async () => {
 		const changes: string[] = [];
-		render(ColorPickerTest, { defaultValue: '#ff0000', onChange: (value) => changes.push(value) });
+		await render(ColorPickerTest, {
+			defaultValue: '#ff0000',
+			onChange: (value) => changes.push(value)
+		});
 
 		await pointerAt(byTestId('area'), 'pointerdown', 0.5, 0.5);
 
@@ -289,7 +298,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('answers Home and End on the axis that has the focus', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc' });
 
 		const saturationBefore = areaInput('x').value;
 		areaInput('y').focus();
@@ -306,7 +315,10 @@ describe('ColorPicker', () => {
 
 	it('reports no end from a hex field that holds a text of no color', async () => {
 		const ends: string[] = [];
-		render(ColorPickerTest, { defaultValue: '#3366cc', onChangeEnd: (value) => ends.push(value) });
+		await render(ColorPickerTest, {
+			defaultValue: '#3366cc',
+			onChangeEnd: (value) => ends.push(value)
+		});
 
 		const hex = byTestId<HTMLInputElement>('hex');
 		hex.focus();
@@ -322,7 +334,10 @@ describe('ColorPicker', () => {
 
 	it('reports no end from a number field the reader only passed through', async () => {
 		const ends: string[] = [];
-		render(ColorPickerTest, { defaultValue: '#3366cc', onChangeEnd: (value) => ends.push(value) });
+		await render(ColorPickerTest, {
+			defaultValue: '#3366cc',
+			onChangeEnd: (value) => ends.push(value)
+		});
 
 		byTestId<HTMLInputElement>('red').focus();
 		byTestId<HTMLInputElement>('green').focus();
@@ -333,7 +348,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('gives the focus to the thumb on a press in the square, with no focus ring', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
 		await pointerAt(byTestId('area'), 'pointerdown', 0.25, 0.5);
 		await pointerAt(byTestId('area'), 'pointerup', 0.25, 0.5);
@@ -345,7 +360,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('gives the focus to the thumb on a press on a channel slider, with no focus ring', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true });
+		await render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true });
 
 		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.5);
 		await pointerAt(byTestId('hue-slider'), 'pointerup', 0.5);
@@ -359,7 +374,7 @@ describe('ColorPicker', () => {
 
 	it('changes nothing while disabled, and leaves the controls out of the tab order', async () => {
 		const onChange = vi.fn();
-		render(ColorPickerTest, { defaultValue: '#ff0000', disabled: true, onChange });
+		await render(ColorPickerTest, { defaultValue: '#ff0000', disabled: true, onChange });
 
 		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.5);
 		expect(boundValue()).toBe('#ff0000');
@@ -370,7 +385,7 @@ describe('ColorPicker', () => {
 	});
 
 	it('changes nothing while readonly', async () => {
-		render(ColorPickerTest, { defaultValue: '#ff0000', readonly: true });
+		await render(ColorPickerTest, { defaultValue: '#ff0000', readonly: true });
 
 		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.5);
 		await userEvent.click(byTestId('swatch-1'));
@@ -380,7 +395,7 @@ describe('ColorPicker', () => {
 
 	it('refuses the change in controlled mode until the parent sends the color', async () => {
 		const onChange = vi.fn();
-		render(ColorPickerTest, { value: '#ff0000', controlledValue: true, onChange });
+		await render(ColorPickerTest, { value: '#ff0000', controlledValue: true, onChange });
 
 		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.5);
 
@@ -392,13 +407,13 @@ describe('ColorPicker', () => {
 	});
 
 	it('writes the color in the format the root names', async () => {
-		render(ColorPickerTest, { defaultValue: '#3366cc', format: 'hsl' });
+		await render(ColorPickerTest, { defaultValue: '#3366cc', format: 'hsl' });
 
 		expect(boundValue()).toBe('hsl(220, 60%, 50%)');
 	});
 
 	it('carries the color in a form, and takes the first color back at a reset', async () => {
-		render(ColorPickerFormTest, { defaultValue: '#ff0000' });
+		await render(ColorPickerFormTest, { defaultValue: '#ff0000' });
 
 		const hidden = () =>
 			byTestId<HTMLFormElement>('form').elements.namedItem('brand') as HTMLInputElement;
@@ -424,7 +439,7 @@ describe('ColorPicker, painted from right to left', () => {
 
 	it('mirrors the thumbs, and follows a direction that changes', async () => {
 		// A saturation of 75 % and a hue of 90 degrees.
-		const screen = render(ColorPickerTest, { defaultValue: '#9fff40', dir: 'rtl' });
+		const screen = await render(ColorPickerTest, { defaultValue: '#9fff40', dir: 'rtl' });
 		await expect.poll(places).toEqual([25, 75]);
 		await screen.rerender({ dir: 'ltr' });
 		await expect.poll(places).toEqual([75, 25]);

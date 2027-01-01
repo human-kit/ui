@@ -55,7 +55,7 @@ describe.each(FLAVORS)('%s sort trigger keyboard', (_name, Grid) => {
 			'gridcell/col2/body2'
 		]
 	])('%s', async (_label, keys, expected) => {
-		render(Grid, {});
+		await render(Grid, {});
 		byId('group-sort-trigger').focus();
 		await userEvent.keyboard(keys);
 		await settle();
@@ -66,7 +66,7 @@ describe.each(FLAVORS)('%s sort trigger keyboard', (_name, Grid) => {
 		['Enter', '{Enter}'],
 		['Space', ' ']
 	])('sorts with %s and keeps the focus on the trigger', async (_label, keys) => {
-		render(Grid, {});
+		await render(Grid, {});
 		const trigger = byId('group-sort-trigger');
 		trigger.focus();
 		await userEvent.keyboard(keys);
@@ -77,7 +77,7 @@ describe.each(FLAVORS)('%s sort trigger keyboard', (_name, Grid) => {
 	});
 
 	it('does not show the focus ring after a mouse press', async () => {
-		render(Grid, {});
+		await render(Grid, {});
 		const trigger = byId('group-sort-trigger');
 		await userEvent.click(trigger);
 		expect(trigger.closest('[role="columnheader"]')?.hasAttribute('data-focus-visible')).toBe(
@@ -150,7 +150,7 @@ describe.each(FLAVORS)('%s checkbox keyboard', (_name, _grid, Grid) => {
 			'gridcell/col1/body0'
 		]
 	])('%s', async (_label, start, keys, expected) => {
-		render(Grid, {});
+		await render(Grid, {});
 		byId(start).focus();
 		await userEvent.keyboard(keys);
 		await settle();
@@ -158,7 +158,7 @@ describe.each(FLAVORS)('%s checkbox keyboard', (_name, _grid, Grid) => {
 	});
 
 	it('selects every row with Control+A in the multiple mode', async () => {
-		render(Grid, {});
+		await render(Grid, {});
 		byId('row-checkbox-danilo').focus();
 		await userEvent.keyboard('{Control>}a{/Control}');
 		await expect
@@ -168,7 +168,7 @@ describe.each(FLAVORS)('%s checkbox keyboard', (_name, _grid, Grid) => {
 	});
 
 	it('does not select every row with Control+A in the single mode', async () => {
-		render(Grid, { selectionMode: 'single' });
+		await render(Grid, { selectionMode: 'single' });
 		byId('row-checkbox-danilo').focus();
 		await userEvent.keyboard('{Control>}a{/Control}');
 		await settle();
@@ -179,7 +179,7 @@ describe.each(FLAVORS)('%s checkbox keyboard', (_name, _grid, Grid) => {
 		['Space', ' '],
 		['Enter', '{Enter}']
 	])('selects and clears a row with %s', async (_label, keys) => {
-		render(Grid, {});
+		await render(Grid, {});
 		const checkbox = byId('row-checkbox-zahra');
 		checkbox.focus();
 		await userEvent.keyboard(keys);
@@ -189,7 +189,7 @@ describe.each(FLAVORS)('%s checkbox keyboard', (_name, _grid, Grid) => {
 	});
 
 	it('does not select a disabled row', async () => {
-		render(Grid, { disabledKeys: ['zahra'] });
+		await render(Grid, { disabledKeys: ['zahra'] });
 		const checkbox = byId('row-checkbox-zahra');
 		checkbox.focus();
 		await userEvent.keyboard(' ');
@@ -198,7 +198,7 @@ describe.each(FLAVORS)('%s checkbox keyboard', (_name, _grid, Grid) => {
 	});
 
 	it('keeps the header checkbox mixed while some rows are selected', async () => {
-		render(Grid, { initialSelectedKeys: ['danilo'] });
+		await render(Grid, { initialSelectedKeys: ['danilo'] });
 		expect(byId('header-checkbox').getAttribute('aria-checked')).toBe('mixed');
 	});
 });

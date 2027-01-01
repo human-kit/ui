@@ -14,7 +14,7 @@ function getLabel(testId = 'radio-group-label') {
 
 describe('RadioGroup.Label', () => {
 	it('names the group', async () => {
-		const screen = render(RadioGroupLabelTest);
+		const screen = await render(RadioGroupLabelTest);
 
 		await expect.poll(() => getGroup().getAttribute('aria-labelledby')).toBe(getLabel().id);
 		await expect.element(screen.getByRole('radiogroup', { name: 'Colors' })).toBeInTheDocument();
@@ -22,7 +22,7 @@ describe('RadioGroup.Label', () => {
 
 	// Two labels read as one name, in the order they appear, the same as `Dialog.Title`.
 	it('joins the ids of every label', async () => {
-		render(RadioGroupLabelTest, { showSecondLabel: true });
+		await render(RadioGroupLabelTest, { showSecondLabel: true });
 
 		await expect
 			.poll(() => getGroup().getAttribute('aria-labelledby'))
@@ -31,13 +31,13 @@ describe('RadioGroup.Label', () => {
 
 	// An `aria-labelledby` on the root is the answer of the caller, thus it stands.
 	it('keeps an aria-labelledby that the caller gives', async () => {
-		render(RadioGroupLabelTest, { ariaLabelledBy: 'outside-label' });
+		await render(RadioGroupLabelTest, { ariaLabelledBy: 'outside-label' });
 
 		await expect.poll(() => getGroup().getAttribute('aria-labelledby')).toBe('outside-label');
 	});
 
 	it('drops the name when the label leaves the tree', async () => {
-		render(RadioGroupLabelTest);
+		await render(RadioGroupLabelTest);
 
 		await expect.poll(() => getGroup().getAttribute('aria-labelledby')).toBe(getLabel().id);
 
@@ -46,8 +46,8 @@ describe('RadioGroup.Label', () => {
 		await expect.poll(() => getGroup().getAttribute('aria-labelledby')).toBeNull();
 	});
 
-	it('rejects a label with no group', () => {
-		expect(() => render(RadioGroupLabelOrphanTest)).toThrowError(
+	it('rejects a label with no group', async () => {
+		await expect(render(RadioGroupLabelOrphanTest)).rejects.toThrowError(
 			/must be used within RadioGroup.Root/
 		);
 	});

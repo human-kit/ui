@@ -14,7 +14,7 @@ vi.hoisted(() => {
 const focused = { matches: () => true } as unknown as Element;
 
 it('does not show the focus ring of a point when Alt+Tab changes the window', async () => {
-	render(AxisTest);
+	await render(AxisTest);
 	const point = document.querySelector<SVGElement>('[data-point]')!;
 	point.focus();
 	expect(document.activeElement).toBe(point);

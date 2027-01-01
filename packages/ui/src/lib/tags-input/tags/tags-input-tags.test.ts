@@ -5,14 +5,14 @@ import { activeTag, renderTagsInput, tagsOf } from '../../test-utils/tags-input.
 
 describe('TagsInput.Tags', () => {
 	it('is a list with a name, only while there is a tag', async () => {
-		const { container, fixture, getByRole } = renderTagsInput({ initial: ['a', 'b'] });
+		const { container, fixture, getByRole } = await renderTagsInput({ initial: ['a', 'b'] });
 		await expect.element(getByRole('list', { name: 'Tags' })).toBeInTheDocument();
 		fixture.setValue([]);
 		await expect.poll(() => container.querySelector('[role=list]')).toBeNull();
 	});
 
 	it('keeps the element of a tag when the others change', async () => {
-		const { container, fixture, getByTestId } = renderTagsInput({ initial: ['a', 'b'] });
+		const { container, fixture, getByTestId } = await renderTagsInput({ initial: ['a', 'b'] });
 		const tag = getByTestId('tag-b').element();
 		const { id } = tag;
 		fixture.setValue(['b', 'c', 'a']);
@@ -26,7 +26,7 @@ describe('TagsInput.Tags', () => {
 		['the first', ['b', 'a'], 2],
 		['the last', ['a', 'b'], 0]
 	])('knows that %s of two equal tags went away', async (_, next, rest) => {
-		const { container, fixture } = renderTagsInput({
+		const { container, fixture } = await renderTagsInput({
 			initial: ['a', 'b', 'a'],
 			root: { allowDuplicates: true }
 		});
@@ -40,7 +40,7 @@ describe('TagsInput.Tags', () => {
 
 	it('keeps a tag that goes out in its place until its motion ends', async () => {
 		const onsubmit = vi.fn();
-		const { container, field, getByTestId, getByRole } = renderTagsInput({
+		const { container, field, getByTestId, getByRole } = await renderTagsInput({
 			initial: ['a', 'b', 'c'],
 			root: { name: 'tag', max: 3 },
 			tagClass: 'moving-tag',
@@ -75,7 +75,7 @@ describe('TagsInput.Tags', () => {
 	});
 
 	it('stays until the last tag is gone', async () => {
-		const { container, fixture, unmount } = renderTagsInput({
+		const { container, fixture, unmount } = await renderTagsInput({
 			initial: ['a', 'b'],
 			tagClass: 'moving-tag'
 		});

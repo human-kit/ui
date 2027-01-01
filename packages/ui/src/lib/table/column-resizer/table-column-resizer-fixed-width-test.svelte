@@ -52,6 +52,6 @@
 	</Table.Body>
 </Table.Root>
 
-<output data-testid="column-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths))}</output
->
+<output data-testid="column-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths))}
+</output>

@@ -28,8 +28,8 @@ const spots = () =>
 	);
 
 describe('Chart.Beeswarm', () => {
-	it('puts each value on the axis, and moves a point that touches another one', () => {
-		render(MarkTest, base);
+	it('puts each value on the axis, and moves a point that touches another one', async () => {
+		await render(MarkTest, base);
 		// The bands are 100 pixels. The two values near 50 are 2 pixels apart, thus one of them moves:
 		// a distance of 10 pixels is 2 along and 9.8 across.
 		const all = Object.fromEntries(names().map((name, i) => [name, spots()[i]]));
@@ -41,8 +41,8 @@ describe('Chart.Beeswarm', () => {
 		expect(Math.hypot(first[0] - second[0], first[1] - second[1])).toBeCloseTo(10, 1);
 	});
 
-	it('is horizontal with categories on the y axis', () => {
-		render(MarkTest, {
+	it('is horizontal with categories on the y axis', async () => {
+		await render(MarkTest, {
 			...base,
 			scales: { y: 'band' },
 			root: { data, x: 'v', y: 'k', series: 's' }
@@ -54,7 +54,7 @@ describe('Chart.Beeswarm', () => {
 	});
 
 	it('goes from the lowest to the highest value of a category, then to the next one', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		points()[0].focus();
 		const order = [focusedName()];
 		for (let i = 0; i < 2; i++) {
@@ -66,8 +66,8 @@ describe('Chart.Beeswarm', () => {
 		expect(focusedName()).toBe('two, b, 100');
 	});
 
-	it('has a different shape for each series, in the legend too', () => {
-		render(MarkTest, base);
+	it('has a different shape for each series, in the legend too', async () => {
+		await render(MarkTest, base);
 		const symbols = (selector: string) =>
 			[...document.querySelectorAll(selector)].map((g) => g.getAttribute('data-symbol'));
 		expect(symbols('[data-mark] > g')).toEqual(['circle', 'square']);
@@ -75,7 +75,7 @@ describe('Chart.Beeswarm', () => {
 	});
 
 	it('finds the nearest point, and lists all of them in the table', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		await userEvent.hover(document.querySelector('svg')!, { position: { x: 148, y: 76 } });
 		await expect.poll(() => texts('[data-tooltip-value]').join()).toContain('20');
 		// Two values of one category are two rows.

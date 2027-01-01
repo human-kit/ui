@@ -32,8 +32,8 @@ export function markChecks(
 		many: [rows: Rows, count: number];
 	}
 ) {
-	it.each(edges)('draws %s', (_name, rows, count) => {
-		render(MarkTest, withRows(base, rows));
+	it.each(edges)('draws %s', async (_name, rows, count) => {
+		await render(MarkTest, withRows(base, rows));
 		expect(points()).toHaveLength(count);
 		expect(broken()).toEqual([]);
 		expect(names().filter((name) => !name || /NaN|undefined|null|Infinity/.test(name))).toEqual([]);
@@ -42,13 +42,13 @@ export function markChecks(
 		expect(stops).toHaveLength(count ? 1 : 0);
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(MarkTest, { ...base, width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(MarkTest, { ...base, width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
 	it('has a different name for each point, and the arrows go to each one', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const all = names();
 		expect(new Set(all).size).toBe(all.length);
 		// From each point that the keyboard found, the four arrows find more points.
@@ -70,7 +70,7 @@ export function markChecks(
 	});
 
 	it('shows the texts of the name in the tooltip', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		for (const point of [points()[0], points().at(-1)!]) {
 			point.focus();
 			await expect.poll(() => texts('[data-tooltip-key]').length).toBe(1);
@@ -83,14 +83,14 @@ export function markChecks(
 		}
 	});
 
-	it('draws many rows', () => {
-		render(MarkTest, withRows(base, many[0]));
+	it('draws many rows', async () => {
+		await render(MarkTest, withRows(base, many[0]));
 		expect(points()).toHaveLength(many[1]);
 		expect(broken()).toEqual([]);
 	});
 
 	it('keeps one tab stop when the rows change', async () => {
-		const screen = render(MarkTest, base);
+		const screen = await render(MarkTest, base);
 		points().at(-1)!.focus();
 		const rows = ((base.markProps?.data ?? base.root?.data) as Rows).slice(0, 1);
 		await screen.rerender(withRows(base, rows));
@@ -103,7 +103,7 @@ export function markChecks(
 	});
 
 	it('has no accessibility violation', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		expect(await axeViolations()).toBe('');
 	});
 

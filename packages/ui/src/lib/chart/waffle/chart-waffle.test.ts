@@ -20,8 +20,8 @@ const base = {
 const cells = (d: string) => d.match(/M/g)?.length ?? 0;
 
 describe('Chart.Waffle', () => {
-	it('gives each part its cells, along the rows from the top', () => {
-		render(MarkTest, base);
+	it('gives each part its cells, along the rows from the top', async () => {
+		await render(MarkTest, base);
 		expect(shapes().map(cells)).toEqual([25, 60, 15]);
 		// The cells are 10 pixels with 2 pixels of space. The second part starts in the third row.
 		expect(shapes()[0].startsWith('M1,1h8v8h-8ZM11,1h8v8h-8Z')).toBe(true);
@@ -29,12 +29,12 @@ describe('Chart.Waffle', () => {
 		expect(shapes()[2].endsWith('M91,91h8v8h-8Z')).toBe(true);
 	});
 
-	it('has the exact share in the name and the table, also when the cells are not exact', () => {
+	it('has the exact share in the name and the table, also when the cells are not exact', async () => {
 		const rows = [
 			{ k: 'a', v: 1 },
 			{ k: 'b', v: 999 }
 		];
-		render(MarkTest, { ...base, root: { ...base.root, data: rows } });
+		await render(MarkTest, { ...base, root: { ...base.root, data: rows } });
 		expect(names()).toEqual(['a, 1, 0.1%', 'b, 999, 99.9%']);
 		// The small part has one cell, thus a user can see it.
 		expect(shapes().map(cells)).toEqual([1, 99]);
@@ -46,8 +46,8 @@ describe('Chart.Waffle', () => {
 		expect(texts('[data-legend] li')).toEqual(['a', 'b']);
 	});
 
-	it('uses the columns and the rows of the consumer, and square cells', () => {
-		render(MarkTest, {
+	it('uses the columns and the rows of the consumer, and square cells', async () => {
+		await render(MarkTest, {
 			...base,
 			width: 200,
 			markProps: { columns: 5, rows: 2, gap: 0 },
@@ -59,7 +59,7 @@ describe('Chart.Waffle', () => {
 	});
 
 	it('goes to the next part with each arrow', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedName()).toBe('b, 60, 60%');
@@ -70,7 +70,7 @@ describe('Chart.Waffle', () => {
 	});
 
 	it('finds the part of the cell under the pointer', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 45, y: 25 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['a']);
@@ -78,8 +78,8 @@ describe('Chart.Waffle', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['b']);
 	});
 
-	it.each([0, -3, NaN, 2.7])('takes %d columns', (columns) => {
-		render(MarkTest, { ...base, markProps: { columns, gap: 50 } });
+	it.each([0, -3, NaN, 2.7])('takes %d columns', async (columns) => {
+		await render(MarkTest, { ...base, markProps: { columns, gap: 50 } });
 		expect(points()).toHaveLength(3);
 		expect(shapes().join()).not.toMatch(/NaN|-\d+v/);
 	});

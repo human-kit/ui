@@ -35,7 +35,7 @@ async function scrollTo(index: number) {
 }
 
 async function setup(props: Record<string, unknown> = {}) {
-	render(TableVirtualKeyboardTest, props);
+	await render(TableVirtualKeyboardTest, props);
 	await expect.poll(() => row('HC-0001')).toBeTruthy();
 	await userEvent.click(row('HC-0001')!.querySelectorAll('td, th')[1]);
 	await expect.poll(focusedRowId).toBe('HC-0001');

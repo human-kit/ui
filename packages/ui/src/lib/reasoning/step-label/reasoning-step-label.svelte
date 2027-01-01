@@ -14,6 +14,6 @@
 	const step = useReasoningStepContext('Reasoning.StepLabel');
 </script>
 
-<ShimmerText {...restProps} bind:element data-reasoning-step-label="true" data-status={step.status}
-	>{#if children}{@render children()}{:else}{step.label}{/if}</ShimmerText
->
+<ShimmerText {...restProps} bind:element data-reasoning-step-label="true" data-status={step.status}>
+	{#if children}{@render children()}{:else}{step.label}{/if}
+</ShimmerText>

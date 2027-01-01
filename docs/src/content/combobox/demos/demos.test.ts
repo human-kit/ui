@@ -39,13 +39,13 @@ async function pickAndReopen(typed: string, name: string) {
 
 describe('ComboBox demos', () => {
 	it('hero: shows all of the countries when it opens again after a selection', async () => {
-		render(Hero);
+		await render(Hero);
 		await pickAndReopen('sp', 'Spain');
 		await expect.poll(() => options().length).toBe(10);
 	});
 
 	it('hero: Enter selects the only match', async () => {
-		render(Hero);
+		await render(Hero);
 		input().focus();
 		await userEvent.keyboard('sp');
 		await expect.poll(() => option('Spain')?.dataset.focused).toBe('true');
@@ -54,7 +54,7 @@ describe('ComboBox demos', () => {
 	});
 
 	it('hero: the Clear button keeps its space while there is nothing to clear', async () => {
-		render(Hero);
+		await render(Hero);
 		const clear = () => document.querySelector<HTMLElement>('[aria-label^="Clear"]')!;
 		const width = clear().getBoundingClientRect().width;
 		expect(width).toBeGreaterThan(0);
@@ -66,7 +66,7 @@ describe('ComboBox demos', () => {
 	});
 
 	it('hero: the empty text has the place and the size of a row', async () => {
-		render(Hero);
+		await render(Hero);
 		input().focus();
 		await userEvent.keyboard('sp');
 		await expect.poll(() => options().length).toBe(1);
@@ -89,7 +89,7 @@ describe('ComboBox demos', () => {
 	});
 
 	it('modes: shows all of the countries again, and keeps the name in the other mode', async () => {
-		render(Modes);
+		await render(Modes);
 		await pickAndReopen('bra', 'Brazil');
 		await expect.poll(() => options().length).toBe(7);
 		await userEvent.keyboard('{Escape}');
@@ -103,7 +103,7 @@ describe('ComboBox demos', () => {
 	});
 
 	it('tags: the list stays where it is when the first chip comes', async () => {
-		render(Tags);
+		await render(Tags);
 		await userEvent.click(toggle());
 		await expect.poll(() => options().length).toBe(6);
 		await expect.poll(() => listbox()!.getBoundingClientRect().top).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe('ComboBox demos', () => {
 	});
 
 	it('tags: the remove button has a target of 24 px around a small icon', async () => {
-		render(Tags);
+		await render(Tags);
 		await userEvent.click(toggle());
 		await expect.poll(() => options().length).toBe(6);
 		await userEvent.click(option('Apple'));

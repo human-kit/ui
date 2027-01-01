@@ -5,7 +5,7 @@ import ComboBoxNumericStringIdTest from './combobox-numeric-string-id-test.svelt
 
 describe('ComboBox numeric-string ids', () => {
 	it('preserves leading-zero id in active descendant and selected value', async () => {
-		const screen = render(ComboBoxNumericStringIdTest);
+		const screen = await render(ComboBoxNumericStringIdTest);
 		const input = screen.getByRole('combobox');
 
 		await input.click();

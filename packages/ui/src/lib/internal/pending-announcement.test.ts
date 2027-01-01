@@ -11,7 +11,7 @@ const CASES = [
 
 /** Makes the control pending, and gives what the announcer says. */
 async function announce(kind: 'button' | 'combobox', locale?: string) {
-	const screen = render(PendingTest, { kind, locale });
+	const screen = await render(PendingTest, { kind, locale });
 	await screen.getByTestId('start').click();
 	return () => document.querySelector('[data-live-announcer]')?.textContent;
 }
@@ -30,7 +30,7 @@ describe('the announcement of the pending state', () => {
 	);
 
 	it('says the word of the locale that the provider has now', async () => {
-		const screen = render(PendingTest, { kind: 'button', locale: 'en-US' });
+		const screen = await render(PendingTest, { kind: 'button', locale: 'en-US' });
 		await screen.rerender({ locale: 'de-DE' });
 		await screen.getByTestId('start').click();
 		await expect

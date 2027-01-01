@@ -16,7 +16,7 @@ describe('Popover', () => {
 
 	describe('Visibility', () => {
 		it('is hidden by default', async () => {
-			render(PopoverTest);
+			await render(PopoverTest);
 
 			// Popover should not be visible initially
 			const dialog = document.querySelector('[role="dialog"]');
@@ -24,7 +24,7 @@ describe('Popover', () => {
 		});
 
 		it('opens when clicking the trigger', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			await trigger.click();
@@ -34,7 +34,7 @@ describe('Popover', () => {
 		});
 
 		it('closes when pressing Escape', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			// Open popover
@@ -52,7 +52,7 @@ describe('Popover', () => {
 		});
 
 		it('closes on an outside click of a focusable element and leaves the focus there', async () => {
-			const screen = render(PopoverTest, { nonModal: true });
+			const screen = await render(PopoverTest, { nonModal: true });
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 			// A field, and not a button: Safari does not give the focus to a button that is pressed.
 			const outside = document.createElement('input');
@@ -81,7 +81,7 @@ describe('Popover', () => {
 		});
 
 		it('returns the focus to the trigger after an outside press on nothing focusable', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 			const outside = document.createElement('p');
 			outside.textContent = 'Outside text';
@@ -107,7 +107,7 @@ describe('Popover', () => {
 		});
 
 		it('respects shouldCloseOnEscape=false', async () => {
-			const screen = render(PopoverTest, { shouldCloseOnEscape: false });
+			const screen = await render(PopoverTest, { shouldCloseOnEscape: false });
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			// Open popover
@@ -129,7 +129,7 @@ describe('Popover', () => {
 			document.body.appendChild(externalButton);
 
 			try {
-				const screen = render(PopoverTest, { nonModal: true });
+				const screen = await render(PopoverTest, { nonModal: true });
 				const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 				await trigger.click();
@@ -148,7 +148,7 @@ describe('Popover', () => {
 		});
 
 		it('cleans transient trigger focus attrs on blur after restore', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 			const outside = document.createElement('button');
 			document.body.appendChild(outside);
@@ -172,7 +172,7 @@ describe('Popover', () => {
 		});
 
 		it('never serializes false focus-state attributes', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			expectNoFalseFocusAttributes();
@@ -189,7 +189,7 @@ describe('Popover', () => {
 
 	describe('Two popovers', () => {
 		it('opens a second popover pressed before the first one returns the focus', async () => {
-			const screen = render(PopoverTwoPopoversTest);
+			const screen = await render(PopoverTwoPopoversTest);
 			const first = screen.getByRole('button', { name: 'First' }).element() as HTMLElement;
 			const second = screen.getByRole('button', { name: 'Second' }).element() as HTMLElement;
 			first.click();
@@ -218,7 +218,7 @@ describe('Popover', () => {
 
 	describe('Accessibility', () => {
 		it('has role="dialog"', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			await trigger.click();
@@ -226,7 +226,7 @@ describe('Popover', () => {
 		});
 
 		it('has aria-modal="true" for modal popovers', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			await trigger.click();
@@ -236,7 +236,7 @@ describe('Popover', () => {
 		});
 
 		it('has aria-modal="false" for non-modal popovers', async () => {
-			const screen = render(PopoverTest, { nonModal: true });
+			const screen = await render(PopoverTest, { nonModal: true });
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			await trigger.click();
@@ -246,7 +246,7 @@ describe('Popover', () => {
 		});
 
 		it('returns focus to trigger when closed', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			// Open popover
@@ -267,7 +267,7 @@ describe('Popover', () => {
 		// `bind:open` seeded with `false` was misread as controlled. The component then
 		// refused to write back and the popover never opened at all.
 		it('opens from the trigger when bound with bind:open', async () => {
-			const screen = render(PopoverBindTest);
+			const screen = await render(PopoverBindTest);
 
 			await screen.getByRole('button', { name: 'Open Popover' }).click();
 
@@ -275,7 +275,7 @@ describe('Popover', () => {
 		});
 
 		it('writes the new state back to the bound variable', async () => {
-			const screen = render(PopoverBindTest);
+			const screen = await render(PopoverBindTest);
 			const bound = () => document.querySelector('[data-testid="bound-state"]')?.textContent;
 
 			await screen.getByRole('button', { name: 'Open Popover' }).click();
@@ -289,7 +289,7 @@ describe('Popover', () => {
 
 	describe('Controlled Mode', () => {
 		it('respects controlled open prop', async () => {
-			render(PopoverTest, { open: true });
+			await render(PopoverTest, { open: true });
 
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 		});
@@ -298,7 +298,7 @@ describe('Popover', () => {
 			const { vi } = await import('vitest');
 			const onOpenChangeMock = vi.fn();
 
-			const screen = render(PopoverTest, { onOpenChange: onOpenChangeMock });
+			const screen = await render(PopoverTest, { onOpenChange: onOpenChangeMock });
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			await trigger.click();
@@ -320,7 +320,7 @@ describe('Popover', () => {
 			// down, the popover must remain open (the child must not overwrite the prop).
 			// This requires opting in — passing `open` alone no longer implies it, because
 			// `bind:open={value}` looks identical from here and must keep working.
-			render(PopoverTest, { open: true, controlledOpen: true, onOpenChange: () => {} });
+			await render(PopoverTest, { open: true, controlledOpen: true, onOpenChange: () => {} });
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 			await userEvent.keyboard('{Escape}');
@@ -330,7 +330,7 @@ describe('Popover', () => {
 		});
 
 		it('allows cancel() to prevent opening while uncontrolled', async () => {
-			const screen = render(PopoverTest, {
+			const screen = await render(PopoverTest, {
 				onOpenChange: (nextOpen, details) => {
 					if (nextOpen) details.cancel();
 				}
@@ -344,7 +344,7 @@ describe('Popover', () => {
 
 	describe('Positioning', () => {
 		it('is positioned near the trigger', async () => {
-			const screen = render(PopoverTest);
+			const screen = await render(PopoverTest);
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 			await trigger.click();

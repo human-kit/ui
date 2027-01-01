@@ -35,7 +35,7 @@ async function find<T extends Element = HTMLElement>(selector: string) {
 describe('keys of an IME composition in a field', () => {
 	it('NumberField keeps the value and does not take the key', async () => {
 		const onChange = vi.fn();
-		render(NumberFieldTest, { defaultValue: 5, min: 0, max: 10, onChange });
+		await render(NumberFieldTest, { defaultValue: 5, min: 0, max: 10, onChange });
 		const input = await find<HTMLInputElement>('input:not([type="hidden"])');
 		input.focus();
 		for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Enter']) {
@@ -48,7 +48,7 @@ describe('keys of an IME composition in a field', () => {
 
 	it('ColorPicker.HexField keeps the draft at Enter and Escape', async () => {
 		const onChange = vi.fn();
-		render(ColorPickerTest, { defaultValue: '#000000', onChange });
+		await render(ColorPickerTest, { defaultValue: '#000000', onChange });
 		const input = await find<HTMLInputElement>('[data-testid="hex"]');
 		await userEvent.fill(input, '#ff0000');
 		onChange.mockClear();
@@ -61,7 +61,7 @@ describe('keys of an IME composition in a field', () => {
 
 	it('PinInput keeps its cells', async () => {
 		const onChange = vi.fn();
-		render(PinInputTest, { defaultValue: '12', onChange });
+		await render(PinInputTest, { defaultValue: '12', onChange });
 		const cell = await find<HTMLInputElement>('input[data-index="0"], input:not([type="hidden"])');
 		cell.focus();
 		for (const key of ['Backspace', 'Delete', 'ArrowRight', 'ArrowLeft', 'Home', 'End']) {
@@ -73,7 +73,7 @@ describe('keys of an IME composition in a field', () => {
 	});
 
 	it('SearchField keeps its text at an Escape that only keyCode 229 marks', async () => {
-		render(SearchFieldTest, { defaultValue: 'berlin' });
+		await render(SearchFieldTest, { defaultValue: 'berlin' });
 		const input = await find<HTMLInputElement>('input[type="search"]');
 		input.focus();
 		expect(compose(input, 'Escape')).toEqual([false, false]);
@@ -82,7 +82,7 @@ describe('keys of an IME composition in a field', () => {
 	});
 
 	it('Toolbar does not move the focus', async () => {
-		render(ToolbarTest);
+		await render(ToolbarTest);
 		const first = await find<HTMLElement>('[role="toolbar"] button');
 		first.focus();
 		expect(compose(first, 'ArrowRight')).toEqual([false, false]);
@@ -99,7 +99,7 @@ describe('keys of an IME composition in a field', () => {
 
 	it('Table does not take the keys of a field in a cell', async () => {
 		const onSelectionChange = vi.fn();
-		render(TableTest, { selectionMode: 'multiple', onSelectionChange });
+		await render(TableTest, { selectionMode: 'multiple', onSelectionChange });
 		const input = fieldIn(await find('tbody [role="gridcell"], tbody [role="rowheader"]'));
 		for (const key of ['Enter', 'ArrowDown', 'ArrowLeft', 'Home']) {
 			expect(compose(input, key), key).toEqual([false, false]);
@@ -109,7 +109,7 @@ describe('keys of an IME composition in a field', () => {
 	});
 
 	it('DataGrid does not take the keys of a field in a cell', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const cell = await find('[role="row"][aria-selected] [role="gridcell"]:not(:has(button))');
 		const input = fieldIn(cell);
 		for (const key of ['Enter', 'ArrowDown', 'ArrowLeft', 'Home']) {
@@ -121,7 +121,7 @@ describe('keys of an IME composition in a field', () => {
 
 	it('Tree does not take the keys of a field in a row', async () => {
 		const onSelectionChange = vi.fn();
-		render(TreeTest, { onSelectionChange });
+		await render(TreeTest, { onSelectionChange });
 		const input = fieldIn(await find('[role="row"], [role="treeitem"]'));
 		for (const key of ['Enter', 'ArrowDown', 'ArrowRight', 'Home']) {
 			expect(compose(input, key), key).toEqual([false, false]);
@@ -150,7 +150,7 @@ describe.skipIf(server.browser !== 'chromium')('keys of a real IME composition',
 	}
 
 	it('NumberField does not take ArrowUp', async () => {
-		render(NumberFieldTest, { defaultValue: 5, min: 0, max: 10 });
+		await render(NumberFieldTest, { defaultValue: 5, min: 0, max: 10 });
 		const input = await find<HTMLInputElement>('input:not([type="hidden"])');
 		input.focus();
 		expect(await composeAndPress(input, 'ArrowUp')).toBe(false);
@@ -159,7 +159,7 @@ describe.skipIf(server.browser !== 'chromium')('keys of a real IME composition',
 
 	it('Table does not select the row of a field at Enter', async () => {
 		const onSelectionChange = vi.fn();
-		render(TableTest, { selectionMode: 'multiple', onSelectionChange });
+		await render(TableTest, { selectionMode: 'multiple', onSelectionChange });
 		const cell = await find('tbody [role="gridcell"], tbody [role="rowheader"]');
 		const input = document.createElement('input');
 		cell.append(input);

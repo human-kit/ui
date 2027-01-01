@@ -57,8 +57,8 @@ async function showsTheFocus(path: string) {
 	still.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
 	document.head.append(still);
 	const { default: Demo } = await demos[path]();
-	if (path.startsWith('./toast/')) render(DemoInToaster, { Demo });
-	else render(Demo);
+	if (path.startsWith('./toast/')) await render(DemoInToaster, { Demo });
+	else await render(Demo);
 
 	const hidden: string[] = [];
 	const stops = new Set<Element>();

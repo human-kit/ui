@@ -39,9 +39,9 @@ afterEach(async () => {
 
 const dragging = () => byTestId('item-a').hasAttribute('data-dragging');
 
-function show(props: Record<string, unknown> = {}) {
+async function show(props: Record<string, unknown> = {}) {
 	const calls = { start: vi.fn(), end: vi.fn() };
-	render(SortableTest, {
+	await render(SortableTest, {
 		haptics: true,
 		withButton: true,
 		withLink: true,
@@ -62,7 +62,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, a real finger on a con
 	]);
 
 	it.each(cases)('clicks a button held %dms (a tremble of %dpx)', async (hold, tremble) => {
-		const calls = show();
+		const calls = await show();
 		const finger = createFinger();
 		const button = byTestId('button-a');
 		await finger.down(button);
@@ -82,7 +82,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, a real finger on a con
 	});
 
 	it('clicks a link held longer than the delay', async () => {
-		const calls = show();
+		const calls = await show();
 		const finger = createFinger();
 		await finger.down(byTestId('link-a'));
 		await wait(300);
@@ -92,7 +92,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, a real finger on a con
 	});
 
 	it('drags the item from a button, when the finger moves after the delay', async () => {
-		const calls = show();
+		const calls = await show();
 		const finger = createFinger();
 		await finger.down(byTestId('button-a'));
 		await wait(300);
@@ -107,7 +107,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, a real finger on a con
 	});
 
 	it('does not press an item that the finger holds and lifts without a move', async () => {
-		const calls = show({ withButton: false, withLink: false });
+		const calls = await show({ withButton: false, withLink: false });
 		const finger = createFinger();
 		await finger.down(byTestId('item-a'));
 		await wait(300);
@@ -150,7 +150,7 @@ describe('Sortable, a finger on a control of an item', () => {
 	}
 
 	it.each(['button-a', 'link-a'])('does not lift the item for a slow tap on %s', async (part) => {
-		const calls = show(settings);
+		const calls = await show(settings);
 		const target = await press(part);
 		// A tremble of the finger is not a move.
 		const at = center(target);
@@ -164,7 +164,7 @@ describe('Sortable, a finger on a control of an item', () => {
 	});
 
 	it('lifts the item at the first move after the delay, and clicks nothing', async () => {
-		const calls = show(settings);
+		const calls = await show(settings);
 		const target = await press('button-a');
 		// The page must not scroll from here on.
 		expect(touchMove(target)).toBe(true);
@@ -179,7 +179,7 @@ describe('Sortable, a finger on a control of an item', () => {
 	});
 
 	it('takes a move before the delay as a swipe', async () => {
-		const calls = show(settings);
+		const calls = await show(settings);
 		const target = byTestId('button-a');
 		const at = center(target);
 		firePointer(target, 'pointerdown', at, touch);
@@ -196,7 +196,7 @@ describe('Sortable, a finger on a control of an item', () => {
 	it('still lifts an item from its handle at the delay, with `delayTouch`', async () => {
 		// The header of a Kanban column is such a handle.
 		const { default: KanbanTest } = await import('../../kanban/root/kanban-test.svelte');
-		render(KanbanTest, { touchDelay: 60 });
+		await render(KanbanTest, { touchDelay: 60 });
 		const header = byTestId('header-todo');
 		firePointer(header, 'pointerdown', center(header), touch);
 		await wait(90);

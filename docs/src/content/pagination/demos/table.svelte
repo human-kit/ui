@@ -34,8 +34,9 @@
 							<Table.Column id={label} rowHeader={label === 'Order'} textValue={label}>
 								<Table.ColumnHeaderCell
 									class="{cellClass} {label === 'Total' ? 'text-end' : 'text-start'}"
-									>{label}</Table.ColumnHeaderCell
 								>
+									{label}
+								</Table.ColumnHeaderCell>
 							</Table.Column>
 						{/each}
 					</Table.Row>

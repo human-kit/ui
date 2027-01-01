@@ -4,7 +4,7 @@ import ToolbarTest from '../root/toolbar-test.svelte';
 
 describe('Toolbar.Separator', () => {
 	it('crosses the toolbar, and it is not an item', async () => {
-		const screen = render(ToolbarTest);
+		const screen = await render(ToolbarTest);
 		const separator = screen.getByTestId('separator').element() as HTMLElement;
 		expect(separator.getAttribute('role')).toBe('separator');
 		expect(separator.getAttribute('aria-orientation')).toBe('vertical');

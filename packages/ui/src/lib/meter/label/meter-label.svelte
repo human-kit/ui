@@ -73,9 +73,9 @@
 </script>
 
 {#snippet clientLabel(part: LabelPart)}
-	<span data-meter-label="true" data-orientation="horizontal" data-status="optimum"
-		>{@render partContent(part)}</span
-	>
+	<span data-meter-label="true" data-orientation="horizontal" data-status="optimum">
+		{@render partContent(part)}
+	</span>
 {/snippet}
 
 {@render render(part)}

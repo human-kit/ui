@@ -40,6 +40,11 @@ export default defineConfig({
 		// exits that wait for a frame stall, and a focus that lands on a trigger opens a tooltip
 		// nobody asked for. Serial runs cost a minute; the flakes cost a rerun each.
 		fileParallelism: false,
+		api: {
+			host: '127.0.0.1',
+			port: 65121,
+			strictPort: false
+		},
 		alias: {
 			// The demos of the docs import the package by its name.
 			'@human-kit/ui': resolve(__dirname, './src/lib'),
@@ -74,11 +79,9 @@ export default defineConfig({
 		},
 		browser: {
 			enabled: true,
-			api: {
-				host: '127.0.0.1',
-				port: 65121,
-				strictPort: false
-			},
+			// A query by text matches a part of it. With an exact match, a test that expects no element
+			// would also pass when the text is only a part of what the page shows.
+			locators: { exact: false },
 			// The browser takes the locale and the time zone of the machine. The CI runners are en-US and
 			// UTC, and a machine set to en-GB wrote dates day first and the day period as 'am': the tests
 			// that type or read segments then failed on that machine only. Both are fixed to the CI values.

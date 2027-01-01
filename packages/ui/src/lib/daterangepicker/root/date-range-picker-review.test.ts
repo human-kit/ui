@@ -31,7 +31,7 @@ const texts = (part: Part) =>
 
 describe('DateRangePicker with an end before the start', () => {
 	it('keeps the text, flags both inputs as invalid, and does not publish a swapped value', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 		await typeDate('start', '03', '10', '2027');
 		await typeDate('end', '03', '01', '2027');
 		await userEvent.tab();
@@ -52,7 +52,7 @@ describe('DateRangePicker with an end before the start', () => {
 	});
 
 	it('publishes the range and clears the invalid state when the end is fixed', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 		await typeDate('start', '03', '10', '2027');
 		await typeDate('end', '03', '01', '2027');
 		await type('end', 'day', '15');
@@ -63,7 +63,7 @@ describe('DateRangePicker with an end before the start', () => {
 	});
 
 	it('clears a published range when the end is typed before the start', async () => {
-		render(DateRangePickerTest, { defaultValue: { start: '2027-03-10', end: '2027-03-20' } });
+		await render(DateRangePickerTest, { defaultValue: { start: '2027-03-10', end: '2027-03-20' } });
 		await type('end', 'day', '01');
 		await expect.poll(() => value()).toBe('');
 		expect(input('end').hasAttribute('data-invalid')).toBe(true);
@@ -73,7 +73,7 @@ describe('DateRangePicker with an end before the start', () => {
 	});
 
 	it('accepts a range of one day', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 		await typeDate('start', '03', '10', '2027');
 		await typeDate('end', '03', '10', '2027');
 		await expect.poll(() => value()).toBe('2027-03-10/2027-03-10');
@@ -94,7 +94,7 @@ describe('DateRangePicker opening month', () => {
 
 	it('opens on the first allowed month when today is before minValue', async () => {
 		const minValue = dateInYears(2);
-		render(DateRangePickerTest, {
+		await render(DateRangePickerTest, {
 			defaultValue: null,
 			minValue,
 			maxValue: dateInYears(3)
@@ -109,7 +109,7 @@ describe('DateRangePicker opening month', () => {
 
 describe('DateRangePicker typed in the order of the segments', () => {
 	it('keeps a leap day in the start and moves it in a year that is not a leap year', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 		segment('start', 'month').focus();
 		await userEvent.keyboard('02292028');
 		expect(texts('start')).toEqual(['2', '29', '2028']);

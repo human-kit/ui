@@ -185,8 +185,10 @@
 					text-anchor={horizontal ? undefined : 'middle'}
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}
-					visibility={shown[i] ? undefined : 'hidden'}>{shown[i] || labelTexts[i]}</text
+					visibility={shown[i] ? undefined : 'hidden'}
 				>
+					{shown[i] || labelTexts[i]}
+				</text>
 			{/each}
 		</g>
 	{/if}

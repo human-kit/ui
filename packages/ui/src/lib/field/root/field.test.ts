@@ -10,12 +10,12 @@ const describedBy = () => input().getAttribute('aria-describedby');
 
 describe('Field', () => {
 	it('gives the element of each part to a reference that is undefined', async () => {
-		render(FieldTest, {});
+		await render(FieldTest, {});
 		await expect.poll(() => element('elements').textContent?.trim()).toBe('div,label,div,div');
 	});
 
 	it('names no part that is not there', async () => {
-		const screen = render(FieldTest, { showDescription: false, showLabel: false });
+		const screen = await render(FieldTest, { showDescription: false, showLabel: false });
 		await tick();
 		expect(input().hasAttribute('aria-describedby')).toBe(false);
 		expect(input().hasAttribute('aria-labelledby')).toBe(false);
@@ -25,7 +25,7 @@ describe('Field', () => {
 	});
 
 	it('keeps what the control says about itself', async () => {
-		render(FieldTest, { inputId: 'mine', describedBy: 'own', ariaLabel: 'Town' });
+		await render(FieldTest, { inputId: 'mine', describedBy: 'own', ariaLabel: 'Town' });
 		await tick();
 		expect(input().id).toBe('mine');
 		expect((element('label') as HTMLLabelElement).htmlFor).toBe('mine');
@@ -34,7 +34,7 @@ describe('Field', () => {
 	});
 
 	it('shows when the user was in the field and changed it', async () => {
-		render(FieldTest, {});
+		await render(FieldTest, {});
 		await userEvent.click(input());
 		expect(element('field').hasAttribute('data-touched')).toBe(false);
 		await userEvent.keyboard('a');

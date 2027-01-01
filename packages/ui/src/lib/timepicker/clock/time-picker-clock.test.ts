@@ -18,43 +18,43 @@ describe('TimePicker.Clock', () => {
 	});
 
 	it('renders the clock container with data-clock attribute', async () => {
-		render(TimePickerClockTest);
+		await render(TimePickerClockTest);
 
 		await expect.poll(() => getClockContainer()).toBeTruthy();
 	});
 
 	it('renders hour and minute columns by default (minute granularity, 24h)', async () => {
-		render(TimePickerClockTest, { granularity: 'minute', hourCycle: 24 });
+		await render(TimePickerClockTest, { granularity: 'minute', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(2);
 	});
 
 	it('renders hour, minute, second columns for second granularity', async () => {
-		render(TimePickerClockTest, { granularity: 'second', hourCycle: 24 });
+		await render(TimePickerClockTest, { granularity: 'second', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(3);
 	});
 
 	it('renders dayPeriod column for 12h cycle', async () => {
-		render(TimePickerClockTest, { granularity: 'minute', hourCycle: 12 });
+		await render(TimePickerClockTest, { granularity: 'minute', hourCycle: 12 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(3);
 	});
 
 	it('renders only hour column when granularity is hour', async () => {
-		render(TimePickerClockTest, { granularity: 'hour', hourCycle: 24 });
+		await render(TimePickerClockTest, { granularity: 'hour', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(1);
 	});
 
 	it('passes class prop to container', async () => {
-		render(TimePickerClockTest, { clockClass: 'my-custom-class' });
+		await render(TimePickerClockTest, { clockClass: 'my-custom-class' });
 
 		await expect.poll(() => getClockContainer()?.classList.contains('my-custom-class')).toBe(true);
 	});
 
 	it('renders custom column snippet when provided', async () => {
-		render(TimePickerClockTest, {
+		await render(TimePickerClockTest, {
 			granularity: 'second',
 			hourCycle: 12,
 			useSnippet: true
@@ -68,7 +68,7 @@ describe('TimePicker.Clock', () => {
 	});
 
 	it('syncs wheel value changes back to TimePicker', async () => {
-		render(TimePickerClockTest, { defaultValue: '14:30', hourCycle: 24 });
+		await render(TimePickerClockTest, { defaultValue: '14:30', hourCycle: 24 });
 
 		await expect.poll(() => getSpinbuttons().length).toBe(2);
 
@@ -82,7 +82,7 @@ describe('TimePicker.Clock', () => {
 	});
 
 	it('disables wheel interaction when TimePicker is disabled', async () => {
-		render(TimePickerClockTest, { defaultValue: '14:30', disabled: true });
+		await render(TimePickerClockTest, { defaultValue: '14:30', disabled: true });
 
 		await expect.poll(() => getSpinbuttons().length).toBeGreaterThan(0);
 

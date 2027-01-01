@@ -4,13 +4,13 @@ import CalendarRootTest from '../root/calendar-root-test.svelte';
 
 describe('Calendar.Grid', () => {
 	it('renders one grid by default', async () => {
-		render(CalendarRootTest);
+		await render(CalendarRootTest);
 		const grids = document.querySelectorAll('[role="grid"]');
 		expect(grids.length).toBe(1);
 	});
 
 	it('renders one grid per visible month', async () => {
-		render(CalendarRootTest, { visibleMonths: 2 });
+		await render(CalendarRootTest, { visibleMonths: 2 });
 		const grids = document.querySelectorAll('[role="grid"]');
 		const monthGroups = document.querySelectorAll('[data-calendar-month]');
 
@@ -19,14 +19,14 @@ describe('Calendar.Grid', () => {
 	});
 
 	it('sets aria-readonly when calendar is readOnly', async () => {
-		render(CalendarRootTest, { readonly: true });
+		await render(CalendarRootTest, { readonly: true });
 		await expect
 			.poll(() => document.querySelector('[role="grid"]')?.getAttribute('aria-readonly'))
 			.toBe('true');
 	});
 
 	it('sets accessible name on each grid', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10', visibleMonths: 2 });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10', visibleMonths: 2 });
 		const grids = Array.from(document.querySelectorAll('[role="grid"]'));
 
 		expect(grids.length).toBe(2);
@@ -34,7 +34,7 @@ describe('Calendar.Grid', () => {
 	});
 
 	it('uses unique accessible names per month when showing multiple grids', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10', visibleMonths: 2 });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10', visibleMonths: 2 });
 		const labels = Array.from(document.querySelectorAll('[role="grid"]'))
 			.map((grid) => grid.getAttribute('aria-label'))
 			.filter((label): label is string => Boolean(label));

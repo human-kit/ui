@@ -28,7 +28,7 @@ const COMPONENTS = [
 const focused = () => document.activeElement?.textContent?.trim();
 
 async function setup({ kind, item }: (typeof COMPONENTS)[number], from: string) {
-	const screen = render(TypeaheadTest, { kind, labels: LABELS });
+	const screen = await render(TypeaheadTest, { kind, labels: LABELS });
 	if (kind === 'menu') await screen.getByText('Open').click();
 	if (kind === 'select') await screen.getByText('Choose').click();
 	await expect.poll(() => document.querySelectorAll(item).length).toBe(LABELS.length);

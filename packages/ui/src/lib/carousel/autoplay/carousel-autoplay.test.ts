@@ -27,7 +27,7 @@ beforeEach(async () => {
 describe('Carousel.Autoplay', () => {
 	it('changes the slide by itself, and goes back to the first one at the end', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, slides: 3, autoplay });
+		await render(CarouselTest, { log, slides: 3, autoplay });
 		await expect
 			.poll(() => log.changes.slice(0, 4), { timeout: 8000 })
 			.toEqual([
@@ -40,14 +40,14 @@ describe('Carousel.Autoplay', () => {
 
 	it('goes on over the end of a loop', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, slides: 2, loop: true, autoplay });
+		await render(CarouselTest, { log, slides: 2, loop: true, autoplay });
 		const start = viewport().scrollLeft;
 		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(3);
 		expect(viewport().scrollLeft).toBeGreaterThan(start);
 	});
 
 	it('tells the other parts that it runs, and for how long', async () => {
-		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await render(CarouselTest, { autoplay: { interval: 60_000 } });
 		await atRest();
 		const root = byTestId('root');
 		const interval = () =>
@@ -60,7 +60,7 @@ describe('Carousel.Autoplay', () => {
 	});
 
 	it('makes the live region silent while it runs, and says what the button does', async () => {
-		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await render(CarouselTest, { autoplay: { interval: 60_000 } });
 		await atRest();
 		const button = byTestId('autoplay');
 		expect(button.getAttribute('aria-label')).toBe('Stop automatic slides');
@@ -76,7 +76,7 @@ describe('Carousel.Autoplay', () => {
 
 	it('waits while the mouse is over the carousel', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, autoplay });
+		await render(CarouselTest, { log, autoplay });
 		await userEvent.hover(byTestId('status'));
 		await expect.poll(rotates).toBe(false);
 		expect(viewport().getAttribute('aria-live')).toBe('polite');
@@ -89,7 +89,7 @@ describe('Carousel.Autoplay', () => {
 
 	it('does not wait for the mouse when the option is off', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, autoplay: { ...autoplay, pauseOnHover: false } });
+		await render(CarouselTest, { log, autoplay: { ...autoplay, pauseOnHover: false } });
 		await userEvent.hover(byTestId('status'));
 		const { length } = log.changes;
 		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(length + 1);
@@ -97,7 +97,7 @@ describe('Carousel.Autoplay', () => {
 
 	it('starts for a user who presses the button with the mouse over it', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, autoplay: { ...autoplay, defaultPlaying: false } });
+		await render(CarouselTest, { log, autoplay: { ...autoplay, defaultPlaying: false } });
 		await atRest();
 		expect(rotates()).toBe(false);
 		await userEvent.click(byTestId('autoplay'));
@@ -106,7 +106,7 @@ describe('Carousel.Autoplay', () => {
 
 	it('stops when the keyboard focus comes to the slides', async () => {
 		const onPlayingChange = vi.fn();
-		render(CarouselTest, { autoplay: { interval: 60_000, onPlayingChange } });
+		await render(CarouselTest, { autoplay: { interval: 60_000, onPlayingChange } });
 		await atRest();
 		byTestId('autoplay').focus();
 		await userEvent.keyboard('{Tab}');
@@ -117,7 +117,7 @@ describe('Carousel.Autoplay', () => {
 	});
 
 	it('waits for the focus to leave when it does not stop', async () => {
-		render(CarouselTest, { autoplay: { interval: 60_000, stopOnInteraction: false } });
+		await render(CarouselTest, { autoplay: { interval: 60_000, stopOnInteraction: false } });
 		await atRest();
 		byTestId('autoplay').focus();
 		expect(rotates()).toBe(true);
@@ -130,7 +130,7 @@ describe('Carousel.Autoplay', () => {
 
 	it.each(['a button', 'a drag', 'a scroll'])('stops after %s', async (way) => {
 		const onPlayingChange = vi.fn();
-		render(CarouselTest, { autoplay: { interval: 60_000, onPlayingChange } });
+		await render(CarouselTest, { autoplay: { interval: 60_000, onPlayingChange } });
 		await atRest();
 		if (way === 'a button') byTestId('next').click();
 		else if (way === 'a drag') await release(await dragBy(-200));
@@ -141,7 +141,7 @@ describe('Carousel.Autoplay', () => {
 
 	it('goes on after the user moves the slides, when the option is off', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, autoplay: { ...autoplay, stopOnInteraction: false } });
+		await render(CarouselTest, { log, autoplay: { ...autoplay, stopOnInteraction: false } });
 		byTestId('next').click();
 		const { length } = log.changes;
 		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(length + 1);
@@ -150,7 +150,7 @@ describe('Carousel.Autoplay', () => {
 	it('waits while a finger holds the slides, and keeps the time that is left', async () => {
 		let now = 0;
 		const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
-		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await render(CarouselTest, { autoplay: { interval: 60_000 } });
 		await atRest();
 		const touch = async (type: string, count: number) => {
 			const event = new Event(type, { bubbles: true });
@@ -171,7 +171,7 @@ describe('Carousel.Autoplay', () => {
 	});
 
 	it('stops when a finger takes the slides from a movement of the autoplay', async () => {
-		render(CarouselTest, { autoplay: { interval: 200 } });
+		await render(CarouselTest, { autoplay: { interval: 200 } });
 		const touches = (type: string, count: number) =>
 			viewport().dispatchEvent(
 				Object.defineProperty(new Event(type, { bubbles: true }), 'touches', {
@@ -187,7 +187,7 @@ describe('Carousel.Autoplay', () => {
 	});
 
 	it('waits in a hidden tab', async () => {
-		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await render(CarouselTest, { autoplay: { interval: 60_000 } });
 		await atRest();
 		const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
 		document.dispatchEvent(new Event('visibilitychange'));
@@ -199,7 +199,7 @@ describe('Carousel.Autoplay', () => {
 
 	it('follows its prop, and leaves a refused change alone', async () => {
 		const onPlayingChange = vi.fn();
-		const screen = render(CarouselTest, {
+		const screen = await render(CarouselTest, {
 			autoplay: { interval: 60_000, playing: false, onPlayingChange }
 		});
 		await atRest();
@@ -213,13 +213,13 @@ describe('Carousel.Autoplay', () => {
 
 	it('goes on when the parent does not accept a slide', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, index: 0, controlledIndex: true, refuse: true, autoplay });
+		await render(CarouselTest, { log, index: 0, controlledIndex: true, refuse: true, autoplay });
 		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(2);
 		expect(current()).toBe('s0');
 	});
 
 	it('does nothing with one slide, and without a carousel to stop', async () => {
-		render(CarouselTest, { slides: 1, autoplay });
+		await render(CarouselTest, { slides: 1, autoplay });
 		await atRest();
 		expect(rotates()).toBe(false);
 	});
@@ -234,7 +234,7 @@ describe('Carousel.Autoplay', () => {
 				}) as unknown as MediaQueryList
 		);
 		const log = newLog();
-		render(CarouselTest, { log, autoplay });
+		await render(CarouselTest, { log, autoplay });
 		await atRest();
 		expect(rotates()).toBe(false);
 		await wait(LONG);
@@ -272,7 +272,7 @@ describe('Carousel.Autoplay, with a focused element that leaves the page', () =>
 
 	it('throws nothing when the whole carousel goes with the focus', async () => {
 		const onPlayingChange = vi.fn();
-		const screen = render(CarouselTest, { autoplay: { ...stays, onPlayingChange } });
+		const screen = await render(CarouselTest, { autoplay: { ...stays, onPlayingChange } });
 		await focusViewport();
 
 		await screen.rerender({ shown: false });
@@ -287,7 +287,7 @@ describe('Carousel.Autoplay, with a focused element that leaves the page', () =>
 		'turns again when the focused slide goes (stopOnInteraction: %s)',
 		async (stopOnInteraction) => {
 			const onPlayingChange = vi.fn();
-			const screen = render(CarouselTest, {
+			const screen = await render(CarouselTest, {
 				slides,
 				controls: true,
 				autoplay: { ...stays, stopOnInteraction, onPlayingChange }
