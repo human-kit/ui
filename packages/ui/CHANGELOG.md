@@ -1,5 +1,44 @@
 # @human-kit/ui
 
+## 1.23.2
+
+### Patch Changes
+
+- [#424](https://github.com/human-kit/ui/pull/424) [`67c46e6`](https://github.com/human-kit/ui/commit/67c46e6d04427f57040d5b6c445ace853ba6aa20) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Avatar` with Svelte before 5.52: when the image was loaded before the page hydrated, the server page around the avatar was thrown away and rendered again. Hydration keeps it now. 1.23.1 and earlier have this fault.
+
+- [#424](https://github.com/human-kit/ui/pull/424) [`af7389c`](https://github.com/human-kit/ui/commit/af7389ce8e915229775900d9d702ccb01093a5ac) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Avatar` rendered elements again with no need, with all Svelte versions. In an `Avatar.Group`, each avatar got a new element when one more avatar joined, also at hydration. `Avatar.Fallback` got a new element when the image failed. The elements stay now. 1.23.1 and earlier have this fault.
+
+- [#420](https://github.com/human-kit/ui/pull/420) [`1bbf61d`](https://github.com/human-kit/ui/commit/1bbf61d577dc88b6500cee8164fe87a6c3c56cfb) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Charts with Svelte 5.31: after a change of the data, the focus and the selection could go to a different point, and points that had to go away could stay. Each point now stays with its data. 1.23.0 and 1.23.1 have this fault.
+
+- [#424](https://github.com/human-kit/ui/pull/424) [`2ac38f3`](https://github.com/human-kit/ui/commit/2ac38f30bb7308800d9cbeb01bf3215638035b3d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Accordion`, `Collapsible` and `Reasoning` with Svelte before 5.39: a closed panel did not get `hidden`. Its padding stayed on screen, and with `forceMount` also its content. The panel gets `hidden` now. 1.23.1 and earlier have this fault.
+
+- [#420](https://github.com/human-kit/ui/pull/420) [`adb8860`](https://github.com/human-kit/ui/commit/adb8860ccf6c54770b8822997c36980c0841e7dc) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `TagsInput` with Svelte before 5.38.5: with a `ComboBox`, the text of the option that you picked stayed in the field. Text typed before the page hydrated also stayed in the field after it became tags. The field now keeps only the text that is not a tag. 1.23.1 and earlier have this fault.
+
+- [#423](https://github.com/human-kit/ui/pull/423) [`103040a`](https://github.com/human-kit/ui/commit/103040acfe8253707a2fc03c82b076aa124a7b07) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Mention.Input` and `Mention.Textarea` erased the text that a person typed before the page hydrated, with all Svelte versions. The field keeps the text now, and the value gets it. 1.23.1 and earlier have this fault.
+
+- [#422](https://github.com/human-kit/ui/pull/422) [`b2b6434`](https://github.com/human-kit/ui/commit/b2b64343488b4321993df3fde319f6ebe183f51a) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - MessageList: with Svelte 5.57.0 or earlier, and with 5.58 or later, the text stays in place when older messages come and the oldest message loses the line with its date. Before this correction, the list could move by the height of that line. 1.23.1 has this fault.
+
+- [#419](https://github.com/human-kit/ui/pull/419) [`b699ea5`](https://github.com/human-kit/ui/commit/b699ea5ec04e54f8826f983c12751d3752a4a4ba) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Dialog, Drawer, Menu, Popover and the components that open a popover use less memory while they are open. Svelte 5.62 deprecated `use:`: these panels now use an attachment, and the controls that show `data-pressed` have no directive at all. The actions that you import from `@human-kit/ui/primitives` stay as they are.
+
+- [#420](https://github.com/human-kit/ui/pull/420) [`86d7758`](https://github.com/human-kit/ui/commit/86d775814f7772e29da3d0a3e3a91a627a5a7703) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A `ScrollArea` inside `Breadcrumbs`, a chart, `Carousel` or `Mention` could lose its rules in the server HTML, when the server had to render that part two times. Before the page hydrated, the edge fades and the scrollbar of the `auto` mode did not show. On a page with no script, the native scrollbar did not come back. The rules are in the head again. 1.23.1 and earlier have this fault.
+
+- [#422](https://github.com/human-kit/ui/pull/422) [`b2b6434`](https://github.com/human-kit/ui/commit/b2b64343488b4321993df3fde319f6ebe183f51a) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Date and time inputs: in a right-to-left page, the segments stay at their side of a wide group in Chrome 161. That version computes `justify-content: flex-start` as `flow-start`.
+
+- [#418](https://github.com/human-kit/ui/pull/418) [`bde2b56`](https://github.com/human-kit/ui/commit/bde2b5648346c146e4dab851d2ea238fcb8fcaa8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fixes for the server HTML with Svelte versions before 5.52. The package accepts Svelte 5.31.0 and later, but in 1.23.1 and earlier, these parts were incomplete with those versions. Nothing failed, and the page completed itself when it hydrated. Until then, and on a page with no script:
+
+  - `DataGrid`: the columns had no width rules, and a cell with a `span` had a width of 0.
+  - `Tree` with virtualization: there were no rows.
+  - Charts: the plot did not have the name from `Chart.Title`.
+  - `ListBox`: a list with items also showed its empty state.
+  - `Slider.Output` after the thumbs: it did not name their inputs.
+  - `ScrollArea` (before Svelte 5.43): the native scrollbar did not come back on a page with no script.
+
+- [#424](https://github.com/human-kit/ui/pull/424) [`61c5586`](https://github.com/human-kit/ui/commit/61c558661a3831643c471287dbdfc203a7fa1c74) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Names that the server wrote stayed on the page with old Svelte versions. Before 5.34.5: a `ColorPicker` or a `Drawer` with no label or title kept an `aria-labelledby` that points to nothing. Before 5.33.5: a `ColorPicker` with a label also kept the default `aria-label`. Hydration removes them now. 1.23.1 and earlier have this fault.
+
+- [#420](https://github.com/human-kit/ui/pull/420) [`9055282`](https://github.com/human-kit/ui/commit/905528254b58be7c997b83b81a206d6463cffd5e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Table` and `DataGrid` threw `state_unsafe_mutation` in the browser with Svelte 5.31.0 to 5.34.7, and the table did not show. They work with those versions now. 1.23.1 and earlier have this fault.
+
+- [#420](https://github.com/human-kit/ui/pull/420) [`62b9ccd`](https://github.com/human-kit/ui/commit/62b9ccd9fe140577827aa4a0b344ab810603e3cf) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Table` and `DataGrid` with virtualization and Svelte before 5.33.19: after a scroll that did not move the rows, for example to the side, the page stopped its updates until the next scroll. A press on a row did not show a selection. The page now keeps its updates. 1.23.1 and earlier have this fault.
+
 ## 1.23.1
 
 ### Patch Changes
