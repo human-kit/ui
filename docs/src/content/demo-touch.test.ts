@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import type { Component } from 'svelte';
@@ -668,6 +668,18 @@ async function lookOfDays(demo: string, kind: 'inline' | 'picker') {
 
 describe.runIf(chromium)('the days of a calendar on a phone', () => {
 	const [reference] = Object.entries(calendars);
+
+	// A fixed date for the page. Some demos stop at today or count from it: on 1 January the
+	// calendar of a birth date has one day to press, and in the middle of a month the bounds of a
+	// picker leave no other month to go to. On 25 June 2026 each calendar can select four days in a
+	// row from a Monday, the calendar of a birth date has days that it cannot select, and the bounds
+	// of a picker go into July. Only `Date` is fixed, and the timers run as usual.
+	beforeAll(() => {
+		vi.setSystemTime(new Date(2026, 5, 25, 12));
+	});
+	afterAll(() => {
+		vi.useRealTimers();
+	});
 
 	describe.each(themes)('%s', (theme) => {
 		// The look of the reference, read one time for each theme.

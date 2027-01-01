@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DatePickerCalendarViewTest from './date-picker-calendar-view-test.svelte';
@@ -32,6 +32,10 @@ async function open() {
 }
 
 describe('DatePicker with the month and year views', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('picks the year and the month without closing the popover or changing the value', async () => {
 		render(DatePickerCalendarViewTest);
 		await open();
@@ -127,7 +131,10 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('reaches a birth date in a few presses with the keyboard', async () => {
-		const year = new Date().getFullYear();
+		// A fixed date: the count of presses to 1990 changes with the distance from today. Only
+		// `Date` is fixed, and the timers run as usual.
+		vi.setSystemTime(new Date(2026, 0, 15, 12));
+		const year = 2026;
 		render(DatePickerCalendarViewTest, {
 			defaultValue: `${year}-01-15`,
 			maxValue: `${year}-12-31`
@@ -143,7 +150,7 @@ describe('DatePicker with the month and year views', () => {
 		trigger().focus();
 		await press('{Enter}');
 		await expect.poll(() => active().dataset.year).toBe(String(year));
-		// The years go back by the rows in view: two presses reach 1990 from this year.
+		// The years go back by the rows in view: three presses reach 1990 from this year.
 		while (Number(active().dataset.year) > 1990) await press('{PageUp}');
 		while (Number(active().dataset.year) < 1990) await press('{ArrowRight}');
 		await press('{Enter}');
