@@ -39,6 +39,15 @@ describe('Avatar', () => {
 		expect(onStatusChange).toHaveBeenLastCalledWith('error');
 	});
 
+	it('keeps the element of the fallback when the image then fails', async () => {
+		render(AvatarTest, { src: '/no-such-image.png' });
+		const fallback = byTestId('fallback');
+		expect(fallback?.getAttribute('data-status')).toBe('loading');
+
+		await expect.poll(() => fallback?.getAttribute('data-status')).toBe('error');
+		expect(byTestId('fallback')).toBe(fallback);
+	});
+
 	it('gives the fallback the name of the image, and hides it for an empty alt', async () => {
 		render(AvatarTest, { src: BROKEN });
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');

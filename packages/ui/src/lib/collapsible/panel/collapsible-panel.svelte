@@ -97,12 +97,12 @@
 
 {#snippet panelClient()}
 	<!-- `data-sync` reads a getter: a call there would be a derived per element. It also sets
-	     `style`. A string for `hidden` is set as it is; a boolean is looked up among the
-	     properties first. -->
+	     `style`. `hidden` must be a boolean: before Svelte 5.39, the template sets it as a
+	     property, and `''` is false there. -->
 	<div
 		id={collapsible.panelId}
 		data-sync={host.sync}
-		hidden={!collapsible.isOpen && collapse.status !== 'ending' ? '' : undefined}
+		hidden={(!collapsible.isOpen && collapse.status !== 'ending') || undefined}
 		inert={!collapsible.isOpen}
 		data-collapsible-panel="true"
 		data-open={collapsible.isOpen || undefined}

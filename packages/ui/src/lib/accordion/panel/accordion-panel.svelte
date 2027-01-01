@@ -125,7 +125,7 @@
 		data-sync={host.sync}
 		role={(own.region ?? true) ? 'region' : undefined}
 		aria-labelledby={item.triggerId}
-		hidden={!state.open && collapse.status !== 'ending' ? '' : undefined}
+		hidden={(!state.open && collapse.status !== 'ending') || undefined}
 		inert={!state.open}
 		data-accordion-panel="true"
 		data-accordion-value={`${item.value}`}

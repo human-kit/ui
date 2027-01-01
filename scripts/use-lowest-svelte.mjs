@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Makes the workspace install the lowest Svelte of the peer range of the package. CI runs the
- * server tests with it. It writes to `pnpm-workspace.yaml`, thus use it only in a checkout that
- * you can discard, then run `pnpm install --no-frozen-lockfile`.
+ * server tests and some browser tests with it. It writes to `pnpm-workspace.yaml`, thus use it
+ * only in a checkout that you can discard, then run `pnpm install --no-frozen-lockfile`.
  *
  * Usage: node scripts/use-lowest-svelte.mjs          writes the overrides
  *        node scripts/use-lowest-svelte.mjs --check  fails if a different Svelte is installed
