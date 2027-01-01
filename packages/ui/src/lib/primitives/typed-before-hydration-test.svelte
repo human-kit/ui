@@ -3,6 +3,7 @@
 	import { ComboBox } from '../combobox/index.js';
 	import { Command } from '../command/index.js';
 	import { Input } from '../input/index.js';
+	import { Mention } from '../mention/index.js';
 	import { NumberField } from '../numberfield/index.js';
 	import { SearchField } from '../search-field/index.js';
 	import { TextArea } from '../textarea/index.js';
@@ -18,6 +19,8 @@
 	let city = $state('');
 	let formHeard = $state('');
 	let command = $state('');
+	let person = $state('');
+	let comment = $state('');
 </script>
 
 <form oninput={(event) => (formHeard = (event.target as HTMLInputElement).name)}>
@@ -44,6 +47,12 @@
 	<Command.Root bind:query={command}>
 		<Command.Input aria-label="Command" />
 	</Command.Root>
+	<Mention.Root>
+		<Mention.Input aria-label="Person" bind:value={person} />
+	</Mention.Root>
+	<Mention.Root>
+		<Mention.Textarea aria-label="Comment" bind:value={comment} />
+	</Mention.Root>
 </form>
 
 <output data-testid="state"
@@ -56,6 +65,8 @@
 		search,
 		city,
 		formHeard,
-		command
+		command,
+		person,
+		comment
 	})}</output
 >
