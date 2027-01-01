@@ -2,9 +2,11 @@ import { flushSync, hydrate, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 
+import Owners from './typed-before-hydration-owner-test.svelte';
 import Fields from './typed-before-hydration-test.svelte';
 
 const FIXTURE = 'src/lib/primitives/typed-before-hydration-test.svelte';
+const OWNERS = 'src/lib/primitives/typed-before-hydration-owner-test.svelte';
 
 let target: HTMLElement | null = null;
 let app: ReturnType<typeof hydrate> | null = null;
@@ -17,9 +19,9 @@ afterEach(() => {
 });
 
 /** The server's page, on screen before the script that owns it has run. */
-async function serverPage() {
+async function serverPage(fixture = FIXTURE) {
 	target = document.createElement('div');
-	target.innerHTML = await commands.renderOnServer(FIXTURE);
+	target.innerHTML = await commands.renderOnServer(fixture);
 	document.body.append(target);
 	return target;
 }
@@ -52,6 +54,7 @@ describe('typing before hydration', () => {
 		typeBeforeHydration(field(page, 'Amount'), '42');
 		typeBeforeHydration(field(page, 'Fruit'), 'app');
 		typeBeforeHydration(field(page, 'City'), 'bog');
+		typeBeforeHydration(field(page, 'Command'), 'open');
 
 		app = hydrate(Fields, { target: page });
 		flushSync();
@@ -64,7 +67,8 @@ describe('typing before hydration', () => {
 				notes: 'two\nlines',
 				query: 'query',
 				search: 'app',
-				city: 'bog'
+				city: 'bog',
+				command: 'open'
 			});
 		expect(field(page, 'Heard').value).toBe('heard@example.com');
 		expect(field(page, 'Bound').value).toBe('bound');
@@ -73,6 +77,7 @@ describe('typing before hydration', () => {
 		expect(field(page, 'Amount').value).toBe('42');
 		expect(field(page, 'Fruit').value).toBe('app');
 		expect(field(page, 'City').value).toBe('bog');
+		expect(field(page, 'Command').value).toBe('open');
 	});
 
 	it('reaches a listener above the field, as a keystroke would', async () => {
@@ -109,5 +114,24 @@ describe('typing before hydration', () => {
 		flushSync();
 
 		await expect.poll(() => readState(page).bound).toBe('typed after');
+	});
+
+	// The value that the owner makes of the text wins, as for a keystroke.
+	it('shows what the owner made of the typed text', async () => {
+		const page = await serverPage(OWNERS);
+
+		typeBeforeHydration(field(page, 'Formatted'), 'ada');
+		typeBeforeHydration(field(page, 'Cut'), 'abcdef');
+		typeBeforeHydration(field(page, 'Refused'), 'abc');
+
+		app = hydrate(Owners, { target: page });
+		flushSync();
+
+		await expect
+			.poll(() => readState(page))
+			.toMatchObject({ formatted: 'ADA', cut: 'abc', refused: '7' });
+		await expect.poll(() => field(page, 'Formatted').value).toBe('ADA');
+		expect(field(page, 'Cut').value).toBe('abc');
+		expect(field(page, 'Refused').value).toBe('7');
 	});
 });
