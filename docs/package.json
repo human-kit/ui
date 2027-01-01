@@ -12,18 +12,18 @@
 		"api": "hk-extract-api --lib ../packages/ui/src/lib --content src/content"
 	},
 	"dependencies": {
-		"@fontsource-variable/geist": "^5.3.1",
-		"@fontsource-variable/geist-mono": "^5.3.1",
+		"@fontsource-variable/geist": "^6.0.2",
+		"@fontsource-variable/geist-mono": "^6.0.2",
 		"@human-kit/markdown": "^0.3.2",
 		"@human-kit/ui": "workspace:*",
-		"@lucide/svelte": "^0.574.0",
+		"@lucide/svelte": "1.96.0",
 		"@sveltejs/adapter-vercel": "^6.3.5",
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/speed-insights": "^2.1.1",
 		"minisearch": "^7.3.0",
 		"posthog-js": "^1.467.18",
 		"svelte-render-scan": "^1.1.0",
-		"tailwind-variants": "^3.3.1",
+		"tailwind-variants": "^4.2.2",
 		"vite-plugin-devtools-json": "^1.1.2"
 	},
 	"devDependencies": {

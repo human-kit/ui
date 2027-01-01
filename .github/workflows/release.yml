@@ -74,12 +74,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/release"
-          pnpm exec changeset version
+          # With no changesets this run publishes, thus the command must not fail.
+          pnpm exec changeset version --allow-no-changes
 
           # Counting `.changeset/*.md` would be wrong: in prerelease mode consumed
-          # changesets stay on disk and are tracked in `pre.json` instead. Asking
-          # whether the version command actually changed anything holds in both
-          # modes.
+          # changesets stay on disk, in `.changeset/pre/`. Asking whether the
+          # version command actually changed anything holds in both modes.
           if git diff --quiet; then
             echo "versioned=false" >> "$GITHUB_OUTPUT"
             echo "No unreleased changesets — nothing to version."

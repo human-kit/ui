@@ -38,6 +38,9 @@ export default defineConfig(
 	},
 	{
 		rules: {
+			// New in the recommended set of ESLint 10. The code gives a first value to a variable that
+			// each path sets again, and the rule cannot see that a `$derived` reads one later.
+			'no-useless-assignment': 'off',
 			// Allow intentionally-unused identifiers prefixed with `_` (SSR stubs,
 			// API-shape params like `pushDialog(_close)`, etc.) — matches the
 			// convention already used across the codebase.
