@@ -142,10 +142,12 @@ describe('Mention.Highlight', () => {
 		// Zoomed, WebKit rounds a position that it takes by up to one pixel.
 		const apart = () => Math.abs(layer().scrollLeft - field().scrollLeft);
 		await expect.poll(apart).toBeLessThanOrEqual(1);
-		// The layer can go as far as the field.
+		// The layer can go as far as the field. Zoomed, Firefox 162 leaves a third of a pixel, and the
+		// layer adds no room for less than half of one.
 		const at = layer().scrollLeft;
 		layer().scrollLeft = sign * 1e7;
-		expect(Math.abs(layer().scrollLeft)).toBeGreaterThanOrEqual(Math.abs(field().scrollLeft));
+		const short = Math.abs(field().scrollLeft) - Math.abs(layer().scrollLeft);
+		expect(short).toBeLessThan(0.5);
 		layer().scrollLeft = at;
 	}
 
