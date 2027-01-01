@@ -2,10 +2,10 @@
 	"name": "@human-kit/monorepo",
 	"private": true,
 	"type": "module",
-	"packageManager": "pnpm@11.29.1",
+	"packageManager": "pnpm@12.31.0",
 	"engines": {
 		"node": ">=22.12",
-		"pnpm": ">=9"
+		"pnpm": ">=10"
 	},
 	"scripts": {
 		"dev": "pnpm --filter docs dev",
