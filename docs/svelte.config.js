@@ -17,7 +17,10 @@ const config = {
 		})
 	],
 	compilerOptions: {
-		runes: true
+		runes: true,
+		// The library keeps some `use:` actions: an attachment costs more memory there. A
+		// `svelte-ignore` comment in the source would warn with the lowest Svelte of the peer range.
+		warningFilter: (warning) => warning.code !== 'action_deprecated'
 	},
 	kit: {
 		adapter: adapter({ runtime: 'nodejs22.x' }),

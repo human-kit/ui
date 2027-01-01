@@ -543,15 +543,15 @@
 		"svelte": "^5.31.0"
 	},
 	"devDependencies": {
-		"@floating-ui/dom": "^1.7.4",
-		"@sveltejs/kit": "^2.49.1",
-		"prosemirror-commands": "^1.7.2",
+		"@floating-ui/dom": "1.7.6",
+		"@sveltejs/kit": "^2.70.4",
+		"prosemirror-commands": "1.7.2",
 		"prosemirror-history": "^1.5.3",
 		"prosemirror-inputrules": "^1.7.0",
 		"prosemirror-keymap": "^1.2.3",
-		"prosemirror-model": "^1.25.13",
+		"prosemirror-model": "1.25.13",
 		"prosemirror-schema-list": "^1.6.1",
 		"prosemirror-state": "^1.4.4",
-		"prosemirror-view": "^1.44.4"
+		"prosemirror-view": "1.44.4"
 	}
 }

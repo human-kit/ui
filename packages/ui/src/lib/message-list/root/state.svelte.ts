@@ -558,7 +558,10 @@ export class MessageListState implements MessageListContext {
 
 	#findLine(index: number) {
 		const viewport = this.viewport;
-		if (!viewport) return null;
+		// A row above the joint has no place yet: the row at the joint can have lost the line with its
+		// date, and its height is the old one until the next measure. The top edge stays then. The
+		// rows can be in the page before that measure.
+		if (!viewport || index < this.#joint) return null;
 		const top = viewport.getBoundingClientRect().top + viewport.clientTop;
 		for (const [element, row] of this.#rows) {
 			if (row.index !== index) continue;

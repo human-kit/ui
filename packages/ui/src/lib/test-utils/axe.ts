@@ -14,7 +14,10 @@ export async function axeViolations(context: Element | Document = document): Pro
 			'document-title': { enabled: false },
 			'html-has-lang': { enabled: false },
 			// The color of a component depends on the theme of the app, not on the component.
-			'color-contrast': { enabled: false }
+			'color-contrast': { enabled: false },
+			// The visible text of a headless component is the text of the app. Fixtures give text that
+			// differs from the name on purpose, or put a number or a count beside it.
+			'label-content-name-mismatch': { enabled: false }
 		}
 	});
 	return result.violations

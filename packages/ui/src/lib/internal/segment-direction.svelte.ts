@@ -31,10 +31,13 @@ export function reverseSegmentRow(
 	// The element has no direction before it is in the page.
 	$effect(() => {
 		const element = group();
-		// `flex-start` follows the row, and `start` follows the page.
+		// `flex-start` follows the row, and `start` follows the page. Chrome 161 computes `flex-start` as
+		// `flow-start`.
 		style =
 			element && followRtl(element) && !keepsOrder
-				? `;flex-direction:row-reverse;justify-content:${getComputedStyle(element).justifyContent.replace('flex-', '').replace('normal', 'start')}`
+				? `;flex-direction:row-reverse;justify-content:${getComputedStyle(element)
+						.justifyContent.replace(/(flex|flow)-/, '')
+						.replace('normal', 'start')}`
 				: '';
 	});
 	setContext(REVERSED, () => style);

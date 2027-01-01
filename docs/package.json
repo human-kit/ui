@@ -12,31 +12,31 @@
 		"api": "hk-extract-api --lib ../packages/ui/src/lib --content src/content"
 	},
 	"dependencies": {
-		"@fontsource-variable/geist": "^5.2.9",
-		"@fontsource-variable/geist-mono": "^5.3.0",
+		"@fontsource-variable/geist": "^5.3.1",
+		"@fontsource-variable/geist-mono": "^5.3.1",
 		"@human-kit/markdown": "^0.3.2",
 		"@human-kit/ui": "workspace:*",
 		"@lucide/svelte": "^0.574.0",
-		"@sveltejs/adapter-vercel": "^6.3.1",
+		"@sveltejs/adapter-vercel": "^6.3.5",
 		"@vercel/analytics": "^2.0.1",
-		"@vercel/speed-insights": "^2.0.0",
-		"minisearch": "^7.2.0",
-		"posthog-js": "^1.434.12",
+		"@vercel/speed-insights": "^2.1.1",
+		"minisearch": "^7.3.0",
+		"posthog-js": "^1.467.18",
 		"svelte-render-scan": "^1.1.0",
-		"tailwind-variants": "^3.2.2",
-		"vite-plugin-devtools-json": "^1.0.0"
+		"tailwind-variants": "^3.3.1",
+		"vite-plugin-devtools-json": "^1.1.2"
 	},
 	"devDependencies": {
-		"@sveltejs/kit": "^2.49.1",
-		"@sveltejs/vite-plugin-svelte": "^6.2.1",
-		"@tailwindcss/vite": "^4.1.14",
+		"@sveltejs/kit": "^2.70.4",
+		"@sveltejs/vite-plugin-svelte": "^6.2.4",
+		"@tailwindcss/vite": "^4.3.5",
 		"@toolwind/corner-shape": "^0.0.8-3",
 		"github-slugger": "^2.0.0",
 		"rehype-slug": "^6.0.0",
-		"svelte": "^5.57.3",
-		"svelte-check": "^4.3.4",
-		"tailwindcss": "^4.1.14",
+		"svelte": "^5.64.0",
+		"svelte-check": "^4.8.2",
+		"tailwindcss": "^4.3.5",
 		"tailwindcss-animate": "^1.0.7",
-		"vite": "^7.1.10"
+		"vite": "^7.3.8"
 	}
 }
