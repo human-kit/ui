@@ -72,7 +72,6 @@
 
 	const ctx = useMentionContext('Mention.Input');
 	let inputRef = $state<HTMLInputElement | null>(null);
-	const typed = new TypedBeforeHydration(() => inputRef);
 
 	const host = useMentionTextField(
 		ctx,
@@ -89,6 +88,8 @@
 		(next) => (keptValue.value = next),
 		() => inputRef
 	);
+	// After `host`: the field must be connected when the typed text is replayed.
+	const typed = new TypedBeforeHydration(() => inputRef);
 
 	$effect(() => {
 		element = inputRef;
