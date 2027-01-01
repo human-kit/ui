@@ -385,10 +385,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # The server tests with the lowest Svelte of the peer range. An old compiler computes some values
-  # before a new one does, thus the server HTML can lack parts, with no error.
+  # before a new one does, thus the server HTML can lack parts, with no error. Some browser tests
+  # too: the ones of faults that only an old Svelte shows, mostly at hydration.
   ssr-lowest:
     name: SSR (lowest Svelte)
-    runs-on: ubuntu-latest
+    # Pinned for the browser tests, as `Test` is.
+    runs-on: ubuntu-24.04
+    # It takes some 3 minutes. The install of the Playwright libraries can hang.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -414,6 +418,46 @@ jobs:
         run: |
           pnpm exec svelte-kit sync
           pnpm exec vitest run --config vitest.ssr.config.ts
+
+      # The Test job tells why the key is the installed version. The jobs share the cache.
+      - name: Read the Playwright version
+        id: playwright-version
+        # `ImageOS` is a variable of the runner, not of the `env` context, so it is read here.
+        run: |
+          echo "version=$(cd packages/ui && pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: cd packages/ui && pnpm exec playwright install chromium --with-deps
+
+      - name: Install Playwright deps (cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: cd packages/ui && pnpm exec playwright install-deps chromium
+
+      # Add the test of a new fault of this kind here.
+      - name: Run the browser tests
+        working-directory: packages/ui
+        run: >-
+          pnpm exec vitest run
+          src/lib/primitives/typed-before-hydration.svelte.test.ts
+          src/lib/accordion/root/accordion-hydration.svelte.test.ts
+          src/lib/collapsible/root/collapsible-hydration.svelte.test.ts
+          src/lib/avatar/root/avatar-hydration.svelte.test.ts
+          src/lib/test-utils/server-label-hydration.svelte.test.ts
+          src/lib/tags-input/root/tags-input-hydration.svelte.test.ts
+          src/lib/tags-input/root/tags-input-suggestions.test.ts
+          src/lib/message-list/root/message-list.test.ts
+          src/lib/table/body/table-body-virtual-keyboard.test.ts
+          src/lib/datagrid/body/datagrid-body-virtual-keyboard.test.ts
+          src/lib/chart/internal/points.test.ts
 
   build:
     name: Build
