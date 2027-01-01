@@ -129,6 +129,13 @@
 		if (autofocus) node.focus();
 	}
 
+	// The read is for Svelte before 5.38.5: it compares the value again at once, and a script can
+	// send an `input` event before the combobox's own change is on screen, as `TagsInput` does.
+	function adopt(value: unknown) {
+		typed.read(ctx.displayValue);
+		typed.adopt(value);
+	}
+
 	function handleInput(event: Event) {
 		ctx.setFocusedTagId(null);
 		const target = event.target as HTMLInputElement;
@@ -301,7 +308,7 @@
 		bind:this={() => inputRef, bindElement}
 		id={resolvedId}
 		type={type ?? 'text'}
-		bind:value={() => typed.read(ctx.displayValue), typed.adopt}
+		bind:value={() => typed.read(ctx.displayValue), adopt}
 		disabled={disabled ?? ctx.isDisabled}
 		readonly={readonly ?? ctx.isReadOnly}
 		required={required ?? (field?.required && ctx.selectedValue.size === 0)}
@@ -351,7 +358,7 @@
 		{...attributes}
 		id={resolvedId}
 		type={type ?? 'text'}
-		bind:value={() => typed.read(ctx.displayValue), typed.adopt}
+		bind:value={() => typed.read(ctx.displayValue), adopt}
 		disabled={disabled ?? ctx.isDisabled}
 		readonly={readonly ?? ctx.isReadOnly}
 		required={required ?? (field?.required && ctx.selectedValue.size === 0)}

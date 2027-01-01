@@ -76,6 +76,9 @@ export class TypedBeforeHydration {
 	 */
 	adopt = (value: unknown) => {
 		if (this.#settled) {
+			// The owner gets the text now, also from `#replay`. Before Svelte 5.38.5, the binding
+			// compares the value again at once: the typed text must not win over what the owner writes.
+			this.#typed = null;
 			this.#echo = { value, over: this.#owned };
 			return;
 		}

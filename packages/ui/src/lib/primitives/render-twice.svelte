@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
+	import { headOnce } from './head-once.js';
 
 	// Only for the server: see `render-twice.ts`.
 	let { snippet, again }: { snippet: Snippet; again: () => boolean } = $props();
@@ -15,8 +16,12 @@
 	// a dev server writes a marker after a component, and the client does not have it. It is not in a
 	// `<svelte:head>`: an old Svelte gives the blocks of the head to the components by their order.
 	const pass = ((...args: Parameters<Snippet>) => {
+		const [{ global }] = args as unknown as [{ global?: object }];
+		const written = global && headOnce.has(global);
 		const result = snippet(...args);
 		if (!done && again()) {
+			// What this render wrote in the head goes with it.
+			if (global && !written) headOnce.delete(global);
 			(hold as unknown as (...passed: unknown[]) => void)(...args);
 			bound.done = true;
 		}

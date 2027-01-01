@@ -6,6 +6,9 @@
 
 	/** @type {import('svelte').ComponentProps<typeof import('./series.js').default>} */
 	let { name, symbol, index, points } = $props();
+	// Made one time: see `series-browser.svelte`.
+	// svelte-ignore state_referenced_locally
+	const attach = browser && points.attach(() => index);
 
 	/** @param {unknown} value */
 	const escape = (value) =>
@@ -50,7 +53,7 @@
 	aria-label={name || undefined}
 	data-series={name || undefined}
 	data-symbol={symbol}
-	{@attach points.attach(() => index)}
+	{@attach attach}
 >
 	<!-- eslint-disable-next-line svelte/no-unused-svelte-ignore -- Svelte reads it at run time -->
 	<!-- svelte-ignore hydration_html_changed -->
