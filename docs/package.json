@@ -16,7 +16,7 @@
 		"@fontsource-variable/geist-mono": "^6.0.2",
 		"@human-kit/markdown": "^0.3.2",
 		"@human-kit/ui": "workspace:*",
-		"@lucide/svelte": "1.96.0",
+		"@lucide/svelte": "^1.98.0",
 		"@sveltejs/adapter-vercel": "^6.3.5",
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/speed-insights": "^2.1.1",
