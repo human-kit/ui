@@ -56,15 +56,15 @@ const words = () =>
 		.map((part) => part.replace(/\s[\d.,\s–]+$/, ''));
 
 describe('the built-in words of the marks', () => {
-	it.each(cases)('%s has words for %s', (mark, language, expected) => {
-		render(WordsTest, { mark, locale: language });
+	it.each(cases)('%s has words for %s', async (mark, language, expected) => {
+		await render(WordsTest, { mark, locale: language });
 		expect(words()).toEqual(expected);
 		// The table of a chord has the links, thus it has no words.
 		if (mark !== 'chord') expect(table()[0].slice(-expected.length)).toEqual(expected);
 	});
 
 	it.each(Object.keys(MARKS) as Mark[])('%s uses the locale of the provider', async (mark) => {
-		const screen = render(WordsTest, { mark, provided: 'es-CO' });
+		const screen = await render(WordsTest, { mark, provided: 'es-CO' });
 		expect(words()).toEqual(MARKS[mark].es);
 		await screen.rerender({ provided: 'de' });
 		flushSync();
@@ -74,16 +74,19 @@ describe('the built-in words of the marks', () => {
 		expect(words()).toEqual(MARKS[mark].fr);
 	});
 
-	it.each(Object.keys(MARKS) as Mark[])('%s keeps the words of the consumer', (mark) => {
+	it.each(Object.keys(MARKS) as Mark[])('%s keeps the words of the consumer', async (mark) => {
 		const key = { box: 'median', violin: 'median', candlestick: 'open', chord: 'out' }[mark];
-		render(WordsTest, { mark, locale: 'es', valueLabels: { [key]: 'Mine' } });
+		await render(WordsTest, { mark, locale: 'es', valueLabels: { [key]: 'Mine' } });
 		expect(words()).toEqual(['Mine', ...MARKS[mark].es.slice(1)]);
 	});
 
-	it.each(Object.keys(MARKS) as Mark[])('%s uses English for a different language', (mark) => {
-		render(WordsTest, { mark, locale: 'ja' });
-		expect(words()).toEqual(MARKS[mark].en);
-	});
+	it.each(Object.keys(MARKS) as Mark[])(
+		'%s uses English for a different language',
+		async (mark) => {
+			await render(WordsTest, { mark, locale: 'ja' });
+			expect(words()).toEqual(MARKS[mark].en);
+		}
+	);
 
 	it.each(Object.keys(MARKS) as Mark[])('%s hydrates the words of the provider', async (mark) => {
 		const props = { mark, provided: 'es' };

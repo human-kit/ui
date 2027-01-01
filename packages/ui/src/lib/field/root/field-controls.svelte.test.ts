@@ -25,7 +25,7 @@ afterEach(async () => {
 
 describe.each(NAMES)('%s in a field', (control) => {
 	it('takes the name, the description and the states with no prop', async () => {
-		const screen = render(FieldControlsTest, { control });
+		const screen = await render(FieldControlsTest, { control });
 		await tick();
 		const element = controlOf(control);
 		const target = document.getElementById('control')!;
@@ -53,7 +53,7 @@ describe.each(NAMES)('%s in a field', (control) => {
 	});
 
 	it('is disabled with the field', async () => {
-		render(FieldControlsTest, { control, disabled: true });
+		await render(FieldControlsTest, { control, disabled: true });
 		await tick();
 		const field = byId('field');
 		// The label does not move the focus to a disabled control.
@@ -66,7 +66,7 @@ describe.each(NAMES)('%s in a field', (control) => {
 	});
 
 	it('gets the focus from a press on the label', async () => {
-		render(FieldControlsTest, { control });
+		await render(FieldControlsTest, { control });
 		await userEvent.click(page.getByTestId('label'));
 		expect(byId('field').contains(document.activeElement)).toBe(true);
 		expect(document.activeElement?.getAttribute('aria-expanded')).not.toBe('true');
@@ -100,14 +100,17 @@ describe.each(NAMES)('%s in a field', (control) => {
 	});
 
 	it('works with no field', async () => {
-		render(FieldControlsTest, { control, inField: control === 'native' || control === 'custom' });
+		await render(FieldControlsTest, {
+			control,
+			inField: control === 'native' || control === 'custom'
+		});
 		await tick();
 		expect(controlOf(control)).not.toBeNull();
 	});
 });
 
 it('disables each part of a TransferList with the field', async () => {
-	const screen = render(FieldControlsTest, { control: 'TransferList', inForm: true });
+	const screen = await render(FieldControlsTest, { control: 'TransferList', inForm: true });
 	const form = byId('form') as HTMLFormElement;
 	const list = () => page.getByRole('listbox', { name: 'Available' }).element();
 	const values = () => new FormData(form).getAll('value');
@@ -181,7 +184,7 @@ describe.each(Object.keys(FILL) as ControlName[])('%s in a form', (control) => {
 	it.runIf(control !== 'TransferList')(
 		'stops a form with no Form.Root while it is empty',
 		async () => {
-			render(FieldControlsTest, { control, required: true });
+			await render(FieldControlsTest, { control, required: true });
 			const field = byId('field');
 			const form = document.createElement('form');
 			field.replaceWith(form);
@@ -194,7 +197,7 @@ describe.each(Object.keys(FILL) as ControlName[])('%s in a form', (control) => {
 	);
 
 	it('is required, submits its value, and goes back on a reset', async () => {
-		render(FieldControlsTest, { control, inForm: true, required: true });
+		await render(FieldControlsTest, { control, inForm: true, required: true });
 		const form = byId('form') as HTMLFormElement;
 		const error = () => byId('error').textContent?.trim();
 		const values = () =>

@@ -51,7 +51,7 @@ async function drag(cardId: string, grab: number) {
 describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir) => {
 	it('aims at the cards where a centered board has them now', async () => {
 		const onMove = vi.fn();
-		render(KanbanDropTest, { dir, height: 500, onMove });
+		await render(KanbanDropTest, { dir, height: 500, onMove });
 		const top = rect('board').top;
 		const card = await drag('d', 20);
 		const list = () => rect('list-todo');
@@ -66,7 +66,7 @@ describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir)
 	});
 
 	it('takes a card under a short column, not to the taller column next to it', async () => {
-		render(KanbanDropTest, { dir });
+		await render(KanbanDropTest, { dir });
 		const card = await drag('c', 20);
 		const column = rect('column-doing');
 		// Off the middle of its column, thus the floating card covers a part of the source too.
@@ -79,7 +79,7 @@ describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir)
 
 	it('gives the end to a pointer past the middle of the last card', async () => {
 		const onMove = vi.fn();
-		render(KanbanDropTest, { dir, onMove });
+		await render(KanbanDropTest, { dir, onMove });
 		const card = await drag('a', 36);
 		const last = rect('card-d');
 		// The middle of the floating card is still above the middle of the last card.
@@ -91,7 +91,7 @@ describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir)
 	});
 
 	it('keeps the target under the column while the pointer is there', async () => {
-		render(KanbanDropTest, { dir });
+		await render(KanbanDropTest, { dir });
 		const card = await drag('d', 4);
 		const column = rect('column-todo');
 		const last = rect('card-c');
@@ -103,7 +103,7 @@ describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir)
 	});
 
 	it('keeps the target in the room that the column opened', async () => {
-		render(KanbanDropTest, { dir });
+		await render(KanbanDropTest, { dir });
 		const card = await drag('d', 20);
 		const before = rect('column-todo');
 		const x = before.left + before.width / 2;
@@ -118,7 +118,7 @@ describe.each(['ltr', 'rtl'] as const)('Kanban, the end of a column (%s)', (dir)
 
 describe('Kanban, the end of a column', () => {
 	it('takes a card under the list of a stretched column', async () => {
-		render(KanbanDropTest, { align: 'stretch' });
+		await render(KanbanDropTest, { align: 'stretch' });
 		const card = await drag('c', 20);
 		const column = rect('column-doing');
 		await card.to({ x: column.left + 50, y: column.bottom - 10 });
@@ -128,7 +128,7 @@ describe('Kanban, the end of a column', () => {
 	});
 
 	it('takes a card at the start from over the header of a column', async () => {
-		render(KanbanDropTest);
+		await render(KanbanDropTest);
 		const card = await drag('c', 20);
 		const header = rect('header-doing');
 		await card.to({ x: header.left + 50, y: header.top + 16 });
@@ -138,7 +138,7 @@ describe('Kanban, the end of a column', () => {
 	});
 
 	it('cancels a release far under the board', async () => {
-		render(KanbanDropTest);
+		await render(KanbanDropTest);
 		const card = await drag('c', 20);
 		const column = rect('column-todo');
 		await card.to({ x: column.left + column.width / 2, y: column.bottom + 90 });
@@ -148,7 +148,7 @@ describe('Kanban, the end of a column', () => {
 	});
 
 	it('goes to the end and back one time each, with no flicker', async () => {
-		render(KanbanDropTest);
+		await render(KanbanDropTest);
 		const card = await drag('a', 36);
 		const last = rect('card-d');
 		const x = last.left + last.width / 2;
@@ -172,7 +172,7 @@ describe('Kanban, the end of a column', () => {
 
 	it('keeps the place before the last card for a card that is much taller', async () => {
 		const tall = (id: string, height: number) => ({ id, title: id, height });
-		render(KanbanDropTest, {
+		await render(KanbanDropTest, {
 			columns: [
 				{ id: 'todo', title: 'To do', cards: [tall('t', 160)] },
 				{ id: 'doing', title: 'Doing', cards: [tall('d', 40), tall('e', 40)] }
@@ -193,7 +193,7 @@ describe('Kanban, the end of a column', () => {
 	});
 
 	it('takes a card to an empty column from the space under it', async () => {
-		render(KanbanDropTest);
+		await render(KanbanDropTest);
 		const card = await drag('a', 20);
 		const column = rect('column-done');
 		await card.to({ x: column.left + column.width / 2, y: rect('column-todo').bottom - 10 });
@@ -204,7 +204,7 @@ describe('Kanban, the end of a column', () => {
 
 	it('gives the end of a column that scrolls on its own', async () => {
 		const cards = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, title: id }));
-		render(KanbanDropTest, {
+		await render(KanbanDropTest, {
 			listHeight: 150,
 			columns: [
 				{ id: 'todo', title: 'To do', cards },
@@ -232,7 +232,7 @@ describe.skipIf(server.browser !== 'chromium')('Kanban, the end of a column, a r
 	}
 
 	it('drops a card under the last card of a column in a board that is scrolled', async () => {
-		render(KanbanDropTest, { boardWidth: 340 });
+		await render(KanbanDropTest, { boardWidth: 340 });
 		byTestId('board').scrollLeft = 60;
 		const column = rect('column-doing');
 		const finger = await lift('b', 4);

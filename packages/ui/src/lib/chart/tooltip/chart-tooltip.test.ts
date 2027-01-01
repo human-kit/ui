@@ -18,7 +18,7 @@ async function hoverAt(x: number, y: number) {
 
 describe('Chart.Tooltip', () => {
 	it('stays at the point when it does not follow the pointer', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		const point = points()[4];
 		const [cx, cy] = [Number(point.getAttribute('cx')), Number(point.getAttribute('cy'))];
 		await hoverAt(cx + 20, cy + 10);
@@ -26,7 +26,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('moves with the pointer when it follows it', async () => {
-		render(PartsTest, { follow: true });
+		await render(PartsTest, { follow: true });
 		const point = points()[4];
 		const [cx, cy] = [Number(point.getAttribute('cx')), Number(point.getAttribute('cy'))];
 		// The place of the pointer in the plot, from the event: the runner shows the page at a smaller
@@ -53,7 +53,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('follows the pointer past the edges of the figure, in the width of the page', async () => {
-		render(PartsTest, { follow: true, wide: true });
+		await render(PartsTest, { follow: true, wide: true });
 		const figure = document.querySelector('figure')!.getBoundingClientRect();
 		const point = points()[5];
 		await hoverAt(Number(point.getAttribute('cx')), Number(point.getAttribute('cy')));
@@ -64,7 +64,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('follows the pointer only as far as the box that cuts it', async () => {
-		const { container } = render(PartsTest, { follow: true, wide: true });
+		const { container } = await render(PartsTest, { follow: true, wide: true });
 		container.style.cssText = 'overflow: hidden; width: 320px; padding: 0 10px';
 		const clip = container.getBoundingClientRect();
 		const point = points()[5];
@@ -73,7 +73,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('keeps the tooltip of the focused point at the point when it follows the pointer', async () => {
-		render(PartsTest, { follow: true });
+		await render(PartsTest, { follow: true });
 		// The pointer was in the plot and left it: the focus has no pointer to follow.
 		await hoverAt(10, 10);
 		await userEvent.unhover(document.querySelector('svg')!);
@@ -85,7 +85,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('closes when the focus goes from a point to another element in the plot', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		const svg = document.querySelector('svg')!;
 		const box = document.createElementNS(svg.namespaceURI, 'foreignObject');
 		box.setAttribute('width', '40');
@@ -112,7 +112,7 @@ describe('Chart.Tooltip', () => {
 		`;
 		document.head.append(style);
 		try {
-			render(PartsTest);
+			await render(PartsTest);
 			points()[0].focus();
 			await userEvent.keyboard('{ArrowRight}');
 			const open = tooltip()!.getBoundingClientRect();
@@ -133,7 +133,7 @@ describe('Chart.Tooltip', () => {
 		`;
 		document.head.append(style);
 		try {
-			render(PartsTest);
+			await render(PartsTest);
 			points()[0].focus();
 			await userEvent.keyboard('{ArrowRight}');
 			await userEvent.keyboard('{Escape}');
@@ -156,7 +156,7 @@ describe('Chart.Tooltip', () => {
 		`;
 		document.head.append(style);
 		try {
-			render(PartsTest);
+			await render(PartsTest);
 			points()[0].focus();
 			await userEvent.keyboard('{ArrowRight}');
 			// No animation opens it, thus the attribute of the opening goes at once.
@@ -191,7 +191,7 @@ describe('Chart.Tooltip values', () => {
 		// A funnel gives the share of the first stage.
 		['Funnel', '100%']
 	] as const)('has the share of a point of %s, as its name has', async (mark, share) => {
-		render(MarkTest, { mark, scales: { x: 'band' }, root: { data: rows, x: 'k', y: 'v' } });
+		await render(MarkTest, { mark, scales: { x: 'band' }, root: { data: rows, x: 'k', y: 'v' } });
 		expect(await linesOfFirst()).toEqual(['40', share]);
 	});
 
@@ -207,13 +207,13 @@ describe('Chart.Tooltip values', () => {
 	});
 
 	it('names the series of a mark that gives its own texts', async () => {
-		render(MarkTest, mosaic());
+		await render(MarkTest, mosaic());
 		expect(await linesOfFirst()).toEqual(['one 15', '25%']);
 		expect(texts('[data-tooltip-series]')).toEqual(['one']);
 	});
 
 	it('gives the series a line of its own when the first value has a label', async () => {
-		render(MarkTest, mosaic('People'));
+		await render(MarkTest, mosaic('People'));
 		expect(await linesOfFirst()).toEqual(['one', 'People 15', '25%']);
 	});
 });
@@ -225,26 +225,31 @@ describe('a small part of a mark', () => {
 	];
 	const root = { data, x: 'k', y: 'v' };
 
-	it.each(['Waffle', 'Funnel'] as const)('does not read 0%% on %s', (mark) => {
-		render(MarkTest, { mark, scales: { x: 'band' }, root });
+	it.each(['Waffle', 'Funnel'] as const)('does not read 0%% on %s', async (mark) => {
+		await render(MarkTest, { mark, scales: { x: 'band' }, root });
 		expect(names()[1]).toBe('b, 1, 0.001%');
 	});
 
-	it('does not read 0% on Mosaic', () => {
+	it('does not read 0% on Mosaic', async () => {
 		const markProps = { data, x: () => 'all', y: 'v', series: 'k' };
-		render(MarkTest, { mark: 'Mosaic', scales: { x: 'band' }, root: { data: [] }, markProps });
+		await render(MarkTest, {
+			mark: 'Mosaic',
+			scales: { x: 'band' },
+			root: { data: [] },
+			markProps
+		});
 		expect(names()[1]).toContain('0.001%');
 	});
 
-	it('does not read 0% on Treemap', () => {
+	it('does not read 0% on Treemap', async () => {
 		const markProps = { data, key: 'k', value: 'v' };
-		render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
+		await render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
 		expect(names()[1]).toBe('b, 1, 0.001%');
 	});
 
-	it('does not read 0 for a small value that has no scale', () => {
+	it('does not read 0 for a small value that has no scale', async () => {
 		const markProps = { data: [{ k: 'a', v: 0.0004 }], key: 'k', value: 'v' };
-		render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
+		await render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
 		expect(names()[0]).toBe('a, 0.0004, 100%');
 	});
 });

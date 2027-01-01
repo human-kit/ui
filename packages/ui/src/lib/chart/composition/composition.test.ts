@@ -17,15 +17,15 @@ function boxes() {
 }
 
 describe('charts that are a composition', () => {
-	it('makes a sparkline from a line', () => {
-		render(CompositionTest, { kind: 'sparkline' });
+	it('makes a sparkline from a line', async () => {
+		await render(CompositionTest, { kind: 'sparkline' });
 		expect(names()).toEqual(['0, 3', '1, 5', '2, 4']);
 		// The domain is from 3 to 5: the line uses all of the height.
 		expect(document.querySelector('[data-line]')?.getAttribute('d')).toBe('M0,100L100,0L200,50');
 	});
 
-	it('makes a combo chart from a bar and a line', () => {
-		render(CompositionTest, { kind: 'combo' });
+	it('makes a combo chart from a bar and a line', async () => {
+		await render(CompositionTest, { kind: 'combo' });
 		expect(names()).toEqual(['Jan, Sales, 40', 'Feb, Sales, 60', 'Jan, Goal, 50', 'Feb, Goal, 30']);
 		expect(boxes().slice(0, 2)).toEqual([
 			[0, 60, 100, 40],
@@ -44,7 +44,7 @@ describe('charts that are a composition', () => {
 	});
 
 	it('makes a population pyramid from stacked bars with negative values', async () => {
-		render(CompositionTest, { kind: 'pyramid' });
+		await render(CompositionTest, { kind: 'pyramid' });
 		expect(boxes()).toEqual([
 			[40, 0, 60, 50],
 			[80, 50, 20, 50],
@@ -60,8 +60,8 @@ describe('charts that are a composition', () => {
 		expect(focusedName()).toBe('20+, Women, 30');
 	});
 
-	it('makes a bullet chart from a bar and a dot', () => {
-		render(CompositionTest, { kind: 'bullet' });
+	it('makes a bullet chart from a bar and a dot', async () => {
+		await render(CompositionTest, { kind: 'bullet' });
 		expect(names()).toEqual([
 			'North, Result, 80',
 			'South, Result, 40',
@@ -75,16 +75,16 @@ describe('charts that are a composition', () => {
 		expect(target[1] + target[3] / 2).toBeCloseTo(25, 0);
 	});
 
-	it('makes a histogram from a bar and bins', () => {
-		render(CompositionTest, { kind: 'histogram' });
+	it('makes a histogram from a bar and bins', async () => {
+		await render(CompositionTest, { kind: 'histogram' });
 		expect(names()).toEqual(['0 – 10, 2', '10 – 20, 3', '20 – 30, 1']);
 		expect(boxes().map(([, , , height]) => height)).toEqual([50, 75, 25]);
 		// The bars touch.
 		expect(boxes()[1][0]).toBe(boxes()[0][0] + boxes()[0][2]);
 	});
 
-	it('makes a slope chart from a line on a point scale', () => {
-		render(CompositionTest, { kind: 'slope' });
+	it('makes a slope chart from a line on a point scale', async () => {
+		await render(CompositionTest, { kind: 'slope' });
 		const lines = [...document.querySelectorAll('[data-line]')].map((line) =>
 			line.getAttribute('d')
 		);
@@ -92,8 +92,8 @@ describe('charts that are a composition', () => {
 		expect(lines).toEqual(['M0,0L200,100', 'M0,100L200,0']);
 	});
 
-	it('makes density curves from an area', () => {
-		render(CompositionTest, { kind: 'density' });
+	it('makes density curves from an area', async () => {
+		await render(CompositionTest, { kind: 'density' });
 		expect(points()).toHaveLength(18);
 		expect(names()[2]).toBe('2, a, 0.399');
 		expect(broken()).toEqual([]);
@@ -102,7 +102,7 @@ describe('charts that are a composition', () => {
 	it.each(['sparkline', 'combo', 'pyramid', 'bullet', 'histogram', 'slope', 'density'] as const)(
 		'has no accessibility violation in the %s',
 		async (kind) => {
-			render(CompositionTest, { kind });
+			await render(CompositionTest, { kind });
 			expect(await axeViolations()).toBe('');
 		}
 	);

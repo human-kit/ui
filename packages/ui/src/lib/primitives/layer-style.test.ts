@@ -21,7 +21,7 @@ async function show(props: {
 	open?: boolean;
 	followPointer?: 'both';
 }) {
-	const { rerender } = render(LayerStyleTest, props);
+	const { rerender } = await render(LayerStyleTest, props);
 	await expect.poll(layer).not.toBeNull();
 	return rerender;
 }

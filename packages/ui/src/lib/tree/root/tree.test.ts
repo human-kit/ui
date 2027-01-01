@@ -17,7 +17,7 @@ function getSelectedLabels() {
 
 describe('Tree.Root', () => {
 	it('renders a tree with an accessible label', async () => {
-		const screen = render(TreeTest);
+		const screen = await render(TreeTest);
 		const tree = screen.getByRole('tree');
 
 		await expect.element(tree).toBeInTheDocument();
@@ -25,7 +25,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('declares multiselectable semantics in multiple selection mode', async () => {
-		const screen = render(TreeTest, { selectionMode: 'multiple' });
+		const screen = await render(TreeTest, { selectionMode: 'multiple' });
 		const tree = screen.getByRole('tree');
 
 		await expect.element(tree).toHaveAttribute('aria-multiselectable', 'true');
@@ -33,7 +33,7 @@ describe('Tree.Root', () => {
 
 	it('renders visible items and omits collapsed descendants from the DOM', async () => {
 		let treeContext: import('../index.js').TreeContext | undefined;
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			onContext: (context) => {
 				treeContext = context;
 			}
@@ -53,7 +53,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('moves focus with arrow keys across visible nodes', async () => {
-		const screen = render(TreeTest);
+		const screen = await render(TreeTest);
 		const tree = screen.getByRole('tree');
 
 		tree.element().focus();
@@ -70,7 +70,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('focuses the first selected visible node when entering the tree', async () => {
-		const screen = render(TreeTest, { defaultSelectedKeys: ['budget'] });
+		const screen = await render(TreeTest, { defaultSelectedKeys: ['budget'] });
 		const tree = screen.getByRole('tree');
 
 		tree.element().focus();
@@ -81,7 +81,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('skips fully disabled items during keyboard navigation', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			disabledKeys: ['reports'],
 			disabledBehavior: 'all'
 		});
@@ -99,7 +99,10 @@ describe('Tree.Root', () => {
 	});
 
 	it('expands and collapses through a consumer-provided itemTransition', async () => {
-		const screen = render(TreeTest, { defaultExpandedKeys: [], itemTransition: collapseMotion });
+		const screen = await render(TreeTest, {
+			defaultExpandedKeys: [],
+			itemTransition: collapseMotion
+		});
 		const tree = screen.getByRole('tree');
 
 		expect(document.body.textContent?.includes('Reports')).toBe(false);
@@ -124,7 +127,7 @@ describe('Tree.Root', () => {
 		};
 
 		// Rows present at mount (Documents + its expanded children) must NOT animate in.
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			defaultExpandedKeys: ['documents'],
 			itemTransition: spyTransition
 		});
@@ -156,7 +159,7 @@ describe('Tree.Root', () => {
 			return { duration: 10_000, css: (t) => `opacity: ${t}` };
 		};
 
-		const screen = render(TreeTeardownTest, { itemTransition: slowTransition });
+		const screen = await render(TreeTeardownTest, { itemTransition: slowTransition });
 		await expect.element(screen.getByRole('tree').getByText('Reports')).toBeInTheDocument();
 
 		await screen.rerender({ show: false });
@@ -169,7 +172,7 @@ describe('Tree.Root', () => {
 		const wrapper = document.body.appendChild(document.createElement('div'));
 		wrapper.dir = 'rtl';
 		try {
-			render(TreeTest, { target: wrapper, props: { defaultExpandedKeys: [] } });
+			await render(TreeTest, { target: wrapper, props: { defaultExpandedKeys: [] } });
 			const tree = wrapper.querySelector('[role="tree"]') as HTMLElement;
 			const focusedRow = () => tree.querySelector('[role="treeitem"][data-focused]')?.id;
 			tree.focus();
@@ -191,7 +194,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('expands and collapses branches with arrow keys', async () => {
-		const screen = render(TreeTest, { defaultExpandedKeys: [] });
+		const screen = await render(TreeTest, { defaultExpandedKeys: [] });
 		const tree = screen.getByRole('tree');
 
 		tree.element().focus();
@@ -217,7 +220,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('supports flat selection in none propagation mode', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'none'
 		});
@@ -240,7 +243,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('selects with Enter when selection is enabled and no action is provided', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'none'
 		});
@@ -258,7 +261,7 @@ describe('Tree.Root', () => {
 
 	it('supports descendant propagation when selecting a parent', async () => {
 		let treeContext: import('../index.js').TreeContext | undefined;
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'descendants',
 			onContext: (context) => {
@@ -285,7 +288,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('renders controlled expanded and selected state on first render', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionPropagation: 'descendants',
 			expandedKeys: ['documents', 'reports'],
@@ -305,7 +308,7 @@ describe('Tree.Root', () => {
 
 	it('reverts controlled selection when the parent callback does not accept the change', async () => {
 		const onSelectionChange = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectedKeys: ['budget'],
 			// Opting in is now required: supplying the prop alongside a listener is exactly
@@ -333,7 +336,7 @@ describe('Tree.Root', () => {
 
 	it('reverts controlled expansion when the parent callback does not accept the change', async () => {
 		const onExpandedKeysChange = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'none',
 			expandedKeys: [],
 			// See the selection case above: the parent must now say it owns the state.
@@ -356,7 +359,7 @@ describe('Tree.Root', () => {
 
 	it('fires onAction on Enter for the focused item', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeTest, { onAction });
+		const screen = await render(TreeTest, { onAction });
 		const tree = screen.getByRole('tree');
 
 		tree.element().focus();
@@ -370,7 +373,7 @@ describe('Tree.Root', () => {
 
 	it('selects with Space instead of firing action when both selection and action are enabled', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			onAction
 		});
@@ -387,7 +390,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('does nothing on Space when selection is disabled', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'none',
 			defaultExpandedKeys: []
 		});
@@ -404,7 +407,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('toggles expansion with Enter only when selection and action are disabled', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'none',
 			defaultExpandedKeys: []
 		});
@@ -423,7 +426,7 @@ describe('Tree.Root', () => {
 
 	it('fires action with Enter without expanding when selection is disabled and action is enabled', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'none',
 			defaultExpandedKeys: [],
 			onAction
@@ -441,7 +444,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('keeps disabled selection items focusable when disabledBehavior is selection', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			disabledKeys: ['documents'],
 			disabledBehavior: 'selection'
 		});
@@ -459,7 +462,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('reacts when disabledKeys changes after mount', async () => {
-		const screen = render(TreeDisabledKeysTest);
+		const screen = await render(TreeDisabledKeysTest);
 		// Row ids are prefixed with a per-instance uid; match by suffix.
 		const reports = document.querySelector<HTMLElement>(
 			'[role="treeitem"][id$="tree-item-reports"]'
@@ -474,7 +477,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('does not steal focus from outside the tree when disabledKeys changes', async () => {
-		const screen = render(TreeDisabledKeysTest);
+		const screen = await render(TreeDisabledKeysTest);
 		const tree = screen.getByRole('tree');
 		const outsideInput = screen
 			.getByRole('textbox', { name: 'Outside input' })
@@ -508,7 +511,7 @@ describe('Tree.Root', () => {
 
 	it('uses Tree.Label text for typeahead when title is omitted', async () => {
 		let treeContext: import('../index.js').TreeContext | undefined;
-		const screen = render(TreeLabelFallbackTest, {
+		const screen = await render(TreeLabelFallbackTest, {
 			onContext: (context) => {
 				treeContext = context;
 			}
@@ -529,7 +532,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('replaces selection on click when selectionBehavior is replace', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -541,7 +544,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('adds a non-contiguous item with Ctrl+click when selectionBehavior is replace', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -554,7 +557,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('extends selection with Shift+click when selectionBehavior is replace', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -567,7 +570,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('moves focus and selection together with vertical arrows in replace mode', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -583,7 +586,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('moves focus without changing selection with Ctrl+ArrowDown in replace mode', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -599,7 +602,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('extends selection from the original anchor with repeated Shift+ArrowDown in replace mode', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -611,7 +614,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('shrinks selection back toward the original anchor with Shift+ArrowUp in replace mode', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -623,7 +626,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('toggles the focused item with Space even when selectionBehavior is replace', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			defaultSelectedKeys: ['documents']
@@ -640,7 +643,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('adds a non-contiguous item with Ctrl+Space when selectionBehavior is replace', async () => {
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -658,7 +661,7 @@ describe('Tree.Root', () => {
 
 	it('selects instead of firing action on click in replace mode', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onAction
@@ -672,7 +675,7 @@ describe('Tree.Root', () => {
 
 	it('extends selection with Shift+click instead of firing action when onAction is present', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			defaultSelectedKeys: ['documents'],
 			onAction
@@ -686,7 +689,7 @@ describe('Tree.Root', () => {
 	});
 
 	it('keeps DOM ids unique across two tree instances with the same item ids', async () => {
-		render(TreeTwoInstancesTest);
+		await render(TreeTwoInstancesTest);
 
 		const trees = document.querySelectorAll('[role="tree"]');
 		expect(trees).toHaveLength(2);
@@ -703,7 +706,7 @@ describe('Tree.Root', () => {
 
 	it('uses row selection instead of action once a toggle-mode selection is active', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeTest, {
+		const screen = await render(TreeTest, {
 			selectionMode: 'multiple',
 			defaultSelectedKeys: ['documents'],
 			onAction

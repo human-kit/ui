@@ -51,7 +51,7 @@ describe('the lifted item of a demo', () => {
 		['kanban', Board],
 		['minimal kanban', Minimal]
 	])('has the size and the content of each column and card: %s', async (_, Demo) => {
-		render(Demo);
+		await render(Demo);
 		const columns = document.querySelectorAll('[data-kanban-column]:not([data-locked])');
 		for (const column of [...columns].slice(0, 2)) {
 			await lift(column.querySelector('[role="button"][aria-label^="Move"]')!, column);
@@ -61,7 +61,7 @@ describe('the lifted item of a demo', () => {
 	});
 
 	it('has the size and the content of an item with a menu', async () => {
-		render(MoveTo);
+		await render(MoveTo);
 		const item = document.querySelector('[data-sortable-item]')!;
 		await lift(item.querySelector('[data-sortable-handle]')!, item);
 	});
@@ -73,7 +73,7 @@ describe.skipIf(server.browser !== 'chromium')('the minimal Kanban demo, a real 
 		[...column(id).querySelectorAll('[data-kanban-card]')].map((card) => card.textContent!.trim());
 
 	it('shows room under the last card, and drops the card there', async () => {
-		render(Minimal);
+		await render(Minimal);
 		const card = column('todo').querySelector('[data-kanban-card]')!;
 		const last = column('doing').querySelector('[data-kanban-card]')!.getBoundingClientRect();
 		const finger = createFinger();
@@ -90,7 +90,7 @@ describe.skipIf(server.browser !== 'chromium')('the minimal Kanban demo, a real 
 	});
 
 	it('keeps the size of a column under the finger', async () => {
-		render(Minimal);
+		await render(Minimal);
 		const atRest = sizes(column('todo'));
 		const finger = createFinger();
 		await finger.down(column('todo').querySelector('[role="button"]')!);

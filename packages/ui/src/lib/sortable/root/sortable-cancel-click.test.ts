@@ -73,7 +73,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	for (const pointerType of ['mouse', 'touch', 'pen']) {
 		for (const part of ['button-a', 'link-a', 'item-a']) {
 			it(`does not click ${part} at the release, with a ${pointerType}`, async () => {
-				render(SortableTest, settings);
+				await render(SortableTest, settings);
 				const target = byTestId(part);
 				const options = { pointerType, pointerId: 7 };
 				await lift(target, options);
@@ -99,7 +99,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	];
 	it.each(cancels)('does not click after %s', async (_, cancel) => {
 		let context: SortableRootContext | undefined;
-		render(SortableTest, { ...settings, onContext: (value) => (context = value) });
+		await render(SortableTest, { ...settings, onContext: (value) => (context = value) });
 		const button = byTestId('button-a');
 		await lift(button, {});
 		cancel(context!);
@@ -109,7 +109,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	});
 
 	it('does not click after the root got disabled', async () => {
-		const view = render(SortableTest, settings);
+		const view = await render(SortableTest, settings);
 		const button = byTestId('button-a');
 		await lift(button, {});
 		await view.rerender({ disabled: true });
@@ -118,7 +118,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	});
 
 	it('waits for the release of the pointer of the drag, not of another one', async () => {
-		render(SortableTest, settings);
+		await render(SortableTest, settings);
 		const button = byTestId('button-a');
 		const options = { pointerType: 'touch', pointerId: 7 };
 		await lift(button, options);
@@ -129,7 +129,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	});
 
 	it('lets the click of a key or of a script through after a drop', async () => {
-		render(SortableTest, settings);
+		await render(SortableTest, settings);
 		const button = byTestId('button-a');
 		await lift(button, {});
 		firePointer(button, 'pointerup', center(button));
@@ -138,7 +138,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	});
 
 	it('does not click when the click of the release comes late', async () => {
-		render(SortableTest, settings);
+		await render(SortableTest, settings);
 		const button = byTestId('button-a');
 		const options = { pointerType: 'touch', pointerId: 7 };
 		await lift(button, options);
@@ -149,7 +149,7 @@ describe('Sortable, after a cancel with the pointer down', () => {
 	});
 
 	it('takes the next press when the release never came', async () => {
-		render(SortableTest, settings);
+		await render(SortableTest, settings);
 		const button = byTestId('button-a');
 		await lift(button, {});
 		escape();
@@ -173,7 +173,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, with real input', () =
 	] as const) {
 		// The item itself: a finger that does not move on a control taps the control.
 		it(`does not click the item at the drop of ${name}`, async () => {
-			render(SortableTest, { touchDelay: real.touchDelay });
+			await render(SortableTest, { touchDelay: real.touchDelay });
 			const finger = createFinger();
 			await finger.down(aim('item-a'));
 			await wait(HOLD);
@@ -188,7 +188,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, with real input', () =
 	for (const pointerType of ['mouse', 'pen'] as const) {
 		for (const part of ['button-a', 'link-a', 'item-a']) {
 			it(`does not click ${part} after Escape, with a ${pointerType}`, async () => {
-				render(SortableTest, real);
+				await render(SortableTest, real);
 				const pointer = createPointer(pointerType);
 				const at = center(aim(part));
 				await pointer.down(at);
@@ -217,7 +217,7 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, with real input', () =
 		it(`does not click ${part} after Escape, with a finger that moved ${distance}px`, async () => {
 			// A browser moves a finger that is near a text field onto the field, which starts no
 			// drag. Thus the item of its own case has no controls.
-			render(SortableTest, part === 'item-a' ? { touchDelay: real.touchDelay } : real);
+			await render(SortableTest, part === 'item-a' ? { touchDelay: real.touchDelay } : real);
 			const target = aim(part);
 			const finger = createFinger();
 			await finger.down(target);

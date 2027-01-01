@@ -48,4 +48,4 @@ coverage/
 coverage-ssr/
 
 # The results of one part of the tests (see ci.yml)
-packages/ui/.vitest-reports
+.vitest/

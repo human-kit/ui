@@ -51,7 +51,7 @@ async function openWithKeyboard(key = '{ArrowDown}') {
 describe('Select', () => {
 	describe('ARIA', () => {
 		it('makes a combobox trigger that owns a listbox popup', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			const trigger = queryTrigger();
 
 			expect(trigger.tagName).toBe('BUTTON');
@@ -73,7 +73,7 @@ describe('Select', () => {
 		});
 
 		it('names the trigger with the label and the value, and the label points at the trigger', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			const trigger = queryTrigger();
 			const label = document.querySelector<HTMLLabelElement>('[data-select-label]')!;
 			const value = document.querySelector<HTMLElement>('[data-select-value]')!;
@@ -87,7 +87,7 @@ describe('Select', () => {
 		});
 
 		it('uses aria-label from the root when there is no label part', async () => {
-			render(SelectTest, { showLabel: false, ariaLabel: 'Pick a fruit' });
+			await render(SelectTest, { showLabel: false, ariaLabel: 'Pick a fruit' });
 			const trigger = queryTrigger();
 			const value = document.querySelector<HTMLElement>('[data-select-value]')!;
 
@@ -99,7 +99,7 @@ describe('Select', () => {
 		});
 
 		it('leaves the name to the content when nothing names the select', async () => {
-			render(SelectTest, { showLabel: false });
+			await render(SelectTest, { showLabel: false });
 			const trigger = queryTrigger();
 			await new Promise((resolve) => setTimeout(resolve, 20));
 			expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
@@ -107,7 +107,7 @@ describe('Select', () => {
 		});
 
 		it('reflects required, invalid and readonly on the combobox', async () => {
-			render(SelectTest, { required: true, invalid: true, readonly: true });
+			await render(SelectTest, { required: true, invalid: true, readonly: true });
 			const trigger = queryTrigger();
 
 			expect(trigger.getAttribute('aria-required')).toBe('true');
@@ -119,7 +119,7 @@ describe('Select', () => {
 		});
 
 		it('does not present the popover as a dialog', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard();
 
 			const popover = document.querySelector<HTMLElement>('[data-select-popover]')!;
@@ -129,7 +129,7 @@ describe('Select', () => {
 		});
 
 		it('keeps the native control out of the tab order and out of the accessibility tree', async () => {
-			render(SelectTest, { name: 'fruit' });
+			await render(SelectTest, { name: 'fruit' });
 			const native = document.querySelector<HTMLSelectElement>('[data-select] select')!;
 
 			expect(native.getAttribute('tabindex')).toBe('-1');
@@ -140,7 +140,7 @@ describe('Select', () => {
 
 	describe('Keyboard on the closed trigger', () => {
 		it('opens on ArrowDown and focuses the first option with a visible focus', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('{ArrowDown}');
 
 			await expect.poll(() => focusedOptionText()).toBe('Apple');
@@ -151,7 +151,7 @@ describe('Select', () => {
 		});
 
 		it('opens on ArrowDown and focuses the selected option', async () => {
-			render(SelectTest, { defaultValue: 'kiwi' });
+			await render(SelectTest, { defaultValue: 'kiwi' });
 			await openWithKeyboard('{ArrowDown}');
 
 			await expect.poll(() => focusedOptionText()).toBe('Kiwi');
@@ -159,13 +159,13 @@ describe('Select', () => {
 		});
 
 		it('opens on ArrowUp and focuses the last option when nothing is selected', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('{ArrowUp}');
 			await expect.poll(() => focusedOptionText()).toBe('Plum');
 		});
 
 		it('opens on Enter, Space, Home and End', async () => {
-			render(SelectTest, { defaultValue: 'kiwi' });
+			await render(SelectTest, { defaultValue: 'kiwi' });
 
 			await openWithKeyboard('{Enter}');
 			await expect.poll(() => focusedOptionText()).toBe('Kiwi');
@@ -188,7 +188,7 @@ describe('Select', () => {
 
 		it('does not change the value when Enter or Space open the list', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { onChange });
+			await render(SelectTest, { onChange });
 			await openWithKeyboard('{Enter}');
 			await expect.poll(() => focusedOptionText()).toBe('Apple');
 			await new Promise((resolve) => setTimeout(resolve, 50));
@@ -197,13 +197,13 @@ describe('Select', () => {
 		});
 
 		it('opens on a printable character and focuses the option that starts with it', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('m');
 			await expect.poll(() => focusedOptionText()).toBe('Mango');
 		});
 
 		it('refuses to open while read-only, and the trigger keeps the focus', async () => {
-			render(SelectTest, { readonly: true });
+			await render(SelectTest, { readonly: true });
 			const trigger = queryTrigger();
 			trigger.focus();
 			await userEvent.keyboard('{ArrowDown}');
@@ -218,7 +218,7 @@ describe('Select', () => {
 		});
 
 		it('disables the trigger natively', async () => {
-			render(SelectTest, { disabled: true });
+			await render(SelectTest, { disabled: true });
 			const trigger = queryTrigger();
 			expect(trigger.disabled).toBe(true);
 			expect(queryRoot().getAttribute('data-disabled')).toBe('true');
@@ -228,7 +228,7 @@ describe('Select', () => {
 	describe('Keyboard in the open list', () => {
 		it('selects the focused option with Enter, closes, and returns the focus to the trigger', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { onChange });
+			await render(SelectTest, { onChange });
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Blueberry');
@@ -248,7 +248,7 @@ describe('Select', () => {
 		});
 
 		it('selects the focused option with Space', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Banana');
@@ -261,7 +261,7 @@ describe('Select', () => {
 
 		it('closes on Escape without a change, and the trigger shows a keyboard focus', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { defaultValue: 'apple', onChange });
+			await render(SelectTest, { defaultValue: 'apple', onChange });
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Banana');
@@ -280,7 +280,7 @@ describe('Select', () => {
 
 		it('selects the focused option and closes on Alt+ArrowUp', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { onChange });
+			await render(SelectTest, { onChange });
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Banana');
@@ -295,7 +295,7 @@ describe('Select', () => {
 
 		it('closes on Tab and moves the focus past the trigger without a change', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { onChange });
+			await render(SelectTest, { onChange });
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{ArrowDown}');
 
@@ -311,7 +311,7 @@ describe('Select', () => {
 		});
 
 		it('moves the focus ten options with PageDown and PageUp', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Apple');
 
@@ -329,7 +329,7 @@ describe('Select', () => {
 		});
 
 		it('searches the options with typed characters, and the same character cycles', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('{ArrowDown}');
 
 			await userEvent.keyboard('p');
@@ -341,7 +341,7 @@ describe('Select', () => {
 		});
 
 		it('stops at the ends of the list unless loop is set', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			await openWithKeyboard('{ArrowUp}');
 			await expect.poll(() => focusedOptionText()).toBe('Plum');
 			await userEvent.keyboard('{ArrowDown}');
@@ -351,7 +351,7 @@ describe('Select', () => {
 		});
 
 		it('wraps at the ends of the list with loop', async () => {
-			render(SelectTest, { loop: true });
+			await render(SelectTest, { loop: true });
 			await openWithKeyboard('{ArrowUp}');
 			await expect.poll(() => focusedOptionText()).toBe('Plum');
 			await userEvent.keyboard('{ArrowDown}');
@@ -360,7 +360,7 @@ describe('Select', () => {
 
 		it('skips disabled options and refuses to select them', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { disabledKeys: ['banana'], onChange });
+			await render(SelectTest, { disabledKeys: ['banana'], onChange });
 			await openWithKeyboard('{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Apple');
 
@@ -379,7 +379,7 @@ describe('Select', () => {
 
 		it('closes on a second selection of the same option', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { defaultValue: 'apple', onChange });
+			await render(SelectTest, { defaultValue: 'apple', onChange });
 			await openWithKeyboard('{ArrowDown}');
 			await expect.poll(() => focusedOptionText()).toBe('Apple');
 
@@ -394,7 +394,7 @@ describe('Select', () => {
 	describe('Pointer', () => {
 		it('opens on click, focuses the selected option without a ring, and selects on click', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { defaultValue: 'kiwi', onChange });
+			await render(SelectTest, { defaultValue: 'kiwi', onChange });
 			const trigger = queryTrigger();
 
 			await userEvent.click(trigger);
@@ -418,7 +418,7 @@ describe('Select', () => {
 		});
 
 		it('closes on a second click of the trigger', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			const trigger = queryTrigger();
 
 			await userEvent.click(trigger);
@@ -429,7 +429,7 @@ describe('Select', () => {
 
 		it('closes on an outside press and leaves the focus where the user put it', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { onChange });
+			await render(SelectTest, { onChange });
 			await userEvent.click(queryTrigger());
 			await expect.poll(() => queryOpenListbox()).toBeTruthy();
 
@@ -449,7 +449,7 @@ describe('Select', () => {
 
 		it('returns the focus to the trigger after an outside press on nothing focusable', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { onChange });
+			await render(SelectTest, { onChange });
 			await userEvent.click(queryTrigger());
 			await expect.poll(() => queryOpenListbox()).toBeTruthy();
 
@@ -472,7 +472,7 @@ describe('Select', () => {
 		});
 
 		it('focuses the trigger from its label', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			const label = document.querySelector<HTMLLabelElement>('[data-select-label]')!;
 			await userEvent.click(label);
 			await expect.poll(() => document.activeElement).toBe(queryTrigger());
@@ -482,7 +482,7 @@ describe('Select', () => {
 		// The modality can change while the trigger already holds focus, and no focus event
 		// fires to report it. A key that the component ignores must bring the ring back.
 		it('shows the focus ring when a key press follows a pointer press', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			const trigger = queryTrigger();
 			const root = queryRoot();
 
@@ -505,7 +505,7 @@ describe('Select', () => {
 
 	describe('Value', () => {
 		it('shows the placeholder, then the text of the selection', async () => {
-			render(SelectTest, { placeholder: 'Pick one' });
+			await render(SelectTest, { placeholder: 'Pick one' });
 			const value = document.querySelector<HTMLElement>('[data-select-value]')!;
 			expect(value.textContent?.trim()).toBe('Pick one');
 			expect(value.getAttribute('data-placeholder')).toBe('true');
@@ -519,19 +519,19 @@ describe('Select', () => {
 		});
 
 		it('reads the text of a selection from items while the popover is closed', async () => {
-			render(SelectTest, { withItems: true, defaultValue: 'cherry' });
+			await render(SelectTest, { withItems: true, defaultValue: 'cherry' });
 			expect(triggerText()).toBe('Cherry');
 		});
 
 		it('falls back to the key while the popover was never open and there are no items', async () => {
-			render(SelectTest, { defaultValue: 'cherry' });
+			await render(SelectTest, { defaultValue: 'cherry' });
 			expect(triggerText()).toBe('cherry');
 			await openWithKeyboard('{ArrowDown}');
 			await expect.poll(() => triggerText()).toBe('Cherry');
 		});
 
 		it('follows a value that the parent changes', async () => {
-			const screen = render(SelectTest, { withItems: true, value: 'apple' });
+			const screen = await render(SelectTest, { withItems: true, value: 'apple' });
 			expect(triggerText()).toBe('Apple');
 			await screen.rerender({ withItems: true, value: 'mango' });
 			await expect.poll(() => triggerText()).toBe('Mango');
@@ -539,7 +539,12 @@ describe('Select', () => {
 
 		it('reports a change and keeps the value of a controlled parent', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { withItems: true, value: 'apple', controlledValue: true, onChange });
+			await render(SelectTest, {
+				withItems: true,
+				value: 'apple',
+				controlledValue: true,
+				onChange
+			});
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{ArrowDown}');
 			await userEvent.keyboard('{Enter}');
@@ -550,7 +555,7 @@ describe('Select', () => {
 		});
 
 		it('keeps the popover closed when the consumer cancels the open', async () => {
-			render(SelectTest, {
+			await render(SelectTest, {
 				onOpenChange: (open, details) => {
 					if (open) details.cancel();
 				}
@@ -564,7 +569,7 @@ describe('Select', () => {
 
 		it('reports the reason of each close', async () => {
 			const onOpenChange = vi.fn();
-			render(SelectTest, { onOpenChange });
+			await render(SelectTest, { onOpenChange });
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{Escape}');
 			await expect.poll(() => queryOpenListbox()).toBeNull();
@@ -591,7 +596,7 @@ describe('Select', () => {
 	describe('Multiple selection', () => {
 		it('keeps the list open, toggles options, and reports an array', async () => {
 			const onChange = vi.fn();
-			render(SelectTest, { selectionMode: 'multiple', onChange });
+			await render(SelectTest, { selectionMode: 'multiple', onChange });
 			await openWithKeyboard('{ArrowDown}');
 			expect(queryListbox()!.getAttribute('aria-multiselectable')).toBe('true');
 
@@ -616,7 +621,7 @@ describe('Select', () => {
 
 	describe('Forms', () => {
 		it('submits the selected key under the name', async () => {
-			render(SelectFormTest, { defaultValue: 'banana' });
+			await render(SelectFormTest, { defaultValue: 'banana' });
 			await userEvent.click(document.querySelector<HTMLElement>('[data-testid="submit"]')!);
 			await expect
 				.poll(() => document.querySelector('[data-testid="submitted"]')?.textContent)
@@ -624,7 +629,10 @@ describe('Select', () => {
 		});
 
 		it('submits every selected key in the multiple mode', async () => {
-			render(SelectFormTest, { selectionMode: 'multiple', defaultValue: ['apple', 'cherry'] });
+			await render(SelectFormTest, {
+				selectionMode: 'multiple',
+				defaultValue: ['apple', 'cherry']
+			});
 			await userEvent.click(document.querySelector<HTMLElement>('[data-testid="submit"]')!);
 			await expect
 				.poll(() => document.querySelector('[data-testid="submitted"]')?.textContent)
@@ -632,7 +640,7 @@ describe('Select', () => {
 		});
 
 		it('blocks the submission of a required select without a value, and hands the focus to the trigger', async () => {
-			render(SelectFormTest, { required: true });
+			await render(SelectFormTest, { required: true });
 			await userEvent.click(document.querySelector<HTMLElement>('[data-testid="submit"]')!);
 
 			await expect
@@ -647,7 +655,7 @@ describe('Select', () => {
 		// Firefox keeps the message of a refused submit on the page until the control loses the focus.
 		// The message was over the submit button, and got the click.
 		it('submits at the first press after a refused submit and a selection', async () => {
-			render(SelectFormTest, { required: true });
+			await render(SelectFormTest, { required: true });
 			const submit = document.querySelector<HTMLElement>('[data-testid="submit"]')!;
 			await userEvent.click(submit);
 			await expect
@@ -665,7 +673,7 @@ describe('Select', () => {
 		});
 
 		it('submits a required select once it has a value', async () => {
-			render(SelectFormTest, { required: true });
+			await render(SelectFormTest, { required: true });
 			await openWithKeyboard('{ArrowDown}');
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(() => queryOpenListbox()).toBeNull();
@@ -679,7 +687,7 @@ describe('Select', () => {
 
 	describe('Focus contract', () => {
 		it('shows one focus state for the trigger and the list', async () => {
-			render(SelectTest);
+			await render(SelectTest);
 			const root = queryRoot();
 			const trigger = queryTrigger();
 

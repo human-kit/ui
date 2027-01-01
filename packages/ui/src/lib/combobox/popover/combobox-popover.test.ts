@@ -36,7 +36,7 @@ function mockScrollMetrics(
 describe('ComboBox.Popover', () => {
 	describe('Visibility', () => {
 		it('is hidden when closed', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 
 			// Should not have listbox visible initially
 			const listbox = screen.container.querySelector('[role="listbox"]');
@@ -44,7 +44,7 @@ describe('ComboBox.Popover', () => {
 		});
 
 		it('is visible when open', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -56,7 +56,7 @@ describe('ComboBox.Popover', () => {
 		});
 
 		it('hides when pressing Escape', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open
@@ -77,7 +77,7 @@ describe('ComboBox.Popover', () => {
 
 	describe('Positioning', () => {
 		it('renders below the input by default', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -95,7 +95,7 @@ describe('ComboBox.Popover', () => {
 
 	describe('Scroll handling', () => {
 		it('contains scroll events within the popover', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -110,7 +110,7 @@ describe('ComboBox.Popover', () => {
 		});
 
 		it('stays open when the input blurs after mousedown inside the popover', async () => {
-			const screen = render(ComboBoxScrollableListTest);
+			const screen = await render(ComboBoxScrollableListTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -126,7 +126,7 @@ describe('ComboBox.Popover', () => {
 		});
 
 		it('constrains the listbox height to the available viewport height', async () => {
-			const screen = render(ComboBoxScrollableListTest);
+			const screen = await render(ComboBoxScrollableListTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -140,7 +140,7 @@ describe('ComboBox.Popover', () => {
 		});
 
 		it('allows wheel events when the listbox owns the scrollable area', async () => {
-			const screen = render(ComboBoxScrollableListTest);
+			const screen = await render(ComboBoxScrollableListTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -172,7 +172,7 @@ describe('ComboBox.Popover', () => {
 		});
 
 		it('prevents wheel events when no internal scroll container can continue scrolling', async () => {
-			const screen = render(ComboBoxScrollableListTest);
+			const screen = await render(ComboBoxScrollableListTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();

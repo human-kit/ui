@@ -34,32 +34,35 @@ describe('the keys of a chart', () => {
 	it.each([
 		[0, ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'PageUp']],
 		[1, ['ArrowRight', 'ArrowUp', 'ArrowDown', 'End', 'PageDown']]
-	])('do not scroll the page when point %d cannot move further', (index, keys) => {
-		render(MarkTest, base);
+	])('do not scroll the page when point %d cannot move further', async (index, keys) => {
+		await render(MarkTest, base);
 		points()[index].focus();
 		const name = focusedName();
 		expect(keys.filter((key) => !takes(key))).toEqual([]);
 		expect(focusedName()).toBe(name);
 	});
 
-	it('leave the other keys to the page', () => {
-		render(MarkTest, base);
+	it('leave the other keys to the page', async () => {
+		await render(MarkTest, base);
 		points()[0].focus();
 		expect(['a', 'Tab', 'F5'].filter((key) => takes(key))).toEqual([]);
 	});
 
 	// For example Alt and ArrowLeft goes to the page before this one.
-	it.each(['altKey', 'ctrlKey', 'metaKey'])('leave a key with %s to the browser', (modifier) => {
-		render(MarkTest, base);
-		points()[0].focus();
-		const name = focusedName();
-		const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-		expect(keys.filter((key) => takes(key, { [modifier]: true }))).toEqual([]);
-		expect(focusedName()).toBe(name);
-	});
+	it.each(['altKey', 'ctrlKey', 'metaKey'])(
+		'leave a key with %s to the browser',
+		async (modifier) => {
+			await render(MarkTest, base);
+			points()[0].focus();
+			const name = focusedName();
+			const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+			expect(keys.filter((key) => takes(key, { [modifier]: true }))).toEqual([]);
+			expect(focusedName()).toBe(name);
+		}
+	);
 
 	it('keep the page at rest under a real key at the end of the data', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		// After the chart: the point is in view, and the page can scroll.
 		const spacer = document.body.appendChild(document.createElement('div'));
 		spacer.style.height = '300vh';
@@ -82,8 +85,8 @@ describe('the keys of a chart', () => {
 		['a hierarchy', TreeTest]
 	] as unknown as [string, Component][])(
 		'leave a modified arrow to the browser on %s',
-		(_name, Fixture) => {
-			render(Fixture);
+		async (_name, Fixture) => {
+			await render(Fixture);
 			points()[0].focus();
 			const name = focusedName();
 			const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];

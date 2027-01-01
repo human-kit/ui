@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('dialog', () => {
 	const open = async (props: Record<string, unknown> = {}) => {
-		const screen = render(DialogHarness, props);
+		const screen = await render(DialogHarness, props);
 		await screen.getByRole('button', { name: 'Open Dialog' }).click();
 		await expect.poll(() => query('[role="dialog"]')).toBeTruthy();
 		return screen;
@@ -90,7 +90,7 @@ describe('dialog', () => {
 
 	it('starts open with defaultOpen and reports changes', async () => {
 		const onOpenChange = vi.fn();
-		const screen = render(DialogHarness, { defaultOpen: true, onOpenChange });
+		const screen = await render(DialogHarness, { defaultOpen: true, onOpenChange });
 		await expect.poll(() => query('[role="dialog"]')).toBeTruthy();
 		await screen.getByRole('button', { name: 'Dismiss' }).click();
 		await expect.poll(() => onOpenChange).toHaveBeenLastCalledWith(false);
@@ -98,7 +98,7 @@ describe('dialog', () => {
 
 	it('lets the owner refuse to close in the controlled mode', async () => {
 		const onOpenChange = vi.fn();
-		const screen = render(DialogHarness, { open: true, controlledOpen: true, onOpenChange });
+		const screen = await render(DialogHarness, { open: true, controlledOpen: true, onOpenChange });
 		await expect.poll(() => query('[role="dialog"]')).toBeTruthy();
 		await screen.getByRole('button', { name: 'Dismiss' }).click();
 		await expect.poll(() => onOpenChange).toHaveBeenCalledWith(false);
@@ -108,7 +108,7 @@ describe('dialog', () => {
 
 describe('drawer', () => {
 	const open = async (props: Record<string, unknown> = {}) => {
-		const screen = render(DrawerHarness, props);
+		const screen = await render(DrawerHarness, props);
 		await screen.getByRole('button', { name: 'Open Drawer' }).click();
 		await expect.poll(() => query('[data-testid="drawer-content"]')).toBeTruthy();
 		return screen;
@@ -155,7 +155,7 @@ describe('drawer', () => {
 
 describe('popover', () => {
 	const open = async (props: Record<string, unknown> = {}) => {
-		const screen = render(PopoverHarness, props);
+		const screen = await render(PopoverHarness, props);
 		const trigger = screen.getByRole('button', { name: 'Open Popover' });
 		await trigger.click();
 		await expect.poll(() => query('.popover-content')).toBeTruthy();
@@ -215,7 +215,7 @@ describe('popover', () => {
 
 	it('reports every change and lets the owner refuse in the controlled mode', async () => {
 		const onOpenChange = vi.fn();
-		render(PopoverHarness, { open: true, controlledOpen: true, onOpenChange });
+		await render(PopoverHarness, { open: true, controlledOpen: true, onOpenChange });
 		await expect.poll(() => query('.popover-content')).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => onOpenChange).toHaveBeenCalled();
@@ -225,7 +225,7 @@ describe('popover', () => {
 
 describe('menu', () => {
 	const open = async (props: Record<string, unknown> = {}) => {
-		const screen = render(MenuHarness, props);
+		const screen = await render(MenuHarness, props);
 		await screen.getByRole('button', { name: 'Open Menu' }).click();
 		await expect.poll(() => query('[role="menu"]')).toBeTruthy();
 		return screen;
@@ -317,7 +317,7 @@ describe('menu', () => {
 
 describe('tooltip', () => {
 	it('has no axe violation when open', async () => {
-		render(TooltipHarness, { defaultOpen: true });
+		await render(TooltipHarness, { defaultOpen: true });
 		await expect.poll(() => query('[role="tooltip"]')).toBeTruthy();
 		expect(await axeViolations()).toBe('');
 	});
@@ -326,20 +326,20 @@ describe('tooltip', () => {
 		['hover', async () => page.getByTestId('trigger').hover()],
 		['keyboard focus', async () => (await userEvent.tab(), undefined)]
 	])('opens on %s', async (_name, act) => {
-		render(TooltipHarness, { delay: 0 });
+		await render(TooltipHarness, { delay: 0 });
 		await act();
 		await expect.poll(() => query('[role="tooltip"]'), { timeout: 3000 }).toBeTruthy();
 	});
 
 	it('describes the trigger while it is open', async () => {
-		render(TooltipHarness, { defaultOpen: true });
+		await render(TooltipHarness, { defaultOpen: true });
 		await expect.poll(() => query('[role="tooltip"]')).toBeTruthy();
 		const trigger = page.getByTestId('trigger').element();
 		expect(trigger.getAttribute('aria-describedby')).toBe(query('[role="tooltip"]')!.id);
 	});
 
 	it('closes on Escape', async () => {
-		render(TooltipHarness, { delay: 0, closeDelay: 0 });
+		await render(TooltipHarness, { delay: 0, closeDelay: 0 });
 		// The tooltip listens for Escape while its trigger holds the focus.
 		await userEvent.tab();
 		await expect.poll(() => query('[role="tooltip"]'), { timeout: 3000 }).toBeTruthy();
@@ -348,7 +348,7 @@ describe('tooltip', () => {
 	});
 
 	it('does not open when it is disabled', async () => {
-		render(TooltipHarness, { disabled: true, delay: 0 });
+		await render(TooltipHarness, { disabled: true, delay: 0 });
 		await page.getByTestId('trigger').hover();
 		await wait(400);
 		expect(query('[role="tooltip"]')).toBeNull();
@@ -357,16 +357,23 @@ describe('tooltip', () => {
 	it.each(['top', 'bottom', 'right'] as const)(
 		'places itself on the %s side',
 		async (placement) => {
-			render(TooltipHarness, { defaultOpen: true, placement });
-			await expect
-				.poll(() => query('[role="tooltip"]')?.getAttribute('data-placement'))
-				.toBe(placement);
+			// Room above the trigger. Without it, a tooltip at the top goes to the bottom, and the
+			// attribute has the asked side only until the first position.
+			document.body.style.paddingTop = '100px';
+			try {
+				await render(TooltipHarness, { defaultOpen: true, placement });
+				await expect
+					.poll(() => query('[role="tooltip"]')?.getAttribute('data-placement'))
+					.toBe(placement);
+			} finally {
+				document.body.style.paddingTop = '';
+			}
 		}
 	);
 
 	it('reports its changes and follows the owner in the controlled mode', async () => {
 		const onOpenChange = vi.fn();
-		const screen = render(TooltipHarness, { open: true, controlledOpen: true, onOpenChange });
+		const screen = await render(TooltipHarness, { open: true, controlledOpen: true, onOpenChange });
 		await expect.poll(() => query('[role="tooltip"]')).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => onOpenChange).toHaveBeenCalled();

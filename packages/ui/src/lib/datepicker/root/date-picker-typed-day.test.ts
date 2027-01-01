@@ -59,7 +59,7 @@ describe('DatePicker: a day typed over another date', () => {
 		['2026-04-15', 31, 5, 2026, '2026-05-31'],
 		['2025-02-15', 29, 2, 2028, '2028-02-29']
 	])('holding "%s", keeps %i/%i/%i as typed', async (held, day, month, year, iso) => {
-		render(TypedDayTest, { locale: 'es-AR', value: held || null });
+		await render(TypedDayTest, { locale: 'es-AR', value: held || null });
 
 		await typeDate('es-AR', { day, month, year });
 
@@ -104,7 +104,7 @@ describe('DatePicker: a day typed over another date', () => {
 		[2026, ''],
 		[2100, '']
 	])('takes 29/02/%i only in a leap year', async (year, iso) => {
-		render(TypedDayTest, { locale: 'es-AR', value: '2026-02-15' });
+		await render(TypedDayTest, { locale: 'es-AR', value: '2026-02-15' });
 
 		await typeDate('es-AR', { day: 29, month: 2, year });
 
@@ -113,7 +113,7 @@ describe('DatePicker: a day typed over another date', () => {
 	});
 
 	it('marks a date that does not exist as invalid', async () => {
-		render(TypedDayTest, { locale: 'es-AR', value: '2026-02-15' });
+		await render(TypedDayTest, { locale: 'es-AR', value: '2026-02-15' });
 
 		await typeDate('es-AR', { day: 31, month: 11, year: 2026 });
 
@@ -121,7 +121,7 @@ describe('DatePicker: a day typed over another date', () => {
 	});
 
 	it.each(['{Backspace}', '{Delete}'])('does not cut the day when %s erases', async (key) => {
-		render(TypedDayTest, { locale: 'es-AR', value: '2028-02-29' });
+		await render(TypedDayTest, { locale: 'es-AR', value: '2028-02-29' });
 
 		segment('year').focus();
 		await userEvent.keyboard(key);
@@ -135,7 +135,7 @@ describe('DatePicker: a day typed over another date', () => {
 		['month', '{ArrowDown}', '31/1/2026'],
 		['year', '{ArrowUp}', '31/1/2027']
 	] as const)('keeps a date that exists when %s gets %s', async (part, key, result) => {
-		render(TypedDayTest, { locale: 'es-AR', value: '2026-01-31' });
+		await render(TypedDayTest, { locale: 'es-AR', value: '2026-01-31' });
 
 		segment(part).focus();
 		await userEvent.keyboard(key);
@@ -144,7 +144,7 @@ describe('DatePicker: a day typed over another date', () => {
 	});
 
 	it('steps, not erases, when Home takes the year 1996 to the year 1', async () => {
-		render(TypedDayTest, { locale: 'es-AR', value: '1996-02-29' });
+		await render(TypedDayTest, { locale: 'es-AR', value: '1996-02-29' });
 
 		segment('year').focus();
 		await userEvent.keyboard('{Home}');
@@ -153,7 +153,7 @@ describe('DatePicker: a day typed over another date', () => {
 	});
 
 	it('keeps the digits a phone keyboard inserts', async () => {
-		render(TypedDayTest, { locale: 'es-AR', value: '2026-11-15' });
+		await render(TypedDayTest, { locale: 'es-AR', value: '2026-11-15' });
 
 		for (const [part, digits] of [
 			['day', '31'],

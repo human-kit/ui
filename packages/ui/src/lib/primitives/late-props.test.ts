@@ -57,7 +57,7 @@ describe('props whose names appear after the mount', () => {
 		if (part === 'Slider.Root') continue;
 		it(`${part} applies them, follows their value, and removes them`, async () => {
 			const onfocus = vi.fn();
-			const screen = render(LatePropsTest);
+			const screen = await render(LatePropsTest);
 			const node = element(selector);
 
 			expect(node.hasAttribute('title')).toBe(false);
@@ -88,7 +88,7 @@ describe('props whose names appear after the mount', () => {
 	}
 
 	it('keeps the attributes that the trigger copy names, when they come and go', async () => {
-		const screen = render(LatePropsTest);
+		const screen = await render(LatePropsTest);
 		const node = element('#trigger button');
 		expect(node.getAttribute('aria-expanded')).toBe('false');
 
@@ -104,7 +104,7 @@ describe('props whose names appear after the mount', () => {
 	for (const [part, [own, value]] of Object.entries(HOSTED_PARTS)) {
 		it(`${part} applies the props given at the mount, and keeps its own attributes`, async () => {
 			const onfocus = vi.fn();
-			const screen = render(LatePropsTest, {
+			const screen = await render(LatePropsTest, {
 				extra: { title: 'Early', [own]: 'nope', onfocus }
 			});
 			const node = element(PARTS[part as keyof typeof PARTS]);
@@ -125,7 +125,7 @@ describe('props whose names appear after the mount', () => {
 			// The parts around the trigger get the same handlers: keep where each call ran.
 			const clicks: (EventTarget | null)[] = [];
 			const pointerups: (EventTarget | null)[] = [];
-			render(LatePropsTest, {
+			await render(LatePropsTest, {
 				extra: {
 					onclick: (event: Event) => clicks.push(event.currentTarget),
 					onpointerup: (event: Event) => pointerups.push(event.currentTarget)
@@ -140,7 +140,7 @@ describe('props whose names appear after the mount', () => {
 	}
 
 	it('Accordion.Header keeps the props when its level changes its element', async () => {
-		const screen = render(LatePropsTest, { extra: { title: 'Heading' } });
+		const screen = await render(LatePropsTest, { extra: { title: 'Heading' } });
 		expect(element('#accordion h3').getAttribute('title')).toBe('Heading');
 
 		await screen.rerender({ extra: { title: 'Heading' }, level: 2 });

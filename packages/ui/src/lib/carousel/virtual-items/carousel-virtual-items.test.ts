@@ -32,7 +32,7 @@ beforeEach(async () => {
 
 describe('Carousel.VirtualItems', () => {
 	it('has only the slides near the viewport in the page', async () => {
-		render(CarouselTest, { virtual: true, slides: 10_000, indicators: 'none' });
+		await render(CarouselTest, { virtual: true, slides: 10_000, indicators: 'none' });
 		await atRest();
 		expect(ids()).toEqual(['s0', 's1', 's2']);
 		expect(byTestId('status').textContent).toBe('1 of 10000');
@@ -46,7 +46,7 @@ describe('Carousel.VirtualItems', () => {
 
 	it('goes to a slide far away, also past the longest element of a browser', async () => {
 		const log = newLog();
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			log,
 			virtual: true,
 			// 60 million pixels.
@@ -75,7 +75,12 @@ describe('Carousel.VirtualItems', () => {
 	});
 
 	it('starts at a slide far away', async () => {
-		render(CarouselTest, { virtual: true, slides: 10_000, defaultIndex: 7000, indicators: 'none' });
+		await render(CarouselTest, {
+			virtual: true,
+			slides: 10_000,
+			defaultIndex: 7000,
+			indicators: 'none'
+		});
 		expect(slides().length).toBeLessThan(12);
 		await atRest();
 		expect(startOf('s7000')).toBe(0);
@@ -83,7 +88,7 @@ describe('Carousel.VirtualItems', () => {
 
 	it('measures slides of different sizes, and holds the one in view', async () => {
 		const items = sized(500);
-		render(CarouselTest, { virtual: true, slides: items, gap: 10, indicators: 'none' });
+		await render(CarouselTest, { virtual: true, slides: items, gap: 10, indicators: 'none' });
 		await atRest();
 		const log = { at: 0 };
 		for (const index of [1, 2, 3, 4]) {
@@ -104,7 +109,7 @@ describe('Carousel.VirtualItems', () => {
 
 	it('goes back over slides that it never measured, without a jump', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, virtual: true, slides: sized(500), indicators: 'none' });
+		await render(CarouselTest, { log, virtual: true, slides: sized(500), indicators: 'none' });
 		await atRest();
 		log.context!.scrollTo(250, { instant: true });
 		await expectAt('s250');
@@ -117,7 +122,7 @@ describe('Carousel.VirtualItems', () => {
 	});
 
 	it('goes round a loop of measured slides, in a right-to-left page', async () => {
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			virtual: true,
 			loop: true,
 			slides: sized(40),
@@ -137,7 +142,7 @@ describe('Carousel.VirtualItems', () => {
 	});
 
 	it('shows a slide more than one time never, in a loop of few slides', async () => {
-		render(CarouselTest, { virtual: true, loop: true, slides: 4 });
+		await render(CarouselTest, { virtual: true, loop: true, slides: 4 });
 		await atRest();
 		for (let step = 1; step < 7; step++) {
 			byTestId('next').click();
@@ -147,7 +152,12 @@ describe('Carousel.VirtualItems', () => {
 	});
 
 	it('follows a drag over many slides, and the wheel', async () => {
-		render(CarouselTest, { virtual: true, slides: 1000, slidesPerView: 3, indicators: 'none' });
+		await render(CarouselTest, {
+			virtual: true,
+			slides: 1000,
+			slidesPerView: 3,
+			indicators: 'none'
+		});
 		await atRest();
 		await release(await dragBy(-900, { steps: 12 }));
 		await expectAt('s9');
@@ -160,7 +170,7 @@ describe('Carousel.VirtualItems', () => {
 	});
 
 	it('scrolls on the vertical axis', async () => {
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			virtual: true,
 			slides: 1000,
 			orientation: 'vertical',
@@ -175,7 +185,7 @@ describe('Carousel.VirtualItems', () => {
 
 	it('keeps the slide with the focus in the page until the focus leaves', async () => {
 		const log = newLog();
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			log,
 			virtual: true,
 			slides: 1000,
@@ -209,7 +219,7 @@ describe('Carousel.VirtualItems', () => {
 		const log = newLog();
 		const list = (from: number, to: number) =>
 			Array.from({ length: to - from }, (_, index) => ({ id: `k${from + index}` }));
-		const screen = render(CarouselTest, {
+		const screen = await render(CarouselTest, {
 			log,
 			virtual: true,
 			slides: list(100, 600),
@@ -235,7 +245,7 @@ describe('Carousel.VirtualItems', () => {
 
 	it('takes the estimate of a slide, and the overscan', async () => {
 		const estimateSize = vi.fn((item: { size?: number }) => item.size!);
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			virtual: true,
 			slides: sized(300),
 			estimateSize,
@@ -250,7 +260,7 @@ describe('Carousel.VirtualItems', () => {
 	});
 
 	it('gives the progress and the snap targets to stacked slides', async () => {
-		render(CarouselTest, { virtual: true, slides: 1000, stacked: true, indicators: 'none' });
+		await render(CarouselTest, { virtual: true, slides: 1000, stacked: true, indicators: 'none' });
 		await atRest();
 		byTestId('next').click();
 		await nextFrame();
@@ -266,7 +276,7 @@ describe('Carousel.VirtualItems', () => {
 		const errors: string[] = [];
 		const onError = (event: ErrorEvent) => errors.push(event.message);
 		window.addEventListener('error', onError);
-		render(CarouselTest, { virtual: true, slides: sized(400), indicators: 'none' });
+		await render(CarouselTest, { virtual: true, slides: sized(400), indicators: 'none' });
 		await atRest();
 		viewport().scrollBy({ left: 3000, behavior: 'smooth' });
 		await expect.poll(() => current()).not.toBe('s0');

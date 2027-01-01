@@ -65,8 +65,8 @@ afterEach(() => {
 const getTextArea = () => document.querySelector('textarea')!;
 
 describe('TextArea', () => {
-	it('renders a native textarea', () => {
-		const screen = render(TextAreaTest);
+	it('renders a native textarea', async () => {
+		const screen = await render(TextAreaTest);
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		expect(textArea.element()?.tagName).toBe('TEXTAREA');
@@ -74,7 +74,7 @@ describe('TextArea', () => {
 	});
 
 	it('sets hovered state on mouse enter and clears it on leave', async () => {
-		const screen = render(TextAreaTest);
+		const screen = await render(TextAreaTest);
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		await userEvent.hover(textArea.element() as HTMLElement);
@@ -86,7 +86,7 @@ describe('TextArea', () => {
 	});
 
 	it('sets focused and focus-visible on keyboard focus', async () => {
-		const screen = render(TextAreaTest);
+		const screen = await render(TextAreaTest);
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		// Firefox can lose a key while its window takes the focus, thus only one Tab, from a known place.
@@ -101,7 +101,7 @@ describe('TextArea', () => {
 	});
 
 	it('clears focus-visible on pointer click takeover while keeping focus', async () => {
-		const screen = render(TextAreaTest);
+		const screen = await render(TextAreaTest);
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		await userEvent.tab();
@@ -115,8 +115,8 @@ describe('TextArea', () => {
 		expectNoFalseFocusAttributes(document);
 	});
 
-	it('disables the native textarea when disabled is true', () => {
-		const screen = render(TextAreaTest, { disabled: true });
+	it('disables the native textarea when disabled is true', async () => {
+		const screen = await render(TextAreaTest, { disabled: true });
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		expect(textArea.element()?.hasAttribute('disabled')).toBe(true);
@@ -124,7 +124,7 @@ describe('TextArea', () => {
 	});
 
 	it('supports read only textareas without losing focusability', async () => {
-		const screen = render(TextAreaTest, { readonly: true });
+		const screen = await render(TextAreaTest, { readonly: true });
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		expect(textArea.element()?.hasAttribute('readonly')).toBe(true);
@@ -138,7 +138,7 @@ describe('TextArea', () => {
 	});
 
 	it('focuses the textarea on mount when autofocus is set', async () => {
-		const screen = render(TextAreaTest, { autofocus: true });
+		const screen = await render(TextAreaTest, { autofocus: true });
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		// The textarea renders after a button, so this proves explicit focus rather than default order.
@@ -146,14 +146,14 @@ describe('TextArea', () => {
 	});
 
 	it('does not steal focus on mount when autofocus is unset', async () => {
-		const screen = render(TextAreaTest);
+		const screen = await render(TextAreaTest);
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		expect(document.activeElement).not.toBe(textArea.element());
 	});
 
-	it('maps invalid and required state to data and aria attributes', () => {
-		const screen = render(TextAreaTest, { invalid: true, required: true });
+	it('maps invalid and required state to data and aria attributes', async () => {
+		const screen = await render(TextAreaTest, { invalid: true, required: true });
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		expect(textArea.element()?.getAttribute('aria-invalid')).toBe('true');
@@ -166,7 +166,7 @@ describe('TextArea', () => {
 		let hoverEvents = 0;
 		let focusEvents = 0;
 
-		const screen = render(TextAreaTest, {
+		const screen = await render(TextAreaTest, {
 			onMouseEnter: () => {
 				hoverEvents += 1;
 			},
@@ -184,7 +184,7 @@ describe('TextArea', () => {
 	});
 
 	it('supports bind:value updates from user input', async () => {
-		const screen = render(TextAreaTest, { value: '' });
+		const screen = await render(TextAreaTest, { value: '' });
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
 		await textArea.click();
@@ -195,11 +195,11 @@ describe('TextArea', () => {
 			.toBe('bind me');
 	});
 
-	it('does not control height when autoResize is false', () => {
+	it('does not control height when autoResize is false', async () => {
 		mockTextAreaMeasurements();
 		mockScrollHeight(() => 200);
 
-		render(TextAreaTest, { autoResize: false, value: 'Fixed height' });
+		await render(TextAreaTest, { autoResize: false, value: 'Fixed height' });
 		const textArea = getTextArea();
 
 		expect(textArea.style.height).toBe('');
@@ -211,7 +211,7 @@ describe('TextArea', () => {
 		mockTextAreaMeasurements();
 		mockScrollHeight(() => scrollHeight);
 
-		render(TextAreaTest, { autoResize: true, minRows: 2, value: 'Short' });
+		await render(TextAreaTest, { autoResize: true, minRows: 2, value: 'Short' });
 		const textArea = getTextArea();
 
 		await expect.poll(() => textArea.style.height).toBe('50px');
@@ -227,7 +227,7 @@ describe('TextArea', () => {
 		mockTextAreaMeasurements();
 		mockScrollHeight(() => 200);
 
-		render(TextAreaTest, {
+		await render(TextAreaTest, {
 			autoResize: true,
 			minRows: 2,
 			maxRows: 3,
@@ -240,7 +240,7 @@ describe('TextArea', () => {
 	});
 
 	it('grows and shrinks with the real size of the text', async () => {
-		render(TextAreaTest, { autoResize: true, value: 'One' });
+		await render(TextAreaTest, { autoResize: true, value: 'One' });
 		const textArea = getTextArea();
 		await expect.poll(() => textArea.style.height).not.toBe('');
 		const oneLine = textArea.clientHeight;

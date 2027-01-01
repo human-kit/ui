@@ -10,13 +10,13 @@ describe('Popover.Overlay', () => {
 		document.querySelectorAll('[data-popover-overlay]').forEach((o) => o.remove());
 	});
 
-	it('is not rendered while the popover is closed', () => {
-		render(PopoverOverlayTest);
+	it('is not rendered while the popover is closed', async () => {
+		await render(PopoverOverlayTest);
 		expect(document.querySelector('[data-popover-overlay]')).toBeNull();
 	});
 
 	it('renders a fixed backdrop beneath the popover panel when open', async () => {
-		const screen = render(PopoverOverlayTest, { overlayClass: 'backdrop-dim' });
+		const screen = await render(PopoverOverlayTest, { overlayClass: 'backdrop-dim' });
 		const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 		await trigger.click();
@@ -33,7 +33,7 @@ describe('Popover.Overlay', () => {
 	});
 
 	it('exposes presence data attributes while entering', async () => {
-		const screen = render(PopoverOverlayTest, { overlayClass: 'presence-overlay' });
+		const screen = await render(PopoverOverlayTest, { overlayClass: 'presence-overlay' });
 		const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 		await trigger.click();
@@ -48,7 +48,7 @@ describe('Popover.Overlay', () => {
 	});
 
 	it('stays mounted while exiting and unmounts after its motion ends', async () => {
-		const screen = render(PopoverOverlayTest, { overlayClass: 'presence-overlay' });
+		const screen = await render(PopoverOverlayTest, { overlayClass: 'presence-overlay' });
 		const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 		await trigger.click();
@@ -67,7 +67,7 @@ describe('Popover.Overlay', () => {
 	});
 
 	it('closes the popover when the backdrop is pressed', async () => {
-		const screen = render(PopoverOverlayTest);
+		const screen = await render(PopoverOverlayTest);
 		const trigger = screen.getByRole('button', { name: 'Open Popover' });
 
 		await trigger.click();

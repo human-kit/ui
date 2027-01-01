@@ -88,7 +88,7 @@ describe.skipIf(server.browser !== 'chromium')(
 			const sign = side === 'bottom' ? 1 : 1;
 
 			it('lets a slider keep a drag along its axis, and the panel stays', async () => {
-				render(DrawerControlsTest, { side, control: 'slider' });
+				await render(DrawerControlsTest, { side, control: 'slider' });
 				await open();
 				const input = document.querySelector<HTMLInputElement>('[data-slider-input]')!;
 				const before = input.value;
@@ -105,7 +105,7 @@ describe.skipIf(server.browser !== 'chromium')(
 			});
 
 			it('lets a slider keep a drag from its track, and the panel stays', async () => {
-				render(DrawerControlsTest, { side, control: 'slider' });
+				await render(DrawerControlsTest, { side, control: 'slider' });
 				await open();
 				const input = document.querySelector<HTMLInputElement>('[data-slider-input]')!;
 				let moved = 0;
@@ -120,7 +120,7 @@ describe.skipIf(server.browser !== 'chromium')(
 			});
 
 			it('lets the color area keep a drag, and the panel stays', async () => {
-				render(DrawerControlsTest, { side, control: 'area' });
+				await render(DrawerControlsTest, { side, control: 'area' });
 				await open();
 				const before = [
 					...document.querySelectorAll<HTMLInputElement>('[data-color-picker-area-input]')
@@ -141,7 +141,7 @@ describe.skipIf(server.browser !== 'chromium')(
 			});
 
 			it('lets a sortable item keep a drag that starts with a hold, and the panel stays', async () => {
-				render(DrawerControlsTest, { side, control: 'sortable' });
+				await render(DrawerControlsTest, { side, control: 'sortable' });
 				await open();
 				let moved = 0;
 				let dragging = false;
@@ -160,7 +160,7 @@ describe.skipIf(server.browser !== 'chromium')(
 		});
 
 		it('lets a native horizontal scroller scroll, and the right panel stays', async () => {
-			render(DrawerControlsTest, { side: 'right', control: 'scroller' });
+			await render(DrawerControlsTest, { side: 'right', control: 'scroller' });
 			await open();
 			const scroller = byTestId('scroller');
 			let moved = 0;
@@ -172,7 +172,7 @@ describe.skipIf(server.browser !== 'chromium')(
 		});
 
 		it('still drags the panel from plain content of the body', async () => {
-			render(DrawerControlsTest, { side: 'bottom', control: 'scroller' });
+			await render(DrawerControlsTest, { side: 'bottom', control: 'scroller' });
 			await open();
 			let moved = 0;
 

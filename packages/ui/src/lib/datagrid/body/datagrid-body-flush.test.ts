@@ -23,7 +23,7 @@ vi.mock('svelte', async (importOriginal) => {
 
 describe('DataGrid.Body measuring its scroll container', () => {
 	it('never flushes from inside an effect', async () => {
-		render(DataGridBodyItemsTest);
+		await render(DataGridBodyItemsTest);
 
 		await expect
 			.poll(() => Boolean(document.querySelector('[data-datagrid-body] [data-item-id="row-001"]')))

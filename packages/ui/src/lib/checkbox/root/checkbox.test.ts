@@ -9,7 +9,7 @@ import CheckboxTest from './checkbox-test.svelte';
 
 describe('Checkbox.Root', () => {
 	it('renders with checkbox semantics', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('false');
@@ -17,7 +17,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('supports defaultChecked in uncontrolled mode', async () => {
-		const screen = render(CheckboxTest, { defaultChecked: true });
+		const screen = await render(CheckboxTest, { defaultChecked: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('true');
@@ -25,7 +25,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('supports defaultIndeterminate in uncontrolled mode', async () => {
-		const screen = render(CheckboxTest, { defaultIndeterminate: true });
+		const screen = await render(CheckboxTest, { defaultIndeterminate: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('mixed');
@@ -34,7 +34,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('toggles from unchecked to checked on native hit-area click', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
 
@@ -49,7 +49,7 @@ describe('Checkbox.Root', () => {
 	it('resolves indeterminate to checked on first native hit-area click', async () => {
 		const checkedChanges: boolean[] = [];
 		const indeterminateChanges: boolean[] = [];
-		const screen = render(CheckboxTest, {
+		const screen = await render(CheckboxTest, {
 			defaultIndeterminate: true,
 			onCheckedChange: (checked: boolean) => checkedChanges.push(checked),
 			onIndeterminateChange: (indeterminate: boolean) => indeterminateChanges.push(indeterminate)
@@ -65,7 +65,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('toggles with the Space key', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.focus();
@@ -75,7 +75,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('sets data-pressed while Space is held and toggles on release', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.focus();
@@ -92,7 +92,7 @@ describe('Checkbox.Root', () => {
 
 	// A native checkbox does not toggle on Enter: the key submits the form.
 	it('does not toggle with the Enter key, and does not press', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.focus();
@@ -107,7 +107,7 @@ describe('Checkbox.Root', () => {
 	it('submits the form on the Enter key, once, and leaves the state as it is', async () => {
 		let submitted = 0;
 		let prevented: boolean | null = null;
-		const screen = render(CheckboxSubmitTest, {
+		const screen = await render(CheckboxSubmitTest, {
 			onSubmitted: () => (submitted += 1),
 			onKeydown: (event) => {
 				prevented = event.defaultPrevented;
@@ -129,7 +129,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('sets data-pressed while primary pointer is held', async () => {
-		const screen = render(CheckboxTest, { forceMount: true });
+		const screen = await render(CheckboxTest, { forceMount: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const checkboxElement = checkbox.element();
 		const indicator = document.querySelector('[data-checkbox-indicator="true"]');
@@ -159,7 +159,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('clears data-pressed when the pointer leaves while pressed', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const checkboxElement = checkbox.element();
 
@@ -181,7 +181,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('sets data-focus-visible on keyboard interaction', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.focus();
@@ -193,7 +193,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('does not toggle when disabled', async () => {
-		const screen = render(CheckboxTest, { disabled: true });
+		const screen = await render(CheckboxTest, { disabled: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -203,7 +203,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('does not set data-pressed when disabled', async () => {
-		const screen = render(CheckboxTest, { disabled: true });
+		const screen = await render(CheckboxTest, { disabled: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.dispatchEvent(
@@ -219,7 +219,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('does not toggle when readonly', async () => {
-		const screen = render(CheckboxTest, { readonly: true });
+		const screen = await render(CheckboxTest, { readonly: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -229,7 +229,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('supports sibling label click through the hidden input id', async () => {
-		render(CheckboxLabelTest);
+		await render(CheckboxLabelTest);
 
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
 		const label = document.querySelector<HTMLLabelElement>('label');
@@ -243,7 +243,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('does not toggle on associated label click when readonly', async () => {
-		render(CheckboxLabelTest, { readonly: true });
+		await render(CheckboxLabelTest, { readonly: true });
 
 		const root = document.querySelector('[data-checkbox-root="true"]');
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
@@ -257,7 +257,7 @@ describe('Checkbox.Root', () => {
 
 	it('keeps the controlled state when the parent ignores onCheckedChange', async () => {
 		const checkedChanges: boolean[] = [];
-		const screen = render(CheckboxControlledTest, {
+		const screen = await render(CheckboxControlledTest, {
 			onCheckedChange: (checked: boolean) => checkedChanges.push(checked)
 		});
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
@@ -271,7 +271,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('updates the controlled state when the parent accepts onCheckedChange', async () => {
-		const screen = render(CheckboxControlledTest, { acceptChanges: true });
+		const screen = await render(CheckboxControlledTest, { acceptChanges: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
 
@@ -281,7 +281,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('restores the default state when the form resets', async () => {
-		const screen = render(CheckboxFormTest);
+		const screen = await render(CheckboxFormTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
 		const form = document.querySelector('form');
@@ -296,7 +296,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('restores defaultChecked when the form resets', async () => {
-		const screen = render(CheckboxFormTest, { defaultChecked: true });
+		const screen = await render(CheckboxFormTest, { defaultChecked: true });
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
 		const form = document.querySelector('form');
@@ -311,7 +311,7 @@ describe('Checkbox.Root', () => {
 	});
 
 	it('forwards the form prop to the hidden input', async () => {
-		render(CheckboxFormTest, { form: 'settings' });
+		await render(CheckboxFormTest, { form: 'settings' });
 		const input = document.querySelector<HTMLInputElement>('[data-checkbox-input="true"]');
 
 		expect(input?.getAttribute('form')).toBe('settings');
@@ -320,7 +320,7 @@ describe('Checkbox.Root', () => {
 	it('invokes consumer onkeyup and onblur handlers', async () => {
 		let keyups = 0;
 		let blurs = 0;
-		const screen = render(CheckboxTest, {
+		const screen = await render(CheckboxTest, {
 			onkeyup: () => keyups++,
 			onblur: () => blurs++
 		});
@@ -339,7 +339,7 @@ describe('Checkbox.Root', () => {
 	// The modality can change while the element already holds focus, and no focus event fires
 	// there. React Aria and Base UI both bring the ring back on that key press.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		const screen = render(CheckboxTest);
+		const screen = await render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 		const element = checkbox.element() as HTMLElement;
 
@@ -360,9 +360,9 @@ describe('Checkbox.Root', () => {
 		await expect.poll(() => element.hasAttribute('data-focus-visible')).toBe(false);
 	});
 
-	it('keeps the hidden input out of the checkbox element (no nested interactive content)', () => {
+	it('keeps the hidden input out of the checkbox element (no nested interactive content)', async () => {
 		// axe `nested-interactive`: a focusable input inside an element with a widget role.
-		render(CheckboxLabelTest);
+		await render(CheckboxLabelTest);
 		const root = document.querySelector<HTMLElement>('[role="checkbox"]') as HTMLElement;
 		const input = document.querySelector<HTMLInputElement>(
 			'[data-checkbox-input="true"]'
@@ -377,7 +377,7 @@ describe('Checkbox.Root', () => {
 
 	it('takes its name from the <label for> of its hidden input', async () => {
 		// The label names the input, which is hidden; the checkbox must carry the name itself.
-		const screen = render(CheckboxLabelTest, { ariaLabel: '' });
+		const screen = await render(CheckboxLabelTest, { ariaLabel: '' });
 		const root = screen.getByRole('checkbox', { name: 'Enable notifications', exact: true });
 		await expect.element(root).toBeInTheDocument();
 
@@ -387,8 +387,8 @@ describe('Checkbox.Root', () => {
 		expect(element.getAttribute('aria-labelledby')).toBe(label.id);
 	});
 
-	it('keeps an explicit aria-label over the <label for>', () => {
-		render(CheckboxLabelTest);
+	it('keeps an explicit aria-label over the <label for>', async () => {
+		await render(CheckboxLabelTest);
 		const root = document.querySelector<HTMLElement>('[role="checkbox"]') as HTMLElement;
 		expect(root.getAttribute('aria-label')).toBe('Notifications');
 		expect(root.hasAttribute('aria-labelledby')).toBe(false);

@@ -10,7 +10,7 @@ const listbox = () => document.querySelector('[role="listbox"]');
 const marked = () => document.querySelector('[data-tag-id][data-focused]');
 
 async function mount() {
-	render(Fixture);
+	await render(Fixture);
 	const input = () => document.querySelector<HTMLInputElement>('[role="combobox"]');
 	await expect.poll(input).not.toBeNull();
 	input()!.focus();

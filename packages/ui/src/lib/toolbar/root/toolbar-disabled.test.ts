@@ -176,7 +176,7 @@ async function gesturesThatAct(log: string[], names: string[]) {
 
 async function show(control: Control, props = {}) {
 	const log: string[] = [];
-	const screen = render(ToolbarControlsTest, {
+	const screen = await render(ToolbarControlsTest, {
 		control,
 		log: (name: string) => log.push(name),
 		...props

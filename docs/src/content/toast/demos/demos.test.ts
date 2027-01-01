@@ -15,7 +15,7 @@ const box = (e: Element) => e.getBoundingClientRect();
 
 describe('Toast demos', () => {
 	it('have one region for all of their toasts', async () => {
-		render(Page);
+		await render(Page);
 		press('Add a toast');
 		press('Delete the message');
 		press('Upload');
@@ -29,7 +29,7 @@ describe('Toast demos', () => {
 	});
 
 	it('undo the delete from the toast', async () => {
-		render(Page);
+		await render(Page);
 		press('Delete the message');
 		await expect.poll(() => toasts().length).toBe(1);
 		press('Undo');
@@ -38,7 +38,7 @@ describe('Toast demos', () => {
 	});
 
 	it('put a toast with an anchor above its button, and out of the stack', async () => {
-		render(Page);
+		await render(Page);
 		const button = page.getByRole('button', { name: 'Copy link' });
 		button.element().scrollIntoView({ block: 'center' });
 		press('Add a toast');

@@ -20,7 +20,7 @@ const withFirst = (step: Partial<TestStep>) => [{ ...STEPS[0], ...step }, ...STE
 
 describe('Stepper.Root', () => {
 	it('starts at the first step and shows only its panel', async () => {
-		const { container } = render(Fixture, { props: {} });
+		const { container } = await render(Fixture, { props: {} });
 		expect(panelOf(container)).toBe('Account');
 		expect(statesOf(container)).toEqual(['current', 'upcoming', 'upcoming']);
 		expect(container.querySelectorAll('[data-stepper-content]')).toHaveLength(1);
@@ -28,19 +28,21 @@ describe('Stepper.Root', () => {
 		expect(await axeViolations(container)).toBe('');
 	});
 
-	it('starts at the first step that is not disabled', () => {
-		const { container } = render(Fixture, { props: { steps: withFirst({ disabled: true }) } });
+	it('starts at the first step that is not disabled', async () => {
+		const { container } = await render(Fixture, {
+			props: { steps: withFirst({ disabled: true }) }
+		});
 		expect(panelOf(container)).toBe('Plan');
 	});
 
-	it('starts at `defaultValue`, and the steps before it are completed', () => {
-		const { container } = render(Fixture, { props: { root: { defaultValue: 'review' } } });
+	it('starts at `defaultValue`, and the steps before it are completed', async () => {
+		const { container } = await render(Fixture, { props: { root: { defaultValue: 'review' } } });
 		expect(statesOf(container)).toEqual(['completed', 'completed', 'current']);
 		expect(textOf(container, 'state')).toBe('3/3 67% last');
 	});
 
 	it('goes forward and back, and keeps the panels', async () => {
-		const { container } = render(Fixture, { props: {} });
+		const { container } = await render(Fixture, { props: {} });
 		await next().click();
 		expect(panelOf(container)).toBe('Plan');
 		expect(statesOf(container)).toEqual(['completed', 'current', 'upcoming']);
@@ -61,7 +63,7 @@ describe('Stepper.Root', () => {
 			if (stop) details.cancel();
 			expect(details.isCanceled).toBe(stop);
 		};
-		const { container } = render(Fixture, { props: { root: { onChange } } });
+		const { container } = await render(Fixture, { props: { root: { onChange } } });
 		await next().click();
 		await back().click();
 		await userEvent.click(triggersOf(container)[1]);
@@ -83,7 +85,7 @@ describe('Stepper.Root', () => {
 	});
 
 	it('follows a value and completed steps from the outside', async () => {
-		const screen = render(Fixture, { props: { value: 'account' } });
+		const screen = await render(Fixture, { props: { value: 'account' } });
 		await screen.rerender({ value: 'review' });
 		expect(panelOf(screen.container)).toBe('Review');
 		await screen.rerender({ value: 'account', completed: ['account', 'plan'] });
@@ -97,10 +99,10 @@ describe('Stepper.Root', () => {
 
 	it('completes the last step', async () => {
 		const onComplete = vi.fn();
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { root: { defaultValue: 'review', onComplete } }
 		});
-		await expect.element(next()).toHaveTextContent('Finish');
+		await expect.element(next()).toMatchTextContent('Finish');
 		await next().click();
 		expect(onComplete).toHaveBeenCalledOnce();
 		expect(textOf(container, 'state')).toBe('3/3 100% lastcomplete');
@@ -114,7 +116,7 @@ describe('Stepper.Root', () => {
 
 	it('opens the end again when the user goes back', async () => {
 		const onComplete = vi.fn();
-		const { container } = render(Fixture, { props: { root: { onComplete } } });
+		const { container } = await render(Fixture, { props: { root: { onComplete } } });
 		const root = container.querySelector('[data-stepper-root]')!;
 		const lines = () =>
 			[...container.querySelectorAll('[data-stepper-separator]')].map((line) =>
@@ -137,7 +139,7 @@ describe('Stepper.Root', () => {
 	});
 
 	it('does the same when the application changes the value', async () => {
-		const screen = render(Fixture, { props: { value: 'account' } });
+		const screen = await render(Fixture, { props: { value: 'account' } });
 		for (let step = 0; step < 3; step++) await next().click();
 		expect(textOf(screen.container, 'state')).toContain('complete');
 		await screen.rerender({ value: 'plan' });
@@ -146,8 +148,8 @@ describe('Stepper.Root', () => {
 		expect(triggersOf(screen.container)[2].disabled).toBe(false);
 	});
 
-	it('can start with all of the steps completed', () => {
-		const { container } = render(Fixture, {
+	it('can start with all of the steps completed', async () => {
+		const { container } = await render(Fixture, {
 			props: { value: 'review', completed: ['account', 'plan', 'review'] }
 		});
 		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
@@ -157,7 +159,7 @@ describe('Stepper.Root', () => {
 	it('completes an optional last step that the user skips', async () => {
 		const onComplete = vi.fn();
 		const steps = [STEPS[0], { ...STEPS[1], optional: true }];
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { steps, root: { defaultValue: 'plan', onComplete } }
 		});
 		expect(statesOf(container)).toEqual(['completed', 'current']);
@@ -166,8 +168,8 @@ describe('Stepper.Root', () => {
 		expect(statesOf(container)).toEqual(['completed', 'completed']);
 	});
 
-	it('has no current step for a value that no step has', () => {
-		const { container } = render(Fixture, { props: { value: 'other' } });
+	it('has no current step for a value that no step has', async () => {
+		const { container } = await render(Fixture, { props: { value: 'other' } });
 		expect(statesOf(container)).toEqual(['upcoming', 'upcoming', 'upcoming']);
 		expect(textOf(container, 'state')).toContain('0/3 0%');
 	});
@@ -183,18 +185,18 @@ describe('Stepper.Root', () => {
 						: undefined
 		);
 		const steps = [STEPS[0], STEPS[1], { ...STEPS[2], optional: true }];
-		const { container } = render(Fixture, { props: { steps, root: { getText } } });
+		const { container } = await render(Fixture, { props: { steps, root: { getText } } });
 		expect(triggersOf(container)[2].hasAttribute('aria-describedby')).toBe(false);
 		await next().click();
 		await expect
 			.element(page.getByRole('button', { name: 'Account' }))
 			.toHaveAccessibleDescription('Done');
-		await expect.element(page.getByRole('status')).toHaveTextContent('2 out of 3');
+		await expect.element(page.getByRole('status')).toMatchTextContent('2 out of 3');
 		expect(getText).toHaveBeenCalledWith({ key: 'step', value: 'plan', index: 1, count: 3 });
 	});
 
 	it('gives the progress to CSS', async () => {
-		const { container } = render(Fixture, { props: {} });
+		const { container } = await render(Fixture, { props: {} });
 		const root = container.querySelector<HTMLElement>('[data-stepper-root]')!;
 		expect(root.style.getPropertyValue('--stepper-progress')).toBe('0%');
 		await next().click();
@@ -203,7 +205,7 @@ describe('Stepper.Root', () => {
 
 	it('goes past disabled steps in the two directions', async () => {
 		const steps = [STEPS[0], { ...STEPS[1], disabled: true }, STEPS[2]];
-		const { container } = render(Fixture, { props: { steps } });
+		const { container } = await render(Fixture, { props: { steps } });
 		await next().click();
 		expect(panelOf(container)).toBe('Review');
 		await back().click();
@@ -211,7 +213,7 @@ describe('Stepper.Root', () => {
 	});
 
 	it('lets the user go forward again to the step that they reached', async () => {
-		const { container } = render(Fixture, { props: { root: { defaultValue: 'review' } } });
+		const { container } = await render(Fixture, { props: { root: { defaultValue: 'review' } } });
 		await userEvent.click(triggersOf(container)[0]);
 		expect(statesOf(container)).toEqual(['current', 'upcoming', 'upcoming']);
 		expect(triggersOf(container)[2].disabled).toBe(false);
@@ -220,7 +222,7 @@ describe('Stepper.Root', () => {
 	});
 
 	it('resets the step and the completed steps', async () => {
-		const { container } = render(Fixture, { props: { root: { defaultValue: 'plan' } } });
+		const { container } = await render(Fixture, { props: { root: { defaultValue: 'plan' } } });
 		await next().click();
 		await page.getByRole('button', { name: 'Start again' }).click();
 		expect(panelOf(container)).toBe('Plan');
@@ -228,7 +230,7 @@ describe('Stepper.Root', () => {
 	});
 
 	it('disables all of the controls', async () => {
-		const { container } = render(Fixture, { props: { root: { disabled: true } } });
+		const { container } = await render(Fixture, { props: { root: { disabled: true } } });
 		for (const trigger of triggersOf(container)) expect(trigger.disabled).toBe(true);
 		await expect.element(next()).toBeDisabled();
 		await page.getByRole('button', { name: 'Go to review' }).click();
@@ -238,7 +240,7 @@ describe('Stepper.Root', () => {
 	describe('with `linear={false}`', () => {
 		it('goes to each step at once, with no check', async () => {
 			const validate = vi.fn(() => false);
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { root: { linear: false }, steps: withFirst({ validate }) }
 			});
 			await userEvent.click(triggersOf(container)[2]);
@@ -250,7 +252,9 @@ describe('Stepper.Root', () => {
 
 		it('goes to the step that is not complete at the end', async () => {
 			const onComplete = vi.fn();
-			const { container } = render(Fixture, { props: { root: { linear: false, onComplete } } });
+			const { container } = await render(Fixture, {
+				props: { root: { linear: false, onComplete } }
+			});
 			await userEvent.click(triggersOf(container)[2]);
 			await next().click();
 			expect(onComplete).not.toHaveBeenCalled();
@@ -271,7 +275,7 @@ describe('Stepper.Root', () => {
 	describe('checks', () => {
 		it('stays in the step and gives the message', async () => {
 			let answer: boolean | string = 'Use a work email';
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { steps: withFirst({ validate: () => answer }) }
 			});
 			await next().click();
@@ -280,7 +284,7 @@ describe('Stepper.Root', () => {
 			expect(container.querySelector('[data-stepper-item]')!.getAttribute('data-invalid')).toBe(
 				'true'
 			);
-			await expect.element(page.getByRole('status')).toHaveTextContent('Use a work email');
+			await expect.element(page.getByRole('status')).toMatchTextContent('Use a work email');
 			answer = false;
 			await next().click();
 			expect(textOf(container, 'error')).toBe('This step is not correct');
@@ -293,7 +297,7 @@ describe('Stepper.Root', () => {
 		it('is pending while an async check has no answer', async () => {
 			let answer!: (value: boolean) => void;
 			const validate = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
-			const { container } = render(Fixture, { props: { steps: withFirst({ validate }) } });
+			const { container } = await render(Fixture, { props: { steps: withFirst({ validate }) } });
 			await next().click();
 			expect(textOf(container, 'state')).toContain('pending');
 			await expect.element(next()).toHaveAttribute('aria-busy', 'true');
@@ -311,7 +315,7 @@ describe('Stepper.Root', () => {
 			let answer!: (value: boolean) => void;
 			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
 			const steps = withFirst({ validate });
-			const screen = render(Fixture, { props: { steps } });
+			const screen = await render(Fixture, { props: { steps } });
 			await next().click();
 			await screen.rerender({ steps: steps.map((step) => ({ ...step, invalid: false })) });
 			expect(textOf(screen.container, 'state')).toContain('pending');
@@ -333,7 +337,9 @@ describe('Stepper.Root', () => {
 				},
 				STEPS[2]
 			];
-			const { container } = render(Fixture, { props: { steps, root: { defaultValue: 'plan' } } });
+			const { container } = await render(Fixture, {
+				props: { steps, root: { defaultValue: 'plan' } }
+			});
 			await next().click();
 			await back().click();
 			expect(signal.aborted).toBe(true);
@@ -347,7 +353,7 @@ describe('Stepper.Root', () => {
 		it('is not pending after a check that throws', async () => {
 			let fail!: (error: Error) => void;
 			const validate = () => new Promise<boolean>((_, reject) => (fail = reject));
-			const { container } = render(Fixture, { props: { steps: withFirst({ validate }) } });
+			const { container } = await render(Fixture, { props: { steps: withFirst({ validate }) } });
 			const seen: unknown[] = [];
 			const onRejection = (event: PromiseRejectionEvent) => {
 				event.preventDefault();
@@ -369,7 +375,7 @@ describe('Stepper.Root', () => {
 				signal = options.signal;
 				return new Promise<boolean>(() => {});
 			};
-			const screen = render(Fixture, { props: { steps: withFirst({ validate }) } });
+			const screen = await render(Fixture, { props: { steps: withFirst({ validate }) } });
 			await next().click();
 			screen.unmount();
 			expect(signal.aborted).toBe(true);
@@ -377,7 +383,7 @@ describe('Stepper.Root', () => {
 
 		it('checks the fields of the panel first', async () => {
 			const validate = vi.fn(() => true);
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { steps: withFirst({ field: true, validate }) }
 			});
 			await next().click();
@@ -395,7 +401,7 @@ describe('Stepper.Root', () => {
 		it('checks before a trigger goes forward, and not before it goes back', async () => {
 			const validate = vi.fn(() => false);
 			const steps = [STEPS[0], { ...STEPS[1], validate }, STEPS[2]];
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { steps, value: 'plan', completed: ['account', 'plan'] }
 			});
 			await userEvent.click(triggersOf(container)[2]);
@@ -408,7 +414,7 @@ describe('Stepper.Root', () => {
 
 		it('goes past an optional step with no check', async () => {
 			const steps = withFirst({ optional: true, field: true });
-			const { container } = render(Fixture, { props: { steps } });
+			const { container } = await render(Fixture, { props: { steps } });
 			expect(triggersOf(container)[1].disabled).toBe(false);
 			await page.getByRole('button', { name: 'Skip' }).click();
 			expect(panelOf(container)).toBe('Plan');
@@ -421,7 +427,7 @@ describe('Stepper.Root', () => {
 
 	describe('focus', () => {
 		it('goes to the new panel after a button, and stays on a trigger', async () => {
-			const { container } = render(Fixture, { props: {} });
+			const { container } = await render(Fixture, { props: {} });
 			await next().click();
 			const panel = container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
 			await expect.poll(() => document.activeElement).toBe(panel);
@@ -432,18 +438,18 @@ describe('Stepper.Root', () => {
 
 		it('goes to the first field with `focusTarget="field"`, and nowhere with `none`', async () => {
 			const steps = [STEPS[0], { ...STEPS[1], field: true }, STEPS[2]];
-			const screen = render(Fixture, { props: { steps, root: { focusTarget: 'field' } } });
+			const screen = await render(Fixture, { props: { steps, root: { focusTarget: 'field' } } });
 			await next().click();
 			await expect.poll(() => document.activeElement).toBe(screen.container.querySelector('input'));
 			screen.unmount();
-			const { container } = render(Fixture, { props: { root: { focusTarget: 'none' } } });
+			const { container } = await render(Fixture, { props: { root: { focusTarget: 'none' } } });
 			await next().click();
 			await tick();
 			expect(document.activeElement).toBe(container.querySelector('[data-stepper-next]'));
 		});
 
 		it('keeps the focus also when the browser does not focus a button on a click', async () => {
-			const { container } = render(Fixture, { props: {} });
+			const { container } = await render(Fixture, { props: {} });
 			// Safari does not. This does the same in the other browsers.
 			container.addEventListener('mousedown', (event) => event.preventDefault());
 			await userEvent.click(triggersOf(container)[0]);
@@ -456,7 +462,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes to the new panel when a dialog around the stepper has the focus', async () => {
-			const { container } = render(Fixture, { props: { root: { linear: false } } });
+			const { container } = await render(Fixture, { props: { root: { linear: false } } });
 			// In Safari, a click on a button of the consumer gives the focus to the dialog.
 			container.tabIndex = -1;
 			container.addEventListener('mousedown', (event) => {
@@ -472,7 +478,7 @@ describe('Stepper.Root', () => {
 		it('does not take the focus from a different part of the page', async () => {
 			const outside = document.createElement('input');
 			document.body.append(outside);
-			const screen = render(Fixture, { props: { value: 'account' } });
+			const screen = await render(Fixture, { props: { value: 'account' } });
 			outside.focus();
 			await screen.rerender({ value: 'plan' });
 			expect(document.activeElement).toBe(outside);
@@ -492,7 +498,7 @@ describe('Stepper.Root', () => {
 			);
 
 		it('brings the start of the new step into view, forward and back', async () => {
-			const { container } = render(Fixture, { props: { panelClass: 'long-panel' } });
+			const { container } = await render(Fixture, { props: { panelClass: 'long-panel' } });
 			await next().click();
 			await expect.poll(() => topOf(container)).toBe(0);
 			await back().click();
@@ -500,7 +506,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('keeps the `scroll-margin-top` of the panel', async () => {
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { panelClass: 'long-panel anchored-panel' }
 			});
 			await next().click();
@@ -512,7 +518,7 @@ describe('Stepper.Root', () => {
 			// The indicator of a complete step moves the text of the list by 2px, and the scroll
 			// anchoring of the browser can follow it. This test is about the scroll of the stepper.
 			document.documentElement.style.overflowAnchor = 'none';
-			render(Fixture, { props: {} });
+			await render(Fixture, { props: {} });
 			window.scrollTo(0, 20);
 			await next().click();
 			await new Promise((resolve) => setTimeout(resolve, 100));
@@ -522,7 +528,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('brings the item into view in a vertical list', async () => {
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { inItem: true, panelClass: 'long-panel', root: { orientation: 'vertical' } }
 			});
 			await next().click();
@@ -550,7 +556,7 @@ describe('Stepper.Root', () => {
 		}
 
 		it.each(['ltr', 'rtl'] as const)('keeps the current step in view, %s', async (dir) => {
-			const { container } = render(Fixture, {
+			const { container } = await render(Fixture, {
 				props: { steps: many, listClass: 'narrow-list', dir }
 			});
 			for (let i = 0; i < 5; i++) {
@@ -565,7 +571,7 @@ describe('Stepper.Root', () => {
 
 		it('shows the current step from the start', async () => {
 			const props = { steps: many, listClass: 'narrow-list', root: { defaultValue: '5' } };
-			const { container } = render(Fixture, { props });
+			const { container } = await render(Fixture, { props });
 			await expect.poll(() => isCurrentInList(container)).toBe(true);
 		});
 	});
@@ -585,7 +591,7 @@ describe('Stepper.Root', () => {
 		it('gets the focus and its message, in a step to complete', async () => {
 			const onInvalid = vi.fn((event: Event) => event.preventDefault());
 			const steps = withFirst({ field: true });
-			const { container } = render(Fixture, { props: { steps, root: { linear: false } } });
+			const { container } = await render(Fixture, { props: { steps, root: { linear: false } } });
 			container.querySelector('input')!.addEventListener('invalid', onInvalid);
 			await userEvent.click(triggersOf(container)[2]);
 			await next().click();
@@ -596,7 +602,7 @@ describe('Stepper.Root', () => {
 		it('gets them in a step that the user did not open', async () => {
 			const steps = [STEPS[0], { ...STEPS[1], field: true }, STEPS[2]];
 			const props = { steps, value: 'review', completed: ['account'], root: { linear: false } };
-			const { container } = render(Fixture, { props });
+			const { container } = await render(Fixture, { props });
 			await next().click();
 			await expectReport(container);
 		});
@@ -610,7 +616,7 @@ describe('Stepper.Root', () => {
 				forceMount: true,
 				root: { linear: false, focusTarget: 'none' as const }
 			};
-			const { container } = render(Fixture, { props });
+			const { container } = await render(Fixture, { props });
 			await next().click();
 			await expectReport(container);
 		});
@@ -620,7 +626,7 @@ describe('Stepper.Root', () => {
 		let answer!: (value: boolean) => void;
 		const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
 		const steps = withFirst({ field: true, validate });
-		const { container } = render(Fixture, { props: { steps } });
+		const { container } = await render(Fixture, { props: { steps } });
 		const field = container.querySelector('input')!;
 		await userEvent.fill(field, 'a');
 		await next().click();
@@ -634,7 +640,7 @@ describe('Stepper.Root', () => {
 	});
 
 	it('gives the focus to the first step when the button of a reset goes away', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { againAtEnd: true, inItem: true, root: { orientation: 'vertical' } }
 		});
 		await next().click();
@@ -650,8 +656,8 @@ describe('Stepper.Root', () => {
 	});
 
 	// Alt and an arrow is the history of the browser.
-	it('leaves a key of a trigger with a modifier to the browser', () => {
-		const { container } = render(Fixture, { props: { root: { linear: false } } });
+	it('leaves a key of a trigger with a modifier to the browser', async () => {
+		const { container } = await render(Fixture, { props: { root: { linear: false } } });
 		const trigger = triggersOf(container)[1];
 		trigger.focus();
 		for (const modifier of ['altKey', 'ctrlKey', 'metaKey'] as const) {
@@ -669,7 +675,7 @@ describe('Stepper.Root', () => {
 	// The focus goes to the field of the next step while the key is still down.
 	it('does not go on for a repeat of a held `Enter`', async () => {
 		const steps = [{ ...STEPS[0], field: true }, STEPS[1], STEPS[2]];
-		const { container } = render(Fixture, { props: { steps, inForm: true } });
+		const { container } = await render(Fixture, { props: { steps, inForm: true } });
 		const field = container.querySelector('input')!;
 		await userEvent.fill(field, 'a');
 		const init = { key: 'Enter', repeat: true, bubbles: true, cancelable: true };
@@ -690,7 +696,7 @@ describe('Stepper.Root', () => {
 				{ value: 'plan', title: 'Plan' },
 				{ value: 'review', title: 'Review' }
 			];
-			const screen = render(Fixture, { props: { steps } });
+			const screen = await render(Fixture, { props: { steps } });
 			await screen.rerender({
 				steps: steps.map((step, index) => (index === at ? { ...step } : step))
 			});
@@ -700,7 +706,7 @@ describe('Stepper.Root', () => {
 
 		it('follows the page when a step comes in a wrapper that the list had', async () => {
 			const props = { steps: ['account', 'plan'], leave: { duration: 0 }, first: null };
-			const screen = render(LeaveFixture, { props });
+			const screen = await render(LeaveFixture, { props });
 			await screen.rerender({ ...props, first: 'intro' });
 			await expect.poll(() => namesOf(screen.container)).toEqual(['1intro', '2account', '3plan']);
 		});
@@ -708,7 +714,7 @@ describe('Stepper.Root', () => {
 		it.each([0, 1, 2])('follows the page with a new value in its place at %i', async (at) => {
 			const steps = ['account', 'plan', 'review'];
 			const props = { steps, leave: { duration: 0 }, byIndex: true };
-			const screen = render(LeaveFixture, { props });
+			const screen = await render(LeaveFixture, { props });
 			const next = steps.map((step, index) => (index === at ? 'profile' : step));
 			await screen.rerender({ ...props, steps: next });
 			await expect
@@ -751,7 +757,7 @@ describe('Stepper.Root', () => {
 				'completed completed completed current upcoming'
 			]
 		])('takes the order of the page: %s', async (_, presses, values, value, direction, states) => {
-			const screen = render(Fixture, { props: { steps: stepsOf('abc') } });
+			const screen = await render(Fixture, { props: { steps: stepsOf('abc') } });
 			for (let press = 0; press < presses; press++) await next().click();
 			await screen.rerender({ steps: stepsOf(values), value });
 			await expect.poll(() => panelOf(screen.container)).toBe(value);
@@ -770,7 +776,7 @@ describe('Stepper.Root', () => {
 
 		// Svelte warns when code reads a prop of a part that is gone.
 		it('gives no warning when the trigger with the focus goes away', async () => {
-			const screen = render(Fixture, { props: { steps: STEPS } });
+			const screen = await render(Fixture, { props: { steps: STEPS } });
 			triggersOf(screen.container)[0].focus();
 			const warn = vi.spyOn(console, 'warn');
 			await screen.rerender({ steps: STEPS.slice(1) });
@@ -781,7 +787,7 @@ describe('Stepper.Root', () => {
 
 		it('gives no warning when the whole stepper goes away', async () => {
 			const props = { steps: ['account', 'plan', 'review'], leave: { duration: 0 } };
-			const screen = render(LeaveFixture, { props });
+			const screen = await render(LeaveFixture, { props });
 			triggersOf(screen.container)[0].focus();
 			// The props change before, thus a read of them after the unmount finds them stale.
 			await screen.rerender({ ...props, steps: ['plan', 'review'] });
@@ -794,7 +800,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes to the panel of the step that takes its place', async () => {
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender({ steps: withFields.slice(1) });
 			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
@@ -803,7 +809,7 @@ describe('Stepper.Root', () => {
 
 		it('goes to its first field with `focusTarget="field"`', async () => {
 			const props = { steps: withFields, root: { focusTarget: 'field' as const } };
-			const screen = render(Fixture, { props });
+			const screen = await render(Fixture, { props });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender({ steps: withFields.slice(1) });
 			await expect
@@ -814,7 +820,7 @@ describe('Stepper.Root', () => {
 		it.each(['panel', 'none'] as const)(
 			'goes from a trigger to the trigger of the current step, with `focusTarget="%s"`',
 			async (focusTarget) => {
-				const screen = render(Fixture, { props: { root: { focusTarget } } });
+				const screen = await render(Fixture, { props: { root: { focusTarget } } });
 				triggersOf(screen.container)[0].focus();
 				await screen.rerender({ steps: STEPS.slice(1) });
 				await expect.poll(() => document.activeElement).toBe(triggersOf(screen.container)[0]);
@@ -824,7 +830,7 @@ describe('Stepper.Root', () => {
 
 		it('goes from a panel to the trigger with `focusTarget="none"`', async () => {
 			const props = { steps: withFields, root: { focusTarget: 'none' as const } };
-			const screen = render(Fixture, { props });
+			const screen = await render(Fixture, { props });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender({ steps: withFields.slice(1) });
 			await expect.poll(() => document.activeElement).toBe(triggersOf(screen.container)[0]);
@@ -832,14 +838,14 @@ describe('Stepper.Root', () => {
 
 		it('goes to the current step when the trigger of a different one goes away', async () => {
 			const props = { root: { linear: false } };
-			const screen = render(Fixture, { props });
+			const screen = await render(Fixture, { props });
 			triggersOf(screen.container)[2].focus();
 			await screen.rerender({ steps: STEPS.slice(0, 2) });
 			await expect.poll(() => document.activeElement).toBe(triggersOf(screen.container)[0]);
 		});
 
 		it('follows a consumer that sets the new value in the same change', async () => {
-			const screen = render(Fixture, { props: { steps: withFields, value: 'account' } });
+			const screen = await render(Fixture, { props: { steps: withFields, value: 'account' } });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender({ steps: withFields.slice(1), value: 'review' });
 			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
@@ -850,7 +856,7 @@ describe('Stepper.Root', () => {
 			let answer!: (value: boolean) => void;
 			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
 			const steps = [{ ...withFields[0], validate }, ...withFields.slice(1)];
-			const screen = render(Fixture, { props: { steps, inForm: true } });
+			const screen = await render(Fixture, { props: { steps, inForm: true } });
 			const field = screen.container.querySelector('input')!;
 			await userEvent.fill(field, 'a');
 			await userEvent.keyboard('{Enter}');
@@ -867,7 +873,7 @@ describe('Stepper.Root', () => {
 		it('leaves a focus that is in a different part of the page', async () => {
 			const outside = document.createElement('input');
 			document.body.append(outside);
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			screen.container.querySelector('input')!.focus();
 			outside.focus();
 			await screen.rerender({ steps: withFields.slice(1) });
@@ -877,7 +883,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('takes no focus after the user left the stepper', async () => {
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			const field = screen.container.querySelector('input')!;
 			field.focus();
 			// As a press on the page does.
@@ -904,7 +910,7 @@ describe('Stepper.Root', () => {
 			]
 		])('takes no focus later for %s', async (_, change) => {
 			const props = { steps: withFields, forceMount: 'forceMount' in change };
-			const screen = render(Fixture, { props });
+			const screen = await render(Fixture, { props });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender(change);
 			await frames();
@@ -915,7 +921,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('takes no focus later for a control that removed itself', async () => {
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			const button = document.createElement('button');
 			panelIn(screen.container)!.append(button);
 			button.focus();
@@ -927,7 +933,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes on after new props for the steps and then a removal', async () => {
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			const field = screen.container.querySelector('input')!;
 			field.focus();
 			const steps = withFields.map((step) => ({ ...step }));
@@ -939,7 +945,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes on when the step goes away one change after its new value', async () => {
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			screen.container.querySelector('input')!.focus();
 			// No frame between the two changes.
 			const first = screen.rerender({ value: 'review' });
@@ -958,7 +964,7 @@ describe('Stepper.Root', () => {
 			async (_, leave, panels, next) => {
 				const steps = ['account', 'plan', 'review'];
 				const props = { steps, leave, panels, value: next && 'account' };
-				const screen = render(LeaveFixture, { props });
+				const screen = await render(LeaveFixture, { props });
 				screen.container.querySelector('input')!.focus();
 				await screen.rerender({ ...props, steps: steps.slice(1), value: next });
 				const held = () => document.activeElement?.closest('[data-stepper-content]');
@@ -970,14 +976,14 @@ describe('Stepper.Root', () => {
 
 		it('goes on when an item that is keyed by its place takes the next step', async () => {
 			const props = { steps: ['account', 'plan', 'review'], leave: { duration: 0 }, byIndex: true };
-			const screen = render(LeaveFixture, { props });
+			const screen = await render(LeaveFixture, { props });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender({ ...props, steps: ['plan', 'review'] });
 			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
 		});
 
 		it('takes no focus when the stepper itself goes away', async () => {
-			const screen = render(Fixture, { props: { steps: withFields } });
+			const screen = await render(Fixture, { props: { steps: withFields } });
 			const field = screen.container.querySelector('input')!;
 			field.focus();
 			const focus = vi.spyOn(HTMLElement.prototype, 'focus');
@@ -990,7 +996,7 @@ describe('Stepper.Root', () => {
 
 		// With no step there is nothing to focus, and a later change must not move the focus.
 		it('does nothing when the last step that is left goes away', async () => {
-			const screen = render(Fixture, { props: { steps: [withFields[0]] } });
+			const screen = await render(Fixture, { props: { steps: [withFields[0]] } });
 			screen.container.querySelector('input')!.focus();
 			await screen.rerender({ steps: [] });
 			await settle();
@@ -1003,14 +1009,14 @@ describe('Stepper.Root', () => {
 	});
 
 	it('announces the new step', async () => {
-		render(Fixture, { props: {} });
+		await render(Fixture, { props: {} });
 		await next().click();
-		await expect.element(page.getByRole('status')).toHaveTextContent('Step 2 of 3');
+		await expect.element(page.getByRole('status')).toMatchTextContent('Step 2 of 3');
 	});
 
 	describe('dynamic steps', () => {
 		it('puts a new step in the order of the page', async () => {
-			const screen = render(Fixture, { props: { steps: [STEPS[0], STEPS[2]] } });
+			const screen = await render(Fixture, { props: { steps: [STEPS[0], STEPS[2]] } });
 			await screen.rerender({ steps: STEPS });
 			await expect.poll(() => textOf(screen.container, 'state')).toBe('1/3 0% first');
 			await next().click();
@@ -1020,7 +1026,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('follows a new order', async () => {
-			const screen = render(Fixture, { props: { steps: STEPS } });
+			const screen = await render(Fixture, { props: { steps: STEPS } });
 			await screen.rerender({ steps: [STEPS[0], STEPS[2], STEPS[1]] });
 			await expect
 				.poll(() => screen.container.querySelectorAll('[data-stepper-indicator]')[1].textContent)
@@ -1031,14 +1037,16 @@ describe('Stepper.Root', () => {
 
 		it('does not go to a disabled step when the current one goes away', async () => {
 			const last = { ...STEPS[2], disabled: true };
-			const screen = render(Fixture, { props: { steps: [STEPS[0], STEPS[1], last] } });
+			const screen = await render(Fixture, { props: { steps: [STEPS[0], STEPS[1], last] } });
 			await screen.rerender({ value: 'plan' });
 			await screen.rerender({ steps: [STEPS[0], last], value: 'plan' });
 			await expect.poll(() => panelOf(screen.container)).toBe('Account');
 		});
 
 		it('goes to the step in its place when the current one goes away', async () => {
-			const screen = render(Fixture, { props: { steps: STEPS, root: { defaultValue: 'plan' } } });
+			const screen = await render(Fixture, {
+				props: { steps: STEPS, root: { defaultValue: 'plan' } }
+			});
 			await screen.rerender({ steps: [STEPS[0], STEPS[2]], value: 'plan' });
 			await expect.poll(() => panelOf(screen.container)).toBe('Review');
 			await screen.rerender({ steps: [STEPS[0]], value: 'review' });
@@ -1049,14 +1057,14 @@ describe('Stepper.Root', () => {
 	});
 
 	describe('in a form', () => {
-		const setup = (steps: TestStep[], root = {}, onreset?: (event: Event) => void) => {
+		const setup = async (steps: TestStep[], root = {}, onreset?: (event: Event) => void) => {
 			const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
 			const props = { steps, root, inForm: true, onsubmit, onreset };
-			return { onsubmit, ...render(Fixture, { props }) };
+			return { onsubmit, ...(await render(Fixture, { props })) };
 		};
 
 		it('sends the fields of all the steps at the end, and not before', async () => {
-			const { container, onsubmit } = setup([
+			const { container, onsubmit } = await setup([
 				{ ...STEPS[0], field: true },
 				{ ...STEPS[1], field: true }
 			]);
@@ -1074,7 +1082,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes to the next step with `Enter`', async () => {
-			const { container, onsubmit } = setup([
+			const { container, onsubmit } = await setup([
 				{ ...STEPS[0], field: true },
 				{ ...STEPS[1], field: true }
 			]);
@@ -1085,7 +1093,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('ignores an `Enter` that ends an IME composition', async () => {
-			const { container } = setup([{ ...STEPS[0], field: true }, STEPS[1]]);
+			const { container } = await setup([{ ...STEPS[0], field: true }, STEPS[1]]);
 			const field = container.querySelector('input')!;
 			field.value = 'x';
 			field.dispatchEvent(
@@ -1096,7 +1104,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('makes a submit button in the middle go to the next step', async () => {
-			const { container, onsubmit } = setup(STEPS);
+			const { container, onsubmit } = await setup(STEPS);
 			const send = page.getByRole('button', { name: 'Send' });
 			await send.click();
 			expect(panelOf(container)).toBe('Plan');
@@ -1108,7 +1116,7 @@ describe('Stepper.Root', () => {
 		it('waits for the check of the last step before a submit', async () => {
 			let answer!: (value: boolean) => void;
 			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
-			const { onsubmit } = setup([{ ...STEPS[0], validate }]);
+			const { onsubmit } = await setup([{ ...STEPS[0], validate }]);
 			await page.getByRole('button', { name: 'Send' }).click();
 			expect(onsubmit).not.toHaveBeenCalled();
 			answer(true);
@@ -1116,7 +1124,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes to the panel with the field that is not correct', async () => {
-			const { container, onsubmit } = setup([{ ...STEPS[0], field: true }, STEPS[1]], {
+			const { container, onsubmit } = await setup([{ ...STEPS[0], field: true }, STEPS[1]], {
 				linear: false
 			});
 			await userEvent.click(triggersOf(container)[1]);
@@ -1126,7 +1134,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('goes back to the start with a reset of the form', async () => {
-			const { container } = setup(STEPS);
+			const { container } = await setup(STEPS);
 			await next().click();
 			await page.getByRole('button', { name: 'Reset the form' }).click();
 			expect(panelOf(container)).toBe('Account');
@@ -1135,7 +1143,7 @@ describe('Stepper.Root', () => {
 
 		it('stays on its step when the page stops the reset', async () => {
 			const onreset = vi.fn((event: Event) => event.preventDefault());
-			const { container } = setup(STEPS, {}, onreset);
+			const { container } = await setup(STEPS, {}, onreset);
 			await next().click();
 			await page.getByRole('button', { name: 'Reset the form' }).click();
 			expect(onreset).toHaveBeenCalledOnce();
@@ -1144,7 +1152,7 @@ describe('Stepper.Root', () => {
 		});
 
 		it('lets the browser put a native field of a panel back to its default', async () => {
-			const { container } = setup([{ value: 'account', field: true }, { value: 'plan' }]);
+			const { container } = await setup([{ value: 'account', field: true }, { value: 'plan' }]);
 			const field = container.querySelector('input')!;
 			field.defaultValue = 'first';
 			await userEvent.fill(field, 'other');
@@ -1161,7 +1169,7 @@ describe('Stepper.Root', () => {
 			document.body.append(form);
 			const onsubmit = vi.fn((event: Event) => event.preventDefault());
 			form.addEventListener('submit', onsubmit);
-			const screen = render(Fixture, { props: {}, target: form });
+			const screen = await render(Fixture, { props: {}, target: form });
 			form.requestSubmit();
 			expect(onsubmit).not.toHaveBeenCalled();
 			screen.unmount();
@@ -1182,7 +1190,9 @@ describe('Stepper.Root', () => {
 		'Content',
 		'Previous',
 		'Next'
-	] as const)('tells where %s must be', (part) => {
-		expect(() => render(Orphan, { props: { part } })).toThrow(/must be used inside a Stepper\./);
+	] as const)('tells where %s must be', async (part) => {
+		await expect(render(Orphan, { props: { part } })).rejects.toThrow(
+			/must be used inside a Stepper\./
+		);
 	});
 });

@@ -15,9 +15,9 @@ type Field = {
 	marked: () => string | null;
 };
 
-const components: Record<string, (readonly: boolean, dir: 'ltr' | 'rtl') => Field> = {
-	ComboBox(readonly, dir) {
-		const { container } = render(ComboBoxFixture, { props: { value: [...TAGS], readonly } });
+const components: Record<string, (readonly: boolean, dir: 'ltr' | 'rtl') => Promise<Field>> = {
+	async ComboBox(readonly, dir) {
+		const { container } = await render(ComboBoxFixture, { props: { value: [...TAGS], readonly } });
 		(container as HTMLElement).dir = dir;
 		return {
 			input: container.querySelector<HTMLInputElement>('[role="combobox"]')!,
@@ -27,8 +27,12 @@ const components: Record<string, (readonly: boolean, dir: 'ltr' | 'rtl') => Fiel
 				container.querySelector('[data-tag-id][data-focused]')?.textContent!.trim() ?? null
 		};
 	},
-	TagsInput(readonly, dir) {
-		const { container, field } = renderTagsInput({ initial: [...TAGS], root: { readonly }, dir });
+	async TagsInput(readonly, dir) {
+		const { container, field } = await renderTagsInput({
+			initial: [...TAGS],
+			root: { readonly },
+			dir
+		});
 		return { input: field, tags: () => tagsOf(container), marked: () => activeTag(container) };
 	}
 };
@@ -73,7 +77,7 @@ describe.each(Object.entries(components))('the keys of the tags of %s', (_, moun
 				.replaceAll('→', dir === 'ltr' ? '{ArrowRight}' : '{ArrowLeft}');
 
 		async function run(readonly: boolean, [text, tags, marked]: (typeof cases)[number]) {
-			const field = mount(readonly, dir);
+			const field = await mount(readonly, dir);
 			await expect.poll(field.tags).toEqual(TAGS);
 			field.input.focus();
 			await userEvent.keyboard(keys(text));
@@ -88,7 +92,7 @@ describe.each(Object.entries(components))('the keys of the tags of %s', (_, moun
 		it.each(readonlyCases)('read-only: %s', (...row) => run(true, row));
 
 		it('does not remove a tag while the user holds Backspace in the empty field', async () => {
-			const field = mount(false, dir);
+			const field = await mount(false, dir);
 			field.input.focus();
 			const event = new KeyboardEvent('keydown', {
 				key: 'Backspace',
@@ -102,7 +106,7 @@ describe.each(Object.entries(components))('the keys of the tags of %s', (_, moun
 		});
 
 		it('stays in the text while the caret is not at its start', async () => {
-			const field = mount(false, dir);
+			const field = await mount(false, dir);
 			field.input.focus();
 			await userEvent.keyboard('ab');
 			field.input.setSelectionRange(1, 1);

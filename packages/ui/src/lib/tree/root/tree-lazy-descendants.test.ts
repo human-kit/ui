@@ -72,10 +72,10 @@ type LazyProps = {
 	virtual?: boolean;
 };
 
-function renderTree(props: LazyProps = {}) {
+async function renderTree(props: LazyProps = {}) {
 	let context: TreeContext | undefined;
 	const emitted: string[][] = [];
-	const screen = render(TreeLazyTest, {
+	const screen = await render(TreeLazyTest, {
 		selectionPropagation: 'descendants',
 		...props,
 		onSelectionChange: (keys: Set<string | number>) => emitted.push([...keys].map(String)),
@@ -102,8 +102,8 @@ afterEach(async () => {
 
 for (const virtual of [false, true]) {
 	describe(`Tree: lazy descendant propagation (${virtual ? 'virtualized' : 'plain'})`, () => {
-		it('mounts nothing under closed branches until something needs it', () => {
-			renderTree({ virtual });
+		it('mounts nothing under closed branches until something needs it', async () => {
+			await renderTree({ virtual });
 			flushSync();
 
 			expect(row('labs')?.getAttribute('aria-expanded')).toBe('false');
@@ -113,7 +113,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('checking a closed branch emits every descendant key, and mounts only that branch', async () => {
-			const { emitted, context } = renderTree({ virtual });
+			const { emitted, context } = await renderTree({ virtual });
 			flushSync();
 
 			clickCheckbox('labs');
@@ -133,7 +133,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('unchecking a child under a selected branch emits the keys of its unopened siblings', async () => {
-			const { emitted } = renderTree({
+			const { emitted } = await renderTree({
 				virtual,
 				defaultExpandedKeys: ['labs'],
 				selectedKeys: new Set(['labs'])
@@ -149,7 +149,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('unchecking a closed branch also drops the selected keys deep inside it', async () => {
-			const { emitted } = renderTree({ virtual, selectedKeys: new Set(['labs', 'march']) });
+			const { emitted } = await renderTree({ virtual, selectedKeys: new Set(['labs', 'march']) });
 			await expect.poll(() => checked('labs')).toBe('true');
 			expect(mounts('march')).toBe(0);
 
@@ -160,7 +160,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('checking another branch keeps the full subtree of a preselected closed one', async () => {
-			const { emitted } = renderTree({ virtual, selectedKeys: new Set(['labs']) });
+			const { emitted } = await renderTree({ virtual, selectedKeys: new Set(['labs']) });
 			flushSync();
 
 			clickCheckbox('scans');
@@ -171,7 +171,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('turns a closed branch mixed once the background registration reaches it', async () => {
-			const { context } = renderTree({ virtual, selectedKeys: new Set(['april']) });
+			const { context } = await renderTree({ virtual, selectedKeys: new Set(['april']) });
 			flushSync();
 			expect(checked('labs')).toBe('false');
 			expect(context().isBackgroundRegistrationPending()).toBe(true);
@@ -186,7 +186,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('renders a hinted branch mixed before its subtree registers', async () => {
-			renderTree({
+			await renderTree({
 				virtual,
 				selectedKeys: new Set(['april']),
 				partiallySelectedKeys: ['labs', 'blood']
@@ -200,8 +200,8 @@ for (const virtual of [false, true]) {
 			expect(checked('labs')).toBe('mixed');
 		});
 
-		it('stops the background registration when the tree unmounts', () => {
-			const { screen } = renderTree({ virtual });
+		it('stops the background registration when the tree unmounts', async () => {
+			const { screen } = await renderTree({ virtual });
 			flushSync();
 			expect(idle.pending()).toBe(1);
 
@@ -220,7 +220,7 @@ for (const virtual of [false, true]) {
 		}
 
 		it('checks a branch when every child is checked by hand, at each level', async () => {
-			const { emitted } = renderTree({ virtual, defaultExpandedKeys: open });
+			const { emitted } = await renderTree({ virtual, defaultExpandedKeys: open });
 			await expect.poll(() => checked('march')).toBe('false');
 
 			clickCheckbox('march');
@@ -238,7 +238,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('turns a checked branch mixed when a child is unchecked, and checked when it is checked again', async () => {
-			const { emitted } = renderTree({
+			const { emitted } = await renderTree({
 				virtual,
 				defaultExpandedKeys: open,
 				selectedKeys: new Set(['labs'])
@@ -257,7 +257,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('unchecks the subtree of a branch that is checked only through its children', async () => {
-			const { emitted, context } = renderTree({
+			const { emitted, context } = await renderTree({
 				virtual,
 				defaultExpandedKeys: open,
 				selectedKeys: new Set(['march', 'april', 'hormones'])
@@ -279,7 +279,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('checks a closed branch that is not mounted when its last child is checked', async () => {
-			const { emitted, context } = renderTree({ virtual, selectedKeys: new Set(['blood']) });
+			const { emitted, context } = await renderTree({ virtual, selectedKeys: new Set(['blood']) });
 			flushSync();
 			expect(mounts('hormones')).toBe(0);
 
@@ -290,7 +290,10 @@ for (const virtual of [false, true]) {
 		});
 
 		it('checks a closed branch once the background registration finds all its children checked', async () => {
-			const { context } = renderTree({ virtual, selectedKeys: new Set(['blood', 'hormones']) });
+			const { context } = await renderTree({
+				virtual,
+				selectedKeys: new Set(['blood', 'hormones'])
+			});
 			flushSync();
 			expect(checked('labs')).toBe('false');
 
@@ -301,7 +304,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('ignores a disabled child, in the two directions', async () => {
-			const { emitted } = renderTree({
+			const { emitted } = await renderTree({
 				virtual,
 				defaultExpandedKeys: open,
 				disabledKeys: ['hormones']
@@ -320,7 +323,7 @@ for (const virtual of [false, true]) {
 		});
 
 		it('passes the state up through a disabled branch, which stays out of the keys', async () => {
-			const { emitted } = renderTree({
+			const { emitted } = await renderTree({
 				virtual,
 				defaultExpandedKeys: open,
 				disabledKeys: ['blood']

@@ -35,7 +35,7 @@ describe('the category labels of Chart.Axis', () => {
 			await page.viewport(width, 720);
 			for (const categories of [WATERFALL, MONTHS]) {
 				for (const dir of ['ltr', 'rtl'] as const) {
-					const { unmount } = render(BandLabelsTest, { categories, dir });
+					const { unmount } = await render(BandLabelsTest, { categories, dir });
 					flushSync();
 					const first = texts();
 					expect(space()).toBeGreaterThan(1);
@@ -49,14 +49,14 @@ describe('the category labels of Chart.Axis', () => {
 	}
 
 	it('shows every label that has room, also with one long label among short ones', async () => {
-		render(BandLabelsTest, { categories: ['A', 'B', 'A long name', 'C', 'D'] });
+		await render(BandLabelsTest, { categories: ['A', 'B', 'A long name', 'C', 'D'] });
 		await page.viewport(400, 720);
 		await frame();
 		expect(texts()).toEqual(['A', 'B', 'A long name', 'C', 'D']);
 	});
 
 	it('gives the same labels at a width from a resize in the two directions', async () => {
-		render(BandLabelsTest, { categories: MONTHS });
+		await render(BandLabelsTest, { categories: MONTHS });
 		const seen = new Map<number, string>();
 		const widths = [1200, 700, 480, 340];
 		for (const width of [...widths, ...widths.toReversed()]) {
@@ -73,7 +73,7 @@ describe('the category labels of Chart.Axis', () => {
 
 	it('measures no label again for a resize or new values', async () => {
 		await page.viewport(390, 720);
-		const { rerender } = render(BandLabelsTest, { categories: MONTHS });
+		const { rerender } = await render(BandLabelsTest, { categories: MONTHS });
 		await frame();
 		const shown = texts().length;
 		const read = vi.spyOn(SVGTextContentElement.prototype, 'getComputedTextLength');
@@ -90,7 +90,7 @@ describe('the category labels of Chart.Axis', () => {
 
 	it('takes new labels, another size of the text, and a chart that was hidden', async () => {
 		await page.viewport(390, 720);
-		const { rerender } = render(BandLabelsTest, { categories: WATERFALL, hidden: true });
+		const { rerender } = await render(BandLabelsTest, { categories: WATERFALL, hidden: true });
 		await frame();
 		await rerender({ categories: WATERFALL, hidden: false });
 		await frame();
@@ -114,7 +114,7 @@ describe('the category labels of Chart.Axis', () => {
 
 	it('has the same ticks on two axes with two sizes of text, and in the grid', async () => {
 		await page.viewport(390, 720);
-		const { rerender } = render(BandLabelsTest, { categories: WATERFALL, two: true });
+		const { rerender } = await render(BandLabelsTest, { categories: WATERFALL, two: true });
 		await frame();
 		const count = (selector: string) => document.querySelectorAll(selector).length;
 		expect(count('[data-axis="bottom"] [data-tick]')).toBeLessThan(WATERFALL.length);
@@ -129,7 +129,7 @@ describe('the category labels of Chart.Axis', () => {
 
 	it('leaves the categories of a vertical axis as they are', async () => {
 		await page.viewport(390, 720);
-		render(BandLabelsTest, { categories: WATERFALL, horizontal: true });
+		await render(BandLabelsTest, { categories: WATERFALL, horizontal: true });
 		await frame();
 		expect(document.querySelectorAll('[data-axis="left"] [data-tick]')).toHaveLength(7);
 	});

@@ -25,9 +25,9 @@ const stems = () =>
 	[...document.querySelectorAll('[data-stems]')].map((path) => path.getAttribute('d'));
 
 describe('Chart.Lollipop', () => {
-	it('draws a stem from zero to each value, and a head at the value', () => {
+	it('draws a stem from zero to each value, and a head at the value', async () => {
 		// Two bands of 100 pixels, and a domain from 0 to 10 on 100 pixels.
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		expect(places()).toEqual(['translate(50,0)', 'translate(150,60)']);
 		expect(stems()).toEqual(['M50,100V0M150,100V60']);
 		expect(names()).toEqual(['a, 10', 'b, 4']);
@@ -38,17 +38,17 @@ describe('Chart.Lollipop', () => {
 		]);
 	});
 
-	it('goes down from zero for a negative value', () => {
+	it('goes down from zero for a negative value', async () => {
 		const rows = [
 			{ k: 'a', v: 10 },
 			{ k: 'b', v: -10 }
 		];
-		render(MarkTest, { ...base, root: { ...base.root, data: rows } });
+		await render(MarkTest, { ...base, root: { ...base.root, data: rows } });
 		expect(stems()).toEqual(['M50,50V0M150,50V100']);
 	});
 
 	it('is horizontal with the categories on y', async () => {
-		render(MarkTest, {
+		await render(MarkTest, {
 			mark: 'Lollipop',
 			scales: { y: 'band' },
 			root: { data, x: 'v', y: 'k' }
@@ -60,14 +60,14 @@ describe('Chart.Lollipop', () => {
 		expect(focusedName()).toBe('b, 4');
 	});
 
-	it('puts the stems of the series side by side', () => {
+	it('puts the stems of the series side by side', async () => {
 		// 80 pixels of each band for two series: the middles are 20 pixels from the middle of the band.
-		render(MarkTest, { ...base, root: { ...base.root, data: pairs, series: 's' } });
+		await render(MarkTest, { ...base, root: { ...base.root, data: pairs, series: 's' } });
 		expect(stems()).toEqual(['M30,100V75M130,100V37.5', 'M70,100V0M170,100V37.5']);
 	});
 
-	it('draws one stem between the points of a category with stem="range"', () => {
-		render(MarkTest, {
+	it('draws one stem between the points of a category with stem="range"', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { stem: 'range' },
 			root: { ...base.root, data: pairs, series: 's' }
@@ -82,8 +82,8 @@ describe('Chart.Lollipop', () => {
 		]);
 	});
 
-	it('gives each series a shape, and the legend the same shape', () => {
-		render(MarkTest, { ...base, root: { ...base.root, data: pairs, series: 's' } });
+	it('gives each series a shape, and the legend the same shape', async () => {
+		await render(MarkTest, { ...base, root: { ...base.root, data: pairs, series: 's' } });
 		const symbols = [...document.querySelectorAll('[data-mark] [data-symbol]')].map((g) =>
 			g.getAttribute('data-symbol')
 		);
@@ -92,7 +92,7 @@ describe('Chart.Lollipop', () => {
 	});
 
 	it('finds a value from a pointer on its stem', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 52, y: 90 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['a']);
@@ -106,7 +106,7 @@ describe('Chart.Lollipop', () => {
 			{ k: 1, v: 2 },
 			{ k: 2, v: 3 }
 		];
-		render(MarkTest, { mark: 'Lollipop', root: { data: rows, x: 'k', y: 'v' } });
+		await render(MarkTest, { mark: 'Lollipop', root: { data: rows, x: 'k', y: 'v' } });
 		points()[0].focus();
 		await userEvent.keyboard('{Home}{ArrowRight}');
 		expect(focusedName()).toBe('2, 3');

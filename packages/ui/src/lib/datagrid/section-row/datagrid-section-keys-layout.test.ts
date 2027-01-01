@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe('a section row coming and going', () => {
 	it('neither measures the table again nor rewrites the column width rules', async () => {
-		const screen = render(SectionRowTest, { items: base, declareSections: true });
+		const screen = await render(SectionRowTest, { items: base, declareSections: true });
 		// Settled: the first measure, and the observer's first report of the container.
 		await frame();
 		await frame();
@@ -53,7 +53,7 @@ describe('a section row coming and going', () => {
 	});
 
 	it('still keeps the new section out of the rows a select-all picks', async () => {
-		const screen = render(SectionRowTest, { items: base, declareSections: true });
+		const screen = await render(SectionRowTest, { items: base, declareSections: true });
 		await frame();
 		await screen.rerender({ items: loading, declareSections: true });
 		await frame();

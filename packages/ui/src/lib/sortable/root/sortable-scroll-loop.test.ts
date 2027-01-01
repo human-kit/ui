@@ -20,7 +20,7 @@ async function hold(
 	options: { count?: number; spacer?: number; animated?: boolean } = {}
 ) {
 	const horizontal = orientation === 'horizontal';
-	render(ScrollLoopTest, { orientation, grows, ...options });
+	await render(ScrollLoopTest, { orientation, grows, ...options });
 	const scroller = byTestId('scroller');
 	const read = () => (horizontal ? scroller.scrollLeft : scroller.scrollTop);
 	const max = () =>
@@ -114,7 +114,7 @@ describe('Sortable autoscroll at an end of a scroller', () => {
 	it.each([false, true])(
 		'follows a list that grows by itself, and settles (the list grows with the item: %s)',
 		async (grows) => {
-			render(ScrollLoopTest, { orientation: 'vertical', grows });
+			await render(ScrollLoopTest, { orientation: 'vertical', grows });
 			const scroller = byTestId('scroller');
 			scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
 			const oldEnd = scroller.scrollTop;

@@ -4,7 +4,7 @@ import ComboBoxButtonTest from './combobox-button-test.svelte';
 
 describe('ComboBox.Button', () => {
 	it('forwards behavior to ComboBox.Trigger', async () => {
-		const screen = render(ComboBoxButtonTest);
+		const screen = await render(ComboBoxButtonTest);
 		const input = screen.getByRole('combobox');
 		const button = screen.getByRole('button', { name: 'Show options' });
 
@@ -16,7 +16,7 @@ describe('ComboBox.Button', () => {
 	});
 
 	it('inherits pending state through the trigger alias', async () => {
-		const screen = render(ComboBoxButtonTest, { pending: true });
+		const screen = await render(ComboBoxButtonTest, { pending: true });
 		const button = screen.getByRole('button', { name: 'Show options' });
 
 		await expect.element(button).toHaveAttribute('data-pending', 'true');

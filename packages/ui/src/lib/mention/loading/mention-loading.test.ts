@@ -11,7 +11,7 @@ function field() {
 describe('Mention.Loading', () => {
 	it('shows while the source has not answered, and goes away after', async () => {
 		let resolve: (items: object[]) => void = () => {};
-		render(MentionTest, {
+		await render(MentionTest, {
 			triggers: [
 				{ char: '@', debounce: 0, items: () => new Promise<object[]>((done) => (resolve = done)) }
 			]
@@ -26,7 +26,7 @@ describe('Mention.Loading', () => {
 	});
 
 	it('shows the error snippet when the source failed', async () => {
-		render(MentionLoadingTest);
+		await render(MentionLoadingTest);
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await expect

@@ -23,7 +23,7 @@ describe.each([
 	['year', 'years', '[data-year="2025"]', '[data-year="2027"]', '[data-year="2026"]']
 ] as const)('a cell of the %s grid', (_name, initialView, first, second, target) => {
 	it('shows the press until the pointer goes up, anywhere', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
 		const cell = find(first);
 		cell.dispatchEvent(pointer('pointerdown'));
 		expect(cell.getAttribute('data-pressed')).toBe('true');
@@ -32,7 +32,7 @@ describe.each([
 	});
 
 	it('ends the press when the browser takes the finger for a scroll', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
 		const cell = find(first);
 		cell.dispatchEvent(pointer('pointerdown', { pointerType: 'touch' }));
 		expect(cell.getAttribute('data-pressed')).toBe('true');
@@ -42,7 +42,7 @@ describe.each([
 	});
 
 	it('shows no press on a cell that the bounds exclude', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2026-05-10',
 			minValue: '2026-04-01',
 			maxValue: '2026-06-20',
@@ -54,7 +54,7 @@ describe.each([
 	});
 
 	it('has the hover of the mouse until a key, and again when the mouse moves', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
 		await userEvent.hover(find(first));
 		await expect.poll(() => find(first).getAttribute('data-hovered')).toBe('true');
 		find(target).focus();
@@ -66,7 +66,7 @@ describe.each([
 	});
 
 	it('has no hover from a finger', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
 		const enter = new PointerEvent('pointerenter', { pointerType: 'touch' });
 		find(first).dispatchEvent(enter);
 		await wait(30);
@@ -77,7 +77,7 @@ describe.each([
 describe('a key that stays down', () => {
 	it('opens only the list of years, and picks nothing there', async () => {
 		const values: unknown[] = [];
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2026-05-10',
 			onChange: (value) => values.push(value)
 		});
@@ -91,7 +91,7 @@ describe('a key that stays down', () => {
 
 	it.each(['{Enter>6/}', '{ >6/}'])('goes one view on with %s, and picks no day', async (keys) => {
 		const values: unknown[] = [];
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2026-05-10',
 			initialView: 'months',
 			onChange: (value) => values.push(value)

@@ -16,7 +16,7 @@ const distance = () =>
 
 describe('Tabs demo', () => {
 	it('moves the indicator for a pointer, and puts it there at once for a key', async () => {
-		const screen = render(Hero);
+		const screen = await render(Hero);
 		await expect.poll(distance).toBeLessThan(0.5);
 
 		let runs = 0;

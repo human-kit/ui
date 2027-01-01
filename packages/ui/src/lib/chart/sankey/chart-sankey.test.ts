@@ -18,8 +18,8 @@ const shapesOf = (group: string) =>
 	[...document.querySelectorAll(`[data-${group}] [data-point]`)].map((p) => p.getAttribute('d'));
 
 describe('Chart.Sankey', () => {
-	it('draws the nodes with the height of their flow, and a band for each link', () => {
-		render(SankeyTest, { sankey: { nodeWidth: 10, padding: 0 } });
+	it('draws the nodes with the height of their flow, and a band for each link', async () => {
+		await render(SankeyTest, { sankey: { nodeWidth: 10, padding: 0 } });
 		// 100 units on 200 pixels, in three columns of 10 pixels at 0, 195 and 390.
 		expect(shapesOf('nodes')).toEqual([
 			'M0,0h10v120h-10Z',
@@ -36,8 +36,8 @@ describe('Chart.Sankey', () => {
 		]);
 	});
 
-	it('has the two nodes and the amount in the name of a link', () => {
-		render(SankeyTest, { sankey: { valueLabel: 'Energy' } });
+	it('has the two nodes and the amount in the name of a link', async () => {
+		await render(SankeyTest, { sankey: { valueLabel: 'Energy' } });
 		expect(names().sort()).toEqual([
 			'Gas → Power, Energy 60',
 			'Gas, Energy 60',
@@ -59,7 +59,7 @@ describe('Chart.Sankey', () => {
 	});
 
 	it('follows the flow with the arrow keys, with one tab stop', async () => {
-		render(SankeyTest);
+		await render(SankeyTest);
 		await userEvent.keyboard('{Tab}');
 		expect(focusedName()).toBe('Gas, 60');
 		for (const [key, name] of [
@@ -85,7 +85,7 @@ describe('Chart.Sankey', () => {
 	});
 
 	it('shows the node or the band under the pointer in the tooltip', async () => {
-		render(SankeyTest, { sankey: { nodeWidth: 10, padding: 0 } });
+		await render(SankeyTest, { sankey: { nodeWidth: 10, padding: 0 } });
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 100, y: 180 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['Sun → Power']);
@@ -95,7 +95,7 @@ describe('Chart.Sankey', () => {
 
 	it('shows the band that the user sees when two bands cover the pointer', async () => {
 		// The link from a to c skips a column, thus it goes under the link from b to c.
-		render(SankeyTest, {
+		await render(SankeyTest, {
 			data: [
 				{ from: 'a', to: 'b', amount: 10 },
 				{ from: 'b', to: 'c', amount: 10 },
@@ -130,8 +130,8 @@ describe('Chart.Sankey', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual([top]);
 	});
 
-	it('puts the text of the last column before its node', () => {
-		render(SankeyTest);
+	it('puts the text of the last column before its node', async () => {
+		await render(SankeyTest);
 		const labels = [...document.querySelectorAll('[data-node-labels] text')];
 		expect(labels.map((text) => [text.textContent, text.getAttribute('text-anchor')])).toEqual([
 			['Gas', 'start'],
@@ -142,9 +142,9 @@ describe('Chart.Sankey', () => {
 		]);
 	});
 
-	it('warns about a loop, and draws the other links', () => {
+	it('warns about a loop, and draws the other links', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		render(SankeyTest, {
+		await render(SankeyTest, {
 			data: [
 				{ from: 'a', to: 'b', amount: 1 },
 				{ from: 'b', to: 'a', amount: 1 }
@@ -179,19 +179,19 @@ describe('Chart.Sankey', () => {
 			],
 			5
 		]
-	])('draws %s', (_name, data, count) => {
-		render(SankeyTest, { data });
+	])('draws %s', async (_name, data, count) => {
+		await render(SankeyTest, { data });
 		expect(points()).toHaveLength(count);
 		expect(broken()).toEqual([]);
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(SankeyTest, { width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(SankeyTest, { width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
 	it('keeps the focus on a node after an update', async () => {
-		const screen = render(SankeyTest);
+		const screen = await render(SankeyTest);
 		points()
 			.find((p) => p.getAttribute('aria-label') === 'Homes, 70')!
 			.focus();
@@ -205,25 +205,25 @@ describe('Chart.Sankey', () => {
 		expect(focusedName()).toBe('Homes, 10');
 	});
 
-	it('draws 1,000 links', () => {
+	it('draws 1,000 links', async () => {
 		const data = Array.from({ length: 1000 }, (_, i) => ({
 			from: `a${i % 40}`,
 			to: `b${i % 37}`,
 			amount: 1 + (i % 9)
 		}));
-		render(SankeyTest, { data });
+		await render(SankeyTest, { data });
 		expect(points()).toHaveLength(1077);
 		expect(broken()).toEqual([]);
 	});
 
 	it('has no accessibility violation', async () => {
-		render(SankeyTest);
+		await render(SankeyTest);
 		expect(await axeViolations()).toBe('');
 	});
 
-	it('does not let a long press select the labels', () => {
+	it('does not let a long press select the labels', async () => {
 		// A finger that stays on a sankey selects the word that is near it, and the system shows its handles.
-		render(SankeyTest);
+		await render(SankeyTest);
 		const group = document.querySelector('[data-node-labels]')!;
 		expect(group.querySelector('text')).not.toBeNull();
 		// WebKit has the prefixed name only.

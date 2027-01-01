@@ -33,14 +33,14 @@ afterEach(async () => {
 
 describe.each(KINDS)('required %s picker', (kind) => {
 	it('refuses the form while it is empty, and focuses its first segment', async () => {
-		render(RequiredPickerTest, { kind });
+		await render(RequiredPickerTest, { kind });
 		await refuse();
 		expect(text('submit-count')).toBe('0');
 		expect(document.activeElement).toBe(segments()[0]);
 	});
 
 	it('submits at the first press after the user types a value', async () => {
-		render(RequiredPickerTest, { kind });
+		await render(RequiredPickerTest, { kind });
 		await refuse();
 		await userEvent.keyboard(TYPED[kind]);
 		await expect.poll(() => document.querySelector('form')!.matches(':valid')).toBe(true);
@@ -49,14 +49,14 @@ describe.each(KINDS)('required %s picker', (kind) => {
 	});
 
 	it('gets a press on a segment while the message is on the page', async () => {
-		render(RequiredPickerTest, { kind });
+		await render(RequiredPickerTest, { kind });
 		await refuse();
 		await userEvent.click(segments()[1]);
 		await expect.poll(() => document.activeElement).toBe(segments()[1]);
 	});
 
 	it('removes the message when the user leaves with no correction', async () => {
-		render(RequiredPickerTest, { kind });
+		await render(RequiredPickerTest, { kind });
 		await refuse();
 		const first = Number(text('refused'));
 		submit().focus();
@@ -67,7 +67,7 @@ describe.each(KINDS)('required %s picker', (kind) => {
 	});
 
 	it('refuses the form with no name too', async () => {
-		render(RequiredPickerTest, { kind, named: false });
+		await render(RequiredPickerTest, { kind, named: false });
 		await refuse();
 		expect(text('submit-count')).toBe('0');
 	});
@@ -78,20 +78,20 @@ describe.each(KINDS)('required %s picker', (kind) => {
 		['when it is read-only', { readonly: true }],
 		['when it is not required', { required: false }]
 	])('does not refuse the form %s', async (_name, props) => {
-		render(RequiredPickerTest, { kind, ...props });
+		await render(RequiredPickerTest, { kind, ...props });
 		await userEvent.click(submit());
 		await expect.poll(() => text('submit-count')).toBe('1');
 		expect(text('refused')).toBe('0');
 	});
 
-	it('tells the segments that they are required', () => {
-		render(RequiredPickerTest, { kind });
+	it('tells the segments that they are required', async () => {
+		await render(RequiredPickerTest, { kind });
 		expect(segments().length).toBeGreaterThan(1);
 		for (const segment of segments()) expect(segment.getAttribute('aria-required')).toBe('true');
 	});
 
-	it('keeps a text that something writes in the native input out of it', () => {
-		render(RequiredPickerTest, { kind });
+	it('keeps a text that something writes in the native input out of it', async () => {
+		await render(RequiredPickerTest, { kind });
 		const [native] = natives();
 		expect(native.autocomplete).toBe('off');
 		native.value = 'autofill';
@@ -102,7 +102,7 @@ describe.each(KINDS)('required %s picker', (kind) => {
 
 describe('required range', () => {
 	it('points at the end when only the start has a date', async () => {
-		render(RequiredPickerTest, { kind: 'date-range' });
+		await render(RequiredPickerTest, { kind: 'date-range' });
 		segments()[0].focus();
 		await userEvent.keyboard('03142026');
 		await refuse();
@@ -110,7 +110,7 @@ describe('required range', () => {
 	});
 
 	it('refuses two dates that make no range', async () => {
-		render(RequiredPickerTest, { kind: 'date-range' });
+		await render(RequiredPickerTest, { kind: 'date-range' });
 		segments()[0].focus();
 		await userEvent.keyboard('0316202603142026');
 		await refuse();

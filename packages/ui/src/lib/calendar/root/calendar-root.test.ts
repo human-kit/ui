@@ -33,7 +33,7 @@ describe('Calendar', () => {
 	const februaryRangeAnchor = { start: '2026-02-10', end: '2026-02-10' };
 
 	it('renders heading and grid', async () => {
-		const screen = render(CalendarRootTest);
+		const screen = await render(CalendarRootTest);
 		const heading = screen.getByRole('heading');
 		const grid = screen.getByRole('grid');
 
@@ -42,13 +42,13 @@ describe('Calendar', () => {
 	});
 
 	it('exposes role="group" on the labeled root', async () => {
-		render(CalendarRootTest);
+		await render(CalendarRootTest);
 		const root = document.querySelector('[aria-label="Test calendar"]');
 		expect(root?.getAttribute('role')).toBe('group');
 	});
 
-	it('renders narrow weekday labels for the current locale', () => {
-		render(CalendarRootTest, {
+	it('renders narrow weekday labels for the current locale', async () => {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-05-10',
 			locale: 'es-AR',
 			firstDayOfWeek: 'sun',
@@ -62,7 +62,7 @@ describe('Calendar', () => {
 	});
 
 	it('renders month-year headings without locale connectors', async () => {
-		const screen = render(CalendarRootTest, {
+		const screen = await render(CalendarRootTest, {
 			defaultValue: '2026-05-10',
 			locale: 'es-AR',
 			monthHeadingStyle: 'month-year'
@@ -73,25 +73,25 @@ describe('Calendar', () => {
 	});
 
 	it('shows multiple grids when visibleMonths is greater than 1', async () => {
-		render(CalendarRootTest, { visibleMonths: 2 });
+		await render(CalendarRootTest, { visibleMonths: 2 });
 		const grids = document.querySelectorAll('[role="grid"]');
 		expect(grids.length).toBe(2);
 	});
 
 	it('hides outside days by default and removes fully outside rows', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10', firstDayOfWeek: 'sun' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10', firstDayOfWeek: 'sun' });
 		const rows = document.querySelectorAll('tbody tr');
 		expect(rows.length).toBe(4);
 	});
 
 	it('renders a 6-row grid when showOutsideDays is true', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10', showOutsideDays: true });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10', showOutsideDays: true });
 		const rows = document.querySelectorAll('tbody tr');
 		expect(rows.length).toBe(6);
 	});
 
 	it('navigates months with next trigger', async () => {
-		const screen = render(CalendarRootTest);
+		const screen = await render(CalendarRootTest);
 		const heading = screen.getByRole('heading');
 		const next = screen.getByRole('button', { name: 'Next' });
 
@@ -103,7 +103,7 @@ describe('Calendar', () => {
 	});
 
 	it('selects a date when clicking a day cell', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-09' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-09' });
 		const dayCell = getGridCellByDate('2026-02-10');
 
 		await dayCell.click();
@@ -115,8 +115,8 @@ describe('Calendar', () => {
 			.toBe('2026-02-10');
 	});
 
-	it('renders gridcell semantics on the table cell and button semantics on the inner cell', () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+	it('renders gridcell semantics on the table cell and button semantics on the inner cell', async () => {
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const dayCell = getGridCellByDate('2026-02-10').element();
 		const gridCell = dayCell?.closest('[role="gridcell"]');
 
@@ -127,7 +127,7 @@ describe('Calendar', () => {
 	});
 
 	it('exposes button-like hover and pressed interaction states', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const dayCell = getGridCellByDate('2026-02-10').element()!;
 
 		dayCell.dispatchEvent(new MouseEvent('mouseenter'));
@@ -144,7 +144,7 @@ describe('Calendar', () => {
 	});
 
 	it('exposes pressed state while activating with keyboard', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const dayCell = getGridCellByDate('2026-02-10').element()!;
 
 		dayCell.focus();
@@ -157,7 +157,7 @@ describe('Calendar', () => {
 
 	it('prevents selecting unavailable dates', async () => {
 		const unavailableDate = '2026-02-15';
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			isDateUnavailable: (date: string) => date === unavailableDate
 		});
@@ -172,7 +172,7 @@ describe('Calendar', () => {
 	});
 
 	it('updates bind:value when selecting a date', async () => {
-		render(CalendarRootBindValueTest);
+		await render(CalendarRootBindValueTest);
 		const day = getGridCellByDate('2026-02-12');
 
 		await day.click();
@@ -184,7 +184,7 @@ describe('Calendar', () => {
 	it.each(['single', 'range'] as const)(
 		'goes back to the value of a parent that refuses a change, `selectionMode` %s',
 		async (selectionMode) => {
-			render(CalendarRootRefuseTest, { selectionMode });
+			await render(CalendarRootRefuseTest, { selectionMode });
 			const selected = () =>
 				Array.from(document.querySelectorAll('[aria-selected="true"]'), (cell) =>
 					cell.textContent!.trim()
@@ -200,7 +200,7 @@ describe('Calendar', () => {
 	);
 
 	it('clears selected state when controlled value becomes empty', async () => {
-		const screen = render(CalendarRootControlledClearTest);
+		const screen = await render(CalendarRootControlledClearTest);
 
 		await expect
 			.poll(() => document.querySelector('[role="button"][data-selected][data-date="2026-02-10"]'))
@@ -214,7 +214,7 @@ describe('Calendar', () => {
 	});
 
 	it('clears selected state when controlled value becomes null', async () => {
-		const screen = render(CalendarRootControlledClearTest);
+		const screen = await render(CalendarRootControlledClearTest);
 
 		await expect
 			.poll(() => document.querySelector('[role="button"][data-selected][data-date="2026-02-10"]'))
@@ -230,7 +230,7 @@ describe('Calendar', () => {
 
 	it('does not recompute unavailable predicate for cached visible dates on selection', async () => {
 		const isDateUnavailable = vi.fn((date: string) => date === '2026-02-15');
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			isDateUnavailable
 		});
@@ -243,7 +243,7 @@ describe('Calendar', () => {
 	});
 
 	it('moves focus with arrow keys across dates', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const day = getGridCellByDate('2026-02-10');
 		const dayElement = day.element()!;
 
@@ -254,7 +254,7 @@ describe('Calendar', () => {
 	});
 
 	it('keeps focus on the next trigger after month navigation with the mouse', async () => {
-		const screen = render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		const screen = await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const day = getGridCellByDate('2026-02-10');
 		const dayElement = day.element()!;
 
@@ -274,7 +274,7 @@ describe('Calendar', () => {
 	});
 
 	it('never serializes false focus attributes during keyboard navigation', async () => {
-		const screen = render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		const screen = await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const day = getGridCellByDate('2026-02-10');
 		const grid = screen.getByRole('grid');
 
@@ -285,7 +285,7 @@ describe('Calendar', () => {
 	});
 
 	it('moves focus across month boundary with arrows', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-28' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-28' });
 		const day = getGridCellByDate('2026-02-28');
 		const dayElement = day.element()!;
 
@@ -296,7 +296,7 @@ describe('Calendar', () => {
 	});
 
 	it('moves by month with PageUp and PageDown keeping day number', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-10-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-10-10' });
 		const day = getGridCellByDate('2026-10-10');
 		const dayElement = day.element()!;
 
@@ -309,7 +309,7 @@ describe('Calendar', () => {
 	});
 
 	it('moves to month start/end with Home and End', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-10-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-10-10' });
 		const day = getGridCellByDate('2026-10-10');
 		const dayElement = day.element()!;
 
@@ -322,7 +322,7 @@ describe('Calendar', () => {
 	});
 
 	it('focuses unavailable dates during keyboard navigation', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-14',
 			isDateUnavailable: (date: string) => date === '2026-02-15'
 		});
@@ -344,7 +344,7 @@ describe('Calendar', () => {
 	});
 
 	it('focuses disabled dates (out of min/max bounds) during keyboard navigation', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-14',
 			isDateUnavailable: (date: string) => date > '2026-02-14'
 		});
@@ -366,7 +366,7 @@ describe('Calendar', () => {
 	});
 
 	it('confirms a date range with two clicks in range mode', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: februaryRangeAnchor
 		});
@@ -391,7 +391,7 @@ describe('Calendar', () => {
 	});
 
 	it('extends range with Arrow and confirms with Enter', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-10' }
 		});
@@ -415,7 +415,7 @@ describe('Calendar', () => {
 	});
 
 	it('does not confirm a range that crosses unavailable dates', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: februaryRangeAnchor,
 			isDateUnavailable: (date: string) => date === '2026-02-07'
@@ -439,7 +439,7 @@ describe('Calendar', () => {
 	});
 
 	it('disables unreachable dates while waiting for range end', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: februaryRangeAnchor,
 			isDateUnavailable: (date: string) => date === '2026-02-07'
@@ -456,7 +456,7 @@ describe('Calendar', () => {
 	});
 
 	it('cancels pending range with Escape and restores previous committed range', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-10', end: '2026-02-12' }
 		});
@@ -478,7 +478,7 @@ describe('Calendar', () => {
 	});
 
 	it('consumes Escape only while a pending range selection exists', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-10', end: '2026-02-12' }
 		});
@@ -509,7 +509,7 @@ describe('Calendar', () => {
 	});
 
 	it('shows range trace while moving with keyboard after selecting a range start', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: februaryRangeAnchor
 		});
@@ -530,7 +530,7 @@ describe('Calendar', () => {
 	});
 
 	it('marks new range start as selected immediately when restarting range', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-03', end: '2026-02-03' }
 		});
@@ -547,7 +547,7 @@ describe('Calendar', () => {
 	});
 
 	it('keeps focus on second click when selecting reverse range', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: februaryRangeAnchor
 		});
@@ -562,7 +562,7 @@ describe('Calendar', () => {
 	});
 
 	it('allows focus to move past reachable range bounds but keeps it disabled', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: februaryRangeAnchor,
 			isDateUnavailable: (date: string) => {
@@ -586,7 +586,7 @@ describe('Calendar', () => {
 	});
 
 	it('selects a date with the legacy Spacebar key value', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const dayCell = getGridCellByDate('2026-02-10').element()!;
 
 		dayCell.focus();
@@ -600,7 +600,7 @@ describe('Calendar', () => {
 	});
 
 	it('keeps a single roving focus target when showOutsideDays duplicates a date across grids', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-05-31',
 			visibleMonths: 2,
 			showOutsideDays: true,
@@ -621,7 +621,7 @@ describe('Calendar', () => {
 
 	describe('min/max bounds', () => {
 		it('disables the next trigger when the next page is entirely after maxValue', async () => {
-			const screen = render(CalendarRootTest, {
+			const screen = await render(CalendarRootTest, {
 				defaultValue: '2026-02-10',
 				minValue: '2026-02-01',
 				maxValue: '2026-02-20'
@@ -635,7 +635,7 @@ describe('Calendar', () => {
 		});
 
 		it('enables triggers while adjacent pages still intersect the bounds', async () => {
-			const screen = render(CalendarRootTest, {
+			const screen = await render(CalendarRootTest, {
 				defaultValue: '2026-02-10',
 				minValue: '2026-01-15',
 				maxValue: '2026-03-15'
@@ -654,7 +654,7 @@ describe('Calendar', () => {
 		});
 
 		it('marks dates outside the bounds as unavailable and unselectable', async () => {
-			render(CalendarRootTest, {
+			await render(CalendarRootTest, {
 				defaultValue: '2026-02-10',
 				minValue: '2026-02-05',
 				maxValue: '2026-02-20'
@@ -671,7 +671,7 @@ describe('Calendar', () => {
 		});
 
 		it('merges bounds with a custom isDateUnavailable predicate', async () => {
-			render(CalendarRootTest, {
+			await render(CalendarRootTest, {
 				defaultValue: '2026-02-10',
 				maxValue: '2026-02-20',
 				isDateUnavailable: (date: string) => date === '2026-02-12'
@@ -683,7 +683,7 @@ describe('Calendar', () => {
 		});
 
 		it('keeps focus on maxValue when PageDown would move past the bound', async () => {
-			render(CalendarRootTest, {
+			await render(CalendarRootTest, {
 				defaultValue: '2026-02-20',
 				maxValue: '2026-02-20'
 			});
@@ -697,7 +697,7 @@ describe('Calendar', () => {
 		});
 
 		it('clamps arrow navigation to the nearest in-range date at the bounds', async () => {
-			render(CalendarRootTest, {
+			await render(CalendarRootTest, {
 				defaultValue: '2026-02-20',
 				minValue: '2026-02-05',
 				maxValue: '2026-02-20'

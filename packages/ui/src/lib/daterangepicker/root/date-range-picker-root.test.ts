@@ -49,20 +49,20 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('exposes role="group" on the root only when it is labeled', async () => {
-		render(DateRangePickerTest, { rootAriaLabel: 'Stay dates' });
+		await render(DateRangePickerTest, { rootAriaLabel: 'Stay dates' });
 		const labeledRoot = document.querySelector('[aria-label="Stay dates"]');
 		expect(labeledRoot?.getAttribute('role')).toBe('group');
 	});
 
 	it('renders the root without a role when it has no label', async () => {
-		render(DateRangePickerTest);
+		await render(DateRangePickerTest);
 		const root = document.querySelector('[aria-label="Start date"]')?.parentElement;
 		expect(root?.getAttribute('role')).toBeNull();
 		expect(root?.getAttribute('aria-label')).toBeNull();
 	});
 
 	it('opens calendar when trigger is clicked', async () => {
-		const screen = render(DateRangePickerTest);
+		const screen = await render(DateRangePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -76,7 +76,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('commits a range after two calendar selections and closes popover', async () => {
-		const screen = render(DateRangePickerTest);
+		const screen = await render(DateRangePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -97,7 +97,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('normalizes reverse calendar selection', async () => {
-		const screen = render(DateRangePickerTest);
+		const screen = await render(DateRangePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -110,7 +110,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('supports bind:open and bind:value updates', async () => {
-		const screen = render(DateRangePickerBindableTest);
+		const screen = await render(DateRangePickerBindableTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		expect(document.querySelector('[data-testid="bind-open"]')?.textContent).toBe('false');
@@ -131,8 +131,8 @@ describe('DateRangePicker.Root', () => {
 			.toBe('2026-02-14/2026-02-16');
 	});
 
-	it('serializes start and end hidden input values independently', () => {
-		render(DateRangePickerTest, {
+	it('serializes start and end hidden input values independently', async () => {
+		await render(DateRangePickerTest, {
 			startInputId: 'trip-start',
 			startInputName: 'tripStart',
 			endInputId: 'trip-end',
@@ -147,7 +147,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('clears public value when typing makes one side invalid', async () => {
-		render(DateRangePickerTest);
+		await render(DateRangePickerTest);
 		const daySegment = getSegment('start', 'day');
 
 		daySegment.element()?.focus();
@@ -173,7 +173,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('announces a localized "Empty" for placeholder segments instead of the raw placeholder', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 
 		expect(getSegment('start', 'day').element()?.getAttribute('data-placeholder')).toBe('true');
 		expect(getSegment('start', 'day').element()?.getAttribute('aria-valuetext')).toBe('Empty');
@@ -181,7 +181,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('derives day aria-valuemax from the draft month and year', async () => {
-		render(DateRangePickerTest);
+		await render(DateRangePickerTest);
 
 		// February 2026 has 28 days.
 		expect(getSegment('start', 'day').element()?.getAttribute('aria-valuemax')).toBe('28');
@@ -197,7 +197,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('starts a new day entry when the appended digit would overflow the maximum', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 
 		// 35 overflows the day maximum, so 5 starts a new entry instead of
 		// silently clamping to 31 (React Aria behavior).
@@ -207,7 +207,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('exposes aria-invalid on segments instead of the group element', async () => {
-		render(DateRangePickerTest);
+		await render(DateRangePickerTest);
 		const daySegment = getSegment('start', 'day');
 
 		daySegment.element()?.focus();
@@ -224,7 +224,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('does not mark either input invalid while a valid start awaits an empty end', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 
 		await typeSegment('start', 'day', '20');
 		await typeSegment('start', 'month', '1');
@@ -245,7 +245,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('does not prevent default for Ctrl+C or Escape on a focused segment', async () => {
-		render(DateRangePickerTest);
+		await render(DateRangePickerTest);
 		const daySegment = getSegment('start', 'day');
 
 		daySegment.element()?.focus();
@@ -266,7 +266,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('routes beforeinput insertText digits to segment typing', async () => {
-		render(DateRangePickerTest, { defaultValue: null });
+		await render(DateRangePickerTest, { defaultValue: null });
 		const daySegment = getSegment('start', 'day');
 
 		daySegment.element()?.focus();
@@ -284,7 +284,7 @@ describe('DateRangePicker.Root', () => {
 
 	describe('typing a range never corrupts segments by sorting mid-input', () => {
 		it('keeps both years intact when the end year is typed digit by digit', async () => {
-			render(DateRangePickerTest, { defaultValue: null });
+			await render(DateRangePickerTest, { defaultValue: null });
 
 			await typeSegment('start', 'day', '20');
 			await typeSegment('start', 'month', '1');
@@ -308,7 +308,7 @@ describe('DateRangePicker.Root', () => {
 		});
 
 		it('does not swap segments on any intermediate year keystroke', async () => {
-			render(DateRangePickerTest, { defaultValue: null });
+			await render(DateRangePickerTest, { defaultValue: null });
 
 			await typeSegment('start', 'day', '20');
 			await typeSegment('start', 'month', '1');
@@ -335,7 +335,7 @@ describe('DateRangePicker.Root', () => {
 		});
 
 		it('keeps drafts as typed and publishes no value when end precedes start', async () => {
-			render(DateRangePickerTest, { defaultValue: null });
+			await render(DateRangePickerTest, { defaultValue: null });
 
 			await typeSegment('start', 'day', '20');
 			await typeSegment('start', 'month', '1');
@@ -355,7 +355,7 @@ describe('DateRangePicker.Root', () => {
 		});
 
 		it('clears the public value while one side is mid-typing and republishes once valid', async () => {
-			render(DateRangePickerTest, { defaultValue: null });
+			await render(DateRangePickerTest, { defaultValue: null });
 
 			await typeSegment('start', 'day', '20');
 			await typeSegment('start', 'month', '1');
@@ -377,7 +377,7 @@ describe('DateRangePicker.Root', () => {
 	});
 
 	it('never sets focus data attributes to false', async () => {
-		const screen = render(DateRangePickerTest);
+		const screen = await render(DateRangePickerTest);
 		const monthSegment = getSegment('start', 'month');
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
@@ -388,8 +388,8 @@ describe('DateRangePicker.Root', () => {
 		expectNoFalseFocusAttributes(document);
 	});
 
-	it('renders hidden proxy inputs with autocomplete="off" so autofill cannot write into them', () => {
-		render(DateRangePickerTest, {
+	it('renders hidden proxy inputs with autocomplete="off" so autofill cannot write into them', async () => {
+		await render(DateRangePickerTest, {
 			startInputName: 'tripStart',
 			endInputName: 'tripEnd'
 		});
@@ -408,7 +408,7 @@ describe('DateRangePicker.Root', () => {
 
 	describe('typed ranges validate interior unavailable days', () => {
 		it('does not commit a typed range that crosses an unavailable day and flags both parts', async () => {
-			render(DateRangePickerTest, {
+			await render(DateRangePickerTest, {
 				defaultValue: null,
 				isDateUnavailable: (date: string) => date === '2026-02-15'
 			});
@@ -443,7 +443,7 @@ describe('DateRangePicker.Root', () => {
 		});
 
 		it('clears a previously committed value when typing turns the range path unavailable', async () => {
-			render(DateRangePickerTest, {
+			await render(DateRangePickerTest, {
 				defaultValue: { start: '2026-02-10', end: '2026-02-12' },
 				isDateUnavailable: (date: string) => date === '2026-02-15'
 			});
@@ -457,7 +457,7 @@ describe('DateRangePicker.Root', () => {
 		});
 
 		it('commits a typed range that does not cross unavailable days', async () => {
-			render(DateRangePickerTest, {
+			await render(DateRangePickerTest, {
 				defaultValue: null,
 				isDateUnavailable: (date: string) => date === '2026-02-15'
 			});
@@ -487,7 +487,7 @@ describe('DateRangePicker.Root', () => {
 		const onError = (event: ErrorEvent) => errors.push(String(event.message));
 		window.addEventListener('error', onError);
 		try {
-			const screen = render(DateRangePickerTest);
+			const screen = await render(DateRangePickerTest);
 			const trigger = screen.getByRole('button', { name: 'Open calendar' });
 			await trigger.click();
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -510,7 +510,7 @@ describe('DateRangePicker.Root', () => {
 	}
 
 	it('moves focus to the first start segment on Tab into the field', async () => {
-		render(DateRangePickerTest);
+		await render(DateRangePickerTest);
 		const startGroup = document.querySelector<HTMLElement>('[aria-label="Start date"]');
 		if (!startGroup) throw new Error('The start group was not rendered.');
 		const before = placeButtonBefore(startGroup);
@@ -534,7 +534,7 @@ describe('DateRangePicker placeholders by locale', () => {
 	}
 
 	it('shows the Spanish letters in the start and in the end input', async () => {
-		render(DateRangePickerLocaleTest, { locale: 'es-CO' });
+		await render(DateRangePickerLocaleTest, { locale: 'es-CO' });
 
 		expect(allSegmentTexts()).toEqual(['dd', 'mm', 'aaaa', 'dd', 'mm', 'aaaa']);
 		expect(getSegment('start', 'day').element()?.getAttribute('aria-valuetext')).toBe('Vacío');
@@ -542,7 +542,7 @@ describe('DateRangePicker placeholders by locale', () => {
 	});
 
 	it('changes the letters of both inputs when the locale changes at runtime', async () => {
-		const screen = render(DateRangePickerLocaleTest, { locale: 'en-GB' });
+		const screen = await render(DateRangePickerLocaleTest, { locale: 'en-GB' });
 		expect(allSegmentTexts()).toEqual(['dd', 'mm', 'yyyy', 'dd', 'mm', 'yyyy']);
 
 		await screen.rerender({ locale: 'de' });

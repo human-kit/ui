@@ -6,7 +6,7 @@ import TreeTriggerLeafTest from './tree-trigger-leaf-test.svelte';
 
 describe('Tree.Trigger', () => {
 	it('toggles branch expansion without selecting the item in selection mode', async () => {
-		const screen = render(TreeTriggerTest, { defaultExpandedKeys: [] });
+		const screen = await render(TreeTriggerTest, { defaultExpandedKeys: [] });
 		const trigger = document.querySelector<HTMLElement>('[data-tree-trigger]');
 		const documents = screen.getByText('Documents').element()?.closest('[role="treeitem"]');
 
@@ -22,7 +22,7 @@ describe('Tree.Trigger', () => {
 	});
 
 	it('reflects branch expansion on the trigger button', async () => {
-		const screen = render(TreeTriggerTest, { defaultExpandedKeys: ['documents'] });
+		const screen = await render(TreeTriggerTest, { defaultExpandedKeys: ['documents'] });
 		const trigger = document.querySelector<HTMLElement>('[data-tree-trigger]');
 
 		if (!trigger) throw new Error('Tree trigger not found');
@@ -32,7 +32,7 @@ describe('Tree.Trigger', () => {
 	});
 
 	it('toggles on Enter and Space when the trigger receives focus', async () => {
-		render(TreeTriggerTest, { defaultExpandedKeys: ['documents'] });
+		await render(TreeTriggerTest, { defaultExpandedKeys: ['documents'] });
 
 		const documents = document.querySelector<HTMLElement>(
 			'[role="treeitem"][id$="tree-item-documents"]'
@@ -59,7 +59,7 @@ describe('Tree.Trigger', () => {
 	});
 
 	it('disables the trigger when disabledKeys changes after mount', async () => {
-		const screen = render(TreeTriggerTest, { defaultExpandedKeys: ['documents'] });
+		const screen = await render(TreeTriggerTest, { defaultExpandedKeys: ['documents'] });
 		const trigger = document.querySelector<HTMLElement>('[data-tree-trigger]');
 
 		if (!trigger) throw new Error('Tree trigger not found');
@@ -71,7 +71,7 @@ describe('Tree.Trigger', () => {
 	});
 
 	it('does not render a trigger for leaf items', async () => {
-		const screen = render(TreeTriggerLeafTest);
+		const screen = await render(TreeTriggerLeafTest);
 		const budget = screen.getByText('Budget').element()?.closest('[role="treeitem"]');
 
 		if (!budget) throw new Error('Budget treeitem not found');

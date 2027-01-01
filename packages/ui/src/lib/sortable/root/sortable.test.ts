@@ -33,7 +33,7 @@ beforeEach(async () => {
 describe('Sortable pointer drag', () => {
 	it('reorders a list and reports the move', async () => {
 		const moves: SortableMoveDetails[] = [];
-		render(SortableTest, { onMove: (details) => moves.push(details) });
+		await render(SortableTest, { onMove: (details) => moves.push(details) });
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 
@@ -48,7 +48,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('moves an item up, before the item under the pointer', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await dragTo(byTestId('item-d'), above(byTestId('item-b')));
 
@@ -57,7 +57,7 @@ describe('Sortable pointer drag', () => {
 
 	it('moves an item to another list', async () => {
 		const moves: SortableMoveDetails[] = [];
-		render(SortableTest, { onMove: (details) => moves.push(details) });
+		await render(SortableTest, { onMove: (details) => moves.push(details) });
 
 		await dragTo(byTestId('item-b'), below(byTestId('item-y')));
 
@@ -70,7 +70,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('moves an item into an empty list', async () => {
-		render(SortableTest, { second: [] });
+		await render(SortableTest, { second: [] });
 
 		const list = byTestId('list-second');
 		expect(list.hasAttribute('data-empty')).toBe(true);
@@ -83,7 +83,7 @@ describe('Sortable pointer drag', () => {
 		const onMove = vi.fn();
 		const onDragStart = vi.fn();
 		const clicks: string[] = [];
-		render(SortableTest, { onMove, onDragStart, onItemClick: (id) => clicks.push(id) });
+		await render(SortableTest, { onMove, onDragStart, onItemClick: (id) => clicks.push(id) });
 
 		const item = byTestId('item-a');
 		const start = center(item);
@@ -101,7 +101,7 @@ describe('Sortable pointer drag', () => {
 
 	it('swallows the click that follows the release of a drag', async () => {
 		const clicks: string[] = [];
-		render(SortableTest, { onItemClick: (id) => clicks.push(id) });
+		await render(SortableTest, { onItemClick: (id) => clicks.push(id) });
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-b')));
@@ -115,7 +115,7 @@ describe('Sortable pointer drag', () => {
 
 	it('honors a custom threshold', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { dragThreshold: 30, onDragStart });
+		await render(SortableTest, { dragThreshold: 30, onDragStart });
 
 		const item = byTestId('item-a');
 		const start = center(item);
@@ -128,7 +128,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('shows the state of the drag in data attributes', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-y')));
@@ -159,7 +159,7 @@ describe('Sortable pointer drag', () => {
 	it('shows no target outside the lists, and cancels a release there', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		const onMove = vi.fn();
-		render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
 
 		const item = byTestId('item-a');
 		const outside = center(byTestId('outside'));
@@ -182,7 +182,7 @@ describe('Sortable pointer drag', () => {
 	it('cancels a release over a list that refuses the item', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		const onMove = vi.fn();
-		render(SortableTest, {
+		await render(SortableTest, {
 			secondAccepts: ['vegetable'],
 			onMove,
 			onDragEnd: (details) => ends.push(details)
@@ -204,7 +204,7 @@ describe('Sortable pointer drag', () => {
 	it('cancels a drag on Escape, and keeps the item at its place', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		const onMove = vi.fn();
-		render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-c')));
@@ -225,7 +225,7 @@ describe('Sortable pointer drag', () => {
 
 	it('cancels a drag on pointercancel', async () => {
 		const ends: SortableDragEndDetails[] = [];
-		render(SortableTest, { onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { onDragEnd: (details) => ends.push(details) });
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-c')));
@@ -237,7 +237,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('stops the text selection, the menu and the native drag during a press', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		firePointer(item, 'pointerdown', center(item));
@@ -259,7 +259,7 @@ describe('Sortable pointer drag', () => {
 
 	it('does not start a drag from a text field in the item', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { withButton: true, onDragStart });
+		await render(SortableTest, { withButton: true, onDragStart });
 
 		const input = byTestId('input-a');
 		const start = center(input);
@@ -275,7 +275,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('gives the moved item the focus without a focus ring', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 
@@ -286,7 +286,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('follows a horizontal list along the horizontal axis', async () => {
-		render(SortableTest, { orientation: 'horizontal', withSecond: false });
+		await render(SortableTest, { orientation: 'horizontal', withSecond: false });
 
 		const target = byTestId('item-c');
 		const rect = target.getBoundingClientRect();
@@ -296,7 +296,7 @@ describe('Sortable pointer drag', () => {
 	});
 
 	it('follows the text direction in a horizontal list from right to left', async () => {
-		render(SortableTest, { orientation: 'horizontal', withSecond: false, dir: 'rtl' });
+		await render(SortableTest, { orientation: 'horizontal', withSecond: false, dir: 'rtl' });
 
 		// From right to left, the left part of an item is after it.
 		const target = byTestId('item-c');
@@ -308,7 +308,7 @@ describe('Sortable pointer drag', () => {
 
 	it('writes nothing into the items with controlledItems, and still reports the move', async () => {
 		const moves: SortableMoveDetails[] = [];
-		render(SortableTest, { controlledItems: true, onMove: (details) => moves.push(details) });
+		await render(SortableTest, { controlledItems: true, onMove: (details) => moves.push(details) });
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 
@@ -318,7 +318,7 @@ describe('Sortable pointer drag', () => {
 
 	it('does nothing while the root is disabled', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { disabled: true, onDragStart });
+		await render(SortableTest, { disabled: true, onDragStart });
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 
@@ -333,7 +333,7 @@ describe('Sortable aim', () => {
 		['first', 'second'].filter((id) => byTestId(`list-${id}`).hasAttribute('data-drop-target'));
 
 	it('aims with the item, not the pointer: a card grabbed at its edge goes where it mostly is', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		const { width } = item.getBoundingClientRect();
@@ -355,7 +355,7 @@ describe('Sortable aim', () => {
 
 	it('aims at the nearest list from the empty space under a short list', async () => {
 		const onMove = vi.fn();
-		render(SortableTest, { onMove });
+		await render(SortableTest, { onMove });
 
 		const item = byTestId('item-a');
 		const first = byTestId('list-first').getBoundingClientRect();
@@ -375,7 +375,7 @@ describe('Sortable aim', () => {
 	});
 
 	it('aims at the nearest list from the gap between two lists', async () => {
-		render(SortableTest, { orientation: 'horizontal' });
+		await render(SortableTest, { orientation: 'horizontal' });
 
 		const item = byTestId('item-a');
 		const first = byTestId('list-first').getBoundingClientRect();
@@ -394,7 +394,7 @@ describe('Sortable aim', () => {
 	});
 
 	it('keeps the list of the target until a different list covers clearly more of the item', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		const { width } = item.getBoundingClientRect();
@@ -424,7 +424,7 @@ describe('Sortable aim', () => {
 
 	it('shows no target for an item past the area of the lists', async () => {
 		const onMove = vi.fn();
-		render(SortableTest, { onMove });
+		await render(SortableTest, { onMove });
 
 		const item = byTestId('item-a');
 		const first = byTestId('list-first').getBoundingClientRect();
@@ -447,12 +447,12 @@ describe('Sortable touch', () => {
 		Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
 		try {
 			const touch = { pointerType: 'touch', pointerId: 11 };
-			const first = render(SortableTest, { withHandle: true });
+			const first = await render(SortableTest, { withHandle: true });
 			await dragTo(byTestId('handle-a'), below(byTestId('item-b')), touch);
 			expect(vibrate).not.toHaveBeenCalled();
 			first.unmount();
 
-			render(SortableTest, { withHandle: true, haptics: true });
+			await render(SortableTest, { withHandle: true, haptics: true });
 			// A mouse does not vibrate.
 			await dragTo(byTestId('handle-a'), below(byTestId('item-b')));
 			expect(vibrate).not.toHaveBeenCalled();
@@ -469,7 +469,7 @@ describe('Sortable touch', () => {
 		const original = Object.getOwnPropertyDescriptor(navigator, 'vibrate');
 		Object.defineProperty(navigator, 'vibrate', { configurable: true, value: undefined });
 		try {
-			render(SortableTest, { withHandle: true, haptics: true });
+			await render(SortableTest, { withHandle: true, haptics: true });
 			const touch = { pointerType: 'touch', pointerId: 12 };
 			await dragTo(byTestId('handle-a'), below(byTestId('item-b')), touch);
 			expect(order().first).toEqual(['b', 'a', 'c', 'd']);
@@ -481,7 +481,7 @@ describe('Sortable touch', () => {
 
 	it('waits for the touch delay on an item, then drags', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { touchDelay: 60, onDragStart });
+		await render(SortableTest, { touchDelay: 60, onDragStart });
 
 		const item = byTestId('item-a');
 		const options = { pointerType: 'touch', pointerId: 7 };
@@ -510,7 +510,7 @@ describe('Sortable touch', () => {
 
 	it('gives a swipe before the touch delay to the scroll', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { touchDelay: 60, onDragStart });
+		await render(SortableTest, { touchDelay: 60, onDragStart });
 
 		const item = byTestId('item-a');
 		const options = { pointerType: 'touch', pointerId: 8 };
@@ -528,7 +528,7 @@ describe('Sortable touch', () => {
 
 	it('cancels the wait when the browser takes the touch for a scroll', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { touchDelay: 60, onDragStart });
+		await render(SortableTest, { touchDelay: 60, onDragStart });
 
 		const item = byTestId('item-a');
 		const options = { pointerType: 'touch', pointerId: 9 };
@@ -540,7 +540,7 @@ describe('Sortable touch', () => {
 	});
 
 	it('drags at once with a touch delay of 0', async () => {
-		render(SortableTest, { touchDelay: 0 });
+		await render(SortableTest, { touchDelay: 0 });
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-b')), {
 			pointerType: 'touch',
@@ -557,7 +557,7 @@ describe('Sortable autoscroll', () => {
 			id: `i${index}`,
 			label: `Item ${index}`
 		}));
-		render(SortableTest, { first, withSecond: false, scrollHeight: 160 });
+		await render(SortableTest, { first, withSecond: false, scrollHeight: 160 });
 
 		const scroller = byTestId('scroller');
 		expect(scroller.scrollTop).toBe(0);
@@ -581,7 +581,7 @@ describe('Sortable autoscroll', () => {
 			id: `i${index}`,
 			label: `Item ${index}`
 		}));
-		render(SortableTest, { first, withSecond: false, scrollHeight: 160, autoScroll: false });
+		await render(SortableTest, { first, withSecond: false, scrollHeight: 160, autoScroll: false });
 
 		const scroller = byTestId('scroller');
 		const rect = scroller.getBoundingClientRect();
@@ -593,7 +593,7 @@ describe('Sortable autoscroll', () => {
 	});
 
 	it('scrolls only the containers around the lists, not one without a list', async () => {
-		render(SortableTest, { withSecond: false });
+		await render(SortableTest, { withSecond: false });
 		// A scrollable panel in the middle of the page, away from its edges, with no list in it.
 		const panel = document.createElement('div');
 		const top = Math.round(innerHeight / 2 - 50);
@@ -616,7 +616,7 @@ describe('Sortable autoscroll', () => {
 describe('Sortable keyboard', () => {
 	it('picks up, moves and drops an item, and keeps the focus on it', async () => {
 		const moves: SortableMoveDetails[] = [];
-		render(SortableTest, { onMove: (details) => moves.push(details) });
+		await render(SortableTest, { onMove: (details) => moves.push(details) });
 
 		await userEvent.tab();
 		const item = byTestId('item-a');
@@ -651,7 +651,7 @@ describe('Sortable keyboard', () => {
 	it('cancels on Escape, and keeps the item and the focus at their place', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		const onMove = vi.fn();
-		render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
 
 		byTestId('item-b').focus();
 		await userEvent.keyboard('{Enter}{ArrowDown}{ArrowDown}{Escape}');
@@ -665,7 +665,7 @@ describe('Sortable keyboard', () => {
 
 	it('keeps Escape from the elements around the lists', async () => {
 		const outer = vi.fn();
-		render(SortableTest);
+		await render(SortableTest);
 		document.addEventListener('keydown', outer);
 
 		byTestId('item-b').focus();
@@ -676,7 +676,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('goes to the ends with Home and End, and stops at the ends', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		byTestId('item-b').focus();
 		await userEvent.keyboard(' {End}');
@@ -692,7 +692,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('moves an item to the next list with the arrow across the lists', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		byTestId('item-c').focus();
 		await userEvent.keyboard(' {ArrowRight}');
@@ -708,7 +708,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('comes back to the first list with the opposite arrow', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' {ArrowRight}{ArrowLeft}');
@@ -719,7 +719,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('keeps the focus on the item with Tab during a drag', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' ');
@@ -731,7 +731,7 @@ describe('Sortable keyboard', () => {
 
 	it('cancels the drag when the item loses the focus', async () => {
 		const ends: SortableDragEndDetails[] = [];
-		render(SortableTest, { onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { onDragEnd: (details) => ends.push(details) });
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' {ArrowDown}');
@@ -743,7 +743,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('moves the focus between the items with the arrows, without a drag', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await userEvent.tab();
 		await userEvent.keyboard('{ArrowDown}');
@@ -765,7 +765,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('follows the orientation and the text direction in a horizontal list', async () => {
-		render(SortableTest, { orientation: 'horizontal', dir: 'rtl' });
+		await render(SortableTest, { orientation: 'horizontal', dir: 'rtl' });
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard('{ArrowLeft}');
@@ -781,7 +781,7 @@ describe('Sortable keyboard', () => {
 	});
 
 	it('picks up and drops with a click that has no pointer', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		item.focus();
@@ -798,7 +798,7 @@ describe('Sortable keyboard', () => {
 
 describe('Sortable announcements', () => {
 	it('says the pick-up, each move, the drop and the cancel in the live region', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' ');
@@ -816,7 +816,7 @@ describe('Sortable announcements', () => {
 
 	it('makes the text with getAnnouncement, and says nothing for null', async () => {
 		const seen: SortableAnnouncementDetails[] = [];
-		render(SortableTest, {
+		await render(SortableTest, {
 			getAnnouncement: (details) => {
 				seen.push(details);
 				if (details.type === 'over') return null;
@@ -845,7 +845,7 @@ describe('Sortable announcements', () => {
 	});
 
 	it('says the pick-up and the drop of a pointer drag', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-x')));
 
@@ -854,9 +854,9 @@ describe('Sortable announcements', () => {
 });
 
 describe('Sortable context', () => {
-	function renderWithContext(props: Record<string, unknown> = {}) {
+	async function renderWithContext(props: Record<string, unknown> = {}) {
 		let ctx: SortableRootContext | undefined;
-		render(SortableTest, { ...props, onContext: (context) => (ctx = context) });
+		await render(SortableTest, { ...props, onContext: (context) => (ctx = context) });
 		if (!ctx) throw new Error('No context');
 		return ctx;
 	}
@@ -864,7 +864,7 @@ describe('Sortable context', () => {
 	it('moves an item with moveItem, and obeys the constraints', async () => {
 		const moves: SortableMoveDetails[] = [];
 		const ends: SortableDragEndDetails[] = [];
-		const ctx = renderWithContext({
+		const ctx = await renderWithContext({
 			secondMaxItems: 3,
 			onMove: (details: SortableMoveDetails) => moves.push(details),
 			onDragEnd: (details: SortableDragEndDetails) => ends.push(details)
@@ -894,7 +894,7 @@ describe('Sortable context', () => {
 	});
 
 	it('starts and ends a keyboard drag with pickUp, drop and cancel', async () => {
-		const ctx = renderWithContext();
+		const ctx = await renderWithContext();
 
 		expect(ctx.pickUp('c')).toBe(true);
 		await tick();

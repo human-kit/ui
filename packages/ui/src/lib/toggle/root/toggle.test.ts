@@ -10,8 +10,8 @@ import ToggleUncontrolledTest from './toggle-uncontrolled-test.svelte';
 import ToggleBindTest from './toggle-bind-test.svelte';
 
 describe('Toggle.Root', () => {
-	it('renders a native toggle button with unselected state by default', () => {
-		const screen = render(ToggleTest);
+	it('renders a native toggle button with unselected state by default', async () => {
+		const screen = await render(ToggleTest);
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const element = toggle.element() as HTMLButtonElement | null;
 
@@ -25,8 +25,8 @@ describe('Toggle.Root', () => {
 		expect(element?.getAttribute('data-pressed')).toBeNull();
 	});
 
-	it('supports defaultSelected in uncontrolled mode', () => {
-		const screen = render(ToggleUncontrolledTest, { defaultSelected: true });
+	it('supports defaultSelected in uncontrolled mode', async () => {
+		const screen = await render(ToggleUncontrolledTest, { defaultSelected: true });
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 
 		expect(toggle.element()?.getAttribute('aria-pressed')).toBe('true');
@@ -36,7 +36,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('treats controlled selected undefined as false', async () => {
-		const screen = render(ToggleTest, { selected: undefined });
+		const screen = await render(ToggleTest, { selected: undefined });
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 
 		expect(toggle.element()?.getAttribute('aria-pressed')).toBe('false');
@@ -49,7 +49,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('syncs external selected updates after starting from undefined', async () => {
-		const screen = render(ToggleTest, { selected: undefined });
+		const screen = await render(ToggleTest, { selected: undefined });
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const setSelected = document.querySelector<HTMLButtonElement>('[data-set-selected]');
 		const unsetSelected = document.querySelector<HTMLButtonElement>('[data-unset-selected]');
@@ -66,7 +66,7 @@ describe('Toggle.Root', () => {
 
 	it('toggles and calls onChange when clicked', async () => {
 		const changes: boolean[] = [];
-		const screen = render(ToggleTest, {
+		const screen = await render(ToggleTest, {
 			onChange: (selected: boolean) => changes.push(selected)
 		});
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
@@ -80,7 +80,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('supports bindable selected and external updates', async () => {
-		const screen = render(ToggleTest, { selected: false });
+		const screen = await render(ToggleTest, { selected: false });
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const setSelected = document.querySelector<HTMLButtonElement>('[data-set-selected]');
 		const clearSelected = document.querySelector<HTMLButtonElement>('[data-clear-selected]');
@@ -95,7 +95,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('syncs an external selected update back to undefined as false', async () => {
-		const screen = render(ToggleTest, { selected: true });
+		const screen = await render(ToggleTest, { selected: true });
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const unsetSelected = document.querySelector<HTMLButtonElement>('[data-unset-selected]');
 
@@ -109,7 +109,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('sets data-pressed while the pointer is held without changing selected state', async () => {
-		const screen = render(ToggleTest);
+		const screen = await render(ToggleTest);
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const element = toggle.element();
 
@@ -131,7 +131,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('toggles with Space and exposes focus-visible during keyboard interaction', async () => {
-		const screen = render(ToggleTest);
+		const screen = await render(ToggleTest);
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const element = toggle.element() as HTMLButtonElement | null;
 
@@ -150,7 +150,7 @@ describe('Toggle.Root', () => {
 
 	it('lets external keydown handlers cancel pressed state and keyboard toggle', async () => {
 		const changes: boolean[] = [];
-		const screen = render(ToggleTest, {
+		const screen = await render(ToggleTest, {
 			cancelKeyDown: true,
 			onChange: (selected: boolean) => changes.push(selected)
 		});
@@ -166,7 +166,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('toggles with Enter', async () => {
-		const screen = render(ToggleTest);
+		const screen = await render(ToggleTest);
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 
 		toggle.element()?.focus();
@@ -176,7 +176,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('sets hovered state on mouse enter and clears it on leave', async () => {
-		const screen = render(ToggleTest);
+		const screen = await render(ToggleTest);
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 
 		await userEvent.hover(toggle.element() as HTMLElement);
@@ -192,7 +192,7 @@ describe('Toggle.Root', () => {
 
 	it('does not toggle when disabled', async () => {
 		const changes: boolean[] = [];
-		const screen = render(ToggleTest, {
+		const screen = await render(ToggleTest, {
 			disabled: true,
 			onChange: (selected: boolean) => changes.push(selected)
 		});
@@ -208,7 +208,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('clears pressed, hovered, and focus-visible state when disabled dynamically', async () => {
-		const screen = render(ToggleTest);
+		const screen = await render(ToggleTest);
 		const toggle = screen.getByRole('button', { name: 'Favorite' });
 		const element = toggle.element() as HTMLButtonElement | null;
 		const disable = document.querySelector<HTMLButtonElement>('[data-disable]');
@@ -234,7 +234,7 @@ describe('Toggle.Root', () => {
 
 	it('lets external click handlers cancel the toggle', async () => {
 		const changes: boolean[] = [];
-		const screen = render(ToggleTest, {
+		const screen = await render(ToggleTest, {
 			cancelClick: true,
 			onChange: (selected: boolean) => changes.push(selected)
 		});
@@ -248,7 +248,7 @@ describe('Toggle.Root', () => {
 	// The modality can change while the element already holds focus, and no focus event fires
 	// there. React Aria and Base UI both bring the ring back on that key press.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		const screen = render(ToggleTest);
+		const screen = await render(ToggleTest);
 		const element = screen.getByRole('button', { name: 'Favorite' }).element() as HTMLElement;
 		element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		element.focus();
@@ -259,7 +259,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('binds its element, and unbinds it when it goes away', async () => {
-		render(ToggleBindTest);
+		await render(ToggleBindTest);
 		const bound = () => document.querySelector('[data-testid="bound"]')?.textContent;
 		expect(bound()).toBe('Bold');
 
@@ -268,7 +268,7 @@ describe('Toggle.Root', () => {
 	});
 
 	it('holds a click on a selected prop without a binding until the parent passes a new value', async () => {
-		const screen = render(ToggleBindTest);
+		const screen = await render(ToggleBindTest);
 		const toggle = screen.getByRole('button', { name: 'Bold' });
 		const pressed = () => toggle.element()?.getAttribute('aria-pressed');
 

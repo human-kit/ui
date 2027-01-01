@@ -15,8 +15,8 @@ const DURATION = 400;
 const HEIGHT = 200;
 const SHOWN = { hidden: false, content: true };
 
-function mount(props: Record<string, unknown> = {}) {
-	render(CollapsibleTest, props);
+async function mount(props: Record<string, unknown> = {}) {
+	await render(CollapsibleTest, props);
 	const trigger = document.querySelector<HTMLElement>('[data-testid="trigger"]')!;
 	const panel = document.querySelector<HTMLElement>('[data-testid="panel"]')!;
 	return { trigger, panel, height: () => panel.getBoundingClientRect().height };
@@ -41,7 +41,7 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 	// on a slow machine changes nothing.
 	it('closes from the height it has when the open is interrupted', async () => {
 		install();
-		const { trigger, panel, height } = mount();
+		const { trigger, panel, height } = await mount();
 		await expectSettledClosed(panel);
 
 		trigger.click();
@@ -67,7 +67,7 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 
 	it('opens from the height it has when the close is interrupted', async () => {
 		install();
-		const { trigger, panel, height } = mount({ defaultOpen: true });
+		const { trigger, panel, height } = await mount({ defaultOpen: true });
 		await expect
 			.poll(() => panel.style.getPropertyValue('--collapsible-panel-height'))
 			.toBe(`${HEIGHT}px`);
@@ -97,7 +97,7 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 	// Each toggle comes when the panel is in the middle of the last one: it is held there.
 	it('stays in the DOM while each toggle interrupts the one before', async () => {
 		install();
-		const { trigger, panel, height } = mount();
+		const { trigger, panel, height } = await mount();
 		await expectSettledClosed(panel);
 
 		let last = 0;
@@ -129,7 +129,7 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 			const open = toggles % 2 === 1;
 			it(`ends ${open ? 'open' : 'closed'} after ${toggles} toggles in 200 ms${forceMount ? ' (forceMount)' : ''}`, async () => {
 				install(150);
-				const { trigger, panel, height } = mount({ forceMount });
+				const { trigger, panel, height } = await mount({ forceMount });
 				await expectSettledClosed(panel);
 
 				const states: { open: boolean; hidden: HTMLElement['hidden']; content: boolean }[] = [];
@@ -177,7 +177,7 @@ describe.each([false, true])('Collapsible: one close, with forceMount=%s', (forc
 	afterEach(() => removeStyles?.());
 
 	it('takes no frame when nothing moves', async () => {
-		const { trigger, panel, height } = mount({ defaultOpen: true, forceMount });
+		const { trigger, panel, height } = await mount({ defaultOpen: true, forceMount });
 		await expectSettledOpen(panel);
 		expect(height()).toBeGreaterThan(0);
 		trigger.click();
@@ -190,7 +190,7 @@ describe.each([false, true])('Collapsible: one close, with forceMount=%s', (forc
 		removeStyles = installHeightTransition('collapsible', DURATION, 'linear', {
 			'[data-testid="panel"]': HEIGHT
 		});
-		const { trigger, panel, height } = mount({ defaultOpen: true, forceMount });
+		const { trigger, panel, height } = await mount({ defaultOpen: true, forceMount });
 		await expectSettledOpen(panel);
 		const measured = () => panel.style.getPropertyValue('--collapsible-panel-height');
 		await expect.poll(measured).toBe(`${HEIGHT}px`);

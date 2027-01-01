@@ -22,7 +22,7 @@ async function typeDate(part: Part, digits: string) {
 
 describe('DateRangePicker: a day typed over another date', () => {
 	it.each(['start', 'end'] as const)('keeps the %s as typed over a shorter month', async (part) => {
-		render(DateRangePickerTest, { defaultValue: { start: '2026-02-10', end: '2026-02-12' } });
+		await render(DateRangePickerTest, { defaultValue: { start: '2026-02-10', end: '2026-02-12' } });
 
 		await typeDate(part, part === 'start' ? '01312026' : '03312026');
 
@@ -35,7 +35,9 @@ describe('DateRangePicker: a day typed over another date', () => {
 	it.each(['start', 'end'] as const)(
 		'publishes no range while the %s does not exist',
 		async (part) => {
-			render(DateRangePickerTest, { defaultValue: { start: '2026-01-10', end: '2026-12-12' } });
+			await render(DateRangePickerTest, {
+				defaultValue: { start: '2026-01-10', end: '2026-12-12' }
+			});
 
 			await typeDate(part, '11312026');
 
@@ -46,7 +48,7 @@ describe('DateRangePicker: a day typed over another date', () => {
 	);
 
 	it('keeps the day when a typed month of one end is shorter', async () => {
-		render(DateRangePickerTest, { defaultValue: { start: '2026-01-31', end: '2026-05-31' } });
+		await render(DateRangePickerTest, { defaultValue: { start: '2026-01-31', end: '2026-05-31' } });
 
 		segment('start', 'month').focus();
 		await userEvent.keyboard('04');
@@ -56,7 +58,7 @@ describe('DateRangePicker: a day typed over another date', () => {
 	});
 
 	it('cuts the day when an arrow steps one end into a shorter month', async () => {
-		render(DateRangePickerTest, { defaultValue: { start: '2026-03-31', end: '2026-05-31' } });
+		await render(DateRangePickerTest, { defaultValue: { start: '2026-03-31', end: '2026-05-31' } });
 
 		segment('start', 'month').focus();
 		await userEvent.keyboard('{ArrowDown}');

@@ -18,7 +18,7 @@ const cell = (date: string) =>
 
 describe('Spanish locale', () => {
 	it('orders the segments as day, month, year with Spanish placeholders', async () => {
-		render(ContextsTest, { locale: 'es-CO', variant: 'single' });
+		await render(ContextsTest, { locale: 'es-CO', variant: 'single' });
 		const segments = segmentsOf('Date');
 		expect(segments.map((element) => element.getAttribute('data-type'))).toEqual([
 			'day',
@@ -29,7 +29,7 @@ describe('Spanish locale', () => {
 	});
 
 	it('shows placeholders with the letters of the language when the value is empty', async () => {
-		render(ContextsTest, { locale: 'es-CO', variant: 'single', defaultValue: '' });
+		await render(ContextsTest, { locale: 'es-CO', variant: 'single', defaultValue: '' });
 		expect(segmentsOf('Date').map((element) => element.textContent?.trim())).toEqual([
 			'dd',
 			'mm',
@@ -38,7 +38,7 @@ describe('Spanish locale', () => {
 	});
 
 	it('reads a typed date as day first', async () => {
-		render(ContextsTest, { locale: 'es-CO', variant: 'single' });
+		await render(ContextsTest, { locale: 'es-CO', variant: 'single' });
 		const [day, month, year] = segmentsOf('Date');
 		day!.focus();
 		await userEvent.keyboard('15');
@@ -50,7 +50,7 @@ describe('Spanish locale', () => {
 	});
 
 	it('names the month and the days in Spanish in the popover', async () => {
-		render(ContextsTest, { locale: 'es-CO', variant: 'single' });
+		await render(ContextsTest, { locale: 'es-CO', variant: 'single' });
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => dialog()).not.toBeNull();
 		expect(dialog()!.textContent?.toLowerCase()).toContain('febrero');
@@ -70,7 +70,7 @@ describe('Right-to-left layout', () => {
 	});
 
 	it('moves between the segments against the arrow of the layout', async () => {
-		render(ContextsTest, { locale: 'ar-EG', variant: 'single' });
+		await render(ContextsTest, { locale: 'ar-EG', variant: 'single' });
 		const segments = segmentsOf('Date');
 		segments[0]!.focus();
 		await userEvent.keyboard('{ArrowLeft}');
@@ -80,7 +80,7 @@ describe('Right-to-left layout', () => {
 	});
 
 	it('lays the first day of the week at the right in the grid', async () => {
-		render(ContextsTest, { locale: 'en-US', variant: 'single' });
+		await render(ContextsTest, { locale: 'en-US', variant: 'single' });
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => dialog()).not.toBeNull();
 		const first = cell('2026-02-09')!.getBoundingClientRect();
@@ -89,7 +89,7 @@ describe('Right-to-left layout', () => {
 	});
 
 	it('moves the focus in the calendar the way the grid reads: ArrowLeft is the next day', async () => {
-		render(ContextsTest, { locale: 'en-US', variant: 'single' });
+		await render(ContextsTest, { locale: 'en-US', variant: 'single' });
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => document.activeElement).toBe(cell('2026-02-10'));
 		await userEvent.keyboard('{ArrowLeft}');
@@ -101,7 +101,7 @@ describe('Right-to-left layout', () => {
 
 	it('keeps ArrowRight as the next day in a left-to-right layout', async () => {
 		document.documentElement.dir = 'ltr';
-		render(ContextsTest, { locale: 'en-US', variant: 'single' });
+		await render(ContextsTest, { locale: 'en-US', variant: 'single' });
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => document.activeElement).toBe(cell('2026-02-10'));
 		await userEvent.keyboard('{ArrowRight}');
@@ -111,7 +111,7 @@ describe('Right-to-left layout', () => {
 
 describe('Two pickers on one page', () => {
 	it('keeps the value, the ids, and the open state of each picker apart', async () => {
-		render(ContextsTest, { variant: 'two' });
+		await render(ContextsTest, { variant: 'two' });
 		const ids = Array.from(document.querySelectorAll('[id]')).map((element) => element.id);
 		expect(new Set(ids).size).toBe(ids.length);
 
@@ -140,7 +140,7 @@ describe('Two pickers on one page', () => {
 	});
 
 	it('opens the second calendar after Escape closes the first, with one calendar at a time', async () => {
-		render(ContextsTest, { variant: 'two' });
+		await render(ContextsTest, { variant: 'two' });
 		await userEvent.click(button('Open First date'));
 		await expect.poll(() => document.querySelectorAll('[role="dialog"]').length).toBe(1);
 		await userEvent.keyboard('{Escape}');
@@ -152,7 +152,7 @@ describe('Two pickers on one page', () => {
 	});
 
 	it('does not move the segment focus of one picker into the other', async () => {
-		render(ContextsTest, { variant: 'two' });
+		await render(ContextsTest, { variant: 'two' });
 		const first = segmentsOf('First date');
 		const second = segmentsOf('Second date');
 		const inSecond = () => group('Second date').contains(document.activeElement);
@@ -167,7 +167,7 @@ describe('Two pickers on one page', () => {
 	});
 
 	it('types in each picker without changing the other', async () => {
-		render(ContextsTest, { variant: 'two' });
+		await render(ContextsTest, { variant: 'two' });
 		const [month, day] = segmentsOf('Second date');
 		month!.focus();
 		await userEvent.keyboard('07');
@@ -190,7 +190,7 @@ describe('Picker in a Dialog', () => {
 	}
 
 	it('opens the calendar above the dialog and Escape closes the calendar first', async () => {
-		render(ContextsTest, { variant: 'dialog' });
+		await render(ContextsTest, { variant: 'dialog' });
 		await openDialog();
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => document.querySelectorAll('[role="dialog"]').length).toBe(2);
@@ -211,7 +211,7 @@ describe('Picker in a Dialog', () => {
 	});
 
 	it('selects a day with a click inside the dialog and keeps the dialog open', async () => {
-		render(ContextsTest, { variant: 'dialog' });
+		await render(ContextsTest, { variant: 'dialog' });
 		await openDialog();
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => cell('2026-02-13')).not.toBeNull();
@@ -222,7 +222,7 @@ describe('Picker in a Dialog', () => {
 	});
 
 	it('lets the user type in the segments inside the dialog', async () => {
-		render(ContextsTest, { variant: 'dialog' });
+		await render(ContextsTest, { variant: 'dialog' });
 		await openDialog();
 		const [month, day, year] = segmentsOf('Date');
 		month!.focus();
@@ -235,7 +235,7 @@ describe('Picker in a Dialog', () => {
 	});
 
 	it('holds a range picker inside a dialog the same way', async () => {
-		render(ContextsTest, { variant: 'range-dialog' });
+		await render(ContextsTest, { variant: 'range-dialog' });
 		await userEvent.click(button('Open dialog'));
 		await expect.poll(() => document.querySelector('[role="dialog"]')).not.toBeNull();
 		await userEvent.click(button('Open range'));
@@ -255,7 +255,7 @@ describe('Picker in a Drawer', () => {
 	}
 
 	it('opens the calendar and Escape closes the calendar before the drawer', async () => {
-		render(ContextsTest, { variant: 'drawer' });
+		await render(ContextsTest, { variant: 'drawer' });
 		await openDrawer();
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => document.querySelectorAll('[role="dialog"]').length).toBe(2);
@@ -271,7 +271,7 @@ describe('Picker in a Drawer', () => {
 	});
 
 	it('selects a day with a click and keeps the drawer open', async () => {
-		render(ContextsTest, { variant: 'drawer' });
+		await render(ContextsTest, { variant: 'drawer' });
 		await openDrawer();
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => cell('2026-02-14')).not.toBeNull();
@@ -281,7 +281,7 @@ describe('Picker in a Drawer', () => {
 	});
 
 	it('does not close the drawer when the user moves to the next month in the calendar', async () => {
-		render(ContextsTest, { variant: 'drawer' });
+		await render(ContextsTest, { variant: 'drawer' });
 		await openDrawer();
 		await userEvent.click(button('Open Date'));
 		await expect.poll(() => cell('2026-02-10')).not.toBeNull();

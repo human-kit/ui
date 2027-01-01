@@ -8,8 +8,8 @@ function labelElement() {
 }
 
 describe('Label', () => {
-	it('renders a label with the library root marker and forwards attributes', () => {
-		render(LabelTest);
+	it('renders a label with the library root marker and forwards attributes', async () => {
+		await render(LabelTest);
 		const label = labelElement();
 
 		expect(label).not.toBeNull();
@@ -19,7 +19,7 @@ describe('Label', () => {
 	});
 
 	it('exposes a bindable element reference and clears it on unmount', async () => {
-		const screen = render(LabelTest);
+		const screen = await render(LabelTest);
 
 		await expect
 			.poll(() => document.querySelector('[data-testid="element-tag"]')?.textContent)
@@ -32,9 +32,9 @@ describe('Label', () => {
 			.toBe('none');
 	});
 
-	it('prevents text selection on double click but not on single click', () => {
+	it('prevents text selection on double click but not on single click', async () => {
 		const onMouseDown = vi.fn();
-		render(LabelTest, { onMouseDown });
+		await render(LabelTest, { onMouseDown });
 		const label = labelElement();
 
 		const single = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 1 });

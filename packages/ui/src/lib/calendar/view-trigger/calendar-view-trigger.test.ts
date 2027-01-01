@@ -18,7 +18,7 @@ const text = (element: Element) => element.textContent?.trim();
 
 describe('Calendar.ViewTrigger', () => {
 	it('shows month and year in one trigger, and a press opens the years', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22' });
 		expect(triggers()).toHaveLength(1);
 		expect(trigger().getAttribute('data-calendar-view-trigger')).toBe('heading');
 		await userEvent.click(trigger());
@@ -29,7 +29,7 @@ describe('Calendar.ViewTrigger', () => {
 	});
 
 	it('goes up one level with each press: days, years, back to the days', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22' });
 		await userEvent.click(trigger());
 		await userEvent.click(trigger());
 		await expect.poll(() => view()).toBe('days');
@@ -37,7 +37,7 @@ describe('Calendar.ViewTrigger', () => {
 	});
 
 	it('goes from the months back to the years with a press on the year', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22' });
 		await userEvent.click(trigger());
 		await userEvent.click(yearCell(2010));
 		await expect.poll(() => view()).toBe('months');
@@ -51,7 +51,7 @@ describe('Calendar.ViewTrigger', () => {
 	});
 
 	it('has a month trigger and a year trigger that open their own view', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22', triggers: 'split' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22', triggers: 'split' });
 		expect(triggers().map(text)).toEqual(['December', '2026']);
 		expect(triggers().map((item) => item.getAttribute('aria-label'))).toEqual([
 			'December, Select month',
@@ -78,14 +78,14 @@ describe('Calendar.ViewTrigger', () => {
 	});
 
 	it('goes back to the days when the open trigger is pressed again', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22', triggers: 'split' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22', triggers: 'split' });
 		await userEvent.click(triggers()[0]);
 		await userEvent.click(triggers()[0]);
 		await expect.poll(() => view()).toBe('days');
 	});
 
 	it('opens from the keyboard and does not close the view with Tab', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22' });
 		trigger().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => view()).toBe('years');
@@ -95,7 +95,7 @@ describe('Calendar.ViewTrigger', () => {
 	});
 
 	it('shows the month and the year of the first visible month when several are visible', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2026-12-22',
 			triggers: 'split',
 			visibleMonths: 2
@@ -116,7 +116,7 @@ describe('Calendar.ViewTrigger', () => {
 
 	it('calls onViewChange for each change that the user makes', async () => {
 		const onViewChange = vi.fn();
-		render(CalendarViewTest, { defaultValue: '2026-12-22', onViewChange });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22', onViewChange });
 		await userEvent.click(trigger());
 		await userEvent.click(yearCell(2020));
 		await userEvent.click(monthCell('2020-02'));
@@ -124,7 +124,7 @@ describe('Calendar.ViewTrigger', () => {
 	});
 
 	it('starts in the view that the parent gives', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-12-22', initialView: 'months' });
+		await render(CalendarViewTest, { defaultValue: '2026-12-22', initialView: 'months' });
 		expect(view()).toBe('months');
 		expect(document.querySelectorAll('[data-month]')).toHaveLength(12);
 		expect(document.querySelector('[data-calendar-grid]')).toBeNull();
@@ -139,7 +139,7 @@ describe('Calendar.ViewTrigger', () => {
 			triggersMode: 'heading' | 'split',
 			steps: (press: (action: () => Promise<void>) => Promise<void>) => Promise<void>
 		) {
-			render(CalendarViewTest, { defaultValue: '2026-12-22', triggers: triggersMode });
+			await render(CalendarViewTest, { defaultValue: '2026-12-22', triggers: triggersMode });
 			let count = 0;
 			await steps(async (action) => {
 				count += 1;

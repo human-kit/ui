@@ -15,7 +15,7 @@ const scrollTo = async (distance: number) => {
 
 describe('MessageList.ScrollToLatest', () => {
 	it('is in the page only while the list does not follow', async () => {
-		render(MessageListTest, { items: makeMessages(60) });
+		await render(MessageListTest, { items: makeMessages(60) });
 		await frames();
 		expect(byId('latest')).toBeNull();
 		await scrollTo(400);
@@ -26,7 +26,10 @@ describe('MessageList.ScrollToLatest', () => {
 	});
 
 	it('counts the new messages, and less while the user scrolls to them', async () => {
-		const { rerender } = render(MessageListTest, { items: makeMessages(60), isOwn: () => false });
+		const { rerender } = await render(MessageListTest, {
+			items: makeMessages(60),
+			isOwn: () => false
+		});
 		await frames();
 		await scrollTo(900);
 		expect(byId('latest').dataset.unread).toBeUndefined();
@@ -39,7 +42,7 @@ describe('MessageList.ScrollToLatest', () => {
 	});
 
 	it('shows its press, and ends it when the browser takes the finger for a scroll', async () => {
-		render(MessageListTest, { items: makeMessages(60) });
+		await render(MessageListTest, { items: makeMessages(60) });
 		await frames();
 		await scrollTo(400);
 		const button = byId('latest');
@@ -63,7 +66,7 @@ describe('MessageList.ScrollToLatest', () => {
 		});
 		observer.observe(document.body, { childList: true, subtree: true });
 		try {
-			render(MessageListTest, { items: makeMessages(60) });
+			await render(MessageListTest, { items: makeMessages(60) });
 			await frames();
 			byId('viewport').scrollTop = -400;
 			await expect.poll(() => byId('latest')).not.toBeNull();
@@ -80,7 +83,7 @@ describe('MessageList.ScrollToLatest', () => {
 	});
 
 	it('gives the focus to the viewport when it goes', async () => {
-		render(MessageListTest, { items: makeMessages(60) });
+		await render(MessageListTest, { items: makeMessages(60) });
 		await frames();
 		await scrollTo(400);
 		byId('latest').focus();
@@ -98,7 +101,7 @@ describe('MessageList.ScrollToLatest', () => {
 		document.head.append(style);
 		try {
 			const props = { items: makeMessages(60), isOwn: () => false };
-			const { rerender } = render(MessageListTest, props);
+			const { rerender } = await render(MessageListTest, props);
 			await frames();
 			byId('viewport').scrollTop = -400;
 			await expect.poll(() => byId('latest')?.dataset.entering).toBe('true');
@@ -129,7 +132,7 @@ describe('MessageList.ScrollToLatest', () => {
 			'@keyframes hide { to { opacity: 0 } } [data-testid=latest][data-exiting] { animation: hide 2s }';
 		document.head.append(style);
 		try {
-			render(MessageListTest, { items: makeMessages(60) });
+			await render(MessageListTest, { items: makeMessages(60) });
 			await frames();
 			await scrollTo(400);
 			const button = byId('latest');
@@ -144,8 +147,8 @@ describe('MessageList.ScrollToLatest', () => {
 		}
 	});
 
-	it('must be in a root', () => {
-		expect(() => render(MessageListScrollToLatest, {})).toThrow(
+	it('must be in a root', async () => {
+		await expect(render(MessageListScrollToLatest, {})).rejects.toThrow(
 			'MessageList.ScrollToLatest must be used within MessageList.Root.'
 		);
 	});

@@ -28,18 +28,18 @@ describe.each(MARKS)('the %s mark', (mark) => {
 				Math.round(text.getBoundingClientRect().left - left)
 			);
 		};
-		const ltr = render(MarksTest, { marks: [mark], width: 400 });
+		const ltr = await render(MarksTest, { marks: [mark], width: 400 });
 		await frame();
 		const before = [shapes(), names(), table(), labels()];
 		ltr.unmount();
-		render(MarksTest, { marks: [mark], width: 400, dir: 'rtl' });
+		await render(MarksTest, { marks: [mark], width: 400, dir: 'rtl' });
 		await frame();
 		expect([shapes(), names(), table(), labels()]).toEqual(before);
 	});
 
 	it('follows the width of its container, and stays in the plot', async () => {
 		const markup = () => chart(mark).querySelector('svg')!.innerHTML;
-		const screen = render(MarksTest, { marks: [mark], width: 400, labels: false });
+		const screen = await render(MarksTest, { marks: [mark], width: 400, labels: false });
 		await expect.poll(() => chart(mark).querySelector('svg')!.getAttribute('width')).toBe('400');
 		const before = markup();
 		const labels = names();
@@ -75,12 +75,12 @@ describe('a reversed domain', () => {
 		'stream',
 		'beeswarm'
 	] as const)('mirrors the geometry of the %s mark', async (mark) => {
-		const first = render(MarksTest, { marks: [mark], width: 400 });
+		const first = await render(MarksTest, { marks: [mark], width: 400 });
 		await frame();
 		const before = points().map((p) => p.getBoundingClientRect());
 		const top = chart(mark).querySelector('svg')!.getBoundingClientRect().top;
 		first.unmount();
-		render(MarksTest, { marks: [mark], width: 400, reversed: true });
+		await render(MarksTest, { marks: [mark], width: 400, reversed: true });
 		await frame();
 		expect(broken()).toEqual([]);
 		const svg = chart(mark).querySelector('svg')!.getBoundingClientRect();
@@ -109,7 +109,7 @@ describe('a mark that has the rows, after an axis', () => {
 
 describe('all of the marks on one page', () => {
 	it('have different ids, and one tab stop for each chart', async () => {
-		render(MarksTest, { width: 400 });
+		await render(MarksTest, { width: 400 });
 		const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const mark of MARKS) {
@@ -142,7 +142,7 @@ describe('a series that the user hides', () => {
 		'mosaic',
 		'beeswarm'
 	] as const)('leaves the points, the legend and the table of the %s mark', async (mark) => {
-		const screen = render(MarksTest, { marks: [mark], width: 400 });
+		const screen = await render(MarksTest, { marks: [mark], width: 400 });
 		const before = points().length;
 		expect(texts('[data-legend-item]')).toEqual(['one', 'two']);
 		await userEvent.keyboard('{Tab}{End}');

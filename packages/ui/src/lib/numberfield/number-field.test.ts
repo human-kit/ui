@@ -35,7 +35,7 @@ function wait(ms: number): Promise<void> {
 }
 
 async function expectRepeatStopsOn(stopEvent: 'pointerup' | 'pointercancel' | 'pointerleave') {
-	const screen = render(NumberFieldTest, { defaultValue: 0 });
+	const screen = await render(NumberFieldTest, { defaultValue: 0 });
 	const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 	increment?.dispatchEvent(pointerEvent('pointerdown', 0));
@@ -53,7 +53,7 @@ describe('NumberField', () => {
 	it.each([undefined, 'own-input'])(
 		'points the steppers to the input with aria-controls (input id %s)',
 		async (inputId) => {
-			render(NumberFieldTest, { inputId });
+			await render(NumberFieldTest, { inputId });
 			const input = document.querySelector('input[aria-label="Amount"]')!;
 			if (inputId) expect(input.id).toBe(inputId);
 			const steppers = [...document.querySelectorAll('button[aria-controls]')];
@@ -65,8 +65,8 @@ describe('NumberField', () => {
 		}
 	);
 
-	it('renders a spinbutton input and grouped steppers', () => {
-		const screen = render(NumberFieldTest);
+	it('renders a spinbutton input and grouped steppers', async () => {
+		const screen = await render(NumberFieldTest);
 		const input = screen.getByRole('spinbutton', { name: 'Amount' });
 
 		expect(input.element()?.tagName).toBe('INPUT');
@@ -82,15 +82,15 @@ describe('NumberField', () => {
 	});
 
 	it('supports defaultValue and bind:value', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 5 });
+		const screen = await render(NumberFieldTest, { defaultValue: 5 });
 		const input = screen.getByRole('spinbutton', { name: 'Amount' });
 
 		expect(input.element()).toHaveValue('5');
 		await expect.poll(getValueOutput).toBe('5');
 	});
 
-	it('formats the initial value with LocaleProvider locale', () => {
-		const screen = render(NumberFieldTest, {
+	it('formats the initial value with LocaleProvider locale', async () => {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 123456.78,
 			locale: 'hi-IN-u-nu-deva',
 			formatOptions: { maximumFractionDigits: 2 }
@@ -100,8 +100,8 @@ describe('NumberField', () => {
 		expect(input.element()).toHaveValue('१,२३,४५६.७८');
 	});
 
-	it('formats Arabic-Indic digits from LocaleProvider locale', () => {
-		const screen = render(NumberFieldTest, {
+	it('formats Arabic-Indic digits from LocaleProvider locale', async () => {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 9876.5,
 			locale: 'ar-EG-u-nu-arab',
 			formatOptions: { maximumFractionDigits: 1 }
@@ -112,7 +112,7 @@ describe('NumberField', () => {
 	});
 
 	it('updates bind:value from text input', async () => {
-		const screen = render(NumberFieldTest);
+		const screen = await render(NumberFieldTest);
 		const input = screen.getByRole('spinbutton', { name: 'Amount' });
 
 		setInputText(input.element() as HTMLInputElement, '12.5');
@@ -123,7 +123,7 @@ describe('NumberField', () => {
 	});
 
 	it('does not expose stale aria value attributes for partial or invalid drafts', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 5 });
+		const screen = await render(NumberFieldTest, { defaultValue: 5 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -146,7 +146,7 @@ describe('NumberField', () => {
 	});
 
 	it('clamps direct out-of-range typing on blur when allowOutOfRange is false', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 5, min: 0, max: 10 });
+		const screen = await render(NumberFieldTest, { defaultValue: 5, min: 0, max: 10 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -171,7 +171,7 @@ describe('NumberField', () => {
 	});
 
 	it('keeps typing after an out-of-range draft and clamps to max on blur', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: null, min: 0, max: 100 });
+		const screen = await render(NumberFieldTest, { defaultValue: null, min: 0, max: 100 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -194,7 +194,7 @@ describe('NumberField', () => {
 	});
 
 	it('sets native custom validity for invalid drafts and out-of-range values', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 5,
 			min: 0,
 			max: 10,
@@ -215,7 +215,7 @@ describe('NumberField', () => {
 	});
 
 	it('allows direct out-of-range typing when allowOutOfRange is true', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 5,
 			min: 0,
 			max: 10,
@@ -238,8 +238,8 @@ describe('NumberField', () => {
 		await expect.poll(getValueOutput).toBe('10');
 	});
 
-	it('uses localized default stepper labels from LocaleProvider', () => {
-		const screen = render(NumberFieldTest, { locale: 'es-AR' });
+	it('uses localized default stepper labels from LocaleProvider', async () => {
+		const screen = await render(NumberFieldTest, { locale: 'es-AR' });
 
 		expect(screen.getByRole('button', { name: 'Incrementar' }).element()).toBeInstanceOf(
 			HTMLButtonElement
@@ -249,8 +249,8 @@ describe('NumberField', () => {
 		);
 	});
 
-	it('lets explicit stepper labels override localized defaults', () => {
-		const screen = render(NumberFieldTest, {
+	it('lets explicit stepper labels override localized defaults', async () => {
+		const screen = await render(NumberFieldTest, {
 			locale: 'es-AR',
 			incrementAriaLabel: 'Add one',
 			decrementAriaLabel: 'Remove one'
@@ -265,7 +265,7 @@ describe('NumberField', () => {
 	});
 
 	it('formats and parses currency values through LocaleProvider', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 1234.5,
 			formatOptions: { style: 'currency', currency: 'USD' }
 		});
@@ -279,7 +279,7 @@ describe('NumberField', () => {
 	});
 
 	it('rounds parsed currency values to the displayed fraction digits', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'currency', currency: 'EUR' },
 			locale: 'fr-FR'
 		});
@@ -304,7 +304,7 @@ describe('NumberField', () => {
 	});
 
 	it('rounds typed localized currency decimals on commit', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'currency', currency: 'EUR' },
 			locale: 'fr-FR'
 		});
@@ -325,7 +325,7 @@ describe('NumberField', () => {
 	});
 
 	it('rounds plain decimal values to maximumFractionDigits', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { maximumFractionDigits: 2 }
 		});
 		const inputElement = screen
@@ -340,7 +340,7 @@ describe('NumberField', () => {
 	});
 
 	it('parses percent values as literal numbers', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'percent', maximumFractionDigits: 0 }
 		});
 		const input = screen.getByRole('spinbutton', { name: 'Amount' });
@@ -351,7 +351,7 @@ describe('NumberField', () => {
 	});
 
 	it('parses decimal percent values when fraction digits are allowed', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'percent', maximumFractionDigits: 1 }
 		});
 		const inputElement = screen
@@ -366,7 +366,7 @@ describe('NumberField', () => {
 	});
 
 	it('normalizes decimal-looking percent input when fraction digits are not allowed', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'percent', maximumFractionDigits: 0 }
 		});
 		const inputElement = screen
@@ -381,7 +381,7 @@ describe('NumberField', () => {
 	});
 
 	it('rounds percent decimals with an integer part instead of concatenating digits', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'percent', maximumFractionDigits: 0 }
 		});
 		const inputElement = screen
@@ -396,7 +396,7 @@ describe('NumberField', () => {
 	});
 
 	it('rounds negative decimals symmetrically to positive ones', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			formatOptions: { maximumFractionDigits: 2 }
 		});
 		const inputElement = screen
@@ -414,7 +414,7 @@ describe('NumberField', () => {
 	});
 
 	it('uses percent default fraction digits when maximumFractionDigits is omitted', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 25,
 			formatOptions: { style: 'percent' }
 		});
@@ -432,7 +432,7 @@ describe('NumberField', () => {
 	});
 
 	it('parses Devanagari digits from Hindi locale', async () => {
-		const screen = render(NumberFieldTest, { locale: 'hi-IN-u-nu-deva' });
+		const screen = await render(NumberFieldTest, { locale: 'hi-IN-u-nu-deva' });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -444,7 +444,7 @@ describe('NumberField', () => {
 	});
 
 	it('parses Arabic-Indic digits from Arabic locale', async () => {
-		const screen = render(NumberFieldTest, { locale: 'ar-EG-u-nu-arab' });
+		const screen = await render(NumberFieldTest, { locale: 'ar-EG-u-nu-arab' });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -456,7 +456,7 @@ describe('NumberField', () => {
 	});
 
 	it('parses full-width digits typed through a Japanese IME', async () => {
-		const screen = render(NumberFieldTest, { locale: 'ja-JP' });
+		const screen = await render(NumberFieldTest, { locale: 'ja-JP' });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -468,7 +468,7 @@ describe('NumberField', () => {
 	});
 
 	it('parses pasted full-width digits regardless of locale', async () => {
-		const screen = render(NumberFieldTest, { locale: 'en-US' });
+		const screen = await render(NumberFieldTest, { locale: 'en-US' });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -479,7 +479,7 @@ describe('NumberField', () => {
 	});
 
 	it('increments and decrements with buttons', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 1, step: 2 });
+		const screen = await render(NumberFieldTest, { defaultValue: 1, step: 2 });
 
 		await screen.getByRole('button', { name: 'Increment' }).click();
 		await expect.poll(getValueOutput).toBe('3');
@@ -489,7 +489,7 @@ describe('NumberField', () => {
 	});
 
 	it('rounds stepper updates to the displayed fraction digits', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 0,
 			step: 0.005,
 			formatOptions: { maximumFractionDigits: 2 }
@@ -501,7 +501,7 @@ describe('NumberField', () => {
 	});
 
 	it('keeps real focus on the input when steppers are clicked', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 1 });
+		const screen = await render(NumberFieldTest, { defaultValue: 1 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -519,7 +519,7 @@ describe('NumberField', () => {
 	});
 
 	it('keeps steppers out of the tab order', async () => {
-		const screen = render(NumberFieldTest);
+		const screen = await render(NumberFieldTest);
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -538,7 +538,7 @@ describe('NumberField', () => {
 	});
 
 	it('repeats stepping while a stepper is held', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 0 });
+		const screen = await render(NumberFieldTest, { defaultValue: 0 });
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 		increment?.dispatchEvent(pointerEvent('pointerdown', 0));
@@ -550,7 +550,7 @@ describe('NumberField', () => {
 
 	describe('with a finger', () => {
 		it('does not step, and does not take the focus, when the touch becomes a scroll', async () => {
-			const screen = render(NumberFieldTest, { defaultValue: 5 });
+			const screen = await render(NumberFieldTest, { defaultValue: 5 });
 			const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 			// A finger that starts on a stepper and moves to scroll the page ends in `pointercancel`.
@@ -564,7 +564,7 @@ describe('NumberField', () => {
 		});
 
 		it('steps once at the end of a tap, and leaves the keyboard of the phone closed', async () => {
-			const screen = render(NumberFieldTest, { defaultValue: 5 });
+			const screen = await render(NumberFieldTest, { defaultValue: 5 });
 			const increment = screen.getByRole('button', { name: 'Increment' }).element() as HTMLElement;
 
 			increment.dispatchEvent(pointerEvent('pointerdown', 0, 'touch'));
@@ -580,7 +580,7 @@ describe('NumberField', () => {
 		});
 
 		it('steps and repeats while it is held, and the click that ends the hold steps no more', async () => {
-			const screen = render(NumberFieldTest, { defaultValue: 0 });
+			const screen = await render(NumberFieldTest, { defaultValue: 0 });
 			const increment = screen.getByRole('button', { name: 'Increment' }).element() as HTMLElement;
 
 			increment.dispatchEvent(pointerEvent('pointerdown', 0, 'touch'));
@@ -595,7 +595,7 @@ describe('NumberField', () => {
 	});
 
 	it('stops held increment at max', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 4, min: 0, max: 5 });
+		const screen = await render(NumberFieldTest, { defaultValue: 4, min: 0, max: 5 });
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 		increment?.dispatchEvent(pointerEvent('pointerdown', 0));
@@ -607,7 +607,7 @@ describe('NumberField', () => {
 	});
 
 	it('stops held decrement at min', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 1, min: 0, max: 5 });
+		const screen = await render(NumberFieldTest, { defaultValue: 1, min: 0, max: 5 });
 		const decrement = screen.getByRole('button', { name: 'Decrement' }).element();
 
 		decrement?.dispatchEvent(pointerEvent('pointerdown', 0));
@@ -619,7 +619,7 @@ describe('NumberField', () => {
 	});
 
 	it('clears the hold repeat at max and does not resume when the value moves away', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 4, min: 0, max: 5 });
+		const screen = await render(NumberFieldTest, { defaultValue: 4, min: 0, max: 5 });
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
@@ -640,7 +640,7 @@ describe('NumberField', () => {
 	});
 
 	it('stops the hold repeat when pointerup happens outside the button', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 0 });
+		const screen = await render(NumberFieldTest, { defaultValue: 0 });
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 		increment?.dispatchEvent(pointerEvent('pointerdown', 0));
@@ -667,7 +667,7 @@ describe('NumberField', () => {
 	});
 
 	it('supports keyboard stepping and min/max shortcuts', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 5, min: 0, max: 20, step: 2 });
+		const screen = await render(NumberFieldTest, { defaultValue: 5, min: 0, max: 20, step: 2 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -692,7 +692,7 @@ describe('NumberField', () => {
 	});
 
 	it('commits localized min and max values on Home and End in dot-grouping locales', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 2,
 			min: 0.5,
 			max: 1234.5,
@@ -717,7 +717,7 @@ describe('NumberField', () => {
 	});
 
 	it('applies smallStep on Ctrl+Arrow even when snapOnStep is enabled', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 10,
 			step: 1,
 			smallStep: 0.1,
@@ -736,7 +736,7 @@ describe('NumberField', () => {
 	});
 
 	it('keeps trailing decimal drafts partial and commits the typed integer on blur', async () => {
-		const screen = render(NumberFieldTest);
+		const screen = await render(NumberFieldTest);
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -758,7 +758,7 @@ describe('NumberField', () => {
 
 	it('marks pasted scientific notation as invalid instead of reparsing the residue', async () => {
 		const changes: Array<number | null> = [];
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 2,
 			onChange: (value) => changes.push(value)
 		});
@@ -777,7 +777,7 @@ describe('NumberField', () => {
 	});
 
 	it('updates from wheel only when wheel scrub is enabled', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 1, allowWheelScrub: true });
+		const screen = await render(NumberFieldTest, { defaultValue: 1, allowWheelScrub: true });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -792,7 +792,7 @@ describe('NumberField', () => {
 	});
 
 	it('updates from pointer scrub', async () => {
-		render(NumberFieldTest, { defaultValue: 1 });
+		await render(NumberFieldTest, { defaultValue: 1 });
 		const scrubArea = document.querySelector('[data-testid="scrub-area"]');
 
 		scrubArea?.dispatchEvent(pointerEvent('pointerdown', 0));
@@ -802,15 +802,15 @@ describe('NumberField', () => {
 		await expect.poll(getValueOutput).toBe('4');
 	});
 
-	it('applies touch-action none inline on the scrub area', () => {
-		render(NumberFieldTest, { defaultValue: 1 });
+	it('applies touch-action none inline on the scrub area', async () => {
+		await render(NumberFieldTest, { defaultValue: 1 });
 		const scrubArea = document.querySelector<HTMLElement>('[data-testid="scrub-area"]');
 
 		expect(scrubArea?.style.touchAction).toBe('none');
 	});
 
 	it('ignores right-click releases on the scrub area without committing the draft', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 1 });
+		const screen = await render(NumberFieldTest, { defaultValue: 1 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -837,7 +837,7 @@ describe('NumberField', () => {
 	});
 
 	it('re-evaluates a stale out-of-range draft when max is raised', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: null, min: 0, max: 10 });
+		const screen = await render(NumberFieldTest, { defaultValue: null, min: 0, max: 10 });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -857,7 +857,7 @@ describe('NumberField', () => {
 	});
 
 	it('submits the raw number value when name is provided', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 25,
 			name: 'amount',
 			formatOptions: { style: 'currency', currency: 'USD' }
@@ -869,7 +869,7 @@ describe('NumberField', () => {
 	});
 
 	it('blocks form submission when required value is empty', async () => {
-		const screen = render(NumberFieldTest, { required: true, name: 'amount' });
+		const screen = await render(NumberFieldTest, { required: true, name: 'amount' });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -881,7 +881,7 @@ describe('NumberField', () => {
 	});
 
 	it('blocks form submission for invalid draft text', async () => {
-		const screen = render(NumberFieldTest, { defaultValue: 5, name: 'amount' });
+		const screen = await render(NumberFieldTest, { defaultValue: 5, name: 'amount' });
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -894,7 +894,7 @@ describe('NumberField', () => {
 	});
 
 	it('blocks form submission for out-of-range values when allowed to type them', async () => {
-		const screen = render(NumberFieldTest, {
+		const screen = await render(NumberFieldTest, {
 			defaultValue: 5,
 			min: 0,
 			max: 10,
@@ -912,8 +912,8 @@ describe('NumberField', () => {
 		expect(document.querySelector('[data-form-entries]')?.textContent).toBe('');
 	});
 
-	it('maps aria-invalid on Root to group and input invalid attributes', () => {
-		const screen = render(NumberFieldTest, { 'aria-invalid': 'true' });
+	it('maps aria-invalid on Root to group and input invalid attributes', async () => {
+		const screen = await render(NumberFieldTest, { 'aria-invalid': 'true' });
 		const input = screen.getByRole('spinbutton', { name: 'Amount' });
 		const group = document.querySelector('[data-number-field-group="true"]');
 
@@ -922,8 +922,8 @@ describe('NumberField', () => {
 		expect(group?.getAttribute('data-invalid')).toBe('true');
 	});
 
-	it('maps invalid, required, disabled, and readonly state to accessible attributes', () => {
-		const screen = render(NumberFieldTest, {
+	it('maps invalid, required, disabled, and readonly state to accessible attributes', async () => {
+		const screen = await render(NumberFieldTest, {
 			invalid: true,
 			required: true,
 			disabled: true,
@@ -939,7 +939,7 @@ describe('NumberField', () => {
 	});
 
 	it('follows the focus-visible data attribute contract', async () => {
-		const screen = render(NumberFieldTest);
+		const screen = await render(NumberFieldTest);
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -955,7 +955,7 @@ describe('NumberField', () => {
 	});
 
 	it('scopes focus state attributes to the input and focus-within to containers', async () => {
-		const screen = render(NumberFieldTest);
+		const screen = await render(NumberFieldTest);
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;
@@ -992,7 +992,7 @@ describe('NumberField', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		const screen = render(NumberFieldTest);
+		const screen = await render(NumberFieldTest);
 		const inputElement = screen
 			.getByRole('spinbutton', { name: 'Amount' })
 			.element() as HTMLInputElement;

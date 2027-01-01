@@ -4,7 +4,7 @@ import CheckboxTest from '../checkbox/table-checkbox-test.svelte';
 
 describe('Table.CheckboxIndicator', () => {
 	it('renders indicator content when the table checkbox is checked', async () => {
-		render(CheckboxTest, {
+		await render(CheckboxTest, {
 			selectionMode: 'multiple',
 			initialSelectedKeys: ['danilo']
 		});

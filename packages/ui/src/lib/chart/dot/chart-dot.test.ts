@@ -12,8 +12,8 @@ const texts = (selector: string) =>
 	[...document.querySelectorAll(selector)].map((element) => element.textContent?.trim());
 
 describe('Chart.Dot', () => {
-	it('puts the dots of a series in the order of x, then of y', () => {
-		render(DotTest);
+	it('puts the dots of a series in the order of x, then of y', async () => {
+		await render(DotTest);
 		expect(names()).toEqual([
 			'A, Weight 1, Speed 10',
 			'A, Weight 2, Speed 20',
@@ -27,8 +27,8 @@ describe('Chart.Dot', () => {
 		expect(dots().map((dot) => dot.getAttribute('role'))).toEqual(Array(7).fill('img'));
 	});
 
-	it('gives each series a shape, also in the legend', () => {
-		render(DotTest);
+	it('gives each series a shape, also in the legend', async () => {
+		await render(DotTest);
 		const groups = [...document.querySelectorAll('[data-mark="dot"] > g')];
 		expect(groups.map((g) => g.getAttribute('data-symbol'))).toEqual(['circle', 'square']);
 		expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['A', 'B']);
@@ -37,14 +37,14 @@ describe('Chart.Dot', () => {
 		expect(items[1].querySelector('[data-swatch] svg path')!.getAttribute('d')).toMatch(/^M-/);
 	});
 
-	it('gives all of the series one shape on request', () => {
-		render(DotTest, { symbol: 'diamond' });
+	it('gives all of the series one shape on request', async () => {
+		await render(DotTest, { symbol: 'diamond' });
 		const groups = [...document.querySelectorAll('[data-mark="dot"] > g')];
 		expect(groups.map((g) => g.getAttribute('data-symbol'))).toEqual(['diamond', 'diamond']);
 	});
 
 	it('moves in the order of x, and between series to the closest x, then the closest y', async () => {
-		render(DotTest);
+		await render(DotTest);
 		dots()[0].focus();
 
 		await userEvent.keyboard('{ArrowRight}');
@@ -67,7 +67,7 @@ describe('Chart.Dot', () => {
 			{ w: 3, v: 30, s: 'A' }
 		];
 		const key = (row: Row) => `${row.w}:${row.v}`;
-		const { rerender } = render(DotTest, { data, key });
+		const { rerender } = await render(DotTest, { data, key });
 		dots()[1].focus();
 		await userEvent.keyboard('{Enter}');
 		const name = () => document.activeElement?.getAttribute('aria-label');
@@ -87,7 +87,7 @@ describe('Chart.Dot', () => {
 			{ w: 1, v: 10, s: 'A' },
 			{ w: 2, v: 20, s: 'A' }
 		];
-		const { rerender } = render(DotTest, { data });
+		const { rerender } = await render(DotTest, { data });
 		dots()[0].focus();
 
 		// Two dots can have the same x value, thus the default key is the row index.
@@ -95,13 +95,13 @@ describe('Chart.Dot', () => {
 		expect(document.activeElement?.getAttribute('aria-label')).toBe('A, Weight 2, Speed 20');
 	});
 
-	it('shows the label of the channel on an axis without a label', () => {
-		render(DotTest);
+	it('shows the label of the channel on an axis without a label', async () => {
+		await render(DotTest);
 		expect(texts('[data-axis-label]')).toEqual(['Weight']);
 	});
 
 	it('shows the labels in the tooltip', async () => {
-		render(DotTest);
+		await render(DotTest);
 		await userEvent.hover(dots()[0]);
 		await tick();
 		expect(texts('[data-tooltip-key]')).toEqual(['Weight 1']);
@@ -110,8 +110,8 @@ describe('Chart.Dot', () => {
 });
 
 describe('Chart.DataTable with dots', () => {
-	it('makes a row per dot, also for two dots with the same x value', () => {
-		render(DotTest);
+	it('makes a row per dot, also for two dots with the same x value', async () => {
+		await render(DotTest);
 		expect(texts('thead th')).toEqual(['s', 'Weight', 'Speed']);
 		const rows = [...document.querySelectorAll('tbody tr')].map((row) =>
 			[...row.children].map((cell) => cell.textContent)
@@ -129,7 +129,7 @@ describe('Chart.DataTable with dots', () => {
 	});
 
 	it('marks the row of the selected dot', async () => {
-		render(DotTest);
+		await render(DotTest);
 		await userEvent.click(dots()[2]);
 		const current = [...document.querySelectorAll('tbody tr')].filter((row) =>
 			row.hasAttribute('aria-current')
@@ -137,8 +137,8 @@ describe('Chart.DataTable with dots', () => {
 		expect(current.map((row) => row.textContent)).toEqual(['A225']);
 	});
 
-	it('takes the categories of its own rows', () => {
-		render(OwnCategoriesTest);
+	it('takes the categories of its own rows', async () => {
+		await render(OwnCategoriesTest);
 		const marks = [...document.querySelectorAll('[data-mark="dot"] [data-point]')];
 		expect(marks.map((dot) => dot.getAttribute('aria-label'))).toEqual([
 			'Target, a, 5',
@@ -152,7 +152,7 @@ describe('Chart.DataTable with dots', () => {
 			{ team: 'East', target: 85 },
 			{ team: 'South', target: 70 }
 		];
-		render(MarkTest, {
+		await render(MarkTest, {
 			mark: 'Dot',
 			markProps: { name: 'Target' },
 			scales: { y: 'band' },

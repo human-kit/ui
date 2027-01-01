@@ -25,7 +25,7 @@ async function openMonths(year = 2026) {
 
 describe('Calendar.MonthGrid', () => {
 	it('lists the twelve months with one tab stop, on the current month', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths();
 		expect(document.querySelectorAll('[data-month]')).toHaveLength(12);
 		expect(Array.from(document.querySelectorAll('[data-month][tabindex="0"]'))).toEqual([
@@ -36,7 +36,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('moves with the arrows, by one month and by one row of three', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(active()).toBe(monthCell('2026-06'));
@@ -51,7 +51,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('goes to the ends of the row with Home and End, and of the year with Control', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths();
 		await userEvent.keyboard('{Home}');
 		expect(active()).toBe(monthCell('2026-04'));
@@ -64,14 +64,14 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('follows the visual direction of a right-to-left page', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', dir: 'rtl' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', dir: 'rtl' });
 		await openMonths();
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(active()).toBe(monthCell('2026-06'));
 	});
 
 	it('moves the year with PageUp, PageDown and the triggers', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths();
 		await userEvent.keyboard('{PageUp}');
 		expect(trigger().textContent?.trim()).toBe('2025');
@@ -91,7 +91,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('marks the month that the heading shows in every year, also after another year', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths(1990);
 		expect(monthCell('1990-05').hasAttribute('data-current')).toBe(true);
 		expect(document.querySelectorAll('[data-month][data-current]')).toHaveLength(1);
@@ -104,7 +104,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('keeps the focus in the calendar after a click on the buttons of the year', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths();
 		await userEvent.click(button('Next'));
 		await expect.poll(() => active()).toBe(monthCell('2027-05'));
@@ -115,7 +115,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('does not take the focus from the button when the keyboard presses it', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths();
 		button('Next').focus();
 		await userEvent.keyboard('{Enter}');
@@ -126,7 +126,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('picks a month and goes back to the days of that month', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10' });
 		await openMonths(2019);
 		await userEvent.keyboard('{ArrowRight}{Enter}');
 		await expect.poll(() => view()).toBe('days');
@@ -135,7 +135,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('disables the months that the bounds exclude, and does not pick them', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2026-05-10',
 			minValue: '2026-03-15',
 			maxValue: '2026-09-20'
@@ -159,7 +159,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('puts the focus on an allowed month in a year that the bounds cut', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2025-12-10',
 			minValue: '2024-03-15',
 			maxValue: '2026-06-20'
@@ -171,7 +171,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('keeps the month of the user through a year that the bounds cut', async () => {
-		render(CalendarViewTest, { defaultValue: '2025-12-10', maxValue: '2026-06-20' });
+		await render(CalendarViewTest, { defaultValue: '2025-12-10', maxValue: '2026-06-20' });
 		await openMonths(2025);
 		await userEvent.click(button('Next'));
 		await expect.poll(active).toBe(monthCell('2026-06'));
@@ -184,7 +184,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('disables the triggers at the first and the last year of the bounds', async () => {
-		render(CalendarViewTest, {
+		await render(CalendarViewTest, {
 			defaultValue: '2026-05-10',
 			minValue: '2025-03-15',
 			maxValue: '2027-09-20'
@@ -202,7 +202,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('takes the first month in range when the picked year starts before minValue', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-08-20', minValue: '2025-06-15' });
+		await render(CalendarViewTest, { defaultValue: '2026-08-20', minValue: '2025-06-15' });
 		await userEvent.click(trigger());
 		await userEvent.click(yearCell(2025));
 		expect(monthCell('2025-01').hasAttribute('data-disabled')).toBe(true);
@@ -213,7 +213,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('shows the names of the months in the locale of the calendar', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-05-10', locale: 'es-AR' });
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', locale: 'es-AR' });
 		await userEvent.click(trigger());
 		expect(trigger().textContent?.trim()).toBe('Seleccionar año');
 		await userEvent.click(yearCell(2026));
@@ -226,7 +226,7 @@ describe('Calendar.MonthGrid', () => {
 	});
 
 	it('shows the names in German and French', async () => {
-		render(CalendarViewTest, { defaultValue: '2026-03-10', locale: 'de-DE' });
+		await render(CalendarViewTest, { defaultValue: '2026-03-10', locale: 'de-DE' });
 		await userEvent.click(trigger());
 		expect(trigger().textContent?.trim()).toBe('Jahr auswählen');
 		await userEvent.click(yearCell(2026));

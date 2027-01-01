@@ -25,7 +25,7 @@ function visibleOptions() {
 	);
 }
 
-async function openSubmenuWithKeyboard(screen: ReturnType<typeof render>) {
+async function openSubmenuWithKeyboard(screen: Awaited<ReturnType<typeof render>>) {
 	const trigger = screen.getByRole('button', { name: 'Open Menu' });
 	(trigger.element() as HTMLElement).focus();
 	await userEvent.keyboard('{ArrowDown}');
@@ -48,13 +48,13 @@ describe('Menu with a list in its panel', () => {
 
 	describe('Autocomplete in a submenu', () => {
 		it('gives the focus to the search input when the submenu opens from the keyboard', async () => {
-			const screen = render(MenuEmbeddedListTest);
+			const screen = await render(MenuEmbeddedListTest);
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 		});
 
 		it('gives the focus to the search input when the submenu opens from a click', async () => {
-			const screen = render(MenuEmbeddedListTest);
+			const screen = await render(MenuEmbeddedListTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await screen.getByRole('menuitem', { name: 'Switch bank' }).click();
 			await expect.poll(() => openMenus()).toBe(2);
@@ -62,7 +62,7 @@ describe('Menu with a list in its panel', () => {
 		});
 
 		it('filters the options with the typed text, not with the menu typeahead', async () => {
-			const screen = render(MenuEmbeddedListTest);
+			const screen = await render(MenuEmbeddedListTest);
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 			expect(visibleOptions()).toHaveLength(24);
@@ -75,7 +75,7 @@ describe('Menu with a list in its panel', () => {
 		});
 
 		it('moves through the options with the arrow keys from the input', async () => {
-			const screen = render(MenuEmbeddedListTest);
+			const screen = await render(MenuEmbeddedListTest);
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 			await userEvent.keyboard('pr');
@@ -89,7 +89,7 @@ describe('Menu with a list in its panel', () => {
 		});
 
 		it('moves the caret with ArrowLeft in a filled input, and goes back from an empty one', async () => {
-			const screen = render(MenuEmbeddedListTest);
+			const screen = await render(MenuEmbeddedListTest);
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 
@@ -106,7 +106,7 @@ describe('Menu with a list in its panel', () => {
 		});
 
 		it('clears the text with the first Escape and closes the submenu with the next one', async () => {
-			const screen = render(MenuEmbeddedListTest);
+			const screen = await render(MenuEmbeddedListTest);
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 
@@ -122,7 +122,7 @@ describe('Menu with a list in its panel', () => {
 
 		it('closes the whole menu on a click on an option and returns the focus to the trigger', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { onChange });
+			const screen = await render(MenuEmbeddedListTest, { onChange });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await screen.getByRole('menuitem', { name: 'Switch bank' }).click();
 			await expect.poll(() => openMenus()).toBe(2);
@@ -137,7 +137,7 @@ describe('Menu with a list in its panel', () => {
 
 		it('closes the whole menu on Enter and returns the focus to the trigger', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { onChange });
+			const screen = await render(MenuEmbeddedListTest, { onChange });
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 
@@ -153,7 +153,7 @@ describe('Menu with a list in its panel', () => {
 
 		it('keeps the menu open on a pick with closeOnSelect={false}', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { onChange, closeOnSelect: false });
+			const screen = await render(MenuEmbeddedListTest, { onChange, closeOnSelect: false });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await screen.getByRole('menuitem', { name: 'Switch bank' }).click();
 			await expect.poll(() => openMenus()).toBe(2);
@@ -166,7 +166,7 @@ describe('Menu with a list in its panel', () => {
 
 		it('keeps the menu open on a pick in a multiple selection', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { onChange, selectionMode: 'multiple' });
+			const screen = await render(MenuEmbeddedListTest, { onChange, selectionMode: 'multiple' });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await screen.getByRole('menuitem', { name: 'Switch bank' }).click();
 			await expect.poll(() => openMenus()).toBe(2);
@@ -181,7 +181,7 @@ describe('Menu with a list in its panel', () => {
 	describe('Autocomplete in the root panel', () => {
 		it('gives the focus to the search input and closes the menu on a pick', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { layout: 'root', onChange });
+			const screen = await render(MenuEmbeddedListTest, { layout: 'root', onChange });
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			await trigger.click();
 			await expect.poll(() => openMenus()).toBe(1);
@@ -201,7 +201,7 @@ describe('Menu with a list in its panel', () => {
 	describe('ListBox in a submenu', () => {
 		it('gives the focus to the selected option and closes the menu on Enter', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { layout: 'listbox', onChange });
+			const screen = await render(MenuEmbeddedListTest, { layout: 'listbox', onChange });
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement?.getAttribute('role')).toBe('option');
 
@@ -215,7 +215,7 @@ describe('Menu with a list in its panel', () => {
 		});
 
 		it('goes back to the parent menu with ArrowLeft', async () => {
-			const screen = render(MenuEmbeddedListTest, { layout: 'listbox' });
+			const screen = await render(MenuEmbeddedListTest, { layout: 'listbox' });
 			await openSubmenuWithKeyboard(screen);
 			await expect.poll(() => document.activeElement?.getAttribute('role')).toBe('option');
 			await userEvent.keyboard('{ArrowLeft}');
@@ -225,7 +225,7 @@ describe('Menu with a list in its panel', () => {
 
 	describe('Select in a submenu', () => {
 		it('keeps the menu open when the select picks a value: the field closes only its own list', async () => {
-			const screen = render(MenuEmbeddedListTest, { layout: 'select' });
+			const screen = await render(MenuEmbeddedListTest, { layout: 'select' });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await screen.getByRole('menuitem', { name: 'Switch bank' }).click();
 			await expect.poll(() => openMenus()).toBe(2);
@@ -242,7 +242,7 @@ describe('Menu with a list in its panel', () => {
 	describe('Autocomplete in a Popover', () => {
 		it('gives the focus to the search input, and a pick leaves the popover open', async () => {
 			const onChange = vi.fn();
-			const screen = render(MenuEmbeddedListTest, { layout: 'popover', onChange });
+			const screen = await render(MenuEmbeddedListTest, { layout: 'popover', onChange });
 			await screen.getByRole('button', { name: 'Open Popover' }).click();
 			await expect.poll(() => document.activeElement).toBe(searchInput());
 			await screen.getByRole('option', { name: 'Prudential' }).click();

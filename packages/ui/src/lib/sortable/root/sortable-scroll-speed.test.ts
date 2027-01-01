@@ -36,7 +36,7 @@ function takeFrames() {
  */
 async function hold(from = 6) {
 	const frame = takeFrames();
-	render(SortableTest, {
+	await render(SortableTest, {
 		scrollHeight: 300,
 		withSecond: false,
 		first: Array.from({ length: 80 }, (_, i) => ({ id: `i${i}`, label: `Item ${i}` }))

@@ -38,7 +38,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('counts the seconds of the run, hidden from the screen reader', async () => {
-		render(ShimmerTest, { elapsed: true });
+		await render(ShimmerTest, { elapsed: true });
 		const elapsed = byTestId('elapsed');
 		expect(elapsed?.tagName).toBe('SPAN');
 		expect(elapsed?.getAttribute('data-shimmer-elapsed')).toBe('true');
@@ -55,7 +55,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('keeps its last value when the run stops, and comes back to the screen reader', async () => {
-		const screen = render(ShimmerTest, { elapsed: true });
+		const screen = await render(ShimmerTest, { elapsed: true });
 		const elapsed = byTestId('elapsed');
 		await advance(12_400);
 		expect(elapsed?.textContent).toBe('12s');
@@ -70,7 +70,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('changes the live region once, when the count stops', async () => {
-		const screen = render(ShimmerTest, { text: 'Thinking', elapsed: true });
+		const screen = await render(ShimmerTest, { text: 'Thinking', elapsed: true });
 		const root = byTestId('root') as HTMLElement;
 		const changes: string[] = [];
 		const observer = new MutationObserver((records) => {
@@ -101,7 +101,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('starts again from zero for a new run', async () => {
-		const screen = render(ShimmerTest, { elapsed: true });
+		const screen = await render(ShimmerTest, { elapsed: true });
 		await advance(5000);
 		await screen.rerender({ active: false });
 		await advance(5000);
@@ -112,7 +112,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('counts from startedAt', async () => {
-		render(ShimmerTest, { elapsed: true, startedAt: new Date(Date.now() - 64_500) });
+		await render(ShimmerTest, { elapsed: true, startedAt: new Date(Date.now() - 64_500) });
 		expect(byTestId('elapsed')?.textContent).toBe('1m 4s');
 		// The next whole second of the count, not one second after mount.
 		await advance(500);
@@ -121,7 +121,7 @@ describe('Shimmer.Elapsed', () => {
 
 	it('shows a run that ended before, with startedAt and endedAt', async () => {
 		const end = Date.now() - 1000;
-		render(ShimmerTest, { elapsed: true, startedAt: end - 12_000, endedAt: end });
+		await render(ShimmerTest, { elapsed: true, startedAt: end - 12_000, endedAt: end });
 		const elapsed = byTestId('elapsed');
 		expect(elapsed?.textContent).toBe('12s');
 		expect(elapsed?.hasAttribute('aria-hidden')).toBe(false);
@@ -129,7 +129,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('uses format for the text', async () => {
-		render(ShimmerTest, {
+		await render(ShimmerTest, {
 			elapsed: true,
 			format: (seconds: number) => `${seconds} seconds`
 		});
@@ -138,7 +138,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('gives the seconds, the text and the state to its children', async () => {
-		const screen = render(ElapsedChildrenTest, { active: true });
+		const screen = await render(ElapsedChildrenTest, { active: true });
 		const elapsed = byTestId('elapsed');
 		expect(elapsed?.textContent).toBe('Thinking for 0s');
 		await advance(4000);
@@ -149,7 +149,7 @@ describe('Shimmer.Elapsed', () => {
 	});
 
 	it('clears its timer when it goes', async () => {
-		const screen = render(ShimmerTest, { elapsed: true });
+		const screen = await render(ShimmerTest, { elapsed: true });
 		await advance(1500);
 		expect(vi.getTimerCount()).toBe(1);
 		await screen.rerender({ mounted: false });

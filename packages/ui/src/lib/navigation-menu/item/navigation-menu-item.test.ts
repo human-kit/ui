@@ -9,7 +9,7 @@ restCursor();
 
 it('shows its state, and gives its value to the menu', async () => {
 	const onChange = vi.fn();
-	render(NavigationMenuTest, { onChange });
+	await render(NavigationMenuTest, { onChange });
 	const item = trigger('Company').closest('li')!;
 	expect(item.getAttribute('data-state')).toBe('closed');
 	await userEvent.click(trigger('Company'));
@@ -17,8 +17,8 @@ it('shows its state, and gives its value to the menu', async () => {
 	expect(onChange.mock.calls[0][0]).toBe('company');
 });
 
-it('throws outside a root', () => {
-	expect(() => render(NavigationMenuItem)).toThrow(
+it('throws outside a root', async () => {
+	await expect(render(NavigationMenuItem)).rejects.toThrow(
 		'NavigationMenu.Item must be used inside a NavigationMenu.Root'
 	);
 });

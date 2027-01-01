@@ -11,8 +11,8 @@ const texts = (selector: string) =>
 const selectedText = () => document.querySelector('[data-testid="selected"]')!.textContent;
 
 describe('Chart.Bar with categories on y', () => {
-	it('grows the bars along x, with the categories from the top down', () => {
-		render(HorizontalTest);
+	it('grows the bars along x, with the categories from the top down', async () => {
+		await render(HorizontalTest);
 		// Two bands of 100 pixels: Red at the top, Blue below. Two bars of 50 pixels in a band.
 		// The largest value is 30 at 300 pixels.
 		expect(box(bars()[0])).toEqual([0, 0, 100, 50]);
@@ -24,14 +24,14 @@ describe('Chart.Bar with categories on y', () => {
 		expect(texts('[data-axis="left"] [data-tick] text')).toEqual(['Red', 'Blue']);
 	});
 
-	it('stacks the series along x', () => {
-		render(HorizontalTest, { layout: 'stacked' });
+	it('stacks the series along x', async () => {
+		await render(HorizontalTest, { layout: 'stacked' });
 		// Red: 10 + 30 = 40, the largest stack.
 		expect(box(bars()[2])).toEqual([75, 0, 225, 100]);
 	});
 
 	it('sets the margins from the axes and keeps them stable', async () => {
-		render(HorizontalTest, { measure: true });
+		await render(HorizontalTest, { measure: true });
 		await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 50)));
 		const plot = document.querySelector('[data-axis="left"] [data-axis-line]')!;
 		const [top, bottom] = [Number(plot.getAttribute('y1')), Number(plot.getAttribute('y2'))];
@@ -43,13 +43,13 @@ describe('Chart.Bar with categories on y', () => {
 		expect(first[1]).toBeGreaterThanOrEqual(top);
 	});
 
-	it('names each bar with the category first', () => {
-		render(HorizontalTest);
+	it('names each bar with the category first', async () => {
+		await render(HorizontalTest);
 		expect(bars()[0].getAttribute('aria-label')).toBe('Red, 2024, 10');
 	});
 
 	it('moves along the categories with the vertical arrows', async () => {
-		render(HorizontalTest);
+		await render(HorizontalTest);
 		bars()[0].focus();
 
 		await userEvent.keyboard('{ArrowDown}');
@@ -60,8 +60,8 @@ describe('Chart.Bar with categories on y', () => {
 		expect(document.activeElement).toBe(bars()[2]);
 	});
 
-	it('makes a table row per category', () => {
-		render(HorizontalTest);
+	it('makes a table row per category', async () => {
+		await render(HorizontalTest);
 		expect(texts('thead th')).toEqual(['team', '2024', '2025']);
 		expect(texts('tbody th')).toEqual(['Red', 'Blue']);
 		expect(texts('tbody tr:first-child td')).toEqual(['10', '30']);
@@ -70,7 +70,7 @@ describe('Chart.Bar with categories on y', () => {
 
 describe('Chart selection', () => {
 	it('selects a point with Enter, marks it in the chart and in the table, and clears it', async () => {
-		render(HorizontalTest);
+		await render(HorizontalTest);
 		bars()[0].focus();
 		await userEvent.keyboard('{ArrowDown}');
 		await userEvent.keyboard('{Enter}');
@@ -88,7 +88,7 @@ describe('Chart selection', () => {
 	});
 
 	it('moves the selection with a click on another point', async () => {
-		render(HorizontalTest);
+		await render(HorizontalTest);
 		await userEvent.click(bars()[2]);
 		expect(selectedText()).toBe('Red:2025');
 		await userEvent.click(bars()[3]);

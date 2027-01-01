@@ -12,7 +12,7 @@ const focused = () => document.activeElement?.textContent?.trim();
 
 /** Opens the two layers with real presses. Returns the button that opened the lower one. */
 async function openBoth(props: Record<string, unknown>) {
-	render(LayersTest, props);
+	await render(LayersTest, props);
 	const trigger = named('Edit')!;
 	await userEvent.click(page.elementLocator(trigger));
 	await expect.poll(() => named('Delete')).toBeTruthy();

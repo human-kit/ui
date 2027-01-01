@@ -7,13 +7,13 @@ import { activeTag, announcement, renderTagsInput, tagsOf } from '../../test-uti
 const editField = (container: Element) =>
 	container.querySelector<HTMLInputElement>('[data-tags-input-edit]');
 
-function setup(initial = ['a', 'b', 'c'], props = {}) {
-	return renderTagsInput({ initial, root: { editable: true, ...props } });
+async function setup(initial = ['a', 'b', 'c'], props = {}) {
+	return await renderTagsInput({ initial, root: { editable: true, ...props } });
 }
 
 describe('TagsInput.Tag', () => {
 	it('is the same element after an edit', async () => {
-		const { container, field, getByTestId } = setup(['a', 'b'], { allowDuplicates: true });
+		const { container, field, getByTestId } = await setup(['a', 'b'], { allowDuplicates: true });
 		const tag = getByTestId('tag-b').element();
 		const { id } = tag;
 		await userEvent.click(field);
@@ -27,7 +27,7 @@ describe('TagsInput.Tag', () => {
 	});
 
 	it('removes the tag of the button when a different one has the same text', async () => {
-		const { container } = setup(['a', 'b', 'a'], { allowDuplicates: true });
+		const { container } = await setup(['a', 'b', 'a'], { allowDuplicates: true });
 		const [first, , last] = container.querySelectorAll('[data-tags-input-tag]');
 		first.querySelector('button')!.click();
 		await expect.poll(() => first.isConnected).toBe(false);
@@ -42,7 +42,7 @@ describe('TagsInput.Tag', () => {
 			[data-tags-input-tag]:is([data-starting-style], [data-ending-style]) { opacity: 0; }`;
 		document.head.append(styles);
 		try {
-			const { container, field, getByTestId } = renderTagsInput({ initial: ['a'] });
+			const { container, field, getByTestId } = await renderTagsInput({ initial: ['a'] });
 			const opacity = (tag: Element) => Number(getComputedStyle(tag).opacity);
 			expect(opacity(getByTestId('tag-a').element())).toBe(1);
 			await userEvent.type(field, 'b');
@@ -64,7 +64,7 @@ describe('TagsInput.Tag', () => {
 	});
 
 	it('marks the tag that is already in the list until the text changes', async () => {
-		const { container, field, getByTestId } = renderTagsInput({
+		const { container, field, getByTestId } = await renderTagsInput({
 			initial: ['a', 'b'],
 			tagClass: 'moving-tag'
 		});
@@ -84,7 +84,7 @@ describe('TagsInput.Tag', () => {
 
 describe('TagsInput.Tag: edit', () => {
 	it('does not start an edit without `editable`', async () => {
-		const { container, field } = setup(['a'], { editable: false });
+		const { container, field } = await setup(['a'], { editable: false });
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}{Enter}{F2}');
 		expect(editField(container)).toBeNull();
@@ -92,7 +92,7 @@ describe('TagsInput.Tag: edit', () => {
 
 	it.each(['Enter', 'F2'])('starts with %s and ends with Enter', async (key) => {
 		const onsubmit = vi.fn();
-		const { container, field } = renderTagsInput({
+		const { container, field } = await renderTagsInput({
 			initial: ['a', 'b', 'c'],
 			root: { editable: true },
 			onsubmit
@@ -111,7 +111,7 @@ describe('TagsInput.Tag: edit', () => {
 	});
 
 	it('starts with a double click and ends when the focus leaves', async () => {
-		const { container, getByTestId, getByRole } = setup();
+		const { container, getByTestId, getByRole } = await setup();
 		await userEvent.dblClick(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
 		await expect.poll(() => document.activeElement).toBe(editField(container));
 		await userEvent.keyboard('alpha');
@@ -121,7 +121,7 @@ describe('TagsInput.Tag: edit', () => {
 	});
 
 	it('cancels with Escape, and the key stops there', async () => {
-		const { container, field, fixture } = setup();
+		const { container, field, fixture } = await setup();
 		const outside = vi.fn();
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}{Enter}');
@@ -137,13 +137,13 @@ describe('TagsInput.Tag: edit', () => {
 	});
 
 	it('keeps the edit field open for a text that is not correct', async () => {
-		const { container, field, fixture, getByTestId } = setup();
+		const { container, field, fixture, getByTestId } = await setup();
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}{Enter}');
 		await expect.poll(() => editField(container)).toBeTruthy();
 		await userEvent.keyboard('a{Enter}');
 		expect(editField(container)!.getAttribute('aria-invalid')).toBe('true');
-		await expect.element(getByTestId('message')).toHaveTextContent('a is already in the list');
+		await expect.element(getByTestId('message')).toMatchTextContent('a is already in the list');
 		// A blur puts the old text back.
 		await userEvent.keyboard('{Tab}');
 		await expect.poll(() => editField(container)).toBeNull();
@@ -155,7 +155,7 @@ describe('TagsInput.Tag: edit', () => {
 		['1', 'invalid', '1 is not valid']
 	])('says why it drops the edit "%s" when the focus leaves', async (text, reason, message) => {
 		const onReject = vi.fn();
-		const { container, root, field, getByTestId, getByRole } = setup(['a', 'b'], {
+		const { container, root, field, getByTestId, getByRole } = await setup(['a', 'b'], {
 			validate: /^[a-z]+$/,
 			onReject
 		});
@@ -165,7 +165,7 @@ describe('TagsInput.Tag: edit', () => {
 		await userEvent.click(getByRole('button', { name: 'After' }));
 		expect(editField(container)).toBeNull();
 		expect(tagsOf(container)).toEqual(['a', 'b']);
-		await expect.element(getByTestId('message')).toHaveTextContent(message);
+		await expect.element(getByTestId('message')).toMatchTextContent(message);
 		expect(root.dataset.rejected).toBe(reason);
 		expect(onReject).toHaveBeenCalledExactlyOnceWith({ tag: text, reason, message });
 		await expect.poll(announcement).toBe(message);
@@ -175,7 +175,7 @@ describe('TagsInput.Tag: edit', () => {
 	});
 
 	it('keeps the edit open when only the window loses the focus', async () => {
-		const { container, fixture, getByTestId } = setup();
+		const { container, fixture, getByTestId } = await setup();
 		await userEvent.dblClick(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
 		await expect.poll(() => document.activeElement).toBe(editField(container));
 		await userEvent.keyboard('al');
@@ -188,7 +188,7 @@ describe('TagsInput.Tag: edit', () => {
 
 	it('does not report a change when `normalize` gives the old text back', async () => {
 		const onChange = vi.fn();
-		const { container, field } = setup(['a'], {
+		const { container, field } = await setup(['a'], {
 			normalize: (tag: string) => tag.trim().toLowerCase(),
 			onChange
 		});
@@ -202,7 +202,7 @@ describe('TagsInput.Tag: edit', () => {
 	});
 
 	it('accepts the same text, and keeps the order of a list at its limit', async () => {
-		const { container, field, fixture } = setup(['a', 'b'], { max: 2 });
+		const { container, field, fixture } = await setup(['a', 'b'], { max: 2 });
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}{Home}{Enter}');
 		await expect.poll(() => editField(container)?.value).toBe('a');
@@ -216,7 +216,7 @@ describe('TagsInput.Tag: edit', () => {
 	});
 
 	it('removes the tag when the text is empty, and splits a text with a delimiter', async () => {
-		const { container, field, fixture } = setup();
+		const { container, field, fixture } = await setup();
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}{Enter}');
 		await expect.poll(() => editField(container)).toBeTruthy();

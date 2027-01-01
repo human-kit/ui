@@ -5,7 +5,7 @@ import FormTest from '../root/form-test.svelte';
 
 describe('Form.Error', () => {
 	it('is a live region that is there before the first error', async () => {
-		const screen = render(FormTest, { errors: {} } as never);
+		const screen = await render(FormTest, { errors: {} } as never);
 		const error = page.getByTestId('form-error').element();
 		expect(error.getAttribute('aria-live')).toBe('polite');
 		expect(error.textContent?.trim()).toBe('');
@@ -17,6 +17,6 @@ describe('Form.Error', () => {
 
 	it('throws with no form around it', async () => {
 		const { default: FormError } = await import('./form-error.svelte');
-		expect(() => render(FormError, {})).toThrow('Form.Root');
+		await expect(render(FormError, {})).rejects.toThrow('Form.Root');
 	});
 });

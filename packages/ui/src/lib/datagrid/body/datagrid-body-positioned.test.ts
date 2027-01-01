@@ -31,7 +31,7 @@ async function scrollTo(offset: number) {
 
 describe('DataGrid.Body positioned rows', () => {
 	it('gives the body the height of every item and takes the rows out of flow', async () => {
-		render(DataGridBodyPositionedTest);
+		await render(DataGridBodyPositionedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 
 		expect(body().style.height).toBe(`${TOTAL}px`);
@@ -40,7 +40,7 @@ describe('DataGrid.Body positioned rows', () => {
 	});
 
 	it('places each row at its offset, counting the section rows at their own height', async () => {
-		render(DataGridBodyPositionedTest);
+		await render(DataGridBodyPositionedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 
 		const check = () => {
@@ -63,7 +63,7 @@ describe('DataGrid.Body positioned rows', () => {
 	});
 
 	it('keeps the DOM in list order while it scrolls', async () => {
-		render(DataGridBodyPositionedTest);
+		await render(DataGridBodyPositionedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 
 		const listOrder = (list: string[]) => {
@@ -79,7 +79,7 @@ describe('DataGrid.Body positioned rows', () => {
 	});
 
 	it('moves no node while it scrolls: rows enter and leave at the edges', async () => {
-		render(DataGridBodyPositionedTest);
+		await render(DataGridBodyPositionedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 
 		let moved = 0;
@@ -107,7 +107,7 @@ describe('DataGrid.Body positioned rows', () => {
 	});
 
 	it('keeps the focus on its row when the window moves and the row stays mounted', async () => {
-		render(DataGridBodyPositionedTest);
+		await render(DataGridBodyPositionedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 
 		const row = rows().find((element) => element.dataset.itemId === 'row-3')!;
@@ -124,7 +124,7 @@ describe('DataGrid.Body positioned rows', () => {
 	});
 
 	it('keeps the columns pinned to both sides while the table scrolls sideways', async () => {
-		render(DataGridBodyPositionedPinnedTest);
+		await render(DataGridBodyPositionedPinnedTest);
 		await expect.poll(() => document.querySelector('[data-testid="a-row-0"]')).toBeTruthy();
 
 		const edge = scroller();

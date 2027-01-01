@@ -20,7 +20,7 @@ afterEach(() => void dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }
 describe('a required checkbox group in a form', () => {
 	it('refuses a submit until one box is checked, and focuses the first box', async () => {
 		const onsubmit = vi.fn();
-		render(RequiredTest, { onsubmit });
+		await render(RequiredTest, { onsubmit });
 		send();
 		await expect.poll(() => document.activeElement).toBe(box('red'));
 		expect(onsubmit).not.toHaveBeenCalled();
@@ -33,7 +33,7 @@ describe('a required checkbox group in a form', () => {
 	});
 
 	it('focuses the first box that is not disabled, and follows a change of it', async () => {
-		const { rerender } = render(RequiredTest, { disabledBoxes: ['red'] });
+		const { rerender } = await render(RequiredTest, { disabledBoxes: ['red'] });
 		send();
 		await expect.poll(() => document.activeElement).toBe(box('green'));
 		// The user can check nothing: a form that refuses here has no way out.
@@ -50,21 +50,21 @@ describe('a required checkbox group in a form', () => {
 		['a readonly group', { more: { ...required, readonly: true } }, ''],
 		['no `required`', { more: { name: 'colors' } }, ''],
 		['`novalidate`', { novalidate: true }, '']
-	])('does not refuse it with %s', (_name, props, sent) => {
+	])('does not refuse it with %s', async (_name, props, sent) => {
 		const onsubmit = vi.fn();
-		render(RequiredTest, { ...props, onsubmit });
+		await render(RequiredTest, { ...props, onsubmit });
 		send();
 		expect(onsubmit).toHaveBeenCalledExactlyOnceWith(sent);
 	});
 
-	it('refuses it with no `name` too', () => {
-		render(RequiredTest, { more: { required: true } });
+	it('refuses it with no `name` too', async () => {
+		await render(RequiredTest, { more: { required: true } });
 		expect(valid()).toBe(false);
 	});
 
 	it('refuses the form that its boxes name', async () => {
 		const onsubmit = vi.fn();
-		render(RequiredTest, { outside: true, onsubmit });
+		await render(RequiredTest, { outside: true, onsubmit });
 		send();
 		await expect.poll(() => document.activeElement).toBe(box('red'));
 		expect(onsubmit).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe('a required checkbox group in a form', () => {
 		['no value', [], false],
 		['a value', ['red'], true]
 	])('goes back to %s at the reset', async (_name, value, first) => {
-		render(RequiredTest, { value });
+		await render(RequiredTest, { value });
 		expect(valid()).toBe(first);
 		await userEvent.click(box('red'));
 		expect(valid()).toBe(!first);
@@ -87,7 +87,7 @@ describe('a required checkbox group in a form', () => {
 	});
 
 	it.each(['value', 'given'])('follows the parent that changes `%s`', async (prop) => {
-		const { rerender } = render(RequiredTest, { [prop]: [] });
+		const { rerender } = await render(RequiredTest, { [prop]: [] });
 		expect(valid()).toBe(false);
 		await rerender({ [prop]: ['green'] });
 		await tick();

@@ -30,8 +30,8 @@ const lines = () =>
 	]);
 
 describe('Chart.Radar', () => {
-	it('puts each category at its angle, and each value at its distance from the center', () => {
-		render(CategoryTest, { options: { labels: false, r: 2 } });
+	it('puts each category at its angle, and each value at its distance from the center', async () => {
+		await render(CategoryTest, { options: { labels: false, r: 2 } });
 		// The radius is 100, and the categories are at the top, the right, the bottom and the left.
 		expect(centers(2)).toEqual([
 			[0, -100],
@@ -46,10 +46,10 @@ describe('Chart.Radar', () => {
 		expect(rings.at(-1)).toBe('M0,-100L100,0L0,100L-100,0Z');
 	});
 
-	it('does not close a shape with a category without a value', () => {
+	it('does not close a shape with a category without a value', async () => {
 		const team = (name: string, values: (number | null)[]) =>
 			values.map((v, i) => ({ name: 'ABCD'[i], v, team: name }));
-		render(CategoryTest, {
+		await render(CategoryTest, {
 			series: true,
 			data: [...team('x', [100, 100, 100, 100]), ...team('y', [100, 100, null, 100])],
 			options: { labels: false }
@@ -63,7 +63,7 @@ describe('Chart.Radar', () => {
 		const data = ['x', 'y'].flatMap((team) =>
 			['A', 'B', 'C'].map((name, i) => ({ name, v: i + 1, team }))
 		);
-		render(CategoryTest, { series: true, data });
+		await render(CategoryTest, { series: true, data });
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedName()).toBe('B, x, 2');
@@ -73,8 +73,8 @@ describe('Chart.Radar', () => {
 		expect(table()[1]).toEqual(['A', '1', '1']);
 	});
 
-	it('writes the names of the categories around the circle', () => {
-		render(CategoryTest);
+	it('writes the names of the categories around the circle', async () => {
+		await render(CategoryTest);
 		expect(texts('[data-radar-labels] text')).toEqual(['A', 'B', 'C', 'D']);
 		const anchors = [...document.querySelectorAll('[data-radar-labels] text')].map((text) =>
 			text.getAttribute('text-anchor')
@@ -84,8 +84,8 @@ describe('Chart.Radar', () => {
 });
 
 describe('Chart.RadialBar', () => {
-	it('draws the angle of each value in its own ring', () => {
-		render(CategoryTest, {
+	it('draws the angle of each value in its own ring', async () => {
+		await render(CategoryTest, {
 			mark: 'radial-bar',
 			options: { inner: 0.2, padding: 0, start: 0, end: 180 }
 		});
@@ -94,8 +94,8 @@ describe('Chart.RadialBar', () => {
 		expect(shapes()[1]).toBe('M0,-80A80,80 0 0 1 80,0L60,0A60,60 0 0 0 0,-60Z');
 	});
 
-	it('is a gauge with one row and a domain', () => {
-		render(CategoryTest, {
+	it('is a gauge with one row and a domain', async () => {
+		await render(CategoryTest, {
 			mark: 'radial-bar',
 			data: [{ name: 'Disk', v: 75 }],
 			root: { yScale: { domain: [0, 100] } },
@@ -110,8 +110,8 @@ describe('Chart.RadialBar', () => {
 		expect(names()).toEqual(['Disk, 75']);
 	});
 
-	it('starts at zero for a value below zero', () => {
-		render(CategoryTest, {
+	it('starts at zero for a value below zero', async () => {
+		await render(CategoryTest, {
 			mark: 'radial-bar',
 			data: [
 				{ name: 'A', v: -10 },
@@ -125,7 +125,7 @@ describe('Chart.RadialBar', () => {
 
 	it('keeps a negative value only in the table when the domain has no place for it', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		render(CategoryTest, {
+		await render(CategoryTest, {
 			mark: 'radial-bar',
 			data: [
 				{ name: 'A', v: 50 },
@@ -152,7 +152,7 @@ describe('Chart.RadialBar', () => {
 	});
 
 	it('has all of the ring of a bar under the pointer', async () => {
-		render(CategoryTest, { mark: 'radial-bar', options: { inner: 0, padding: 0 } });
+		await render(CategoryTest, { mark: 'radial-bar', options: { inner: 0, padding: 0 } });
 		// The outer ring at the left, where the bar of the domain does not go.
 		await userEvent.hover(document.querySelector('svg')!, { position: { x: 90, y: 10 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['A']);
@@ -160,8 +160,8 @@ describe('Chart.RadialBar', () => {
 });
 
 describe('Chart.Funnel', () => {
-	it('goes from the width of each stage to the width of the next one', () => {
-		render(CategoryTest, { mark: 'funnel', options: { padding: 0 } });
+	it('goes from the width of each stage to the width of the next one', async () => {
+		await render(CategoryTest, { mark: 'funnel', options: { padding: 0 } });
 		expect(shapes()).toEqual([
 			'M0,0H200L150,50H50Z',
 			'M50,50H150L125,100H75Z',
@@ -170,13 +170,13 @@ describe('Chart.Funnel', () => {
 		]);
 	});
 
-	it('keeps the width of a stage with the bar shape', () => {
-		render(CategoryTest, { mark: 'funnel', options: { padding: 10, shape: 'bar' } });
+	it('keeps the width of a stage with the bar shape', async () => {
+		await render(CategoryTest, { mark: 'funnel', options: { padding: 10, shape: 'bar' } });
 		expect(shapes()[1]).toBe('M50,55H150L150,95H50Z');
 	});
 
 	it('has the part of the first stage in the names, the table and the tooltip', async () => {
-		render(CategoryTest, { mark: 'funnel' });
+		await render(CategoryTest, { mark: 'funnel' });
 		expect(names()).toEqual(['A, 100, 100%', 'B, 50, 50%', 'C, 25, 25%', 'D, 0, 0%']);
 		expect(table()[2]).toEqual(['B', '50', '50%']);
 		expect(texts('[data-funnel-labels] text')).toEqual(['A 100', 'B 50', 'C 25', 'D 0']);
@@ -185,7 +185,7 @@ describe('Chart.Funnel', () => {
 	});
 
 	it('moves to the next stage with the vertical arrows also', async () => {
-		render(CategoryTest, { mark: 'funnel' });
+		await render(CategoryTest, { mark: 'funnel' });
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowDown}');
 		expect(focusedName()).toBe('B, 50, 50%');
@@ -193,9 +193,9 @@ describe('Chart.Funnel', () => {
 		expect(focusedName()).toBe('C, 25, 25%');
 	});
 
-	it('warns about a negative value, and draws no stage for it', () => {
+	it('warns about a negative value, and draws no stage for it', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		render(CategoryTest, {
+		await render(CategoryTest, {
 			mark: 'funnel',
 			data: [
 				{ name: 'A', v: 1 },
@@ -246,32 +246,32 @@ describe.each(['radar', 'radial-bar', 'funnel'] as const)('a %s', (mark) => {
 			],
 			2
 		]
-	])('draws %s', (_name, data, count) => {
-		render(CategoryTest, { mark, data });
+	])('draws %s', async (_name, data, count) => {
+		await render(CategoryTest, { mark, data });
 		expect(points()).toHaveLength(count);
 		expect(broken()).toEqual([]);
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(CategoryTest, { mark, width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(CategoryTest, { mark, width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
 	it('updates with the data', async () => {
-		const screen = render(CategoryTest, { mark });
+		const screen = await render(CategoryTest, { mark });
 		await screen.rerender({ mark, data: [{ name: 'Z', v: 7 }] });
 		expect(names()[0]).toMatch(/^Z, 7/);
 	});
 
-	it('draws 1,000 rows', () => {
+	it('draws 1,000 rows', async () => {
 		const data = Array.from({ length: 1000 }, (_, i) => ({ name: `${i}`, v: i }));
-		render(CategoryTest, { mark, data });
+		await render(CategoryTest, { mark, data });
 		expect(points()).toHaveLength(1000);
 		expect(broken()).toEqual([]);
 	});
 
 	it('has no accessibility violation', async () => {
-		render(CategoryTest, { mark });
+		await render(CategoryTest, { mark });
 		expect(await axeViolations()).toBe('');
 	});
 

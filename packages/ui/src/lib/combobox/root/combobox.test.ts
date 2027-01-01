@@ -10,7 +10,7 @@ import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js
 describe('ComboBox', () => {
 	describe('Keyboard Navigation', () => {
 		it('opens popover and focuses first item on ArrowDown', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -20,7 +20,7 @@ describe('ComboBox', () => {
 		});
 
 		it('opens popover on ArrowUp', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -30,7 +30,7 @@ describe('ComboBox', () => {
 		});
 
 		it('opens popover on Enter without submitting the parent form', async () => {
-			const screen = render(ComboBoxFormTest);
+			const screen = await render(ComboBoxFormTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -43,7 +43,7 @@ describe('ComboBox', () => {
 		});
 
 		it('navigates down through items with ArrowDown when open', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and focus first item
@@ -59,7 +59,7 @@ describe('ComboBox', () => {
 		});
 
 		it('marks the virtually focused item as focus-visible during keyboard navigation', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -76,7 +76,7 @@ describe('ComboBox', () => {
 		});
 
 		it('navigates up through items with ArrowUp when open', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -95,7 +95,7 @@ describe('ComboBox', () => {
 		});
 
 		it('focuses first item on Home key', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover and navigate down
@@ -113,7 +113,7 @@ describe('ComboBox', () => {
 		});
 
 		it('focuses last item on End key', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -129,7 +129,7 @@ describe('ComboBox', () => {
 		});
 
 		it('jumps multiple items on PageDown', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover and focus first
@@ -144,7 +144,7 @@ describe('ComboBox', () => {
 		});
 
 		it('jumps multiple items on PageUp', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover and go to last
@@ -160,7 +160,7 @@ describe('ComboBox', () => {
 		});
 
 		it('focuses selected item on ArrowDown when selection exists', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open, select Brazil (second item), and close
@@ -196,7 +196,7 @@ describe('ComboBox', () => {
 		});
 
 		it('focuses selected item on ArrowUp when selection exists', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open, navigate to Brazil, select it, and close
@@ -221,7 +221,7 @@ describe('ComboBox', () => {
 		});
 
 		it('auto-focuses selection when opening popover with focus trigger', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Select an item
@@ -242,7 +242,7 @@ describe('ComboBox', () => {
 		});
 
 		it('navigates from selection immediately without double-press', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Select Brazil (second item)
@@ -269,7 +269,7 @@ describe('ComboBox', () => {
 		});
 
 		it('resets focus when pressing left arrow', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate to second item
@@ -290,7 +290,7 @@ describe('ComboBox', () => {
 		});
 
 		it('resets focus when pressing right arrow', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate to second item
@@ -313,7 +313,7 @@ describe('ComboBox', () => {
 
 	describe('Selection', () => {
 		it('uses null as the default empty value in single mode', async () => {
-			render(ComboBoxTest);
+			await render(ComboBoxTest);
 
 			await expect
 				.poll(() => document.querySelector('[data-selected-value]')?.textContent)
@@ -321,7 +321,7 @@ describe('ComboBox', () => {
 		});
 
 		it('selects focused item on Enter and closes popover', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate to first item
@@ -339,7 +339,7 @@ describe('ComboBox', () => {
 		});
 
 		it('updates input value with selected item label', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open, navigate to second item, and select
@@ -352,14 +352,14 @@ describe('ComboBox', () => {
 		});
 
 		it('shows selected item label from defaultValue on mount', async () => {
-			const screen = render(ComboBoxTest, { defaultValue: 'br' });
+			const screen = await render(ComboBoxTest, { defaultValue: 'br' });
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveValue('Brazil');
 		});
 
 		it('shows selected item label from controlled value on mount', async () => {
-			const screen = render(ComboBoxTest, { initialValue: 'br' });
+			const screen = await render(ComboBoxTest, { initialValue: 'br' });
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveValue('Brazil');
@@ -369,7 +369,7 @@ describe('ComboBox', () => {
 		});
 
 		it('deselects when input is cleared', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select an item first
@@ -389,7 +389,7 @@ describe('ComboBox', () => {
 
 		it('calls onChange with null when single selection is cleared', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(ComboBoxTest, { onValueChange });
+			const screen = await render(ComboBoxTest, { onValueChange });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -404,7 +404,7 @@ describe('ComboBox', () => {
 		});
 
 		it('retains input focus after mouse selection', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -422,7 +422,7 @@ describe('ComboBox', () => {
 
 	describe('Blur/Escape Behavior', () => {
 		it('closes popover on Escape', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -438,7 +438,7 @@ describe('ComboBox', () => {
 		});
 
 		it('restores selection label on Escape when item is selected', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select an item
@@ -459,7 +459,7 @@ describe('ComboBox', () => {
 		});
 
 		it('clears input on Escape when no selection exists', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Type without selecting
@@ -473,7 +473,7 @@ describe('ComboBox', () => {
 		});
 
 		it('keeps controlled inputValue after external value sync when opening and blurring', async () => {
-			const screen = render(ComboBoxControlledExternalTest);
+			const screen = await render(ComboBoxControlledExternalTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveValue('CAJA X 5000');
@@ -502,7 +502,7 @@ describe('ComboBox', () => {
 
 		it('fires onOpenChange(false) only once per Escape', async () => {
 			const onOpenChange = vi.fn();
-			const screen = render(ComboBoxTest, { onOpenChange });
+			const screen = await render(ComboBoxTest, { onOpenChange });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -519,7 +519,7 @@ describe('ComboBox', () => {
 		});
 
 		it('restores the selected label on blur after selecting via click and typing', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select Argentina with the pointer (mousedown inside the popover marks
@@ -550,7 +550,7 @@ describe('ComboBox', () => {
 
 	describe('Popover Opening', () => {
 		it('keeps arrow navigation working when reopening right after closing', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -567,7 +567,7 @@ describe('ComboBox', () => {
 		});
 
 		it('opens on click when trigger is press (default)', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -576,7 +576,7 @@ describe('ComboBox', () => {
 		});
 
 		it('opens on typing when trigger is press', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Focus without clicking (use keyboard navigation)
@@ -590,7 +590,7 @@ describe('ComboBox', () => {
 
 	describe('Disabled State', () => {
 		it('does not open when disabled', async () => {
-			const screen = render(ComboBoxTest, { disabled: true });
+			const screen = await render(ComboBoxTest, { disabled: true });
 			const input = screen.getByRole('combobox');
 
 			await userEvent.keyboard('{ArrowDown}');
@@ -599,14 +599,14 @@ describe('ComboBox', () => {
 		});
 
 		it('input has disabled attribute when disabled is true', async () => {
-			const screen = render(ComboBoxTest, { disabled: true });
+			const screen = await render(ComboBoxTest, { disabled: true });
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toBeDisabled();
 		});
 
 		it('sets pending state attributes on the root when pending is true', async () => {
-			render(ComboBoxTest, { pending: true });
+			await render(ComboBoxTest, { pending: true });
 			const root = document.querySelector('[data-combobox]');
 
 			expect(root?.getAttribute('data-pending')).toBe('true');
@@ -616,7 +616,7 @@ describe('ComboBox', () => {
 
 	describe('Automatic Filtering', () => {
 		it('filters items based on input value', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -639,7 +639,7 @@ describe('ComboBox', () => {
 		});
 
 		it('shows all items when input is empty', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -652,7 +652,7 @@ describe('ComboBox', () => {
 		});
 
 		it('shows empty placeholder when no items match filter', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -673,7 +673,7 @@ describe('ComboBox', () => {
 		});
 
 		it('closes combobox when input loses focus', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover and type something that doesn't match
@@ -694,7 +694,7 @@ describe('ComboBox', () => {
 
 	describe('Accessibility - ARIA Attributes', () => {
 		it('has correct ARIA attributes on input', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Basic combobox ARIA
@@ -706,7 +706,7 @@ describe('ComboBox', () => {
 		});
 
 		it('updates aria-expanded when popover opens/closes', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Initially closed
@@ -723,7 +723,7 @@ describe('ComboBox', () => {
 		});
 
 		it('uses provided id for internal ARIA linkage', async () => {
-			const screen = render(ComboBoxTest, { id: 'country-picker' });
+			const screen = await render(ComboBoxTest, { id: 'country-picker' });
 			const input = screen.getByRole('combobox');
 
 			// Open and focus an item so aria-controls/aria-activedescendant are populated
@@ -740,7 +740,7 @@ describe('ComboBox', () => {
 		});
 
 		it('has correct ARIA attributes on listbox', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -752,7 +752,7 @@ describe('ComboBox', () => {
 		});
 
 		it('updates aria-activedescendant during navigation', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Initially no active descendant
@@ -774,7 +774,7 @@ describe('ComboBox', () => {
 		});
 
 		it('clears aria-activedescendant when popover closes', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate
@@ -788,7 +788,7 @@ describe('ComboBox', () => {
 		});
 
 		it('items have correct role="option"', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -802,7 +802,7 @@ describe('ComboBox', () => {
 
 	describe('Edge Cases', () => {
 		it('handles rapid typing without errors', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -817,7 +817,7 @@ describe('ComboBox', () => {
 		});
 
 		it('handles whitespace-only input', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -831,7 +831,7 @@ describe('ComboBox', () => {
 		});
 
 		it('handles backspace to clear filter', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -853,7 +853,7 @@ describe('ComboBox', () => {
 		});
 
 		it('restores selection on Escape after modifying input', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select an item
@@ -884,7 +884,7 @@ describe('ComboBox', () => {
 
 	describe('Filtering API', () => {
 		it('uses the default contains filter when no filter prop is provided', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -902,7 +902,7 @@ describe('ComboBox', () => {
 			const filter = vi.fn((textValue: string, inputValue: string) => {
 				return inputValue.trim() === 'remote' && textValue === 'Brazil';
 			});
-			const screen = render(ComboBoxTest, { filter });
+			const screen = await render(ComboBoxTest, { filter });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -918,7 +918,7 @@ describe('ComboBox', () => {
 		});
 
 		it('does not filter locally when filter is null', async () => {
-			const screen = render(ComboBoxTest, { filter: null });
+			const screen = await render(ComboBoxTest, { filter: null });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -933,7 +933,7 @@ describe('ComboBox', () => {
 
 		it('supports externally filtered items that do not match the input when filter is null', async () => {
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
-			const screen = render(ComboBoxFilteredTest, {
+			const screen = await render(ComboBoxFilteredTest, {
 				filter: null,
 				externalFilterMode: 'remote'
 			});
@@ -952,7 +952,7 @@ describe('ComboBox', () => {
 
 	describe('Disabled and ReadOnly States', () => {
 		it('does not open when disabled', async () => {
-			const screen = render(ComboBoxTest, { disabled: true });
+			const screen = await render(ComboBoxTest, { disabled: true });
 			const input = screen.getByRole('combobox');
 
 			// Try to focus and type - should not open
@@ -964,7 +964,7 @@ describe('ComboBox', () => {
 		});
 
 		it('does not open when readonly', async () => {
-			const screen = render(ComboBoxTest, { readonly: true });
+			const screen = await render(ComboBoxTest, { readonly: true });
 			const input = screen.getByRole('combobox');
 
 			// Try to focus and type - should not open
@@ -976,21 +976,21 @@ describe('ComboBox', () => {
 		});
 
 		it('input is disabled when ComboBox is disabled', async () => {
-			const screen = render(ComboBoxTest, { disabled: true });
+			const screen = await render(ComboBoxTest, { disabled: true });
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('disabled');
 		});
 
 		it('input is readonly when ComboBox is readonly', async () => {
-			const screen = render(ComboBoxTest, { readonly: true });
+			const screen = await render(ComboBoxTest, { readonly: true });
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('readonly');
 		});
 
 		it('keeps input focus after clicking a disabled option so arrow navigation still works', async () => {
-			const screen = render(ComboBoxTest, { disabledKeys: ['br'] });
+			const screen = await render(ComboBoxTest, { disabledKeys: ['br'] });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -1018,7 +1018,7 @@ describe('ComboBox', () => {
 		});
 
 		it('keeps input focus after clicking the listbox gap and can still close without focus errors', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -1047,7 +1047,7 @@ describe('ComboBox', () => {
 
 	describe('Selection Behavior', () => {
 		it('Enter key selects focused item', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate to first item
@@ -1066,7 +1066,7 @@ describe('ComboBox', () => {
 		});
 
 		it('click on item selects it', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -1087,7 +1087,7 @@ describe('ComboBox', () => {
 		});
 
 		it('Escape key closes popover and restores input', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select an item first
@@ -1110,7 +1110,7 @@ describe('ComboBox', () => {
 		});
 
 		it('clearing input clears selection', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select an item
@@ -1130,7 +1130,7 @@ describe('ComboBox', () => {
 
 	describe('Trigger Modes', () => {
 		it('trigger="focus" opens popover on focus', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Focus the input
@@ -1141,7 +1141,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="input" opens popover only when typing', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'input' });
+			const screen = await render(ComboBoxTest, { trigger: 'input' });
 			const input = screen.getByRole('combobox');
 
 			// Focus without typing
@@ -1158,7 +1158,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="press" opens on input', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 
 			// Focus and type - should open (all trigger modes open on typing)
@@ -1170,7 +1170,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="press" opens on click/press', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 
 			// Click to open
@@ -1181,7 +1181,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="focus" does not open again after a key opened and closed the list first', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 			const element = input.element() as HTMLInputElement;
 			const press = (key: string) =>
@@ -1202,7 +1202,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="focus" closes on blur and stays closed', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Focus the input - should open
@@ -1221,7 +1221,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="focus" closes on click outside and stays closed', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Focus to open
@@ -1242,7 +1242,7 @@ describe('ComboBox', () => {
 		});
 
 		it('trigger="focus" closes on Escape and stays closed', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Focus to open
@@ -1263,7 +1263,7 @@ describe('ComboBox', () => {
 
 	describe('Filter Reset Behavior', () => {
 		it('shows all items when re-opening with a selection', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Open and select an item
@@ -1288,7 +1288,7 @@ describe('ComboBox', () => {
 
 		it('filters immediately when typing after re-opening with selection', async () => {
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
-			const screen = render(ComboBoxFilteredTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxFilteredTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Select Argentina
@@ -1323,7 +1323,7 @@ describe('ComboBox', () => {
 		});
 
 		it('input displays selection while showing all items in dropdown', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Select Brazil
@@ -1350,7 +1350,7 @@ describe('ComboBox', () => {
 		});
 
 		it('filter resets each time combobox closes and reopens', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Select Argentina
@@ -1383,7 +1383,7 @@ describe('ComboBox', () => {
 			const { vi } = await import('vitest');
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
 			const onInputChangeMock = vi.fn();
-			const screen = render(ComboBoxFilteredTest, {
+			const screen = await render(ComboBoxFilteredTest, {
 				trigger: 'focus',
 				onInputChange: onInputChangeMock
 			});
@@ -1401,7 +1401,7 @@ describe('ComboBox', () => {
 
 		it('does not collapse the first closing animation to only the selected option', async () => {
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
-			const screen = render(ComboBoxFilteredTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxFilteredTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -1419,7 +1419,7 @@ describe('ComboBox', () => {
 		});
 
 		it('keeps the typed filter when typing opens the popover with a previous selection', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Select Argentina
@@ -1464,7 +1464,7 @@ describe('ComboBox', () => {
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
 			const onInputChangeMock = vi.fn();
 
-			const screen = render(ComboBoxFilteredTest, {
+			const screen = await render(ComboBoxFilteredTest, {
 				trigger: 'focus',
 				onInputChange: onInputChangeMock
 			});
@@ -1487,7 +1487,7 @@ describe('ComboBox', () => {
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
 			const onInputChangeMock = vi.fn();
 
-			const screen = render(ComboBoxFilteredTest, {
+			const screen = await render(ComboBoxFilteredTest, {
 				trigger: 'focus',
 				onInputChange: onInputChangeMock
 			});
@@ -1531,7 +1531,7 @@ describe('ComboBox', () => {
 			const ComboBoxFilteredTest = (await import('./combobox-filtered-test.svelte')).default;
 			const onInputChangeMock = vi.fn();
 
-			const screen = render(ComboBoxFilteredTest, {
+			const screen = await render(ComboBoxFilteredTest, {
 				trigger: 'focus',
 				onInputChange: onInputChangeMock
 			});
@@ -1571,7 +1571,7 @@ describe('ComboBox', () => {
 
 	describe('Focus Behavior', () => {
 		it('allows input to lose focus when clicking outside with trigger="press"', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 			const outsideField = screen.getByTestId('outside-field');
 
@@ -1590,7 +1590,7 @@ describe('ComboBox', () => {
 		});
 
 		it('allows input to lose focus when clicking outside with trigger="input"', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'input' });
+			const screen = await render(ComboBoxTest, { trigger: 'input' });
 			const input = screen.getByRole('combobox');
 			const outsideField = screen.getByTestId('outside-field');
 
@@ -1607,7 +1607,7 @@ describe('ComboBox', () => {
 		});
 
 		it('moves focus away from the input when clicking outside while the popover is open', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 			const outsideField = screen.getByTestId('outside-field');
 			const wrapper = screen.getByRole('group');
@@ -1626,7 +1626,7 @@ describe('ComboBox', () => {
 		});
 
 		it('keeps focus on input after pressing Escape', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 
 			// Open popover
@@ -1643,7 +1643,7 @@ describe('ComboBox', () => {
 		});
 
 		it('keeps focus on input after selecting an item', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 
 			// Open popover and select
@@ -1656,7 +1656,7 @@ describe('ComboBox', () => {
 		});
 
 		it('input can be blurred after popover closes with Escape', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 			const outsideField = screen.getByTestId('outside-field');
 
@@ -1677,7 +1677,7 @@ describe('ComboBox', () => {
 		});
 
 		it('exposes root focus contract attributes and never serializes false', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 			const root = document.querySelector('[data-combobox]') as HTMLElement | null;
 
@@ -1696,7 +1696,7 @@ describe('ComboBox', () => {
 		});
 
 		it('shows focus-visible for keyboard focus and clears it on pointer click takeover', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'press' });
+			const screen = await render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
 			const root = document.querySelector('[data-combobox]') as HTMLElement | null;
 
@@ -1713,7 +1713,7 @@ describe('ComboBox', () => {
 
 	describe('IME Composition', () => {
 		it('ignores Enter while composing so no item is selected', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -1738,7 +1738,7 @@ describe('ComboBox', () => {
 		});
 
 		it('ignores arrow keys while composing so virtual focus does not move', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -1765,7 +1765,7 @@ describe('ComboBox', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		const screen = render(ComboBoxTest);
+		const screen = await render(ComboBoxTest);
 		const input = screen.getByRole('combobox');
 		const wrapper = document.querySelector<HTMLElement>('[data-combobox]')!;
 

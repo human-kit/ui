@@ -10,8 +10,8 @@ import Input from './index.js';
 import InputTest from './input-test.svelte';
 
 describe('Input', () => {
-	it('renders a native text input', () => {
-		const screen = render(InputTest);
+	it('renders a native text input', async () => {
+		const screen = await render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		expect(input.element()?.tagName).toBe('INPUT');
@@ -20,7 +20,7 @@ describe('Input', () => {
 	});
 
 	it('sets hovered state on mouse enter and clears it on leave', async () => {
-		const screen = render(InputTest);
+		const screen = await render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		await userEvent.hover(input.element() as HTMLElement);
@@ -32,7 +32,7 @@ describe('Input', () => {
 	});
 
 	it('sets focused and focus-visible on keyboard focus', async () => {
-		const screen = render(InputTest);
+		const screen = await render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		// Firefox can lose a key while its window takes the focus, thus only one Tab, from a known place.
@@ -47,7 +47,7 @@ describe('Input', () => {
 	});
 
 	it('clears focus-visible on pointer click takeover while keeping focus', async () => {
-		const screen = render(InputTest);
+		const screen = await render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		await userEvent.tab();
@@ -61,19 +61,23 @@ describe('Input', () => {
 		expectNoFalseFocusAttributes(document);
 	});
 
-	it('starts with `defaultValue`, and `value` wins over it', () => {
-		const screen = render(Input, { defaultValue: 'first', 'aria-label': 'Name' });
+	it('starts with `defaultValue`, and `value` wins over it', async () => {
+		const screen = await render(Input, { defaultValue: 'first', 'aria-label': 'Name' });
 		const input = screen.getByRole('textbox').element() as HTMLInputElement;
 		expect(input.value).toBe('first');
 		expect(input.hasAttribute('defaultvalue')).toBe(false);
 		screen.unmount();
 
-		const both = render(Input, { value: 'mine', defaultValue: 'first', 'aria-label': 'Name' });
+		const both = await render(Input, {
+			value: 'mine',
+			defaultValue: 'first',
+			'aria-label': 'Name'
+		});
 		expect((both.getByRole('textbox').element() as HTMLInputElement).value).toBe('mine');
 	});
 
-	it('disables the native input when disabled is true', () => {
-		const screen = render(InputTest, { disabled: true });
+	it('disables the native input when disabled is true', async () => {
+		const screen = await render(InputTest, { disabled: true });
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		expect(input.element()?.hasAttribute('disabled')).toBe(true);
@@ -81,7 +85,7 @@ describe('Input', () => {
 	});
 
 	it('supports read only inputs without losing focusability', async () => {
-		const screen = render(InputTest, { readonly: true });
+		const screen = await render(InputTest, { readonly: true });
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		expect(input.element()?.hasAttribute('readonly')).toBe(true);
@@ -95,7 +99,7 @@ describe('Input', () => {
 	});
 
 	it('focuses the input on mount when autofocus is set', async () => {
-		const screen = render(InputTest, { autofocus: true });
+		const screen = await render(InputTest, { autofocus: true });
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		// The input renders after a button, so this proves explicit focus rather than default order.
@@ -103,14 +107,14 @@ describe('Input', () => {
 	});
 
 	it('does not steal focus on mount when autofocus is unset', async () => {
-		const screen = render(InputTest);
+		const screen = await render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		expect(document.activeElement).not.toBe(input.element());
 	});
 
-	it('maps invalid and required state to data and aria attributes', () => {
-		const screen = render(InputTest, { invalid: true, required: true });
+	it('maps invalid and required state to data and aria attributes', async () => {
+		const screen = await render(InputTest, { invalid: true, required: true });
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		expect(input.element()?.getAttribute('aria-invalid')).toBe('true');
@@ -123,7 +127,7 @@ describe('Input', () => {
 		let hoverEvents = 0;
 		let focusEvents = 0;
 
-		const screen = render(InputTest, {
+		const screen = await render(InputTest, {
 			onMouseEnter: () => {
 				hoverEvents += 1;
 			},
@@ -141,7 +145,7 @@ describe('Input', () => {
 	});
 
 	it('supports bind:value updates from user input', async () => {
-		const screen = render(InputTest, { value: '' });
+		const screen = await render(InputTest, { value: '' });
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
 		await input.click();

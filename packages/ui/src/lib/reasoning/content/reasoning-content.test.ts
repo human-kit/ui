@@ -39,7 +39,7 @@ async function streamingContent(
 		popover?: boolean;
 	} = {}
 ) {
-	const screen = render(ReasoningTest, {
+	const screen = await render(ReasoningTest, {
 		defaultOpen: true,
 		streaming: true,
 		text: lines(30),
@@ -542,8 +542,8 @@ describe('Reasoning.Content follow', () => {
 });
 
 describe('Reasoning.Content', () => {
-	it('is not a live region, and takes the focus for the keyboard scroll', () => {
-		render(ReasoningTest, { defaultOpen: true, streaming: true, text: 'Some text' });
+	it('is not a live region, and takes the focus for the keyboard scroll', async () => {
+		await render(ReasoningTest, { defaultOpen: true, streaming: true, text: 'Some text' });
 		const content = byTestId('content')!;
 		expect(content.hasAttribute('aria-live')).toBe(false);
 		expect(content.closest('[aria-live]')).toBeNull();
@@ -552,8 +552,8 @@ describe('Reasoning.Content', () => {
 		expect(content.getAttribute('data-reasoning-content')).toBe('true');
 	});
 
-	it('keeps the closed content in the DOM, hidden and inert', () => {
-		render(ReasoningTest, { text: 'Hidden text' });
+	it('keeps the closed content in the DOM, hidden and inert', async () => {
+		await render(ReasoningTest, { text: 'Hidden text' });
 		const content = byTestId('content')!;
 		expect(content.hidden).toBe(true);
 		expect(content.inert).toBe(true);
@@ -561,7 +561,7 @@ describe('Reasoning.Content', () => {
 	});
 
 	it('closes with no frame more when nothing moves', async () => {
-		render(ReasoningTest, { defaultOpen: true, text: 'Some text' });
+		await render(ReasoningTest, { defaultOpen: true, text: 'Some text' });
 		const content = byTestId('content')!;
 		expect(content.getBoundingClientRect().height).toBeGreaterThan(0);
 		byTestId('trigger')!.click();
@@ -570,7 +570,7 @@ describe('Reasoning.Content', () => {
 	});
 
 	it('follows the new text to the end while the run streams', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			text: lines(30),
@@ -588,7 +588,7 @@ describe('Reasoning.Content', () => {
 
 	it('stops when the user scrolls up, and starts again at the end', async () => {
 		const onAtBottomChange = vi.fn();
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			text: lines(30),
@@ -617,7 +617,7 @@ describe('Reasoning.Content', () => {
 	});
 
 	it('keeps the focus in the content while text streams in', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			text: lines(5),
@@ -635,7 +635,7 @@ describe('Reasoning.Content', () => {
 	it('stops to observe when it goes', async () => {
 		const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
 		try {
-			const screen = render(ReasoningTest, { defaultOpen: true, streaming: true });
+			const screen = await render(ReasoningTest, { defaultOpen: true, streaming: true });
 			const before = disconnect.mock.calls.length;
 			await screen.rerender({ mounted: false });
 			expect(disconnect.mock.calls.length).toBeGreaterThan(before);

@@ -5,7 +5,7 @@ import Fixture from '../root/stepper-test.svelte';
 
 describe('Stepper.Previous', () => {
 	it('is disabled in the first step', async () => {
-		render(Fixture, { props: {} });
+		await render(Fixture, { props: {} });
 		const back = page.getByRole('button', { name: 'Back' });
 		await expect.element(back).toBeDisabled();
 		await page.getByRole('button', { name: 'Next' }).click();

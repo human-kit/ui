@@ -11,14 +11,14 @@ function variable(name: string) {
 
 beforeEach(async () => {
 	// The real pointer can be over the area from an earlier test.
-	await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+	await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 });
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('ScrollArea.Root', () => {
 	it('shows the edges with hidden content', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		const root = byTestId('root');
 		const viewport = byTestId('viewport');
@@ -41,7 +41,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('writes nothing while the content scrolls away from its edges', async () => {
-		render(ScrollAreaTest, { height: 5000, visibility: 'auto' });
+		await render(ScrollAreaTest, { height: 5000, visibility: 'auto' });
 		await measured();
 		const viewport = byTestId('viewport');
 		// On a slow machine, the time between two frames can be the end of a scroll.
@@ -63,7 +63,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('has no scrollbar and no tab stop while the content fits', async () => {
-		const screen = render(ScrollAreaTest, { height: 50, visibility: 'auto' });
+		const screen = await render(ScrollAreaTest, { height: 50, visibility: 'auto' });
 		const viewport = byTestId('viewport');
 		await expect.poll(() => viewport.hasAttribute('tabindex')).toBe(false);
 		expect(getComputedStyle(byTestId('bar-y')).visibility).toBe('hidden');
@@ -76,7 +76,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('keeps the tab stop of a viewport that has the focus when the content gets short', async () => {
-		const screen = render(ScrollAreaTest);
+		const screen = await render(ScrollAreaTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		viewport.focus();
@@ -87,7 +87,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('follows a new size of the viewport and of the content', async () => {
-		const screen = render(ScrollAreaTest, { height: 400 });
+		const screen = await render(ScrollAreaTest, { height: 400 });
 		await expect.poll(() => byTestId('thumb-y').offsetHeight).toBe(25);
 		await screen.rerender({ height: 200 });
 		await expect.poll(() => byTestId('thumb-y').offsetHeight).toBe(50);
@@ -96,7 +96,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('changes the direction', async () => {
-		const screen = render(ScrollAreaTest, { width: 600, orientation: 'vertical' });
+		const screen = await render(ScrollAreaTest, { width: 600, orientation: 'vertical' });
 		await measured();
 		expect(byTestId('root').hasAttribute('data-has-overflow-x')).toBe(false);
 		expect(getComputedStyle(byTestId('viewport')).overflowX).toBe('hidden');
@@ -108,7 +108,12 @@ describe('ScrollArea.Root', () => {
 
 	it('passes the other props, and joins the style', async () => {
 		const onpointerenter = vi.fn();
-		render(ScrollAreaTest, { id: 'area', class: 'box', style: 'margin: 3px', onpointerenter });
+		await render(ScrollAreaTest, {
+			id: 'area',
+			class: 'box',
+			style: 'margin: 3px',
+			onpointerenter
+		});
 		const root = byTestId('root');
 		expect(root.id).toBe('area');
 		expect(root.className).toBe('box');
@@ -119,7 +124,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('has no axe violation, with and without overflow', async () => {
-		const screen = render(ScrollAreaTest, { orientation: 'both', width: 500 });
+		const screen = await render(ScrollAreaTest, { orientation: 'both', width: 500 });
 		await measured();
 		expect(await axeViolations()).toBe('');
 		await screen.rerender({ height: 10, width: 10 });
@@ -128,7 +133,7 @@ describe('ScrollArea.Root', () => {
 	});
 
 	it('stops to observe when it goes', async () => {
-		const screen = render(ScrollAreaTest);
+		const screen = await render(ScrollAreaTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		viewport.scrollTop = 50;
@@ -148,7 +153,7 @@ describe('ScrollArea visibility', () => {
 	const shown = (axis = 'y') => byTestId(`bar-${axis}`).getAttribute('data-visible') === 'true';
 
 	it('hover: shows while the pointer is over the area, and while it scrolls', async () => {
-		render(ScrollAreaTest, { hideDelay: 50 });
+		await render(ScrollAreaTest, { hideDelay: 50 });
 		await measured();
 		expect(shown()).toBe(false);
 		expect(getComputedStyle(byTestId('bar-y')).opacity).toBe('0');
@@ -158,7 +163,7 @@ describe('ScrollArea visibility', () => {
 		await expect.poll(() => shown()).toBe(true);
 		expect(byTestId('root').getAttribute('data-hovered')).toBe('true');
 		expect(getComputedStyle(byTestId('bar-y')).opacity).toBe('1');
-		await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+		await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 		expect(byTestId('root').hasAttribute('data-hovered')).toBe(false);
 		await expect.poll(() => shown()).toBe(false);
 
@@ -168,7 +173,7 @@ describe('ScrollArea visibility', () => {
 	});
 
 	it('hover: a touch does not show the scrollbar', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		byTestId('root').dispatchEvent(
 			new PointerEvent('pointerenter', { pointerType: 'touch', pointerId: 9 })
@@ -178,7 +183,7 @@ describe('ScrollArea visibility', () => {
 	});
 
 	it('scroll: shows only the scrollbar of the direction that scrolls', async () => {
-		render(ScrollAreaTest, {
+		await render(ScrollAreaTest, {
 			visibility: 'scroll',
 			orientation: 'both',
 			width: 500,
@@ -195,7 +200,7 @@ describe('ScrollArea visibility', () => {
 	});
 
 	it('scroll: keeps a scrollbar that the pointer is on', async () => {
-		render(ScrollAreaTest, { visibility: 'scroll', hideDelay: 80 });
+		await render(ScrollAreaTest, { visibility: 'scroll', hideDelay: 80 });
 		await measured();
 		byTestId('viewport').scrollTop = 40;
 		await expect.poll(() => shown()).toBe(true);
@@ -207,14 +212,14 @@ describe('ScrollArea visibility', () => {
 	});
 
 	it('auto: shows while the content overflows', async () => {
-		const screen = render(ScrollAreaTest, { visibility: 'auto' });
+		const screen = await render(ScrollAreaTest, { visibility: 'auto' });
 		await expect.poll(() => shown()).toBe(true);
 		await screen.rerender({ height: 20 });
 		await expect.poll(() => shown()).toBe(false);
 	});
 
 	it('always: shows without overflow too', async () => {
-		render(ScrollAreaTest, { visibility: 'always', height: 20 });
+		await render(ScrollAreaTest, { visibility: 'always', height: 20 });
 		await frames();
 		expect(shown()).toBe(true);
 		expect(byTestId('thumb-y').offsetHeight).toBe(0);
@@ -223,7 +228,7 @@ describe('ScrollArea visibility', () => {
 
 describe('ScrollArea in the two directions', () => {
 	it('keeps the corner free, and gives its size', async () => {
-		const screen = render(ScrollAreaTest, { orientation: 'both', width: 500 });
+		const screen = await render(ScrollAreaTest, { orientation: 'both', width: 500 });
 		await expect.poll(() => variable('corner-width')).toBe('10px');
 		expect(variable('corner-height')).toBe('10px');
 		expect(byTestId('corner').offsetWidth).toBe(10);
@@ -243,7 +248,7 @@ describe('ScrollArea in the two directions', () => {
 		const onError = vi.fn();
 		window.addEventListener('error', onError);
 		try {
-			const screen = render(ScrollAreaTest, { orientation: 'both', width: 100, height: 50 });
+			const screen = await render(ScrollAreaTest, { orientation: 'both', width: 100, height: 50 });
 			await frames();
 			await screen.rerender({ width: 500, height: 500 });
 			await frames(4);
@@ -258,7 +263,7 @@ describe('ScrollArea in the two directions', () => {
 
 describe('ScrollArea right-to-left', () => {
 	it('puts the vertical scrollbar on the left, and starts the horizontal one on the right', async () => {
-		render(ScrollAreaTest, { orientation: 'both', width: 400, dir: 'rtl' });
+		await render(ScrollAreaTest, { orientation: 'both', width: 400, dir: 'rtl' });
 		await measured();
 		const root = byTestId('root').getBoundingClientRect();
 		expect(byTestId('bar-y').getBoundingClientRect().left).toBe(root.left);
@@ -275,7 +280,7 @@ describe('ScrollArea right-to-left', () => {
 	});
 
 	it.each(['an ancestor', 'the page'])('follows a `dir` that changes on %s', async (where) => {
-		render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
+		await render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
 		await measured();
 		const viewport = byTestId('viewport');
 		const host = where === 'the page' ? document.documentElement : byTestId('root').parentElement!;
@@ -298,7 +303,7 @@ describe('ScrollArea right-to-left', () => {
 
 	// Firefox moves the content with the direction, and sends no `scroll` event for it.
 	it('tells the edges again after a change of `dir` at the end of the content', async () => {
-		render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
+		await render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
 		await measured();
 		const root = byTestId('root');
 		const viewport = byTestId('viewport');
@@ -314,7 +319,7 @@ describe('ScrollArea right-to-left', () => {
 	});
 
 	it('puts the vertical scrollbar on the other side after a change of `dir`', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		byTestId('root').parentElement!.dir = 'rtl';
 		await frames();

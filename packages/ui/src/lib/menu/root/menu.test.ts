@@ -53,7 +53,7 @@ function enter(el: Element, p: { x: number; y: number }) {
 	el.dispatchEvent(new PointerEvent('pointerenter', { clientX: p.x, clientY: p.y }));
 }
 
-async function openWithSubmenu(screen: ReturnType<typeof render>) {
+async function openWithSubmenu(screen: Awaited<ReturnType<typeof render>>) {
 	await screen.getByRole('button', { name: 'Open Menu' }).click();
 	await expect.poll(() => queryMenu()).toBeTruthy();
 	await screen.getByRole('menuitem', { name: 'More actions' }).click();
@@ -77,7 +77,7 @@ describe('Menu', () => {
 
 	describe('Trigger + Content', () => {
 		it('exposes menu button semantics on the trigger', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 
 			await expect.element(trigger).toHaveAttribute('aria-haspopup', 'menu');
@@ -85,7 +85,7 @@ describe('Menu', () => {
 		});
 
 		it('is closed by default and opens on trigger click', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			expect(queryMenu()).toBeNull();
 
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
@@ -96,7 +96,7 @@ describe('Menu', () => {
 		});
 
 		it('renders menuitem, separator and group roles with an accessible label', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -120,7 +120,7 @@ describe('Menu', () => {
 		}
 
 		it('focuses the menu, and no item, when a mouse opens it', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 
 			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
@@ -128,7 +128,7 @@ describe('Menu', () => {
 		});
 
 		it('focuses the menu, and no item, when a tap opens it', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' }).element() as HTMLElement;
 			const touch = { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true };
 			trigger.dispatchEvent(new PointerEvent('pointerdown', { ...touch, button: 0 }));
@@ -143,7 +143,7 @@ describe('Menu', () => {
 		});
 
 		it('starts the arrow keys at the first or the last item after a pointer open', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			await trigger.click();
 			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
@@ -161,7 +161,7 @@ describe('Menu', () => {
 		});
 
 		it('keeps the typeahead after a pointer open', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
 
@@ -171,7 +171,7 @@ describe('Menu', () => {
 		});
 
 		it('highlights the last item when ArrowUp opens it', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			(screen.getByRole('button', { name: 'Open Menu' }).element() as HTMLElement).focus();
 
 			await userEvent.keyboard('{ArrowUp}');
@@ -182,7 +182,7 @@ describe('Menu', () => {
 
 	describe('Two menus', () => {
 		it('opens a second menu pressed before the first one returns the focus', async () => {
-			const screen = render(MenuTwoMenusTest);
+			const screen = await render(MenuTwoMenusTest);
 			await screen.getByRole('button', { name: 'First' }).click();
 			const first = screen.getByRole('button', { name: 'First' }).element() as HTMLElement;
 			const second = screen.getByRole('button', { name: 'Second' }).element() as HTMLElement;
@@ -212,7 +212,7 @@ describe('Menu', () => {
 	describe('Selection', () => {
 		it('invokes onAction and closes the menu on item activation', async () => {
 			const onAction = vi.fn();
-			const screen = render(MenuTest, { onAction });
+			const screen = await render(MenuTest, { onAction });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -224,7 +224,7 @@ describe('Menu', () => {
 
 		it('keeps the menu open when closeOnSelect is false', async () => {
 			const onAction = vi.fn();
-			const screen = render(MenuTest, { onAction, closeOnSelect: false });
+			const screen = await render(MenuTest, { onAction, closeOnSelect: false });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -236,7 +236,7 @@ describe('Menu', () => {
 
 		it('does not activate disabled items', async () => {
 			const onAction = vi.fn();
-			const screen = render(MenuTest, { onAction });
+			const screen = await render(MenuTest, { onAction });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -252,7 +252,7 @@ describe('Menu', () => {
 
 	describe('Keyboard', () => {
 		it('opens with ArrowDown and highlights the first enabled item', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			trigger.element().focus();
 
@@ -265,7 +265,7 @@ describe('Menu', () => {
 		});
 
 		it('closes on Escape and returns focus to the trigger', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			await trigger.click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
@@ -279,7 +279,7 @@ describe('Menu', () => {
 
 		it('leaves the focus on a focusable element pressed outside, and the trigger shows no focus', async () => {
 			const focusesButtons = await pressFocusesButtons();
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			const after = screen.getByRole('button', { name: 'After' });
 			await trigger.click();
@@ -301,7 +301,7 @@ describe('Menu', () => {
 		});
 
 		it('returns the focus to the trigger after an outside press on nothing focusable', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			await trigger.click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
@@ -318,7 +318,7 @@ describe('Menu', () => {
 		});
 
 		it('moves focus past the trigger and closes the chain on Tab', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			await openWithSubmenu(screen);
 
 			await userEvent.keyboard('{Tab}');
@@ -336,7 +336,7 @@ describe('Menu', () => {
 		});
 
 		it('keeps the highlight when a close is cancelled by the consumer', async () => {
-			const screen = render(MenuTest, {
+			const screen = await render(MenuTest, {
 				onOpenChange: (open, details) => {
 					if (!open) details.cancel();
 				}
@@ -356,7 +356,7 @@ describe('Menu', () => {
 		});
 
 		it('skips disabled items while navigating', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			trigger.element().focus();
 
@@ -373,7 +373,7 @@ describe('Menu', () => {
 	describe('Loop', () => {
 		// Enabled items in order: Edit, Copy link, Delete (Duplicate is disabled and skipped).
 		async function openAndHighlightFirst(loop: boolean) {
-			const screen = render(MenuTest, { loop });
+			const screen = await render(MenuTest, { loop });
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			trigger.element().focus();
 			await userEvent.keyboard('{ArrowDown}');
@@ -439,7 +439,7 @@ describe('Menu', () => {
 
 	describe('Typeahead', () => {
 		async function openByPointer(typeahead = true) {
-			const screen = render(MenuTest, { typeahead });
+			const screen = await render(MenuTest, { typeahead });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 			return screen;
@@ -476,7 +476,7 @@ describe('Menu', () => {
 	describe('Submenu', () => {
 		it('opens a submenu via the submenu trigger and selects a nested item', async () => {
 			const onAction = vi.fn();
-			const screen = render(MenuTest, { onAction, withSubmenu: true });
+			const screen = await render(MenuTest, { onAction, withSubmenu: true });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -508,7 +508,10 @@ describe('Menu', () => {
 			document.head.append(style);
 
 			try {
-				const screen = render(MenuTest, { withSubmenu: true, submenuClass: 'hk-wide-submenu' });
+				const screen = await render(MenuTest, {
+					withSubmenu: true,
+					submenuClass: 'hk-wide-submenu'
+				});
 				const { submenu } = await openWithSubmenu(screen);
 
 				await expect
@@ -524,7 +527,7 @@ describe('Menu', () => {
 		});
 
 		it('keeps the submenu open while the pointer travels toward it, then closes once it stops', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 
 			// Pointer trajectory aimed at the submenu's near edge (diagonal move).
@@ -541,7 +544,7 @@ describe('Menu', () => {
 		});
 
 		it('cancels the pending close when the pointer reaches the submenu', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { submenu, root, geo } = await openWithSubmenu(screen);
 
 			move(root, geo.aimApex);
@@ -556,7 +559,7 @@ describe('Menu', () => {
 		});
 
 		it('closes the submenu before the grace period when the pointer is not aimed at it', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 
 			// Pointer moving away from the submenu closes it immediately (no grace deferral),
@@ -569,7 +572,7 @@ describe('Menu', () => {
 
 		it('activates the hovered sibling with Enter after hover-closing the submenu', async () => {
 			const onAction = vi.fn();
-			const screen = render(MenuTest, { onAction, withSubmenu: true });
+			const screen = await render(MenuTest, { onAction, withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 
 			// Hover a sibling item while moving away from the submenu → the submenu closes
@@ -591,7 +594,7 @@ describe('Menu', () => {
 
 		it('notifies onOpenChange exactly once when the submenu opens via keyboard', async () => {
 			const onSubmenuOpenChange = vi.fn();
-			const screen = render(MenuTest, { withSubmenu: true, onSubmenuOpenChange });
+			const screen = await render(MenuTest, { withSubmenu: true, onSubmenuOpenChange });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -605,7 +608,7 @@ describe('Menu', () => {
 
 		it('does not re-notify onOpenChange when the pointer re-enters the open submenu trigger', async () => {
 			const onSubmenuOpenChange = vi.fn();
-			const screen = render(MenuTest, { withSubmenu: true, onSubmenuOpenChange });
+			const screen = await render(MenuTest, { withSubmenu: true, onSubmenuOpenChange });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -624,7 +627,7 @@ describe('Menu', () => {
 		});
 
 		it('does not open the submenu when the pointer only crosses the trigger', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -641,7 +644,7 @@ describe('Menu', () => {
 		});
 
 		it('opens the submenu on hover only after the hover-intent delay', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -657,7 +660,7 @@ describe('Menu', () => {
 		});
 
 		it('keeps the submenu open when the browser repeats the enter point in a pointermove', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 			const towardSubmenu = Math.sign(geo.aimEnter.x - geo.aimApex.x);
 
@@ -673,7 +676,7 @@ describe('Menu', () => {
 		});
 
 		it('keeps the submenu open when one stray move leaves the triangle', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 			const towardSubmenu = Math.sign(geo.aimEnter.x - geo.aimApex.x);
 
@@ -688,7 +691,7 @@ describe('Menu', () => {
 		});
 
 		it('closes the submenu at once when the pointer leaves the triangle twice in a row', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 			const towardSubmenu = Math.sign(geo.aimEnter.x - geo.aimApex.x);
 
@@ -702,7 +705,7 @@ describe('Menu', () => {
 		});
 
 		it('does not defer a touch on a sibling, wherever the last pointer was', async () => {
-			const screen = render(MenuTest, { withSubmenu: true });
+			const screen = await render(MenuTest, { withSubmenu: true });
 			const { root, geo } = await openWithSubmenu(screen);
 
 			move(root, geo.aimApex);
@@ -724,7 +727,7 @@ describe('Menu', () => {
 
 		it('closes only the submenu on ArrowLeft', async () => {
 			const onSubmenuOpenChange = vi.fn();
-			const screen = render(MenuTest, { withSubmenu: true, onSubmenuOpenChange });
+			const screen = await render(MenuTest, { withSubmenu: true, onSubmenuOpenChange });
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -752,7 +755,7 @@ describe('Menu', () => {
 		}
 
 		it('lets an embedded input receive typed text (including spaces) instead of hijacking keys', async () => {
-			const screen = render(MenuRichContentTest);
+			const screen = await render(MenuRichContentTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => menuInput()).toBeTruthy();
 
@@ -768,7 +771,7 @@ describe('Menu', () => {
 		});
 
 		it('stays open when its focused content is swapped (focus falls back to <body>)', async () => {
-			const screen = render(MenuRichContentTest);
+			const screen = await render(MenuRichContentTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => menuInput()).toBeTruthy();
 
@@ -781,7 +784,7 @@ describe('Menu', () => {
 		});
 
 		it('stays open when focus moves into a nested portalled popover', async () => {
-			const screen = render(MenuRichContentTest);
+			const screen = await render(MenuRichContentTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => menuInput()).toBeTruthy();
 
@@ -797,7 +800,7 @@ describe('Menu', () => {
 		});
 
 		it('releases a focused descendant before the menu becomes aria-hidden on controlled close', async () => {
-			const screen = render(MenuControlledCloseTest);
+			const screen = await render(MenuControlledCloseTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => menuInput()).toBeTruthy();
 
@@ -816,7 +819,7 @@ describe('Menu', () => {
 		});
 
 		it('returns the focus to the trigger when the bound open turns false', async () => {
-			const screen = render(MenuControlledCloseTest);
+			const screen = await render(MenuControlledCloseTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			await trigger.click();
 			await expect.poll(() => menuInput()).toBeTruthy();
@@ -831,7 +834,7 @@ describe('Menu', () => {
 
 	describe('Pressed State', () => {
 		it('has data-pressed while the pointer is held on an item', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -848,7 +851,7 @@ describe('Menu', () => {
 		});
 
 		it('keeps pointer press state tied to the item that started the press', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -884,7 +887,7 @@ describe('Menu', () => {
 		});
 
 		it('never marks a disabled item as pressed', async () => {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 
@@ -898,7 +901,7 @@ describe('Menu', () => {
 	});
 	describe('Highlight of a finger', () => {
 		async function openAndGetItem(pointerType: 'touch' | 'mouse') {
-			const screen = render(MenuTest);
+			const screen = await render(MenuTest);
 			await screen.getByRole('button', { name: 'Open Menu' }).click();
 			await expect.poll(() => queryMenu()).toBeTruthy();
 			const item = screen.getByRole('menuitem', { name: 'Edit' }).element() as HTMLElement;

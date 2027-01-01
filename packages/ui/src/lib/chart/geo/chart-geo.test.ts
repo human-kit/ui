@@ -41,8 +41,8 @@ const features = [
 ];
 
 describe('Chart.Geo', () => {
-	it('draws a region for each feature, with the north at the top', () => {
-		render(GeoTest, { features });
+	it('draws a region for each feature, with the north at the top', async () => {
+		await render(GeoTest, { features });
 		expect(shapes()).toEqual([
 			'M50,50L100,50L100,0L50,0L50,50Z',
 			'M100,50L150,50L150,0L100,0L100,50Z',
@@ -51,8 +51,8 @@ describe('Chart.Geo', () => {
 		]);
 	});
 
-	it('has the name and the value, and says that a region has no data', () => {
-		render(GeoTest, { features, geo: { valueLabel: 'Rate' } });
+	it('has the name and the value, and says that a region has no data', async () => {
+		await render(GeoTest, { features, geo: { valueLabel: 'Rate' } });
 		expect(names()).toEqual(['A, Rate 0', 'B, Rate 50', 'C, Rate 100', 'D, Rate No data']);
 		expect(table()).toEqual([
 			['name', 'Rate'],
@@ -63,32 +63,36 @@ describe('Chart.Geo', () => {
 		]);
 	});
 
-	it('has the step and the place of each value, and nothing for a region without one', () => {
-		render(GeoTest, { features, geo: { steps: [40] } });
+	it('has the step and the place of each value, and nothing for a region without one', async () => {
+		await render(GeoTest, { features, geo: { steps: [40] } });
 		expect(points().map((p) => p.getAttribute('data-step'))).toEqual(['0', '1', '1', null]);
 		expect(points().map((p) => p.style.getPropertyValue('--value'))).toEqual(['0', '0.5', '1', '']);
 		expect(points().map((p) => p.hasAttribute('data-empty'))).toEqual([false, false, false, true]);
 	});
 
-	it('writes the word for no data in the language of the chart, or the word of the consumer', () => {
-		const first = render(GeoTest, { features, root: { locale: 'es-CO' } });
+	it('writes the word for no data in the language of the chart, or the word of the consumer', async () => {
+		const first = await render(GeoTest, { features, root: { locale: 'es-CO' } });
 		expect(names()[3]).toBe('D, Sin datos');
 		first.unmount();
-		render(GeoTest, { features, root: { locale: 'es-CO' }, geo: { emptyLabel: 'Pendiente' } });
+		await render(GeoTest, {
+			features,
+			root: { locale: 'es-CO' },
+			geo: { emptyLabel: 'Pendiente' }
+		});
 		expect(names()[3]).toBe('D, Pendiente');
 	});
 
-	it('takes a feature collection, and a name and a key from the consumer', () => {
-		render(GeoTest, {
+	it('takes a feature collection, and a name and a key from the consumer', async () => {
+		await render(GeoTest, {
 			features: { type: 'FeatureCollection', features },
 			geo: { label: (f: { id?: string | number }) => `Zone ${f.id}` }
 		});
 		expect(names()[0]).toBe('Zone a, 0');
 	});
 
-	it('uses the id or the number as the name, without a name', () => {
+	it('uses the id or the number as the name, without a name', async () => {
 		const [a, b] = features;
-		render(GeoTest, {
+		await render(GeoTest, {
 			features: [
 				{ ...a, properties: null },
 				{ ...b, id: undefined, properties: {} }
@@ -98,7 +102,7 @@ describe('Chart.Geo', () => {
 	});
 
 	it('goes to each region in the order of the data', async () => {
-		render(GeoTest, { features });
+		await render(GeoTest, { features });
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
 		expect(focusedName()).toBe('C, 100');
@@ -111,7 +115,7 @@ describe('Chart.Geo', () => {
 
 	it('finds the region under the pointer, and a small one that is in a large one', async () => {
 		const all = [region('big', 0, 0, 1, 2), region('small', 0.5, 0.5, 2, 0.4)];
-		render(GeoTest, { features: all });
+		await render(GeoTest, { features: all });
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 85, y: 65 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['SMALL']);
@@ -122,7 +126,7 @@ describe('Chart.Geo', () => {
 	});
 
 	it('keeps the same elements when the values change', async () => {
-		const screen = render(GeoTest, { features });
+		const screen = await render(GeoTest, { features });
 		const before = points();
 		before[1].focus();
 		await screen.rerender({
@@ -138,31 +142,31 @@ describe('Chart.Geo', () => {
 		['a point', [{ ...features[0], geometry: { type: 'Point', coordinates: [1, 1] } }], 0],
 		['two features with one id', [features[0], { ...features[1], id: 'a' }], 2],
 		['the poles', [region('p', -180, -90, 1, 180)], 1]
-	])('draws %s', (_name, list, count) => {
+	])('draws %s', async (_name, list, count) => {
 		for (const projection of ['mercator', 'equalEarth', 'albers'] as const) {
-			const screen = render(GeoTest, { features: list, projection });
+			const screen = await render(GeoTest, { features: list, projection });
 			expect(points()).toHaveLength(count);
 			expect(broken()).toEqual([]);
 			screen.unmount();
 		}
 	});
 
-	it.each([0, 1, 16])('has no broken geometry at %d pixels', (size) => {
-		render(GeoTest, { features, width: size, height: size });
+	it.each([0, 1, 16])('has no broken geometry at %d pixels', async (size) => {
+		await render(GeoTest, { features, width: size, height: size });
 		expect(broken()).toEqual([]);
 	});
 
-	it('draws 1,000 regions', () => {
+	it('draws 1,000 regions', async () => {
 		const many = Array.from({ length: 1000 }, (_, i) =>
 			region(`r${i}`, i % 40, Math.floor(i / 40), i)
 		);
-		render(GeoTest, { features: many, projection: 'albers' });
+		await render(GeoTest, { features: many, projection: 'albers' });
 		expect(points()).toHaveLength(1000);
 		expect(broken()).toEqual([]);
 	});
 
 	it('has no accessibility violation', async () => {
-		render(GeoTest, { features });
+		await render(GeoTest, { features });
 		expect(await axeViolations()).toBe('');
 	});
 

@@ -17,12 +17,12 @@ const has = (name: string) => link().hasAttribute(name);
 
 beforeEach(async () => {
 	history.replaceState(null, '', location.pathname + location.search);
-	await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+	await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 });
 
 describe('Link.Root', () => {
 	it('is a plain anchor', async () => {
-		render(LinkTest, { class: 'a', title: 'T', hreflang: 'es', download: 'file.csv' });
+		await render(LinkTest, { class: 'a', title: 'T', hreflang: 'es', download: 'file.csv' });
 		expect(link().tagName).toBe('A');
 		expect(link().getAttribute('href')).toBe('#target');
 		expect(link().className).toBe('a');
@@ -37,7 +37,7 @@ describe('Link.Root', () => {
 	});
 
 	it('goes to its address with a click and with Enter', async () => {
-		render(LinkTest);
+		await render(LinkTest);
 		await userEvent.click(link());
 		expect(location.hash).toBe('#target');
 		history.replaceState(null, '', location.pathname + location.search);
@@ -48,7 +48,7 @@ describe('Link.Root', () => {
 
 	it('calls onclick once for a click and for Enter, and a handler can prevent the navigation', async () => {
 		const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
-		render(LinkTest, { onclick });
+		await render(LinkTest, { onclick });
 		await userEvent.click(link());
 		link().focus();
 		await userEvent.keyboard('{Enter}');
@@ -57,7 +57,7 @@ describe('Link.Root', () => {
 	});
 
 	it('passes the attributes of SvelteKit to the anchor', async () => {
-		const screen = render(LinkTest, {
+		const screen = await render(LinkTest, {
 			'data-sveltekit-preload-data': 'tap',
 			'data-sveltekit-replacestate': true,
 			'data-sveltekit-noscroll': ''
@@ -70,7 +70,7 @@ describe('Link.Root', () => {
 	});
 
 	it('follows a new address', async () => {
-		const screen = render(LinkTest);
+		const screen = await render(LinkTest);
 		const before = link();
 		await screen.rerender({ href: '#other' });
 		expect(link().getAttribute('href')).toBe('#other');
@@ -82,7 +82,7 @@ describe('Link.Root', () => {
 	});
 
 	it('removes the element from its binding when it goes', async () => {
-		const screen = render(LinkTest);
+		const screen = await render(LinkTest);
 		await screen.rerender({ mounted: false });
 		expect(byTestId('element').textContent).toBe('none');
 	});
@@ -90,7 +90,7 @@ describe('Link.Root', () => {
 
 describe('Link.Root states', () => {
 	it('shows the hover, and gives it to the children', async () => {
-		render(LinkTest, { state: true });
+		await render(LinkTest, { state: true });
 		expect(link().textContent?.trim()).toBe('idle');
 		await userEvent.hover(link());
 		expect(link().getAttribute('data-hovered')).toBe('true');
@@ -100,7 +100,7 @@ describe('Link.Root states', () => {
 	});
 
 	it('shows the press of the pointer and of Enter, and not the one of Space', async () => {
-		render(LinkTest, { onclick: (event: MouseEvent) => event.preventDefault() });
+		await render(LinkTest, { onclick: (event: MouseEvent) => event.preventDefault() });
 		link().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
 		await expect.poll(() => has('data-pressed')).toBe(true);
 		link().dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
@@ -119,7 +119,7 @@ describe('Link.Root states', () => {
 	it.each(['#target', null])(
 		'ends the press of a finger when the browser takes it, with the address %s',
 		async (href) => {
-			render(LinkTest, { href });
+			await render(LinkTest, { href });
 			const touch = (type: string, target: EventTarget) =>
 				target.dispatchEvent(
 					new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
@@ -134,7 +134,7 @@ describe('Link.Root states', () => {
 	);
 
 	it('shows the focus, and the ring only for the keyboard', async () => {
-		render(LinkTest, { onclick: (event: MouseEvent) => event.preventDefault() });
+		await render(LinkTest, { onclick: (event: MouseEvent) => event.preventDefault() });
 		await userEvent.click(link());
 		await expect.poll(() => has('data-focused')).toBe(!webkit);
 		expect(has('data-focus-visible')).toBe(false);
@@ -148,7 +148,7 @@ describe('Link.Root states', () => {
 
 describe('Link.Root current and external', () => {
 	it('marks the current page, or another kind of place', async () => {
-		const screen = render(LinkTest, { current: true, state: true });
+		const screen = await render(LinkTest, { current: true, state: true });
 		expect(link().getAttribute('aria-current')).toBe('page');
 		expect(link().getAttribute('data-current')).toBe('true');
 		expect(link().textContent?.trim()).toBe('current');
@@ -160,7 +160,7 @@ describe('Link.Root current and external', () => {
 	});
 
 	it('opens an external address in a new tab', async () => {
-		const screen = render(LinkTest, { external: true, href: 'https://example.com' });
+		const screen = await render(LinkTest, { external: true, href: 'https://example.com' });
 		expect(link().target).toBe('_blank');
 		expect(link().rel).toBe('external noopener');
 		expect(link().getAttribute('data-external')).toBe('true');
@@ -177,7 +177,7 @@ describe('Link.Root disabled', () => {
 	it('is a link that is not available, with no address and no tab stop', async () => {
 		const onclick = vi.fn();
 		const onparent = vi.fn();
-		const screen = render(LinkTest, { disabled: true, onclick });
+		const screen = await render(LinkTest, { disabled: true, onclick });
 		document.addEventListener('click', onparent);
 		await expect
 			.element(screen.getByRole('link', { name: 'Orders', disabled: true }))
@@ -200,7 +200,7 @@ describe('Link.Root disabled', () => {
 	});
 
 	it('keeps the focus when it turns off, until the user leaves', async () => {
-		const screen = render(LinkTest);
+		const screen = await render(LinkTest);
 		byTestId('before').focus();
 		await tabToLink();
 		await screen.rerender({ disabled: true });
@@ -218,7 +218,7 @@ describe('Link.Root disabled', () => {
 describe('Link.Root without an address', () => {
 	it('is a link for the keyboard and for the screen reader', async () => {
 		const onclick = vi.fn();
-		const screen = render(LinkTest, { href: null, onclick });
+		const screen = await render(LinkTest, { href: null, onclick });
 		await expect.element(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
 		byTestId('before').focus();
 		await userEvent.tab();
@@ -235,14 +235,14 @@ describe('Link.Root without an address', () => {
 	it('does not click when a keydown handler prevents the key', async () => {
 		const onclick = vi.fn();
 		const onkeydown = (event: KeyboardEvent) => event.preventDefault();
-		render(LinkTest, { href: null, onclick, onkeydown });
+		await render(LinkTest, { href: null, onclick, onkeydown });
 		link().focus();
 		await userEvent.keyboard('{Enter}');
 		expect(onclick).not.toHaveBeenCalled();
 	});
 
-	it('takes a role and a tabindex of the consumer', () => {
-		render(LinkTest, { href: null, role: 'menuitem', tabindex: -1 });
+	it('takes a role and a tabindex of the consumer', async () => {
+		await render(LinkTest, { href: null, role: 'menuitem', tabindex: -1 });
 		expect(link().getAttribute('role')).toBe('menuitem');
 		expect(link().tabIndex).toBe(-1);
 	});

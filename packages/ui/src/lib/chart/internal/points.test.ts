@@ -21,8 +21,8 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 	const label = (series: string, x: number, y: number) =>
 		mark === 'dot' ? `${series}, ${x}, ${y}` : `${x}, ${series}, ${y}`;
 
-	it('makes an element for each point, with the attributes of a point', () => {
-		render(PointsTest, { mark, data: rows(0, 60) });
+	it('makes an element for each point, with the attributes of a point', async () => {
+		await render(PointsTest, { mark, data: rows(0, 60) });
 		expect(points()).toHaveLength(120);
 		expect(ids().slice(0, 2)).toEqual(['chart-t-m0-0-0', 'chart-t-m0-0-1']);
 		expect(ids()[60]).toBe('chart-t-m0-1-0');
@@ -43,7 +43,7 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 	});
 
 	it('keeps the element of a point when the data change', async () => {
-		const { rerender } = render(PointsTest, { mark });
+		const { rerender } = await render(PointsTest, { mark });
 		const old = points();
 		const places = old.map(place);
 		// The first point of each series goes, and a new point comes at the end.
@@ -68,7 +68,7 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 
 	// The dots of a series are in the order of their values, not of the data.
 	it.skipIf(mark === 'dot')('puts the elements in the order of the new data', async () => {
-		const { rerender } = render(PointsTest, { mark });
+		const { rerender } = await render(PointsTest, { mark });
 		const old = points();
 		const data = rows(0, 4);
 		await rerender({ mark, data: [data[2], data[0], ...data.slice(3)] });
@@ -79,7 +79,7 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 	});
 
 	it('has the right elements after a series goes away', async () => {
-		const { rerender } = render(PointsTest, { mark });
+		const { rerender } = await render(PointsTest, { mark });
 		// The ends of each series change first, then the series A goes away.
 		await rerender({ mark, data: rows(1, 5) });
 		await rerender({ mark, data: rows(2, 6) });
@@ -100,7 +100,7 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 	});
 
 	it('shows the tab stop, the focus and the selection on one element', async () => {
-		render(PointsTest, { mark });
+		await render(PointsTest, { mark });
 		document.querySelector<HTMLElement>('[data-testid="before"]')!.focus();
 		await userEvent.tab();
 		const [first, second] = points();
@@ -136,7 +136,7 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 	});
 
 	it('keeps the focus and the selection on a point that moves', async () => {
-		const { rerender } = render(PointsTest, { mark });
+		const { rerender } = await render(PointsTest, { mark });
 		points()[2].focus();
 		await userEvent.keyboard('{Enter}');
 		await tick();
@@ -152,16 +152,16 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 		expect(document.querySelectorAll('[data-focused]')).toHaveLength(1);
 	});
 
-	it('writes the name of a series as text, not as markup', () => {
+	it('writes the name of a series as text, not as markup', async () => {
 		const name = '<a b="c">&';
-		render(PointsTest, { mark, data: rows(0, 2, [name]) });
+		await render(PointsTest, { mark, data: rows(0, 2, [name]) });
 		expect(points()).toHaveLength(2);
 		expect(names()[0]).toBe(label(name, 0, 0));
 		expect(document.querySelector('[data-mark] a')).toBeNull();
 	});
 
 	it('gives the new radius to each point', async () => {
-		const { rerender } = render(PointsTest, { mark, r: 2 });
+		const { rerender } = await render(PointsTest, { mark, r: 2 });
 		const before = points().map((p) => p.getAttribute(shape.at(-1)!));
 		await rerender({ mark, r: 5 });
 		const after = points().map((p) => p.getAttribute(shape.at(-1)!));
@@ -174,7 +174,7 @@ describe('Chart: the points of bars and slices', () => {
 	const box = (p: Element) => ['x', 'y', 'width', 'height'].map((name) => p.getAttribute(name));
 
 	it('keeps the element of a bar when the data change, and moves it', async () => {
-		const { rerender } = render(PointsTest, { mark: 'bar' });
+		const { rerender } = await render(PointsTest, { mark: 'bar' });
 		const old = points();
 		const places = old.map(box);
 		expect(old.map((p) => p.tagName)).toEqual(Array(8).fill('rect'));
@@ -190,7 +190,7 @@ describe('Chart: the points of bars and slices', () => {
 	});
 
 	it('changes the element of a bar with its shape, and keeps the focus in the chart', async () => {
-		const { rerender } = render(PointsTest, { mark: 'bar' });
+		const { rerender } = await render(PointsTest, { mark: 'bar' });
 		await rerender({ mark: 'bar', radius: 4 });
 		expect(points().map((p) => p.tagName)).toEqual(Array(8).fill('path'));
 		expect(points()[1].getAttribute('d')).toMatch(/^M.*a4,4/);
@@ -203,7 +203,7 @@ describe('Chart: the points of bars and slices', () => {
 
 	it('marks a negative bar, and takes the mark away with a new value', async () => {
 		const down = rows(0, 2, ['A']).map((row) => ({ ...row, y: -5 }));
-		const { rerender } = render(PointsTest, { mark: 'bar', data: down });
+		const { rerender } = await render(PointsTest, { mark: 'bar', data: down });
 		const [first] = points();
 		expect(first.dataset.negative).toBe('true');
 		await rerender({ mark: 'bar', data: down.map((row) => ({ ...row, y: 5 })) });
@@ -212,7 +212,7 @@ describe('Chart: the points of bars and slices', () => {
 	});
 
 	it('keeps the element of a slice when the data change', async () => {
-		const { rerender } = render(PointsTest, { mark: 'arc', data: rows(1, 4, ['A']) });
+		const { rerender } = await render(PointsTest, { mark: 'arc', data: rows(1, 4, ['A']) });
 		const old = points();
 		expect(old.map((p) => p.dataset.category)).toEqual(['c1', 'c2', 'c3']);
 		await rerender({ mark: 'arc', data: rows(2, 5, ['A']) });
@@ -224,7 +224,7 @@ describe('Chart: the points of bars and slices', () => {
 
 describe('Chart: a mark of the consumer', () => {
 	it('updates the points that it makes with the context', async () => {
-		render(CustomMark);
+		await render(CustomMark);
 		const [first, second] = points();
 		expect(names().slice(0, 2)).toEqual(['0, 1', '1, 3']);
 		expect(first.getAttribute('tabindex')).toBe('0');
@@ -242,7 +242,7 @@ describe('Chart: a mark of the consumer', () => {
 	});
 
 	it('finds its nearest point with only an anchor for each one', async () => {
-		render(CustomMark);
+		await render(CustomMark);
 		const box = points()[2].getBoundingClientRect();
 		const plot = document.querySelector('svg')!;
 		// Ten pixels from the centre: outside the circle, and the point is the nearest one.
@@ -258,7 +258,7 @@ describe('Chart: a mark of the consumer', () => {
 	});
 
 	it('updates only the points whose state changes', async () => {
-		render(CustomMark);
+		await render(CustomMark);
 		points()[0].focus();
 		await tick();
 		const changed = new Set<Node>();

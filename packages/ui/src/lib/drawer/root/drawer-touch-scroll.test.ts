@@ -41,7 +41,7 @@ describe.skipIf(server.browser !== 'chromium').each([
 ])('Drawer with %s, on touch', (_name, inBody) => {
 	it('follows a swipe in the closing direction when the list is at its top', async () => {
 		const changes: boolean[] = [];
-		render(DrawerListTest, { inBody, onOpenChange: (open: boolean) => changes.push(open) });
+		await render(DrawerListTest, { inBody, onOpenChange: (open: boolean) => changes.push(open) });
 		const rows = await openRows();
 
 		await touchDrag(rows, 240);
@@ -52,7 +52,7 @@ describe.skipIf(server.browser !== 'chromium').each([
 
 	it('scrolls the list when the swipe goes against the closing direction', async () => {
 		const changes: boolean[] = [];
-		render(DrawerListTest, { inBody, onOpenChange: (open: boolean) => changes.push(open) });
+		await render(DrawerListTest, { inBody, onOpenChange: (open: boolean) => changes.push(open) });
 		const rows = await openRows();
 
 		await touchDrag(rows, -240);
@@ -63,7 +63,7 @@ describe.skipIf(server.browser !== 'chromium').each([
 
 	it('scrolls the list back to its top before the drawer follows', async () => {
 		const changes: boolean[] = [];
-		render(DrawerListTest, { inBody, onOpenChange: (open: boolean) => changes.push(open) });
+		await render(DrawerListTest, { inBody, onOpenChange: (open: boolean) => changes.push(open) });
 		const rows = await openRows();
 		rows.scrollTop = 150;
 

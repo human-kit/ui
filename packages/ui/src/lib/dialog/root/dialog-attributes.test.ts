@@ -9,8 +9,8 @@ function byTestId(id: string): HTMLElement {
 }
 
 describe('Dialog attributes', () => {
-	it('names and describes the content from its first render', () => {
-		render(DialogAttributesTest);
+	it('names and describes the content from its first render', async () => {
+		await render(DialogAttributesTest);
 		const content = byTestId('content');
 		const title = byTestId('title');
 		expect(title.tagName).toBe('H2');
@@ -27,8 +27,8 @@ describe('Dialog attributes', () => {
 		expect(content.hasAttribute('inert')).toBe(false);
 	});
 
-	it('styles the overlay as a fixed backdrop under the content', () => {
-		render(DialogAttributesTest);
+	it('styles the overlay as a fixed backdrop under the content', async () => {
+		await render(DialogAttributesTest);
 		const overlay = byTestId('overlay');
 		const content = byTestId('content');
 		expect(overlay.className).toBe('backdrop');
@@ -40,7 +40,7 @@ describe('Dialog attributes', () => {
 	});
 
 	it('lets a prop of the consumer win over an attribute of the part', async () => {
-		const screen = render(DialogAttributesTest);
+		const screen = await render(DialogAttributesTest);
 		const content = byTestId('content');
 		const title = byTestId('title');
 		await screen.rerender({ labelledBy: 'other-name' });
@@ -50,7 +50,7 @@ describe('Dialog attributes', () => {
 	});
 
 	it('follows the props of the consumer that change, appear and go away', async () => {
-		const screen = render(DialogAttributesTest);
+		const screen = await render(DialogAttributesTest);
 		await screen.rerender({ extra: true, contentClass: 'other' });
 		for (const id of ['overlay', 'content', 'title']) {
 			expect(byTestId(id).dataset.extra).toBe('yes');

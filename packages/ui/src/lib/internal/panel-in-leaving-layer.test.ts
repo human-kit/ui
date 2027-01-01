@@ -23,7 +23,7 @@ const finished = (element: Element) =>
 type Props = Parameters<typeof render<typeof Harness>>[1];
 
 async function open(props: Props) {
-	const screen = render(Harness, props);
+	const screen = await render(Harness, props);
 	await userEvent.click(page.getByRole('button', { name: 'Open', exact: true }));
 	await expect.poll(panel).not.toBeNull();
 	await expect.poll(() => layer()!.hasAttribute('data-starting-style')).toBe(false);
@@ -218,7 +218,7 @@ describe.each(['date', 'range', 'time'] as const)('the %s picker as a sheet', (k
 			[data-side][role='dialog'] { transition: opacity 500ms linear; }
 			[data-side][role='dialog'][data-state='closed'] { opacity: 0; }
 		`;
-		render(PickerInSheet, { kind });
+		await render(PickerInSheet, { kind });
 		await userEvent.click(page.getByRole('button', { name: 'Open', exact: true }));
 		const sheet = () => document.querySelector<HTMLElement>('[data-side][role="dialog"]');
 		await expect.poll(sheet).not.toBeNull();

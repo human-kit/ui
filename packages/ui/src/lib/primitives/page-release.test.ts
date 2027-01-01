@@ -90,7 +90,7 @@ const LAYERS = ['dialog', 'drawer', 'popover'] as const;
 
 describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	it('gets inert after a painted frame of the enter', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		const recorder = record(['inert', 'data-starting-style']);
 		await open(layer);
 		recorder.stop();
@@ -108,7 +108,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('comes back after a painted frame of the exit, and the panel is inert from then', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open(layer);
 		const element = panel(`The ${layer}`)!;
 		const recorder = record(['inert', 'data-exiting']);
@@ -130,7 +130,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('gives the focus to the trigger with no stop on the body, with its ring after a key', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await userEvent.keyboard('{Tab}');
 		button(`Open ${layer}`).focus();
 		await userEvent.keyboard('{Enter}');
@@ -153,7 +153,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	it.skipIf(layer === 'popover')(
 		'keeps the focus off the body when the exit ends before the page is back',
 		async () => {
-			render(ReleaseTest, { motion: false });
+			await render(ReleaseTest, { motion: false });
 			await userEvent.keyboard('{Tab}');
 			button(`Open ${layer}`).focus();
 			await userEvent.keyboard('{Enter}');
@@ -171,7 +171,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	);
 
 	it('gives the focus to the trigger after a press of its close button', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open(layer);
 		await userEvent.click(button(`Close ${layer}`));
 		await expect.poll(() => document.activeElement).toBe(button(`Open ${layer}`));
@@ -180,7 +180,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('lets the code of the app focus a field of the page right after the close', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		await open(layer);
 
 		screen.component.closeAll();
@@ -199,7 +199,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	it.skipIf(server.browser !== 'chromium' || layer === 'dialog')(
 		'takes a tap on the page right after the close',
 		async () => {
-			render(ReleaseTest);
+			await render(ReleaseTest);
 			await open(layer);
 			vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
 			await userEvent.keyboard('{Escape}');
@@ -217,7 +217,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	it.skipIf(layer === 'popover')(
 		'keeps a press off the page before the page is inert',
 		async () => {
-			render(ReleaseTest);
+			await render(ReleaseTest);
 			const target = button('Button of the page');
 
 			button(`Open ${layer}`).click();
@@ -232,7 +232,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	);
 
 	it('keeps Tab and Shift+Tab in the panel before the page is inert', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		button(`Open ${layer}`).click();
 		await tick();
 		expect(isPageInert()).toBe(false);
@@ -244,7 +244,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('stays hidden when it opens again before the page came back', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open(layer);
 		const recorder = record(['inert']);
 
@@ -262,7 +262,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('takes the inert of the panel away when it turns back in its exit', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open(layer);
 
 		const element = panel(`The ${layer}`)!;
@@ -277,7 +277,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('is never inert when it closes before the first frame', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		const recorder = record(['inert']);
 
 		button(`Open ${layer}`).click();
@@ -292,7 +292,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('comes back when it goes away in the middle', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		await open(layer);
 
 		await userEvent.keyboard('{Escape}');
@@ -303,7 +303,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('comes back with no frame, as in a hidden tab', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		await open(layer);
 		vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
 
@@ -314,7 +314,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('comes back at once when the tab is hidden', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		await open(layer);
 		vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
 		vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
@@ -327,7 +327,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('comes back and returns the focus with no transition', async () => {
-		render(ReleaseTest, { motion: false });
+		await render(ReleaseTest, { motion: false });
 		await open(layer);
 
 		await userEvent.keyboard('{Escape}');
@@ -339,7 +339,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 
 	it('comes back for a press that comes before the frame', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open(layer);
 		vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
 
@@ -360,7 +360,7 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 		// A popover with no transition returns the focus a frame after it goes, and that scrolls to a
 		// trigger that the code of the test left out of view.
 		if (layer === 'popover' && !motion) context.skip();
-		render(ReleaseTest, { height: 3000, motion });
+		await render(ReleaseTest, { height: 3000, motion });
 		window.scrollTo(0, 400);
 		button(`Open ${layer}`).click();
 		await expect.poll(isPageInert).toBe(true);
@@ -419,7 +419,7 @@ describe.skipIf(server.browser !== 'chromium').each([
 	['right', 'x']
 ] as const)('a swipe that closes a %s drawer', (side, axis) => {
 	it('moves the exit on from the finger before the page changes', async () => {
-		render(ReleaseTest, { side });
+		await render(ReleaseTest, { side });
 		await open('drawer');
 		const element = panel('The drawer')!;
 		const place = () => element.getBoundingClientRect()[axis === 'x' ? 'left' : 'top'];
@@ -470,7 +470,7 @@ describe.skipIf(server.browser !== 'chromium').each([
 
 describe('layers that follow each other', () => {
 	it('a layer with no trigger returns the focus where the one that it replaced would', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open('dialog');
 
 		await userEvent.click(button('Go to the search'));
@@ -482,7 +482,7 @@ describe('layers that follow each other', () => {
 	});
 
 	it('a layer with no trigger that opens again before the page is back keeps where to return', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		button('Button of the page').focus();
 		screen.component.openSearch();
 		await expect.poll(isPageInert).toBe(true);
@@ -501,7 +501,7 @@ describe('layers that follow each other', () => {
 	});
 
 	it('a dialog in a drawer: each one gives back only its own part', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open('drawer');
 		const drawer = panel('The drawer')!;
 
@@ -520,7 +520,7 @@ describe('layers that follow each other', () => {
 	});
 
 	it('the two close in one task', async () => {
-		const screen = render(ReleaseTest);
+		const screen = await render(ReleaseTest);
 		await open('drawer');
 		await userEvent.click(button('Open inner dialog'));
 		await expect.poll(() => panel('The inner dialog')?.contains(document.activeElement)).toBe(true);
@@ -534,7 +534,7 @@ describe('layers that follow each other', () => {
 	});
 
 	it('a layer that opens in the task in which another closes keeps the focus', async () => {
-		render(ReleaseTest);
+		await render(ReleaseTest);
 		await open('popover');
 
 		await userEvent.click(button('Go to the dialog'));

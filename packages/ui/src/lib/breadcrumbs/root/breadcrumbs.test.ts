@@ -10,8 +10,8 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 describe('Breadcrumbs', () => {
-	it('is a nav landmark named Breadcrumb, with an ordered list of items', () => {
-		render(BreadcrumbsTest);
+	it('is a nav landmark named Breadcrumb, with an ordered list of items', async () => {
+		await render(BreadcrumbsTest);
 		const nav = byTestId('nav');
 
 		expect(nav.tagName).toBe('NAV');
@@ -26,17 +26,17 @@ describe('Breadcrumbs', () => {
 		expect(byTestId('nav-tag').textContent).toBe('NAV');
 	});
 
-	it('takes the name from the locale, and from aria-label first', () => {
-		render(BreadcrumbsTest, { locale: 'es-AR' });
+	it('takes the name from the locale, and from aria-label first', async () => {
+		await render(BreadcrumbsTest, { locale: 'es-AR' });
 		expect(byTestId('nav').getAttribute('aria-label')).toBe('Ruta de navegación');
 
 		document.body.innerHTML = '';
-		render(BreadcrumbsTest, { locale: 'es-AR', label: 'Ubicación' });
+		await render(BreadcrumbsTest, { locale: 'es-AR', label: 'Ubicación' });
 		expect(byTestId('nav').getAttribute('aria-label')).toBe('Ubicación');
 	});
 
-	it('marks the current page, and keeps it a link with an href', () => {
-		render(BreadcrumbsTest);
+	it('marks the current page, and keeps it a link with an href', async () => {
+		await render(BreadcrumbsTest);
 		const current = byTestId('current');
 
 		expect(current.tagName).toBe('A');
@@ -46,8 +46,8 @@ describe('Breadcrumbs', () => {
 		expect(byTestId('home').hasAttribute('aria-current')).toBe(false);
 	});
 
-	it('is plain text without an href, and says it is current', () => {
-		render(BreadcrumbsTest, { currentHref: false });
+	it('is plain text without an href, and says it is current', async () => {
+		await render(BreadcrumbsTest, { currentHref: false });
 		const current = byTestId('current');
 
 		expect(current.tagName).toBe('SPAN');
@@ -55,8 +55,8 @@ describe('Breadcrumbs', () => {
 		expect(current.hasAttribute('href')).toBe(false);
 	});
 
-	it('hides the separators from the screen reader, with a slash by default', () => {
-		render(BreadcrumbsTest);
+	it('hides the separators from the screen reader, with a slash by default', async () => {
+		await render(BreadcrumbsTest);
 		const separators = document.querySelectorAll('[data-breadcrumbs-separator]');
 
 		expect(separators).toHaveLength(2);
@@ -69,7 +69,7 @@ describe('Breadcrumbs', () => {
 	});
 
 	it('takes a disabled link out of the tab order, and keeps its text', async () => {
-		render(BreadcrumbsTest, { disabled: true });
+		await render(BreadcrumbsTest, { disabled: true });
 		const docs = byTestId('docs');
 
 		expect(docs.tagName).toBe('SPAN');
@@ -86,7 +86,7 @@ describe('Breadcrumbs', () => {
 	});
 
 	it('moves through the links with Tab, in the order of the trail', async () => {
-		render(BreadcrumbsTest);
+		await render(BreadcrumbsTest);
 		byTestId('before').focus();
 
 		await userEvent.keyboard('{Tab}');

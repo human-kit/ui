@@ -6,7 +6,7 @@ describe('TagsInput.Input', () => {
 	it('gives the other keys and the text to the handlers of the consumer', async () => {
 		const onkeydown = vi.fn();
 		const oninput = vi.fn((event: Event) => (event.target as HTMLInputElement).value);
-		const { field } = renderTagsInput({ onkeydown, oninput });
+		const { field } = await renderTagsInput({ onkeydown, oninput });
 		await userEvent.click(field);
 		await userEvent.keyboard('a{Enter}');
 		expect(onkeydown.mock.calls.map(([event]) => event.key)).toEqual(['a']);
@@ -15,7 +15,7 @@ describe('TagsInput.Input', () => {
 	});
 
 	it('shows the focus of the keyboard, and not the one of a press', async () => {
-		const { field, root } = renderTagsInput();
+		const { field, root } = await renderTagsInput();
 		await userEvent.click(field);
 		expect(field.dataset.focused).toBe('true');
 		await userEvent.keyboard('a');

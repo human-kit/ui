@@ -27,7 +27,7 @@ async function setup(props: Record<string, unknown> = {}) {
 	const onSelect = vi.fn();
 	const onRun = vi.fn();
 	const onSubmit = vi.fn();
-	const screen = render(ComboBoxServerResultsTest, {
+	const screen = await render(ComboBoxServerResultsTest, {
 		onRequest: (query: string, answer: Answer) => requests.push({ query, answer }),
 		onSelect,
 		onRun,

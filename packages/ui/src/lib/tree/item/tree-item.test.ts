@@ -6,7 +6,7 @@ import TreeItemDisabledTest from './tree-item-disabled-test.svelte';
 
 describe('Tree.Item', () => {
 	it('renders expansion semantics and nested levels', async () => {
-		const screen = render(TreeItemTest);
+		const screen = await render(TreeItemTest);
 		const documents = screen.getByText('Documents').element()?.closest('[role="treeitem"]');
 		const reports = screen.getByText('Reports').element()?.closest('[role="treeitem"]');
 
@@ -16,12 +16,12 @@ describe('Tree.Item', () => {
 	});
 
 	it('does not render collapsed descendants until the parent expands', async () => {
-		render(TreeItemTest, { defaultExpandedKeys: [] });
+		await render(TreeItemTest, { defaultExpandedKeys: [] });
 		expect(document.body.textContent?.includes('Reports')).toBe(false);
 	});
 
 	it('selects a branch instead of expanding it when selection is enabled', async () => {
-		const screen = render(TreeItemTest, { defaultExpandedKeys: [] });
+		const screen = await render(TreeItemTest, { defaultExpandedKeys: [] });
 		const documents = screen
 			.getByText('Documents')
 			.element()
@@ -39,7 +39,7 @@ describe('Tree.Item', () => {
 
 	it('runs action instead of selecting on click when selection and action are enabled', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeItemTest, { defaultExpandedKeys: [], onAction });
+		const screen = await render(TreeItemTest, { defaultExpandedKeys: [], onAction });
 		const documents = screen
 			.getByText('Documents')
 			.element()
@@ -55,7 +55,7 @@ describe('Tree.Item', () => {
 	});
 
 	it('expands a branch on click when selectionMode is none', async () => {
-		const screen = render(TreeItemTest, {
+		const screen = await render(TreeItemTest, {
 			defaultExpandedKeys: [],
 			selectionMode: 'none'
 		});
@@ -76,7 +76,7 @@ describe('Tree.Item', () => {
 
 	it('runs action instead of expanding on click when selectionMode is none and action is enabled', async () => {
 		const onAction = vi.fn();
-		const screen = render(TreeItemTest, {
+		const screen = await render(TreeItemTest, {
 			defaultExpandedKeys: [],
 			selectionMode: 'none',
 			onAction
@@ -95,7 +95,7 @@ describe('Tree.Item', () => {
 	});
 
 	it('exposes pressed state during pointer interaction', async () => {
-		const screen = render(TreeItemTest);
+		const screen = await render(TreeItemTest);
 		const documents = screen
 			.getByText('Documents')
 			.element()
@@ -111,7 +111,7 @@ describe('Tree.Item', () => {
 	});
 
 	it('does not press the row with the press of its trigger or its checkbox', async () => {
-		render(TreeItemTest);
+		await render(TreeItemTest);
 		const row = document.querySelector<HTMLElement>('[role="treeitem"]')!;
 		for (const part of ['[data-tree-trigger]', '[data-tree-checkbox]']) {
 			const control = row.querySelector(part)!;
@@ -125,7 +125,7 @@ describe('Tree.Item', () => {
 	});
 
 	it('updates disabled semantics when the disabled prop changes after mount', async () => {
-		const screen = render(TreeItemDisabledTest);
+		const screen = await render(TreeItemDisabledTest);
 		const reports = document.querySelector<HTMLElement>(
 			'[role="treeitem"][id$="tree-item-reports"]'
 		);
@@ -141,7 +141,7 @@ describe('Tree.Item', () => {
 	});
 
 	it('does not move focus when a row is only hovered', async () => {
-		const screen = render(TreeItemTest, { selectionMode: 'none' });
+		const screen = await render(TreeItemTest, { selectionMode: 'none' });
 		const tree = screen.getByRole('tree');
 		const documents = screen
 			.getByText('Documents')
@@ -169,7 +169,7 @@ describe('Tree.Item', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(TreeItemTest);
+		await render(TreeItemTest);
 		const item = document.querySelector<HTMLElement>('[role="treeitem"]')!;
 
 		await userEvent.click(item);

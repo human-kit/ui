@@ -7,7 +7,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function pressEnter(variant: string, label: string) {
 	let submitted = 0;
-	render(CheckboxEnterTest, {
+	await render(CheckboxEnterTest, {
 		variant: variant as never,
 		onSubmitted: () => (submitted += 1)
 	});

@@ -11,14 +11,14 @@ describe('TimePicker.Trigger', () => {
 	});
 
 	it('has aria-haspopup="dialog"', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		expect(trigger.element()?.getAttribute('aria-haspopup')).toBe('dialog');
 	});
 
 	it('toggles aria-expanded when clicked', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 		const triggerElement = trigger.element();
 
@@ -28,7 +28,7 @@ describe('TimePicker.Trigger', () => {
 	});
 
 	it('shows the pressed state while the picker is open, as the date pickers do', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 		const element = trigger.element() as HTMLElement;
 
@@ -42,7 +42,7 @@ describe('TimePicker.Trigger', () => {
 	});
 
 	it('moves focus to last segment with ArrowLeft', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		trigger.element()?.focus();
@@ -57,7 +57,7 @@ describe('TimePicker.Trigger', () => {
 	});
 
 	it('does not open when disabled', async () => {
-		const screen = render(TimePickerTest, { disabled: true });
+		const screen = await render(TimePickerTest, { disabled: true });
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		trigger.element()?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -67,14 +67,14 @@ describe('TimePicker.Trigger', () => {
 	});
 
 	it('is not rendered when readOnly', async () => {
-		render(TimePickerTest, { readonly: true });
+		await render(TimePickerTest, { readonly: true });
 
 		expect(document.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 	});
 
 	it('composes external trigger handlers with internal behavior', async () => {
-		const screen = render(TimePickerTriggerForwardingTest);
+		const screen = await render(TimePickerTriggerForwardingTest);
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 
 		trigger

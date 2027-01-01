@@ -30,7 +30,7 @@ describe.each(['month', 'year'] as const)(
 	'a form around a picker with the %s view open',
 	(view) => {
 		it('refuses an empty required picker, and the focus goes to the first segment', async () => {
-			render(DatePickerViewFormTest, { required: true });
+			await render(DatePickerViewFormTest, { required: true });
 			await open(view);
 			// The popover is modal: the first press closes it.
 			await userEvent.click(document.body, { position: { x: 1, y: 1 } });
@@ -42,7 +42,7 @@ describe.each(['month', 'year'] as const)(
 		});
 
 		it('shows the date of a reset in the view', async () => {
-			render(DatePickerViewFormTest, { defaultValue: '1990-07-20' });
+			await render(DatePickerViewFormTest, { defaultValue: '1990-07-20' });
 			find('[data-type="year"]').focus();
 			await userEvent.keyboard('2026');
 			await expect.poll(() => native().value).toBe('2026-07-20');
@@ -57,7 +57,7 @@ describe.each(['month', 'year'] as const)(
 		});
 
 		it('sends the date that the user reaches through the views', async () => {
-			render(DatePickerViewFormTest, { required: true });
+			await render(DatePickerViewFormTest, { required: true });
 			await open(view);
 			const year = new Date().getUTCFullYear();
 			if (view === 'year') await userEvent.click(find(`[data-year="${year}"]`));
@@ -71,7 +71,7 @@ describe.each(['month', 'year'] as const)(
 );
 
 it('changes no value with a key that stays down on a year', async () => {
-	render(DatePickerViewFormTest, { defaultValue: '1990-07-20' });
+	await render(DatePickerViewFormTest, { defaultValue: '1990-07-20' });
 	await open('year');
 	await userEvent.keyboard('{ArrowRight}{Enter>6/}');
 	await new Promise((resolve) => setTimeout(resolve, 200));

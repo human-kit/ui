@@ -21,8 +21,8 @@ const later = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
 afterEach(() => document.querySelector('[data-live-announcer]')?.replaceChildren());
 
 describe('MessageList.Viewport', () => {
-	it('is a feed with a tab stop, and it is not a live region', () => {
-		render(MessageListTest, { items: makeMessages(5) });
+	it('is a feed with a tab stop, and it is not a live region', async () => {
+		await render(MessageListTest, { items: makeMessages(5) });
 		expect(viewport().getAttribute('role')).toBe('feed');
 		expect(viewport().tabIndex).toBe(0);
 		expect(viewport().hasAttribute('aria-live')).toBe(false);
@@ -30,13 +30,13 @@ describe('MessageList.Viewport', () => {
 	});
 
 	it('keeps all the messages in the page with virtualized={false}', async () => {
-		render(MessageListTest, { items: makeMessages(150), virtualized: false });
+		await render(MessageListTest, { items: makeMessages(150), virtualized: false });
 		await frames();
 		expect(items().length).toBe(150);
 	});
 
 	it('takes the overscan', async () => {
-		const { rerender } = render(MessageListTest, { items: makeMessages(200), overscan: 0 });
+		const { rerender } = await render(MessageListTest, { items: makeMessages(200), overscan: 0 });
 		await frames();
 		const few = items().length;
 		await rerender({ overscan: 3000 });
@@ -44,8 +44,8 @@ describe('MessageList.Viewport', () => {
 		expect(items().length).toBeGreaterThan(few * 3);
 	});
 
-	it('takes the key of another field', () => {
-		render(MessageListTest, {
+	it('takes the key of another field', async () => {
+		await render(MessageListTest, {
 			items: makeMessages(5).map((message) => ({ ...message, id: 'same', text: message.id })),
 			getItemKey: (message) => message.text
 		});
@@ -53,17 +53,22 @@ describe('MessageList.Viewport', () => {
 	});
 
 	it('shows the header before the oldest message', async () => {
-		render(MessageListTest, { items: makeMessages(100), withHeader: true });
+		await render(MessageListTest, { items: makeMessages(100), withHeader: true });
 		await scrollTo(1e6);
 		await scrollTo(1e6);
 		expect(rect(byId('m0')!).top).toBeCloseTo(rect(byId('header')!).bottom, 0);
 		expect(rect(byId('header')!).top).toBeCloseTo(rect(viewport()).top, 0);
 	});
 
-	it('gets data-streaming, and calls the handlers of the consumer', () => {
+	it('gets data-streaming, and calls the handlers of the consumer', async () => {
 		const onkeydown = vi.fn();
 		const onfocusin = vi.fn();
-		render(MessageListTest, { items: makeMessages(3), streaming: true, onkeydown, onfocusin });
+		await render(MessageListTest, {
+			items: makeMessages(3),
+			streaming: true,
+			onkeydown,
+			onfocusin
+		});
 		expect(viewport().dataset.streaming).toBe('true');
 		viewport().focus();
 		viewport().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
@@ -74,7 +79,7 @@ describe('MessageList.Viewport', () => {
 	it('works from right to left', async () => {
 		document.documentElement.dir = 'rtl';
 		try {
-			render(MessageListTest, { items: makeMessages(100) });
+			await render(MessageListTest, { items: makeMessages(100) });
 			await frames();
 			await scrollTo(500);
 			expect(viewport().hasAttribute('data-at-bottom')).toBe(false);
@@ -84,10 +89,10 @@ describe('MessageList.Viewport', () => {
 		}
 	});
 
-	it('must be in a root', () => {
-		expect(() => render(MessageListViewport, { items: [], children: (() => {}) as never })).toThrow(
-			'MessageList.Viewport must be used within MessageList.Root.'
-		);
+	it('must be in a root', async () => {
+		await expect(
+			render(MessageListViewport, { items: [], children: (() => {}) as never })
+		).rejects.toThrow('MessageList.Viewport must be used within MessageList.Root.');
 	});
 });
 
@@ -95,7 +100,7 @@ describe('MessageList.Viewport onReachStart', () => {
 	it('asks near the start, and one time for each load', async () => {
 		let resolve = () => {};
 		const onReachStart = vi.fn(() => new Promise<void>((done) => (resolve = done)));
-		const { rerender } = render(MessageListTest, { items: makeMessages(60), onReachStart });
+		const { rerender } = await render(MessageListTest, { items: makeMessages(60), onReachStart });
 		await frames();
 		expect(onReachStart).not.toHaveBeenCalled();
 		await scrollTo(1e6);
@@ -113,7 +118,7 @@ describe('MessageList.Viewport onReachStart', () => {
 	it('does not take the end of an older load for the end of the next one', async () => {
 		const ends: (() => void)[] = [];
 		const onReachStart = vi.fn(() => new Promise<void>((done) => ends.push(done)));
-		const { rerender } = render(MessageListTest, { items: makeMessages(2), onReachStart });
+		const { rerender } = await render(MessageListTest, { items: makeMessages(2), onReachStart });
 		await frames();
 		expect(onReachStart).toHaveBeenCalledTimes(1);
 		// Too few messages: the list asks again before the promise of the first load ends.
@@ -132,7 +137,7 @@ describe('MessageList.Viewport onReachStart', () => {
 	it.runIf(contains)('contains the scroll only while older messages load', async () => {
 		let resolve = () => {};
 		const onReachStart = () => new Promise<void>((done) => (resolve = done));
-		const { rerender } = render(MessageListTest, { items: makeMessages(60), onReachStart });
+		const { rerender } = await render(MessageListTest, { items: makeMessages(60), onReachStart });
 		const behavior = () => getComputedStyle(viewport()).overscrollBehaviorY;
 		await frames();
 		expect(behavior()).toBe('auto');
@@ -169,7 +174,7 @@ describe('MessageList.Viewport onReachStart', () => {
 			});
 			jumps.push(Math.abs(top() - before));
 		};
-		const view = render(MessageListTest, { items: makeMessages(60), onReachStart: load });
+		const view = await render(MessageListTest, { items: makeMessages(60), onReachStart: load });
 		await frames();
 		const list = page.elementLocator(viewport());
 		const start = () => viewport().clientHeight - viewport().scrollHeight;
@@ -189,7 +194,7 @@ describe('MessageList.Viewport onReachStart', () => {
 		try {
 			let resolve = () => {};
 			const onReachStart = vi.fn(() => new Promise<void>((done) => (resolve = done)));
-			const { rerender } = render(MessageListTest, { items: makeMessages(60), onReachStart });
+			const { rerender } = await render(MessageListTest, { items: makeMessages(60), onReachStart });
 			await frames();
 			viewport().scrollIntoView({ block: 'center' });
 			const pageY = scrollY;
@@ -231,7 +236,7 @@ describe('MessageList.Viewport onReachStart', () => {
 
 	it('asks at once when the messages do not fill the viewport', async () => {
 		const onReachStart = vi.fn();
-		render(MessageListTest, { items: makeMessages(2), onReachStart });
+		await render(MessageListTest, { items: makeMessages(2), onReachStart });
 		await frames();
 		expect(onReachStart).toHaveBeenCalledTimes(1);
 	});
@@ -239,7 +244,7 @@ describe('MessageList.Viewport onReachStart', () => {
 
 describe('MessageList.Viewport keyboard', () => {
 	it('moves between messages with PageUp, PageDown, Home and End', async () => {
-		render(MessageListTest, { items: makeMessages(200) });
+		await render(MessageListTest, { items: makeMessages(200) });
 		await frames();
 		viewport().focus();
 		await userEvent.keyboard('{PageUp}');
@@ -263,7 +268,7 @@ describe('MessageList.Viewport keyboard', () => {
 	});
 
 	it('goes over many messages, and each one with the focus is in view', async () => {
-		render(MessageListTest, { items: makeMessages(200) });
+		await render(MessageListTest, { items: makeMessages(200) });
 		await frames();
 		viewport().focus();
 		for (let i = 0; i < 25; i++) {
@@ -277,7 +282,7 @@ describe('MessageList.Viewport keyboard', () => {
 	});
 
 	it('keeps the message with the focus in the page', async () => {
-		render(MessageListTest, { items: makeMessages(300) });
+		await render(MessageListTest, { items: makeMessages(300) });
 		await frames();
 		byId('m299')!.focus();
 		await scrollTo(8000);
@@ -288,7 +293,7 @@ describe('MessageList.Viewport keyboard', () => {
 	});
 
 	it('leaves the keys with a modifier to the browser', async () => {
-		render(MessageListTest, { items: makeMessages(50) });
+		await render(MessageListTest, { items: makeMessages(50) });
 		await frames();
 		viewport().focus();
 		await userEvent.keyboard('{Shift>}{PageUp}{/Shift}');
@@ -299,7 +304,7 @@ describe('MessageList.Viewport keyboard', () => {
 describe('MessageList.Viewport announcements', () => {
 	it('reads an answer one time, when it is complete', async () => {
 		const list = makeMessages(10);
-		const { rerender } = render(MessageListTest, { items: list });
+		const { rerender } = await render(MessageListTest, { items: list });
 		await later(150);
 		expect(announced()).toBe('');
 		const answer = { id: 'a', from: 'agent' as const, text: 'One' };
@@ -314,7 +319,7 @@ describe('MessageList.Viewport announcements', () => {
 	it('does not read the messages of the user, and takes the text of the consumer', async () => {
 		const list = makeMessages(10);
 		const question = { id: 'q', from: 'user' as const, text: 'Question' };
-		const { rerender } = render(MessageListTest, {
+		const { rerender } = await render(MessageListTest, {
 			items: list,
 			getAnnouncement: (message) => `Answer: ${message.text}`
 		});
@@ -327,7 +332,7 @@ describe('MessageList.Viewport announcements', () => {
 	});
 
 	it('does not read older messages', async () => {
-		const { rerender } = render(MessageListTest, { items: makeMessages(10) });
+		const { rerender } = await render(MessageListTest, { items: makeMessages(10) });
 		await frames();
 		await rerender({ items: makeMessages(30, -20) });
 		await later(150);

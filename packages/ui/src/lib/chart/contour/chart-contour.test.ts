@@ -39,8 +39,8 @@ function bounds(d: string) {
 }
 
 describe('Chart.Contour', () => {
-	it('draws a region for each share, from the largest one to the smallest one', () => {
-		render(MarkTest, base);
+	it('draws a region for each share, from the largest one to the smallest one', async () => {
+		await render(MarkTest, base);
 		expect(names().map((name) => name!.split(',')[0])).toEqual(['95%', '75%', '50%', '25%']);
 		const all = shapes().map(bounds);
 		for (let i = 1; i < 4; i++) {
@@ -51,8 +51,8 @@ describe('Chart.Contour', () => {
 		}
 	});
 
-	it('says the bounds of the region in the units of the axes', () => {
-		render(MarkTest, base);
+	it('says the bounds of the region in the units of the axes', async () => {
+		await render(MarkTest, base);
 		const [left, top, right, bottom] = bounds(shapes()[2]);
 		const [, w0, w1, h0, h1] = names()[2]!
 			.match(/^50%, Width ([\d.]+) – ([\d.]+), Height ([\d.]+) – ([\d.]+)$/)!
@@ -66,8 +66,8 @@ describe('Chart.Contour', () => {
 		expect(table()).toHaveLength(5);
 	});
 
-	it('has a region with the share of the rows in it', () => {
-		render(MarkTest, { ...base, markProps: { ...base.markProps, levels: [0.5] } });
+	it('has a region with the share of the rows in it', async () => {
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, levels: [0.5] } });
 		const path = points()[0] as SVGGeometryElement;
 		const svg = document.querySelector('svg')!;
 		const inside = base.markProps.data.filter(({ w, h }) =>
@@ -77,44 +77,47 @@ describe('Chart.Contour', () => {
 		expect(inside.length / 300).toBeLessThan(0.54);
 	});
 
-	it('makes two parts of a region for two clouds, and one path', () => {
+	it('makes two parts of a region for two clouds, and one path', async () => {
 		const data = [0, 1].flatMap((side) =>
 			cloud(200, 5).map(({ w, h }) => ({ w: side * 12 + 4 + (w - 10) / 3, h }))
 		);
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data, levels: [0.5] } });
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, data, levels: [0.5] } });
 		expect(shapes()[0].match(/M/g)).toHaveLength(2);
 		expect(points()).toHaveLength(1);
 	});
 
-	it('is smoother with a larger bandwidth', () => {
-		const first = render(MarkTest, {
+	it('is smoother with a larger bandwidth', async () => {
+		const first = await render(MarkTest, {
 			...base,
 			markProps: { ...base.markProps, levels: [0.95], bandwidth: 6 }
 		});
 		const rough = bounds(shapes()[0]);
 		first.unmount();
-		render(MarkTest, { ...base, markProps: { ...base.markProps, levels: [0.95], bandwidth: 30 } });
+		await render(MarkTest, {
+			...base,
+			markProps: { ...base.markProps, levels: [0.95], bandwidth: 30 }
+		});
 		const smooth = bounds(shapes()[0]);
 		expect(smooth[2] - smooth[0]).not.toBe(rough[2] - rough[0]);
 		expect(shapes()[0].match(/M/g)).toHaveLength(1);
 	});
 
-	it('ignores levels that are not a share, and equal levels', () => {
-		render(MarkTest, {
+	it('ignores levels that are not a share, and equal levels', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { ...base.markProps, levels: [0, -1, 2, NaN, 0.5, 0.5, 1] }
 		});
 		expect(names().map((name) => name!.split(',')[0])).toEqual(['100%', '50%']);
 	});
 
-	it('does not read 0% for a small share', () => {
-		render(MarkTest, { ...base, markProps: { ...base.markProps, levels: [0.5, 0.0004] } });
+	it('does not read 0% for a small share', async () => {
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, levels: [0.5, 0.0004] } });
 		expect(names().map((name) => name!.split(',')[0])).toEqual(['50%', '0.04%']);
 	});
 
 	it('has regions for each series, and the vertical arrows change the series', async () => {
 		const data = [...cloud(100, 1, 'one'), ...cloud(100, 9, 'two')];
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data, series: 's' } });
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, data, series: 's' } });
 		expect(points()).toHaveLength(8);
 		expect(texts('[data-legend] li')).toEqual(['one', 'two']);
 		points()[0].focus();
@@ -125,7 +128,7 @@ describe('Chart.Contour', () => {
 	});
 
 	it('finds the smallest region under the pointer', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 100, y: 50 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['25%']);

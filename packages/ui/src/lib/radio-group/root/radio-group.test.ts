@@ -43,8 +43,8 @@ function click(selector: string) {
 }
 
 describe('RadioGroup.Root', () => {
-	it('renders radiogroup semantics and data attributes', () => {
-		const screen = render(RadioGroupTest, {
+	it('renders radiogroup semantics and data attributes', async () => {
+		const screen = await render(RadioGroupTest, {
 			orientation: 'horizontal',
 			disabled: true,
 			required: true,
@@ -61,8 +61,8 @@ describe('RadioGroup.Root', () => {
 		expect(group.element()?.getAttribute('data-orientation')).toBe('horizontal');
 	});
 
-	it('supports defaultValue in uncontrolled mode', () => {
-		render(RadioGroupTest, { defaultValue: 'medium' });
+	it('supports defaultValue in uncontrolled mode', async () => {
+		await render(RadioGroupTest, { defaultValue: 'medium' });
 
 		expect(getRadio('radio-small').getAttribute('aria-checked')).toBe('false');
 		expect(getRadio('radio-medium').getAttribute('aria-checked')).toBe('true');
@@ -72,7 +72,7 @@ describe('RadioGroup.Root', () => {
 	// The APG puts the single tab stop on the checked radio, and on the first enabled one while
 	// nothing is checked.
 	it('keeps one tab stop, and puts it on the checked radio', async () => {
-		render(RadioGroupTest, { defaultValue: 'large' });
+		await render(RadioGroupTest, { defaultValue: 'large' });
 
 		expect(tabIndexes()).toEqual(['-1', '-1', '0']);
 
@@ -83,14 +83,14 @@ describe('RadioGroup.Root', () => {
 		expect(document.activeElement).toBe(getRadio('radio-large'));
 	});
 
-	it('puts the tab stop on the first enabled radio while nothing is checked', () => {
-		render(RadioGroupTest);
+	it('puts the tab stop on the first enabled radio while nothing is checked', async () => {
+		await render(RadioGroupTest);
 
 		expect(tabIndexes()).toEqual(['0', '-1', '-1']);
 	});
 
-	it('skips a disabled radio when it chooses the tab stop', () => {
-		render(RadioGroupTest, { smallDisabled: true });
+	it('skips a disabled radio when it chooses the tab stop', async () => {
+		await render(RadioGroupTest, { smallDisabled: true });
 
 		// A disabled radio carries no `tabindex` at all, the way `Checkbox.Root` drops it too: it
 		// must not take the focus, and not only lose the tab stop.
@@ -101,7 +101,10 @@ describe('RadioGroup.Root', () => {
 	// the focus, they answer the question.
 	it('moves the focus and the selection with the arrow keys', async () => {
 		const changes: string[] = [];
-		render(RadioGroupTest, { defaultValue: 'small', onChange: (value) => changes.push(value) });
+		await render(RadioGroupTest, {
+			defaultValue: 'small',
+			onChange: (value) => changes.push(value)
+		});
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -118,7 +121,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('wraps at both ends', async () => {
-		render(RadioGroupTest, { defaultValue: 'small' });
+		await render(RadioGroupTest, { defaultValue: 'small' });
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -131,7 +134,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('accepts both axes, whatever the orientation', async () => {
-		render(RadioGroupTest, { defaultValue: 'small', orientation: 'vertical' });
+		await render(RadioGroupTest, { defaultValue: 'small', orientation: 'vertical' });
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -144,7 +147,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('jumps to the bounds with Home and End', async () => {
-		render(RadioGroupTest, { defaultValue: 'medium' });
+		await render(RadioGroupTest, { defaultValue: 'medium' });
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -157,7 +160,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('steps over a disabled radio', async () => {
-		render(RadioGroupTest, { defaultValue: 'small', mediumDisabled: true });
+		await render(RadioGroupTest, { defaultValue: 'small', mediumDisabled: true });
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -170,7 +173,7 @@ describe('RadioGroup.Root', () => {
 
 	it('selects with the space key', async () => {
 		const changes: string[] = [];
-		render(RadioGroupTest, { onChange: (value) => changes.push(value) });
+		await render(RadioGroupTest, { onChange: (value) => changes.push(value) });
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -182,7 +185,7 @@ describe('RadioGroup.Root', () => {
 
 	it('selects on click', async () => {
 		const changes: string[] = [];
-		render(RadioGroupTest, { onChange: (value) => changes.push(value) });
+		await render(RadioGroupTest, { onChange: (value) => changes.push(value) });
 
 		await userEvent.click(getRadio('radio-medium'));
 
@@ -195,7 +198,10 @@ describe('RadioGroup.Root', () => {
 	// back. A second press on the selected radio is not a change.
 	it('never unselects', async () => {
 		const changes: string[] = [];
-		render(RadioGroupTest, { defaultValue: 'medium', onChange: (value) => changes.push(value) });
+		await render(RadioGroupTest, {
+			defaultValue: 'medium',
+			onChange: (value) => changes.push(value)
+		});
 
 		await userEvent.click(getRadio('radio-medium'));
 
@@ -204,7 +210,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('follows the value prop when the parent drives it', async () => {
-		render(RadioGroupTest, { value: 'small' });
+		await render(RadioGroupTest, { value: 'small' });
 
 		await click('[data-set-large]');
 
@@ -218,7 +224,10 @@ describe('RadioGroup.Root', () => {
 			Array.from(document.querySelectorAll('[role="radio"]'), (radio) =>
 				radio.getAttribute('aria-checked')
 			);
-		const { rerender } = render(FormResetTest, { ...props, more: { value: 'apple', title: 'a' } });
+		const { rerender } = await render(FormResetTest, {
+			...props,
+			more: { value: 'apple', title: 'a' }
+		});
 		await userEvent.click(document.querySelector('[role="radio"][aria-label="Pear"]')!);
 		expect(checked()).toEqual(['false', 'true']);
 
@@ -229,7 +238,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('takes the old value back from a parent with a binding', async () => {
-		render(RadioGroupRefuseTest);
+		await render(RadioGroupRefuseTest);
 
 		await userEvent.click(getRadio('radio-large'));
 
@@ -239,7 +248,7 @@ describe('RadioGroup.Root', () => {
 
 	it('disables every radio while the group is disabled', async () => {
 		const changes: string[] = [];
-		render(RadioGroupTest, { disabled: true, onChange: (value) => changes.push(value) });
+		await render(RadioGroupTest, { disabled: true, onChange: (value) => changes.push(value) });
 		const small = getRadio('radio-small');
 
 		expect(small.getAttribute('aria-disabled')).toBe('true');
@@ -256,7 +265,7 @@ describe('RadioGroup.Root', () => {
 
 	it('refuses a change while the group is read only', async () => {
 		const changes: string[] = [];
-		render(RadioGroupTest, { readonly: true, onChange: (value) => changes.push(value) });
+		await render(RadioGroupTest, { readonly: true, onChange: (value) => changes.push(value) });
 
 		await userEvent.click(getRadio('radio-small'));
 
@@ -264,8 +273,8 @@ describe('RadioGroup.Root', () => {
 		expect(changes).toEqual([]);
 	});
 
-	it('marks every hidden input required while the group is required', () => {
-		render(RadioGroupTest, { required: true });
+	it('marks every hidden input required while the group is required', async () => {
+		await render(RadioGroupTest, { required: true });
 
 		expect(getInput('radio-small').required).toBe(true);
 	});
@@ -274,7 +283,7 @@ describe('RadioGroup.Root', () => {
 	// answer. The value stays: clearing it would rewrite the state of a parent that still holds it.
 	it('keeps the value when the selected radio leaves the group, and reports nothing', async () => {
 		const changes: string[] = [];
-		const screen = render(RadioGroupTest, {
+		const screen = await render(RadioGroupTest, {
 			defaultValue: 'small',
 			onChange: (value) => changes.push(value)
 		});
@@ -291,7 +300,7 @@ describe('RadioGroup.Root', () => {
 
 	it('reports nothing while the whole group unmounts', async () => {
 		const changes: string[] = [];
-		render(RadioGroupUnmountTest, {
+		await render(RadioGroupUnmountTest, {
 			defaultValue: 'small',
 			onChange: (value) => changes.push(value)
 		});
@@ -303,7 +312,7 @@ describe('RadioGroup.Root', () => {
 	});
 
 	it('shows the focus ring for the keyboard, and not for a pointer press', async () => {
-		render(RadioGroupTest);
+		await render(RadioGroupTest);
 
 		await userEvent.tab();
 		await userEvent.tab();
@@ -325,7 +334,7 @@ describe('RadioGroup.Root', () => {
 	// to report it. A key that the radio ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(RadioGroupTest);
+		await render(RadioGroupTest);
 
 		const medium = getRadio('radio-medium');
 		await userEvent.click(medium);
@@ -339,7 +348,7 @@ describe('RadioGroup.Root', () => {
 
 	it('gives every radio the name of the group, and submits the selected value', async () => {
 		const submissions: (string | null)[] = [];
-		render(RadioGroupFormTest, {
+		await render(RadioGroupFormTest, {
 			defaultValue: 'small',
 			onSubmitted: (value) => submissions.push(value)
 		});
@@ -352,19 +361,21 @@ describe('RadioGroup.Root', () => {
 		expect(submissions).toEqual(['medium']);
 	});
 
-	it('rejects two radios that share a value', () => {
-		expect(() => render(RadioGroupDuplicateTest)).toThrowError(
+	it('rejects two radios that share a value', async () => {
+		await expect(render(RadioGroupDuplicateTest)).rejects.toThrowError(
 			/values must be unique within a RadioGroup.Root/
 		);
 	});
 
-	it('rejects a radio with no group', () => {
-		expect(() => render(RadioGroupOrphanTest)).toThrowError(/must be used within RadioGroup.Root/);
+	it('rejects a radio with no group', async () => {
+		await expect(render(RadioGroupOrphanTest)).rejects.toThrowError(
+			/must be used within RadioGroup.Root/
+		);
 	});
 
-	it('keeps each hidden input out of its radio (no nested interactive content)', () => {
+	it('keeps each hidden input out of its radio (no nested interactive content)', async () => {
 		// axe `nested-interactive`: a focusable input inside an element with a widget role.
-		render(RadioGroupTest);
+		await render(RadioGroupTest);
 		for (const radio of document.querySelectorAll<HTMLElement>('[role="radio"]')) {
 			const input = radio.previousElementSibling as HTMLInputElement;
 			expect(input.matches('[data-radio-group-input]')).toBe(true);

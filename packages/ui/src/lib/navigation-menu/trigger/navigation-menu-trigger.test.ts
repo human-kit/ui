@@ -18,7 +18,7 @@ import NavigationMenuTest from '../root/navigation-menu-test.svelte';
 restCursor();
 
 it('controls its panel, and the panel comes after it for a screen reader', async () => {
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	const products = trigger('Products');
 	expect(products.getAttribute('data-state')).toBe('closed');
 	await userEvent.click(products);
@@ -31,13 +31,13 @@ it('controls its panel, and the panel comes after it for a screen reader', async
 });
 
 it('needs no aria-owns when the panel is next to it', async () => {
-	render(NavigationMenuTest, { viewport: false, defaultValue: 'products' });
+	await render(NavigationMenuTest, { viewport: false, defaultValue: 'products' });
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
 	expect(document.querySelector('[aria-owns]')).toBeNull();
 });
 
 it('keeps a hovered panel on the first press, and closes it on the second one', async () => {
-	render(NavigationMenuTest, { delay: 0, closeDelay: 20 });
+	await render(NavigationMenuTest, { delay: 0, closeDelay: 20 });
 	const products = trigger('Products');
 	await userEvent.hover(products);
 	await expect.poll(openNames).toEqual(['Products']);
@@ -48,7 +48,7 @@ it('keeps a hovered panel on the first press, and closes it on the second one', 
 });
 
 it('does nothing while it is disabled, and the arrow keys go over it', async () => {
-	render(NavigationMenuTest, { disabled: true, delay: 0 });
+	await render(NavigationMenuTest, { disabled: true, delay: 0 });
 	const company = trigger('Company');
 	expect((company as HTMLButtonElement).disabled).toBe(true);
 	point(company, 'pointerenter', middleOf(company));
@@ -60,7 +60,7 @@ it('does nothing while it is disabled, and the arrow keys go over it', async () 
 });
 
 it('does not open for a pointer at rest that a key brought to it', async () => {
-	render(NavigationMenuTest, { delay: 0 });
+	await render(NavigationMenuTest, { delay: 0 });
 	const at = middleOf(trigger('Products'));
 	point(window, 'pointermove', at);
 	await userEvent.keyboard('{Escape}');

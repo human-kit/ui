@@ -86,7 +86,7 @@ async function pressHalf(target: Element) {
 
 describe('Rating', () => {
 	it('renders a radio group named by the label, with one radio per item', async () => {
-		const screen = render(RatingTest, { defaultValue: 3 });
+		const screen = await render(RatingTest, { defaultValue: 3 });
 
 		const group = screen.getByRole('radiogroup', { name: 'Quality' });
 		expect(group.element()).toBe(byTestId('root'));
@@ -101,7 +101,7 @@ describe('Rating', () => {
 	});
 
 	it('fills each item up to the value, and part of one item at a half rating', async () => {
-		render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
+		await render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
 
 		expect(item(1).style.getPropertyValue('--rating-item-fill')).toBe('1');
 		expect(item(2).style.getPropertyValue('--rating-item-fill')).toBe('0.5');
@@ -113,7 +113,7 @@ describe('Rating', () => {
 	it('writes the value of the item the pointer presses', async () => {
 		const changes: Array<[number, RatingChangeDetails]> = [];
 		const ends: number[] = [];
-		render(RatingTest, {
+		await render(RatingTest, {
 			onChange: (value, details) => changes.push([value, details]),
 			onChangeEnd: (value) => ends.push(value)
 		});
@@ -132,7 +132,7 @@ describe('Rating', () => {
 	});
 
 	it('takes the half the pointer is on at a precision of 0.5', async () => {
-		render(RatingTest, { precision: 0.5 });
+		await render(RatingTest, { precision: 0.5 });
 
 		await pressHalf(item(2));
 
@@ -142,7 +142,7 @@ describe('Rating', () => {
 	it('puts the value back to 0 at the release of a press on the value, and reports the reason', async () => {
 		const reasons: string[] = [];
 		const ends: Array<[number, string]> = [];
-		render(RatingTest, {
+		await render(RatingTest, {
 			defaultValue: 4,
 			onChange: (_value, details) => reasons.push(details.reason),
 			onChangeEnd: (value, details) => ends.push([value, details.reason])
@@ -163,7 +163,7 @@ describe('Rating', () => {
 	it('keeps the value on a press on the value when allowClear is off', async () => {
 		const onChange = vi.fn();
 		const onChangeEnd = vi.fn();
-		render(RatingTest, { defaultValue: 4, allowClear: false, onChange, onChangeEnd });
+		await render(RatingTest, { defaultValue: 4, allowClear: false, onChange, onChangeEnd });
 
 		await pointer(item(3), 'pointerdown');
 		expect(boundValue()).toBe(4);
@@ -175,7 +175,7 @@ describe('Rating', () => {
 	});
 
 	it('shows the value under the pointer, and the value again when the pointer leaves', async () => {
-		render(RatingTest, { defaultValue: 1 });
+		await render(RatingTest, { defaultValue: 1 });
 
 		await pointer(item(3), 'pointerenter');
 
@@ -191,7 +191,7 @@ describe('Rating', () => {
 	});
 
 	it('leaves no preview after a press with a finger', async () => {
-		render(RatingTest, { defaultValue: 1 });
+		await render(RatingTest, { defaultValue: 1 });
 
 		const target = item(3);
 		const rect = target.getBoundingClientRect();
@@ -223,7 +223,7 @@ describe('Rating', () => {
 		it('follows a finger across the items, and reports one end at the release', async () => {
 			const changes: number[] = [];
 			const ends: number[] = [];
-			render(RatingTest, {
+			await render(RatingTest, {
 				onChange: (value) => changes.push(value),
 				onChangeEnd: (value) => ends.push(value)
 			});
@@ -253,7 +253,7 @@ describe('Rating', () => {
 		});
 
 		it('takes the last item past the end of the row, and the lowest value past its start', async () => {
-			render(RatingTest, { defaultValue: 1 });
+			await render(RatingTest, { defaultValue: 1 });
 
 			const pressed = item(1);
 			await drag(pressed, 'pointerdown', pressed);
@@ -269,7 +269,7 @@ describe('Rating', () => {
 		});
 
 		it('stops at the first item past the start of the row when allowClear is off', async () => {
-			render(RatingTest, { defaultValue: 4, allowClear: false });
+			await render(RatingTest, { defaultValue: 4, allowClear: false });
 
 			const pressed = item(3);
 			await drag(pressed, 'pointerdown', pressed);
@@ -280,7 +280,7 @@ describe('Rating', () => {
 
 		it('follows the halves of the items at a precision of 0.5', async () => {
 			const changes: number[] = [];
-			render(RatingTest, { precision: 0.5, onChange: (value) => changes.push(value) });
+			await render(RatingTest, { precision: 0.5, onChange: (value) => changes.push(value) });
 
 			const first = item(0);
 			await drag(first, 'pointerdown', first, 0.25);
@@ -294,7 +294,7 @@ describe('Rating', () => {
 		});
 
 		it('measures from the right edge in a right-to-left context', async () => {
-			render(RatingTest, { precision: 0.5, dir: 'rtl' });
+			await render(RatingTest, { precision: 0.5, dir: 'rtl' });
 
 			// The first item is on the right, and its start is its right edge.
 			expect(item(0).getBoundingClientRect().left).toBeGreaterThan(
@@ -318,7 +318,7 @@ describe('Rating', () => {
 
 		it('shows the drag in controlled mode, and drops the preview at a pointercancel', async () => {
 			const onChange = vi.fn();
-			render(RatingTest, { value: 2, controlledValue: true, onChange });
+			await render(RatingTest, { value: 2, controlledValue: true, onChange });
 
 			const pressed = item(1);
 			await drag(pressed, 'pointerdown', pressed);
@@ -341,7 +341,7 @@ describe('Rating', () => {
 		});
 
 		it('drops the preview of a mouse at a pointercancel', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 
 			const first = item(0);
 			await drag(first, 'pointerdown', first, 0.5, 'mouse');
@@ -358,7 +358,7 @@ describe('Rating', () => {
 		it('ignores a drag while disabled or read only', async () => {
 			for (const props of [{ disabled: true }, { readonly: true }]) {
 				const onChange = vi.fn();
-				const screen = render(RatingTest, { defaultValue: 2, onChange, ...props });
+				const screen = await render(RatingTest, { defaultValue: 2, onChange, ...props });
 
 				const pressed = item(1);
 				await drag(pressed, 'pointerdown', pressed);
@@ -375,7 +375,7 @@ describe('Rating', () => {
 		it('sets the value one time at a tap of a finger', async () => {
 			const changes: number[] = [];
 			const ends: number[] = [];
-			render(RatingTest, {
+			await render(RatingTest, {
 				onChange: (value) => changes.push(value),
 				onChangeEnd: (value) => ends.push(value)
 			});
@@ -391,7 +391,7 @@ describe('Rating', () => {
 		});
 
 		it('keeps the clear of a tap on the value when the finger moves inside the item', async () => {
-			render(RatingTest, { defaultValue: 3 });
+			await render(RatingTest, { defaultValue: 3 });
 
 			const target = item(2);
 			await drag(target, 'pointerdown', target, 0.5);
@@ -404,7 +404,7 @@ describe('Rating', () => {
 		it('follows a drag that starts on the value, without a clear on the way', async () => {
 			const changes: number[] = [];
 			const ends: number[] = [];
-			render(RatingTest, {
+			await render(RatingTest, {
 				defaultValue: 3,
 				onChange: (value) => changes.push(value),
 				onChangeEnd: (value) => ends.push(value)
@@ -431,7 +431,7 @@ describe('Rating', () => {
 		it('does not clear when a drag from the value comes back to it before the release', async () => {
 			const changes: number[] = [];
 			const ends: number[] = [];
-			render(RatingTest, {
+			await render(RatingTest, {
 				defaultValue: 3,
 				onChange: (value) => changes.push(value),
 				onChangeEnd: (value) => ends.push(value)
@@ -451,7 +451,7 @@ describe('Rating', () => {
 		it('keeps the value at a pointercancel of a press on the value', async () => {
 			const onChange = vi.fn();
 			const onChangeEnd = vi.fn();
-			render(RatingTest, { defaultValue: 3, onChange, onChangeEnd });
+			await render(RatingTest, { defaultValue: 3, onChange, onChangeEnd });
 
 			const pressed = item(2);
 			await drag(pressed, 'pointerdown', pressed);
@@ -467,7 +467,7 @@ describe('Rating', () => {
 		it('goes back to the value before the press at a pointercancel of a drag', async () => {
 			const changes: number[] = [];
 			const onChangeEnd = vi.fn();
-			render(RatingTest, {
+			await render(RatingTest, {
 				defaultValue: 2,
 				onChange: (value: number) => changes.push(value),
 				onChangeEnd
@@ -487,7 +487,7 @@ describe('Rating', () => {
 
 		it('clears at the release of a tap of a mouse on the value', async () => {
 			const ends: number[] = [];
-			render(RatingTest, { defaultValue: 3, onChangeEnd: (value) => ends.push(value) });
+			await render(RatingTest, { defaultValue: 3, onChangeEnd: (value) => ends.push(value) });
 
 			const pressed = item(2);
 			await drag(pressed, 'pointerdown', pressed, 0.5, 'mouse');
@@ -501,7 +501,7 @@ describe('Rating', () => {
 		});
 
 		it('shows data-dragging on the root and the items from the press to the release', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const root = byTestId('root');
 			const pressed = item(1);
 
@@ -520,7 +520,7 @@ describe('Rating', () => {
 		});
 
 		it('removes data-dragging at a pointercancel', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const pressed = item(2);
 
 			await drag(pressed, 'pointerdown', pressed);
@@ -533,7 +533,7 @@ describe('Rating', () => {
 
 		it('does not show data-dragging while disabled or read only', async () => {
 			for (const props of [{ disabled: true }, { readonly: true }]) {
-				const screen = render(RatingTest, props);
+				const screen = await render(RatingTest, props);
 				const pressed = item(1);
 				await drag(pressed, 'pointerdown', pressed);
 				expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
@@ -547,7 +547,7 @@ describe('Rating', () => {
 			// Safari older than 2025 has only the prefixed property, and the component sets both.
 			const select = (element: HTMLElement) =>
 				element.style.userSelect ?? element.style.getPropertyValue('-webkit-user-select');
-			const screen = render(RatingTest);
+			const screen = await render(RatingTest);
 			let root = byTestId('root');
 			expect(root.style.touchAction).toBe('none');
 			expect(select(root)).toBe('none');
@@ -559,7 +559,7 @@ describe('Rating', () => {
 			screen.unmount();
 
 			for (const props of [{ disabled: true }, { readonly: true }]) {
-				const other = render(RatingTest, props);
+				const other = await render(RatingTest, props);
 				root = byTestId('root');
 				expect(root.style.touchAction).toBe('');
 				expect(select(root)).toBe('');
@@ -572,7 +572,7 @@ describe('Rating', () => {
 		});
 
 		it('prevents the menu and the text selection of a long press, and only during the press', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const pressed = item(2);
 			const after = byTestId('after');
 
@@ -599,7 +599,7 @@ describe('Rating', () => {
 		});
 
 		it('cancels the touch moves of a drag, and only of a drag', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const root = byTestId('root');
 			const pressed = item(1);
 
@@ -628,7 +628,7 @@ describe('Rating', () => {
 		}
 
 		it('sets --rating-item-proximity on each item from the press, highest under the pointer', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const pressed = item(2);
 
 			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
@@ -643,7 +643,7 @@ describe('Rating', () => {
 		});
 
 		it('follows the pointer during a drag, smoothly between two items', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const pressed = item(1);
 
 			await drag(pressed, 'pointerdown', pressed);
@@ -663,7 +663,7 @@ describe('Rating', () => {
 		});
 
 		it('removes --rating-item-proximity at the release and at a pointercancel', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 			const pressed = item(2);
 
 			await drag(pressed, 'pointerdown', pressed);
@@ -680,7 +680,7 @@ describe('Rating', () => {
 		});
 
 		it('does not set --rating-item-proximity on a hover without a press', async () => {
-			render(RatingTest);
+			await render(RatingTest);
 
 			await drag(item(2), 'pointerenter', item(2), 0.5, 'mouse');
 			await drag(item(2), 'pointermove', item(2), 0.5, 'mouse');
@@ -692,7 +692,7 @@ describe('Rating', () => {
 
 		it('does not set --rating-item-proximity while disabled or read only', async () => {
 			for (const props of [{ disabled: true }, { readonly: true }]) {
-				const screen = render(RatingTest, props);
+				const screen = await render(RatingTest, props);
 				const pressed = item(1);
 				await drag(pressed, 'pointerdown', pressed);
 				expect(proximity(1)).toBe('');
@@ -703,7 +703,7 @@ describe('Rating', () => {
 	});
 
 	it('moves the value with the arrows, and carries the focus with it', async () => {
-		render(RatingTest, { defaultValue: 2 });
+		await render(RatingTest, { defaultValue: 2 });
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(item(1));
@@ -722,7 +722,7 @@ describe('Rating', () => {
 	});
 
 	it('mirrors the arrows in a right-to-left context', async () => {
-		render(RatingTest, { defaultValue: 2, dir: 'rtl' });
+		await render(RatingTest, { defaultValue: 2, dir: 'rtl' });
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		await userEvent.keyboard('{ArrowLeft}');
@@ -731,7 +731,7 @@ describe('Rating', () => {
 	});
 
 	it('goes to the first item with Home, to the last with End, and to 0 with Delete', async () => {
-		render(RatingTest, { defaultValue: 3 });
+		await render(RatingTest, { defaultValue: 3 });
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		await userEvent.keyboard('{End}');
@@ -746,7 +746,7 @@ describe('Rating', () => {
 
 	it('reports one end for a held key, and one for each press', async () => {
 		const ends: number[] = [];
-		render(RatingTest, { defaultValue: 1, onChangeEnd: (value) => ends.push(value) });
+		await render(RatingTest, { defaultValue: 1, onChangeEnd: (value) => ends.push(value) });
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		await userEvent.keyboard('{ArrowRight}');
@@ -756,7 +756,7 @@ describe('Rating', () => {
 	});
 
 	it('answers Space on the item that has the focus', async () => {
-		render(RatingTest);
+		await render(RatingTest);
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(item(0));
@@ -767,7 +767,7 @@ describe('Rating', () => {
 	});
 
 	it('is a slider at a precision below 1, with one tab stop and the text of the value', async () => {
-		const screen = render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
+		const screen = await render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
 
 		const slider = screen.getByRole('slider', { name: 'Quality' });
 		expect(slider.element()).toBe(byTestId('root'));
@@ -785,7 +785,7 @@ describe('Rating', () => {
 	});
 
 	it('takes the focus at a press, thus the arrows answer without a Tab first', async () => {
-		render(RatingTest, { defaultValue: 3.5, precision: 0.5 });
+		await render(RatingTest, { defaultValue: 3.5, precision: 0.5 });
 
 		// A slider has one tab stop, and it is the root. Without the focus the arrows go to the
 		// body, and the rating answers nothing until the reader presses Tab.
@@ -802,21 +802,21 @@ describe('Rating', () => {
 	});
 
 	it('says that a radio group is read only', async () => {
-		render(RatingTest, { defaultValue: 2, readonly: true });
+		await render(RatingTest, { defaultValue: 2, readonly: true });
 
 		expect(byTestId('root').getAttribute('role')).toBe('radiogroup');
 		expect(byTestId('root').getAttribute('aria-readonly')).toBe('true');
 	});
 
 	it('says no rating at 0', async () => {
-		render(RatingTest, { defaultValue: 0, precision: 0.5 });
+		await render(RatingTest, { defaultValue: 0, precision: 0.5 });
 
 		expect(byTestId('output').textContent?.trim()).toBe('No rating');
 		expect(byTestId('root').getAttribute('aria-valuetext')).toBe('No rating');
 	});
 
 	it('takes the text of the value and of each item from the consumer', async () => {
-		render(RatingTest, {
+		await render(RatingTest, {
 			defaultValue: 2,
 			getValueText: (value, count) => `${value}/${count} stars`,
 			getItemLabel: (value) => `${value} stars`
@@ -828,7 +828,7 @@ describe('Rating', () => {
 
 	it('changes nothing while disabled, and leaves the items out of the tab order', async () => {
 		const onChange = vi.fn();
-		render(RatingTest, { defaultValue: 2, disabled: true, onChange });
+		await render(RatingTest, { defaultValue: 2, disabled: true, onChange });
 
 		await pointer(item(4), 'pointerdown');
 		expect(boundValue()).toBe(2);
@@ -841,7 +841,7 @@ describe('Rating', () => {
 	});
 
 	it('keeps the items in the tab order while readonly, and changes nothing', async () => {
-		render(RatingTest, { defaultValue: 2, readonly: true });
+		await render(RatingTest, { defaultValue: 2, readonly: true });
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(item(1));
@@ -855,7 +855,7 @@ describe('Rating', () => {
 
 	it('refuses the change in controlled mode until the parent sends the value', async () => {
 		const onChange = vi.fn();
-		render(RatingTest, { value: 2, controlledValue: true, onChange });
+		await render(RatingTest, { value: 2, controlledValue: true, onChange });
 
 		await pointer(item(3), 'pointerdown');
 
@@ -865,7 +865,7 @@ describe('Rating', () => {
 	});
 
 	it('marks the rating as necessary and as invalid', async () => {
-		render(RatingTest, { required: true, invalid: true });
+		await render(RatingTest, { required: true, invalid: true });
 
 		expect(byTestId('root').getAttribute('aria-required')).toBe('true');
 		expect(byTestId('root').getAttribute('aria-invalid')).toBe('true');
@@ -873,7 +873,7 @@ describe('Rating', () => {
 	});
 
 	it('carries the value in a form, and takes the first value back at a reset', async () => {
-		render(RatingFormTest, { defaultValue: 2 });
+		await render(RatingFormTest, { defaultValue: 2 });
 
 		const hidden = () => byTestId<HTMLFormElement>('form').elements.namedItem('quality');
 		expect((hidden() as HTMLInputElement).value).toBe('2');
@@ -896,7 +896,7 @@ describe('Rating', () => {
 			['the slider', { precision: 0.5 }, 'root']
 		])('refuses a submit with no value, and focuses %s', async (_name, more, focused) => {
 			const onsubmit = vi.fn();
-			render(RatingFormTest, { defaultValue: 0, more: { ...required, ...more }, onsubmit });
+			await render(RatingFormTest, { defaultValue: 0, more: { ...required, ...more }, onsubmit });
 			send();
 			await expect.poll(() => document.activeElement).toBe(byTestId(focused));
 			expect(onsubmit).not.toHaveBeenCalled();
@@ -913,7 +913,7 @@ describe('Rating', () => {
 			['no `required`', 0, {}, 'quality=0']
 		])('does not refuse it with %s', async (_name, defaultValue, more, sent) => {
 			const onsubmit = vi.fn();
-			render(RatingFormTest, { defaultValue, more, onsubmit });
+			await render(RatingFormTest, { defaultValue, more, onsubmit });
 			send();
 			await expect.poll(() => onsubmit).toHaveBeenCalledTimes(1);
 			if (sent) expect(onsubmit).toHaveBeenCalledWith(sent);
@@ -921,7 +921,7 @@ describe('Rating', () => {
 
 		it('sends the 0 with `novalidate`', async () => {
 			const onsubmit = vi.fn();
-			render(RatingFormTest, { defaultValue: 0, more: required, novalidate: true, onsubmit });
+			await render(RatingFormTest, { defaultValue: 0, more: required, novalidate: true, onsubmit });
 			send();
 			await expect.poll(() => onsubmit).toHaveBeenCalledWith('quality=0');
 		});
@@ -929,14 +929,14 @@ describe('Rating', () => {
 		it('refuses the form that it names', async () => {
 			const onsubmit = vi.fn();
 			const more = { ...required, form: 'rating-form' };
-			render(RatingFormTest, { defaultValue: 0, more, outside: true, onsubmit });
+			await render(RatingFormTest, { defaultValue: 0, more, outside: true, onsubmit });
 			send();
 			await expect.poll(() => document.activeElement).toBe(byTestId('item-0'));
 			expect(onsubmit).not.toHaveBeenCalled();
 		});
 
 		it('follows the reset of the form', async () => {
-			render(RatingFormTest, { defaultValue: 0, more: required });
+			await render(RatingFormTest, { defaultValue: 0, more: required });
 			await pointer(item(2), 'pointerdown');
 			await pointer(item(2), 'pointerup');
 			expect(form().checkValidity()).toBe(true);
@@ -950,7 +950,7 @@ describe('Rating', () => {
 		});
 
 		it('goes back to a first value at the reset, and is valid', async () => {
-			render(RatingFormTest, { defaultValue: 2, more: required });
+			await render(RatingFormTest, { defaultValue: 2, more: required });
 			byTestId('item-1').focus();
 			await userEvent.keyboard('{Delete}');
 			expect(form().checkValidity()).toBe(false);
@@ -983,15 +983,15 @@ describe('Rating', () => {
 			}
 		);
 
-		it('has no native control when it is not required', () => {
-			render(RatingFormTest, { defaultValue: 0 });
+		it('has no native control when it is not required', async () => {
+			await render(RatingFormTest, { defaultValue: 0 });
 			expect(native()).toBeNull();
 		});
 	});
 });
 
 it('previews the half under the pointer after the direction changed', async () => {
-	const screen = render(RatingTest, { precision: 0.5 });
+	const screen = await render(RatingTest, { precision: 0.5 });
 	const hover = async (fraction: number) => {
 		const { left, top, width } = item(2).getBoundingClientRect();
 		const init = { clientX: left + width * fraction, clientY: top + 1, pointerType: 'mouse' };

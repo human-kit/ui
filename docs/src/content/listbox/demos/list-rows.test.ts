@@ -67,7 +67,7 @@ const demos: { name: string; demo: Component; open?: string }[] = [
 
 describe('the rows of the list demos', () => {
 	it.each(demos)('$name: no row is black, selected or under the pointer', async (entry) => {
-		render(entry.demo);
+		await render(entry.demo);
 		if (entry.open) await userEvent.click(document.querySelector(entry.open)!);
 		await expect.poll(() => rows().length).toBeGreaterThan(2);
 
@@ -79,7 +79,7 @@ describe('the rows of the list demos', () => {
 	});
 
 	it('Menu: the item under the pointer has a quiet fill', async () => {
-		render(MenuHero);
+		await render(MenuHero);
 		await userEvent.click(document.querySelector('[aria-haspopup="menu"]')!);
 		await expect.poll(() => rows().length).toBeGreaterThan(2);
 		await userEvent.hover(rows()[1]);
@@ -91,21 +91,21 @@ describe('the rows of the list demos', () => {
 		['Autocomplete', AutocompleteHero],
 		['Autocomplete, multiple', AutocompleteMultiple]
 	])('%s: the row that Enter selects has the highlight', async (_name, demo) => {
-		render(demo);
+		await render(demo);
 		document.querySelector('input')!.focus();
 		await userEvent.keyboard('an');
 		await expect.poll(() => filled().map((r) => r.textContent?.trim())).toEqual(['Banana']);
 	});
 
 	it('ListBox, multiple: one row has the highlight after a click and an arrow key', async () => {
-		render(Multiple);
+		await render(Multiple);
 		await userEvent.click(row('Banana'));
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(() => filled().map((r) => r.textContent?.trim())).toEqual(['Cherry']);
 	});
 
 	it('Tree, checkboxes: the box of a child is after the box of its parent', async () => {
-		render(TreeCheckboxes);
+		await render(TreeCheckboxes);
 		await expect.poll(() => rows().length).toBe(3);
 		const boxes = rows().map((r) => r.querySelector('[role="checkbox"]')!.getBoundingClientRect());
 		expect(boxes[1].left).toBeGreaterThan(boxes[0].left);
@@ -113,7 +113,7 @@ describe('the rows of the list demos', () => {
 	});
 
 	it('Tree, checkboxes: the box shows the selection, and the row has no fill', async () => {
-		render(TreeCheckboxes);
+		await render(TreeCheckboxes);
 		await expect.poll(() => rows().length).toBe(3);
 		expect(row('Weekly report').hasAttribute('data-selected')).toBe(true);
 		expect(filled()).toEqual([]);
@@ -123,7 +123,7 @@ describe('the rows of the list demos', () => {
 		['Select', SelectHero],
 		['Select, multiple', SelectMultiple]
 	])('%s: has a caret with the size of an icon', async (_name, demo) => {
-		render(demo);
+		await render(demo);
 		const icon = document.querySelector('[aria-haspopup="listbox"] svg')!;
 		expect(icon.getBoundingClientRect().width).toBeGreaterThanOrEqual(15);
 	});

@@ -27,7 +27,7 @@ beforeEach(async () => {
 describe('Carousel, by its controls', () => {
 	it('goes forward and back, and reports the change at the start and the end of it', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		expect(current()).toBe('s0');
 		expect(byTestId('status').textContent).toBe('1 of 5');
@@ -50,7 +50,7 @@ describe('Carousel, by its controls', () => {
 
 	it('counts each press of a fast series from the end of the movement', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		const next = byTestId('next');
 		next.click();
@@ -65,7 +65,7 @@ describe('Carousel, by its controls', () => {
 	});
 
 	it('turns around in a movement, from where the slides are', async () => {
-		render(CarouselTest, {});
+		await render(CarouselTest, {});
 		await atRest();
 		byTestId('next').click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(40);
@@ -77,7 +77,7 @@ describe('Carousel, by its controls', () => {
 	});
 
 	it('keeps the focus on a button that has no slide to go to', async () => {
-		render(CarouselTest, { slides: 2 });
+		await render(CarouselTest, { slides: 2 });
 		await atRest();
 		const next = byTestId('next');
 		next.focus();
@@ -92,7 +92,7 @@ describe('Carousel, by its controls', () => {
 	});
 
 	it('has one slide trigger per stop, and goes to its slide', async () => {
-		render(CarouselTest, { slides: 6, slidesPerView: 3, moveBy: 'page' });
+		await render(CarouselTest, { slides: 6, slidesPerView: 3, moveBy: 'page' });
 		await atRest();
 		const dots = () => [...byTestId('indicators').querySelectorAll('button')];
 		expect(dots().map((dot) => dot.dataset.carouselSlideTrigger)).toEqual(['0', '3']);
@@ -105,7 +105,7 @@ describe('Carousel, by its controls', () => {
 
 	it('goes to a slide with the methods of its context', async () => {
 		const log = newLog();
-		render(CarouselTest, { log });
+		await render(CarouselTest, { log });
 		await atRest();
 		log.context!.scrollTo(4);
 		await expectAt('s4');
@@ -124,7 +124,7 @@ describe('Carousel, by its controls', () => {
 	});
 
 	it('moves nothing that the user does while it is disabled, but follows the index', async () => {
-		const screen = render(CarouselTest, { disabled: true, index: 0 });
+		const screen = await render(CarouselTest, { disabled: true, index: 0 });
 		await atRest();
 		expect(byTestId('next').hasAttribute('disabled')).toBe(true);
 		expect(byTestId('indicators').querySelector('button')!.hasAttribute('disabled')).toBe(true);
@@ -138,14 +138,14 @@ describe('Carousel, by its controls', () => {
 describe('Carousel, by its index', () => {
 	it('starts at the default index, without a movement or a change', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, defaultIndex: 3 });
+		await render(CarouselTest, { log, defaultIndex: 3 });
 		await atRest();
 		expect(startOf('s3')).toBe(0);
 		expect(log.changes).toEqual([]);
 	});
 
 	it('follows a new index', async () => {
-		const screen = render(CarouselTest, { index: 1 });
+		const screen = await render(CarouselTest, { index: 1 });
 		await atRest();
 		expect(startOf('s1')).toBe(0);
 		await screen.rerender({ index: 4 });
@@ -154,7 +154,7 @@ describe('Carousel, by its index', () => {
 
 	it('goes back when the parent does not accept a change', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, index: 1, controlledIndex: true, refuse: true });
+		await render(CarouselTest, { log, index: 1, controlledIndex: true, refuse: true });
 		await atRest();
 		byTestId('next').click();
 		await atRest();
@@ -175,7 +175,7 @@ describe('Carousel, by its index', () => {
 
 	it('moves a controlled carousel when the parent accepts', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, index: 0, controlledIndex: true });
+		await render(CarouselTest, { log, index: 0, controlledIndex: true });
 		await atRest();
 		byTestId('next').click();
 		await expectAt('s1');
@@ -186,7 +186,7 @@ describe('Carousel, by its index', () => {
 
 describe('Carousel, by its layout', () => {
 	it('shows a part of the next slide, and ends at the end of the content', async () => {
-		render(CarouselTest, { slides: 4, slidesPerView: 1.5, gap: 12 });
+		await render(CarouselTest, { slides: 4, slidesPerView: 1.5, gap: 12 });
 		await atRest();
 		expect(inPort()).toEqual(['s0', 's1']);
 		expect(startOf('s1')).toBeCloseTo((300 - 6) / 1.5 + 12, 0);
@@ -201,7 +201,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('takes the number of slides and the gap from CSS', async () => {
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			slides: 8,
 			viewportStyle: '--carousel-slides-per-view:3;--carousel-gap:15px'
 		});
@@ -216,7 +216,7 @@ describe('Carousel, by its layout', () => {
 		['center', 100],
 		['end', 200]
 	] as const)('aligns the current slide to the %s', async (align, start) => {
-		render(CarouselTest, { slides: 9, slidesPerView: 3, align, defaultIndex: 4 });
+		await render(CarouselTest, { slides: 9, slidesPerView: 3, align, defaultIndex: 4 });
 		await atRest();
 		expect(startOf('s4')).toBe(start);
 		byTestId('next').click();
@@ -231,7 +231,7 @@ describe('Carousel, by its layout', () => {
 		});
 		await atRest();
 		await screen.rerender({ slidesPerView: 2, gap: 10 });
-		await expect.poll(inPort).toEqual(['s0', 's1']);
+		await expect.poll(() => inPort()).toEqual(['s0', 's1']);
 		expect([viewport().offsetHeight, viewport().offsetWidth]).toEqual([120, 290]);
 		// The height comes from the slides for a time, and from the consumer again after it.
 		await screen.rerender({ autoHeight: true });
@@ -241,7 +241,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('takes the variables from a class of the root', async () => {
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			css: '[data-carousel-root]{--carousel-slides-per-view:3;--carousel-gap:15px}'
 		});
 		await atRest();
@@ -260,7 +260,7 @@ describe('Carousel, by its layout', () => {
 			);
 
 		it('tells where there are more slides', async () => {
-			render(CarouselTest, { orientation, slides: 3 });
+			await render(CarouselTest, { orientation, slides: 3 });
 			await atRest();
 			expect(edges()).toEqual(['has-overflow', 'end']);
 			expect(edges(viewport())).toEqual(edges());
@@ -285,7 +285,7 @@ describe('Carousel, by its layout', () => {
 	it('holds slides of different sizes', async () => {
 		const sizes = [120, 260, 80, 200, 150, 300];
 		const slides = sizes.map((size, index) => ({ id: `s${index}`, size }));
-		render(CarouselTest, { slides, gap: 10 });
+		await render(CarouselTest, { slides, gap: 10 });
 		await atRest();
 		byTestId('next').click();
 		await expectAt('s1');
@@ -296,7 +296,7 @@ describe('Carousel, by its layout', () => {
 
 	it('scrolls on the vertical axis', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, orientation: 'vertical', gap: 10 });
+		await render(CarouselTest, { log, orientation: 'vertical', gap: 10 });
 		await atRest();
 		byTestId('next').click();
 		await expectAt('s1');
@@ -310,7 +310,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('goes the other way in a right-to-left page', async () => {
-		render(CarouselTest, { dir: 'rtl', slides: 6, slidesPerView: 2, gap: 10 });
+		await render(CarouselTest, { dir: 'rtl', slides: 6, slidesPerView: 2, gap: 10 });
 		await atRest();
 		expect(startOf('s0')).toBe(0);
 		byTestId('next').click();
@@ -324,7 +324,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('follows a direction that changes after the mount', async () => {
-		render(CarouselTest, { slides: 6, defaultIndex: 1 });
+		await render(CarouselTest, { slides: 6, defaultIndex: 1 });
 		await atRest();
 		viewport().closest<HTMLElement>('[dir]')!.dir = 'rtl';
 		await atRest();
@@ -341,7 +341,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('works with no slide, one slide, and fewer slides than the viewport shows', async () => {
-		const screen = render(CarouselTest, { slides: 0 });
+		const screen = await render(CarouselTest, { slides: 0 });
 		await atRest();
 		expect(byTestId('status').textContent).toBe('0 of 0');
 		expect(byTestId('next').getAttribute('aria-disabled')).toBe('true');
@@ -358,7 +358,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('keeps the slide at its place when the size changes, also in a movement', async () => {
-		const screen = render(CarouselTest, { defaultIndex: 2 });
+		const screen = await render(CarouselTest, { defaultIndex: 2 });
 		await atRest();
 		await screen.rerender({ width: 420 });
 		await expect.poll(() => slide('s2').getBoundingClientRect().width).toBe(420);
@@ -374,7 +374,7 @@ describe('Carousel, by its layout', () => {
 		// A turn of the phone: the browser keeps the slide that it snapped to, and it moves the offset
 		// to the new place of the slide. Its scroll event can come before the observer of the size.
 		const log = newLog();
-		render(CarouselTest, { log, defaultIndex: 3, slidesPerView: 1.15, gap: 12 });
+		await render(CarouselTest, { log, defaultIndex: 3, slidesPerView: 1.15, gap: 12 });
 		await atRest();
 		expect(current()).toBe('s3');
 		const box = byTestId('root').parentElement!;
@@ -392,7 +392,7 @@ describe('Carousel, by its layout', () => {
 
 	it('goes on to read the scroll after a change that the size observer does not report', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, viewportStyle: 'box-sizing:content-box;width:300px' });
+		await render(CarouselTest, { log, viewportStyle: 'box-sizing:content-box;width:300px' });
 		await atRest();
 		const port = viewport();
 		// The padding changes the scroll port, and the content box stays the same.
@@ -407,7 +407,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('comes back to its slide after a time out of the layout', async () => {
-		const screen = render(CarouselTest, { defaultIndex: 2 });
+		const screen = await render(CarouselTest, { defaultIndex: 2 });
 		await atRest();
 		await screen.rerender({ hidden: true });
 		await nextFrame();
@@ -417,7 +417,7 @@ describe('Carousel, by its layout', () => {
 	});
 
 	it('mounts in a hidden tab, and starts at its slide when it shows', async () => {
-		const screen = render(CarouselTest, { defaultIndex: 2, hidden: true });
+		const screen = await render(CarouselTest, { defaultIndex: 2, hidden: true });
 		await nextFrame();
 		await screen.rerender({ hidden: false });
 		await expectAt('s2');
@@ -426,7 +426,7 @@ describe('Carousel, by its layout', () => {
 	it('takes the height of the current slide', async () => {
 		const heights = [100, 180, 60];
 		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
-		render(CarouselTest, { slides: list, autoHeight: true });
+		await render(CarouselTest, { slides: list, autoHeight: true });
 		await atRest();
 		expect(viewport().getBoundingClientRect().height).toBe(100);
 		byTestId('next').click();
@@ -439,7 +439,7 @@ describe('Carousel, by its layout', () => {
 		const heights = [100, 180, 60];
 		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
 		const height = () => viewport().getBoundingClientRect().height;
-		render(CarouselTest, { slides: list, autoHeight: true });
+		await render(CarouselTest, { slides: list, autoHeight: true });
 		await atRest();
 		// Less than half of the way: the slide that comes in is higher.
 		let at = await dragBy(-80);
@@ -460,7 +460,7 @@ describe('Carousel, by its layout', () => {
 	it('keeps a slide whole in a press that stops a movement', async () => {
 		const heights = [180, 100];
 		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
-		render(CarouselTest, { slides: list, autoHeight: true });
+		await render(CarouselTest, { slides: list, autoHeight: true });
 		await atRest();
 		byTestId('next').click();
 		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(10);
@@ -479,7 +479,7 @@ describe('Carousel, when its slides change', () => {
 
 	it('keeps the current slide in place when slides come before it', async () => {
 		const log = newLog();
-		const screen = render(CarouselTest, {
+		const screen = await render(CarouselTest, {
 			log,
 			slides: list('a', 'b', 'c'),
 			defaultIndex: 1
@@ -500,7 +500,7 @@ describe('Carousel, when its slides change', () => {
 	});
 
 	it('shows the next slide when the current one goes away, and the last one at the end', async () => {
-		const screen = render(CarouselTest, { slides: list('a', 'b', 'c'), defaultIndex: 1 });
+		const screen = await render(CarouselTest, { slides: list('a', 'b', 'c'), defaultIndex: 1 });
 		await atRest();
 		await screen.rerender({ slides: list('a', 'c') });
 		await expectAt('c');
@@ -510,7 +510,7 @@ describe('Carousel, when its slides change', () => {
 	});
 
 	it('does not lose a movement when a slide comes before it', async () => {
-		const screen = render(CarouselTest, { slides: list('a', 'b', 'c'), defaultIndex: 1 });
+		const screen = await render(CarouselTest, { slides: list('a', 'b', 'c'), defaultIndex: 1 });
 		await atRest();
 		byTestId('next').click();
 		await nextFrame();
@@ -528,7 +528,7 @@ describe('Carousel in a loop', () => {
 	])(
 		'goes round in the two directions, with %i slides and %f in view',
 		async (count, perView) => {
-			render(CarouselTest, { slides: count, slidesPerView: perView, loop: true, gap: 8 });
+			await render(CarouselTest, { slides: count, slidesPerView: perView, loop: true, gap: 8 });
 			await atRest();
 			expect(byTestId('root').dataset.loop).toBe('true');
 			for (const [button, direction] of [
@@ -557,7 +557,7 @@ describe('Carousel in a loop', () => {
 	);
 
 	it('shows a slide before the first one, and has no hole in a movement', async () => {
-		render(CarouselTest, { slides: 6, slidesPerView: 1.5, align: 'center', loop: true });
+		await render(CarouselTest, { slides: 6, slidesPerView: 1.5, align: 'center', loop: true });
 		await atRest();
 		expect(inPort()).toEqual(['s5', 's0', 's1']);
 		byTestId('previous').click();
@@ -572,7 +572,7 @@ describe('Carousel in a loop', () => {
 
 	it('does not order a long loop again for each slide that passes', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, slides: 60, loop: true, indicators: 'none' });
+		await render(CarouselTest, { log, slides: 60, loop: true, indicators: 'none' });
 		await atRest();
 		const orders = () => slides().map((element) => element.style.order);
 		const first = orders();
@@ -594,7 +594,7 @@ describe('Carousel in a loop', () => {
 
 	it('takes the short way to a slide', async () => {
 		const log = newLog();
-		render(CarouselTest, { log, slides: 6, loop: true });
+		await render(CarouselTest, { log, slides: 6, loop: true });
 		await atRest();
 		const before = viewport().scrollLeft;
 		log.context!.scrollTo(5);
@@ -606,7 +606,7 @@ describe('Carousel in a loop', () => {
 	it('loops with slides of different sizes, and in a right-to-left page', async () => {
 		const sizes = [180, 260, 120, 220, 300];
 		const slides = sizes.map((size, index) => ({ id: `s${index}`, size }));
-		render(CarouselTest, { slides, loop: true, gap: 10, dir: 'rtl' });
+		await render(CarouselTest, { slides, loop: true, gap: 10, dir: 'rtl' });
 		await atRest();
 		byTestId('previous').click();
 		await expectAt('s4');
@@ -619,7 +619,7 @@ describe('Carousel in a loop', () => {
 	});
 
 	it('goes by pages', async () => {
-		render(CarouselTest, { slides: 6, slidesPerView: 2, moveBy: 'page', loop: true });
+		await render(CarouselTest, { slides: 6, slidesPerView: 2, moveBy: 'page', loop: true });
 		await atRest();
 		for (const id of ['s2', 's4', 's0']) {
 			byTestId('next').click();
@@ -632,7 +632,7 @@ describe('Carousel in a loop', () => {
 
 describe('Carousel with stacked slides', () => {
 	it('keeps the slides at one place, and gives each one its progress', async () => {
-		render(CarouselTest, { slides: 4, stacked: true, loop: true });
+		await render(CarouselTest, { slides: 4, stacked: true, loop: true });
 		await atRest();
 		const progress = (id: string) =>
 			Number(slide(id).style.getPropertyValue('--carousel-slide-progress'));
@@ -664,7 +664,7 @@ describe('Carousel with stacked slides', () => {
 	it.each([true, false])(
 		'gives each slide of a loop the progress of its place in a drag (stacked: %s)',
 		async (stacked) => {
-			render(CarouselTest, { slides: 6, loop: true, stacked, slideProgress: true });
+			await render(CarouselTest, { slides: 6, loop: true, stacked, slideProgress: true });
 			await atRest();
 			// In the two directions: a slide goes to the other side on the way.
 			for (const distance of [-200, 200]) {
@@ -688,7 +688,7 @@ describe('Carousel with stacked slides', () => {
 	);
 
 	it('gives its progress to the root and to the slide triggers', async () => {
-		render(CarouselTest, { slides: 4, loop: true, progress: true });
+		await render(CarouselTest, { slides: 4, loop: true, progress: true });
 		await atRest();
 		const read = () => Number(byTestId('root').style.getPropertyValue('--carousel-progress'));
 		// The value that CSS makes: the variable itself holds a formula.
@@ -718,7 +718,7 @@ describe('Carousel with stacked slides', () => {
 	});
 
 	it('writes no progress that nobody asks for', async () => {
-		render(CarouselTest, { slides: 4 });
+		await render(CarouselTest, { slides: 4 });
 		await atRest();
 		const style = vi.spyOn(byTestId('root').style, 'setProperty');
 		await release(await dragBy(-200));
@@ -728,7 +728,12 @@ describe('Carousel with stacked slides', () => {
 	});
 
 	it('gives the progress to slides that move too', async () => {
-		render(CarouselTest, { slides: 7, slidesPerView: 3, align: 'center', slideProgress: true });
+		await render(CarouselTest, {
+			slides: 7,
+			slidesPerView: 3,
+			align: 'center',
+			slideProgress: true
+		});
 		await atRest();
 		const read = () =>
 			slides().map((item) => item.style.getPropertyValue('--carousel-slide-progress'));
@@ -741,7 +746,7 @@ describe('Carousel with stacked slides', () => {
 
 describe('Carousel, for the keyboard and a screen reader', () => {
 	it('has the roles and the names of a carousel', async () => {
-		render(CarouselTest, { slides: 3 });
+		await render(CarouselTest, { slides: 3 });
 		await atRest();
 		const root = byTestId('root');
 		expect(root.getAttribute('role')).toBe('region');
@@ -755,7 +760,7 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 	});
 
 	it('moves with the arrows, Home and End, but not from a field in a slide', async () => {
-		render(CarouselTest, { controls: true });
+		await render(CarouselTest, { controls: true });
 		await atRest();
 		// By the keyboard: Firefox decides on the focus ring when the focus comes.
 		for (let count = 0; count < 6 && document.activeElement !== viewport(); count++) {
@@ -778,7 +783,7 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 	});
 
 	it('keeps the slides out of the viewport out of the tab order', async () => {
-		render(CarouselTest, { controls: true, slides: 4, slidesPerView: 2 });
+		await render(CarouselTest, { controls: true, slides: 4, slidesPerView: 2 });
 		await atRest();
 		await expect
 			.poll(() => slides().map((element) => element.inert))
@@ -796,7 +801,7 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 	});
 
 	it('does not take the focus from a slide that goes out of the viewport', async () => {
-		render(CarouselTest, { controls: true });
+		await render(CarouselTest, { controls: true });
 		await atRest();
 		const link = byTestId('link-s0');
 		link.focus();
@@ -809,7 +814,7 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 	});
 
 	it('goes to the content of a loop in the order of the screen, where the browser can', async () => {
-		render(CarouselTest, {
+		await render(CarouselTest, {
 			loop: true,
 			slidesPerView: 1.5,
 			align: 'center',
@@ -831,7 +836,7 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 	});
 
 	it('makes the slide triggers tabs, and the slides their panels', async () => {
-		render(CarouselTest, { slides: 3, indicators: 'tabs' });
+		await render(CarouselTest, { slides: 3, indicators: 'tabs' });
 		await atRest();
 		const tabs = [...byTestId('indicators').querySelectorAll<HTMLElement>('[role="tab"]')];
 		expect(byTestId('indicators').getAttribute('role')).toBe('tablist');

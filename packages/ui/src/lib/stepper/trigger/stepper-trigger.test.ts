@@ -8,7 +8,7 @@ const free = { root: { linear: false } };
 
 describe('Stepper.Trigger', () => {
 	it('has the name of the title, and the description with the state', async () => {
-		render(Fixture, { props: { value: 'plan' } });
+		await render(Fixture, { props: { value: 'plan' } });
 		const account = page.getByRole('button', { name: 'Account', exact: true });
 		await expect.element(account).toHaveAccessibleDescription('Your email Completed');
 		await expect
@@ -17,7 +17,7 @@ describe('Stepper.Trigger', () => {
 	});
 
 	it('tells an error and an optional step', async () => {
-		render(Fixture, {
+		await render(Fixture, {
 			props: {
 				...free,
 				steps: [
@@ -35,7 +35,7 @@ describe('Stepper.Trigger', () => {
 	});
 
 	it('moves the focus with the arrow keys, `Home` and `End`', async () => {
-		const { container } = render(Fixture, { props: free });
+		const { container } = await render(Fixture, { props: free });
 		const [a, b, c] = triggersOf(container);
 		a.focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -53,7 +53,7 @@ describe('Stepper.Trigger', () => {
 	});
 
 	it('goes past the steps that the user cannot go to', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: {
 				...free,
 				steps: [{ value: 'a' }, { value: 'b', disabled: true }, { value: 'c' }]
@@ -65,14 +65,14 @@ describe('Stepper.Trigger', () => {
 	});
 
 	it('follows the direction of the text', async () => {
-		const { container } = render(Fixture, { props: { ...free, dir: 'rtl' } });
+		const { container } = await render(Fixture, { props: { ...free, dir: 'rtl' } });
 		triggersOf(container)[0].focus();
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(document.activeElement).toBe(triggersOf(container)[1]);
 	});
 
 	it('uses the vertical arrow keys in a vertical list', async () => {
-		const { container } = render(Fixture, {
+		const { container } = await render(Fixture, {
 			props: { root: { linear: false, orientation: 'vertical' }, dir: 'rtl' }
 		});
 		triggersOf(container)[0].focus();

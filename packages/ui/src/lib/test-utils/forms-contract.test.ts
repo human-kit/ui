@@ -33,14 +33,14 @@ describe.each(KINDS)('%s', (kind) => {
 		['readonly', { readonly: true }]
 	] as const)('axe in the %s state', (_name, props) => {
 		it('has no violation', async () => {
-			render(Forms, { kind, ...props });
+			await render(Forms, { kind, ...props });
 			expect(await axeViolations()).toBe('');
 		});
 	});
 
 	it('does not report a change when it is disabled', async () => {
 		const onChange = vi.fn();
-		render(Forms, { kind, disabled: true, onChange });
+		await render(Forms, { kind, disabled: true, onChange });
 		const element = control(kind);
 		element.click();
 		element.focus();
@@ -50,7 +50,7 @@ describe.each(KINDS)('%s', (kind) => {
 
 	it('does not report a change when it is readonly', async () => {
 		const onChange = vi.fn();
-		render(Forms, { kind, readonly: true, onChange });
+		await render(Forms, { kind, readonly: true, onChange });
 		const element = control(kind);
 		element.click();
 		element.focus();
@@ -69,7 +69,7 @@ describe.each(TEXT)('%s values', (kind) => {
 		['markup', '<b>"quoted" & </script>']
 	])('reports %s text as typed', async (_name, text) => {
 		const onChange = vi.fn();
-		render(Forms, { kind, onChange });
+		await render(Forms, { kind, onChange });
 		const element = control(kind) as HTMLInputElement;
 		element.focus();
 		if (text) {
@@ -86,14 +86,14 @@ describe.each(TEXT)('%s values', (kind) => {
 	});
 
 	it('starts from the value the owner holds and follows it', async () => {
-		const screen = render(Forms, { kind, controlled: true, value: 'first' });
+		const screen = await render(Forms, { kind, controlled: true, value: 'first' });
 		expect((control(kind) as HTMLInputElement).value).toBe('first');
 		await screen.rerender({ kind, controlled: true, value: 'second' });
 		expect((control(kind) as HTMLInputElement).value).toBe('second');
 	});
 
 	it('marks the invalid and required states for assistive technology', async () => {
-		render(Forms, { kind, invalid: true, required: true });
+		await render(Forms, { kind, invalid: true, required: true });
 		const element = control(kind);
 		expect(element.getAttribute('aria-invalid')).toBe('true');
 		expect(
@@ -108,7 +108,7 @@ describe.each(TOGGLES)('%s toggling', (kind) => {
 		['the Space key', async () => (control(kind).focus(), userEvent.keyboard(' '))]
 	])('turns on and off with %s', async (_name, act) => {
 		const onChange = vi.fn();
-		render(Forms, { kind, onChange });
+		await render(Forms, { kind, onChange });
 		await act();
 		await expect.poll(() => onChange).toHaveBeenLastCalledWith(true);
 		await act();
@@ -116,13 +116,13 @@ describe.each(TOGGLES)('%s toggling', (kind) => {
 	});
 
 	it('starts checked from the value the owner holds', async () => {
-		render(Forms, { kind, controlled: true, value: true });
+		await render(Forms, { kind, controlled: true, value: true });
 		expect(control(kind).getAttribute('aria-checked')).toBe('true');
 	});
 
 	it('lets the owner refuse a change in the controlled mode', async () => {
 		const onChange = vi.fn();
-		render(Forms, { kind, controlled: true, value: false, onChange });
+		await render(Forms, { kind, controlled: true, value: false, onChange });
 		control(kind).click();
 		await expect.poll(() => onChange).toHaveBeenCalledWith(true);
 		expect(control(kind).getAttribute('aria-checked')).toBe('false');
@@ -132,7 +132,7 @@ describe.each(TOGGLES)('%s toggling', (kind) => {
 describe('radio', () => {
 	it('selects with a click and moves with the arrow keys', async () => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'radio', onChange });
+		await render(Forms, { kind: 'radio', onChange });
 		const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
 		expect(radios).toHaveLength(3);
 		radios[1].click();
@@ -147,7 +147,7 @@ describe('radio', () => {
 	});
 
 	it('shows the value of the owner as the checked item', async () => {
-		render(Forms, { kind: 'radio', controlled: true, value: 'c' });
+		await render(Forms, { kind: 'radio', controlled: true, value: 'c' });
 		const radios = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
 		expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual([
 			'false',
@@ -168,7 +168,7 @@ describe('slider', () => {
 		['End', '{End}', 100]
 	])('moves from 50 with %s', async (_name, keys, expected) => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'slider', defaultValue: 50, onChange });
+		await render(Forms, { kind: 'slider', defaultValue: 50, onChange });
 		control('slider').focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => onChange).toHaveBeenLastCalledWith(expected);
@@ -178,7 +178,7 @@ describe('slider', () => {
 		['below the minimum', 5, '{ArrowLeft}{ArrowLeft}{ArrowLeft}', 5],
 		['past the maximum', 95, '{ArrowRight}{ArrowRight}{ArrowRight}', 100]
 	])('stops %s', async (_name, start, keys, last) => {
-		render(Forms, { kind: 'slider', defaultValue: start, min: 0, max: 100, step: 5 });
+		await render(Forms, { kind: 'slider', defaultValue: start, min: 0, max: 100, step: 5 });
 		control('slider').focus();
 		await userEvent.keyboard(keys);
 		await expect
@@ -187,14 +187,14 @@ describe('slider', () => {
 	});
 
 	it('exposes its range to assistive technology', async () => {
-		render(Forms, { kind: 'slider', defaultValue: 30, min: 10, max: 90 });
+		await render(Forms, { kind: 'slider', defaultValue: 30, min: 10, max: 90 });
 		const slider = control('slider') as HTMLInputElement;
 		expect([slider.min, slider.max, slider.value]).toEqual(['10', '90', '30']);
 	});
 
 	it('shows the value of the owner and keeps it when the owner refuses', async () => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'slider', controlled: true, value: 20, onChange });
+		await render(Forms, { kind: 'slider', controlled: true, value: 20, onChange });
 		expect(control('slider').getAttribute('aria-valuenow')).toBe('20');
 		control('slider').focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -210,7 +210,7 @@ describe('number', () => {
 		['nothing', '', null]
 	])('reports %s typed in the field', async (_name, text, expected) => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'number', defaultValue: 1, onChange });
+		await render(Forms, { kind: 'number', defaultValue: 1, onChange });
 		const input = control('number') as HTMLInputElement;
 		input.focus();
 		await userEvent.fill(input, text);
@@ -223,7 +223,7 @@ describe('number', () => {
 		['the decrement button', 'Minus', 4]
 	])('steps with %s', async (_name, label, expected) => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'number', defaultValue: 5, onChange });
+		await render(Forms, { kind: 'number', defaultValue: 5, onChange });
 		await page.getByRole('button', { name: label }).click();
 		await expect.poll(() => onChange).toHaveBeenLastCalledWith(expected);
 	});
@@ -236,7 +236,7 @@ describe('number', () => {
 		['End', '{End}', 100]
 	])('steps with %s', async (_name, keys, expected) => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'number', defaultValue: 10, min: 0, max: 100, onChange });
+		await render(Forms, { kind: 'number', defaultValue: 10, min: 0, max: 100, onChange });
 		control('number').focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => onChange).toHaveBeenLastCalledWith(expected);
@@ -247,7 +247,7 @@ describe('number', () => {
 		['under the minimum', '-500', 0]
 	])('clamps a value %s', async (_name, text, expected) => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'number', defaultValue: 10, min: 0, max: 100, onChange });
+		await render(Forms, { kind: 'number', defaultValue: 10, min: 0, max: 100, onChange });
 		const input = control('number') as HTMLInputElement;
 		input.focus();
 		await userEvent.fill(input, text);
@@ -257,7 +257,7 @@ describe('number', () => {
 
 	it('refuses text that is not a number', async () => {
 		const onChange = vi.fn();
-		render(Forms, { kind: 'number', defaultValue: 8, onChange });
+		await render(Forms, { kind: 'number', defaultValue: 8, onChange });
 		const input = control('number') as HTMLInputElement;
 		input.focus();
 		await userEvent.fill(input, 'abc');
@@ -268,7 +268,7 @@ describe('number', () => {
 	});
 
 	it('disables its buttons at the ends of the range', async () => {
-		render(Forms, { kind: 'number', defaultValue: 100, min: 0, max: 100 });
+		await render(Forms, { kind: 'number', defaultValue: 100, min: 0, max: 100 });
 		expect(page.getByRole('button', { name: 'Plus' }).element().hasAttribute('disabled')).toBe(
 			true
 		);
@@ -295,7 +295,7 @@ describe('parts used outside their root', () => {
 		'number-decrement',
 		'number-group',
 		'number-scrub-area'
-	])('%s fails with a message that names its root', (part) => {
+	])('%s fails with a message that names its root', async (part) => {
 		const errors: string[] = [];
 		const onError = (event: ErrorEvent) => {
 			errors.push(event.message);
@@ -304,7 +304,7 @@ describe('parts used outside their root', () => {
 		window.addEventListener('error', onError);
 		let thrown = '';
 		try {
-			render(PartsOutsideRoot, { part });
+			await render(PartsOutsideRoot, { part });
 		} catch (error) {
 			thrown = String(error);
 		}

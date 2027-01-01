@@ -46,8 +46,8 @@ async function dragFrom(
 }
 
 describe('Drawer.SwipeArea', () => {
-	it('sits on the drawer’s edge while closed', () => {
-		render(SwipeAreaTest);
+	it('sits on the drawer’s edge while closed', async () => {
+		await render(SwipeAreaTest);
 		const area = document.querySelector<HTMLElement>('[data-drawer-swipe-area]')!;
 
 		expect(area.getAttribute('data-state')).toBe('closed');
@@ -58,7 +58,7 @@ describe('Drawer.SwipeArea', () => {
 	});
 
 	it('opens the drawer when dragged far enough inward', async () => {
-		render(SwipeAreaTest);
+		await render(SwipeAreaTest);
 		const area = document.querySelector<HTMLElement>('[data-drawer-swipe-area]')!;
 		const rect = area.getBoundingClientRect();
 
@@ -74,7 +74,7 @@ describe('Drawer.SwipeArea', () => {
 	});
 
 	it('backs out again when the drag stops short', async () => {
-		render(SwipeAreaTest);
+		await render(SwipeAreaTest);
 		const area = document.querySelector<HTMLElement>('[data-drawer-swipe-area]')!;
 		const rect = area.getBoundingClientRect();
 
@@ -94,7 +94,7 @@ describe('Drawer.SwipeArea', () => {
 	});
 
 	it('drags the panel in with the finger', async () => {
-		render(SwipeAreaTest);
+		await render(SwipeAreaTest);
 		const area = document.querySelector<HTMLElement>('[data-drawer-swipe-area]')!;
 		const rect = area.getBoundingClientRect();
 
@@ -133,7 +133,7 @@ describe('Drawer.SwipeArea', () => {
 	});
 
 	it('stops listening once the drawer is open', async () => {
-		const screen = render(SwipeAreaTest);
+		const screen = await render(SwipeAreaTest);
 		await screen.getByRole('button', { name: 'Open' }).click();
 		await expect.poll(panel).toBeTruthy();
 

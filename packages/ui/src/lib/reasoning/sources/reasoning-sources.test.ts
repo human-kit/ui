@@ -14,7 +14,7 @@ const SOURCES = [
 
 describe('Reasoning.Sources', () => {
 	it('shows the count, and expands the chip row to the list', async () => {
-		const screen = render(ReasoningTest, { sources: SOURCES });
+		const screen = await render(ReasoningTest, { sources: SOURCES });
 		const sources = byTestId('sources')!;
 		const trigger = byTestId<HTMLButtonElement>('sources-trigger')!;
 		const content = byTestId('sources-content')!;

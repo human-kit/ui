@@ -21,7 +21,7 @@ const PIXEL = 0.6;
 const contents = () => document.querySelectorAll('[data-navigation-menu-content]');
 
 it('stays in the page while it is closed, out of view and out of the tab order', async () => {
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	expect(contents().length).toBe(2);
 	const panel = contents()[0] as HTMLElement;
 	expect(isShown(panel)).toBe(false);
@@ -61,7 +61,7 @@ it('is inert, and tells about the switch, while it goes out', async () => {
 		'[data-navigation-menu-content][data-exiting] { animation: nm-fade 300ms; }';
 	document.head.append(styles);
 	try {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		const [products, company] = contents() as NodeListOf<HTMLElement>;
 		await userEvent.click(trigger('Products'));
 		await expect.poll(() => isShown(products)).toBe(true);
@@ -83,7 +83,7 @@ it('is inert, and tells about the switch, while it goes out', async () => {
 });
 
 it('mounts only when it opens with forceMount={false}', async () => {
-	render(NavigationMenuTest, { forceMount: false });
+	await render(NavigationMenuTest, { forceMount: false });
 	expect(contents().length).toBe(0);
 	await userEvent.click(trigger('Products'));
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
@@ -93,7 +93,7 @@ it('mounts only when it opens with forceMount={false}', async () => {
 });
 
 it('goes under its trigger without a viewport', async () => {
-	render(NavigationMenuTest, { viewport: false, defaultValue: 'company' });
+	await render(NavigationMenuTest, { viewport: false, defaultValue: 'company' });
 	const under = () => box(panelOf('Company')!).top - box(trigger('Company')).bottom;
 	await expect.poll(() => Math.abs(under() - 8)).toBeLessThan(PIXEL);
 	const panel = panelOf('Company')!;
@@ -105,7 +105,7 @@ it('goes under its trigger without a viewport', async () => {
 });
 
 it('goes at the side of its trigger in a vertical menu, on the correct side', async () => {
-	const screen = render(NavigationMenuTest, {
+	const screen = await render(NavigationMenuTest, {
 		viewport: false,
 		orientation: 'vertical',
 		defaultValue: 'products'
@@ -114,7 +114,7 @@ it('goes at the side of its trigger in a vertical menu, on the correct side', as
 		.poll(() => Math.abs(box(panelOf('Products')!).left - box(trigger('Products')).right - 8))
 		.toBeLessThan(PIXEL);
 	screen.unmount();
-	render(NavigationMenuTest, {
+	await render(NavigationMenuTest, {
 		viewport: false,
 		orientation: 'vertical',
 		defaultValue: 'products',
@@ -126,7 +126,7 @@ it('goes at the side of its trigger in a vertical menu, on the correct side', as
 });
 
 it('renders in place with positioning={false}, also with a viewport', async () => {
-	render(NavigationMenuTest, { positioning: false, defaultValue: 'products' });
+	await render(NavigationMenuTest, { positioning: false, defaultValue: 'products' });
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
 	const panel = panelOf('Products')!;
 	expect(viewport().contains(panel)).toBe(false);
@@ -134,7 +134,7 @@ it('renders in place with positioning={false}, also with a viewport', async () =
 });
 
 it('shows the direction of the move', async () => {
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	await userEvent.click(trigger('Products'));
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
 	expect(panelOf('Products')!.hasAttribute('data-activation-direction')).toBe(false);
@@ -155,7 +155,7 @@ it('comes in from its start state, with a transition', async () => {
 		'[data-navigation-menu-content]:is([data-starting-style], [data-ending-style]) { opacity: 0; }';
 	document.head.append(styles);
 	try {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		const panels = [...contents()] as HTMLElement[];
 		for (const [name, panel] of [
 			['Products', panels[0]],
@@ -180,7 +180,7 @@ it('comes in from its start state, with a transition', async () => {
 });
 
 it('has no enter when it is open from the start', async () => {
-	render(NavigationMenuTest, { defaultValue: 'products' });
+	await render(NavigationMenuTest, { defaultValue: 'products' });
 	const panel = panelOf('Products')!;
 	for (const part of [panel, viewport()]) {
 		expect(part.hasAttribute('data-starting-style')).toBe(false);

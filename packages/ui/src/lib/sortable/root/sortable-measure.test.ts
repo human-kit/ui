@@ -103,7 +103,7 @@ describe('getLayoutRect', () => {
 
 describe('Sortable measure', () => {
 	it('finds the target at the place of an item that still runs an animation', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const c = byTestId('item-c');
 		const layout = c.getBoundingClientRect();
@@ -121,7 +121,7 @@ describe('Sortable measure', () => {
 	});
 
 	it('finds the target at the place of an item with a transform of your own', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const b = byTestId('item-b');
 		const layout = b.getBoundingClientRect();
@@ -138,7 +138,7 @@ describe('Sortable measure', () => {
 	});
 
 	it('still shifts the items by the size of the item, also when it runs an animation', async () => {
-		render(SortableTest, { shifted: true });
+		await render(SortableTest, { shifted: true });
 
 		const item = byTestId('item-a');
 		const target = byTestId('item-c').getBoundingClientRect();
@@ -155,7 +155,7 @@ describe('Sortable measure', () => {
 	});
 
 	it('starts the overlay where the item shows, and the item offset at the pointer distance', async () => {
-		render(SortableTest, { withOverlay: true });
+		await render(SortableTest, { withOverlay: true });
 
 		const item = byTestId('item-a');
 		const layout = item.getBoundingClientRect();

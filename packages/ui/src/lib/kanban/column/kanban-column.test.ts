@@ -11,7 +11,7 @@ beforeEach(async () => {
 
 describe('Kanban.Column', () => {
 	it('is an item of the board with the state of its cards', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const column = byTestId('column-doing');
 		expect(column.getAttribute('role')).toBe('listitem');
@@ -22,7 +22,7 @@ describe('Kanban.Column', () => {
 	});
 
 	it('shows data-dragging and data-shifted during a column drag', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const point = center(byTestId('column-done'));
 		await startDrag(byTestId('header-todo'), point);

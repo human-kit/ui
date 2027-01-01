@@ -91,7 +91,7 @@ const query = (name: string) =>
 const isPressed = (name: string) => query(name)?.getAttribute('data-pressed') === 'true';
 
 async function open(group: Group, name: string, props = {}) {
-	render(PressPartsTest, { group, ...props });
+	await render(PressPartsTest, { group, ...props });
 	if (group === 'menu') await userEvent.click(document.querySelector('button')!);
 	await expect.poll(() => query(name)).not.toBeNull();
 	query(name)!.scrollIntoView({ block: 'center' });

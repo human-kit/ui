@@ -18,9 +18,9 @@ const dimensions = [
 const base = { mark: 'Parallel' as const, markProps: { data, dimensions }, root: { data: [] } };
 
 describe('Chart.Parallel', () => {
-	it('draws one line for each row, with one scale for each dimension', () => {
+	it('draws one line for each row, with one scale for each dimension', async () => {
 		// The axes are at 0, 100 and 200. The domain of the second one is in the reverse order.
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		expect(shapes()).toEqual(['M0,100L100,100L200,50', 'M0,0L100,50L200,0', 'M0,50L100,0L200,100']);
 		expect(names()).toEqual([
 			'1, Power 0, Weight 100, Price 5',
@@ -29,8 +29,8 @@ describe('Chart.Parallel', () => {
 		]);
 	});
 
-	it('has the names, the formats and the series in the texts', () => {
-		render(MarkTest, {
+	it('has the names, the formats and the series in the texts', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: {
 				data: data.map((row) => ({ ...row, name: row.n })),
@@ -48,8 +48,8 @@ describe('Chart.Parallel', () => {
 		expect(texts('[data-legend] li')).toEqual(['one', 'two']);
 	});
 
-	it('has the name of each row from the label', () => {
-		render(MarkTest, {
+	it('has the name of each row from the label', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { ...base.markProps, label: (row: { n: string }) => row.n }
 		});
@@ -57,20 +57,20 @@ describe('Chart.Parallel', () => {
 		expect(table()[2]).toEqual(['Dos', '10', '50', '10']);
 	});
 
-	it('makes a gap for a value that is not there', () => {
+	it('makes a gap for a value that is not there', async () => {
 		const rows = [
 			{ a: 0, b: null, c: 5 },
 			{ a: null, b: 50, c: 10 }
 		];
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });
 		// One value between two gaps is a short line.
 		expect(shapes()).toEqual(['M-4,100L4,100M196,50L204,50', 'M100,50L200,0']);
 		expect(names()[0]).toBe('1, Power 0, Price 5');
 		expect(table()[1]).toEqual(['1', '0', '', '5']);
 	});
 
-	it('shows the name and the ends of the domain at each axis', () => {
-		render(MarkTest, { ...base, root: { data: [], margin: undefined }, height: 200 });
+	it('shows the name and the ends of the domain at each axis', async () => {
+		await render(MarkTest, { ...base, root: { data: [], margin: undefined }, height: 200 });
 		expect(texts('[data-parallel-label]')).toEqual(['Power', 'Weight', 'Price']);
 		expect(texts('[data-parallel-tick]')).toEqual(['10', '0', '0', '100', '10', '0']);
 		const svg = document.querySelector('svg')!.getBoundingClientRect();
@@ -83,8 +83,8 @@ describe('Chart.Parallel', () => {
 		}
 	});
 
-	it('makes a round domain from the values, without a domain', () => {
-		render(MarkTest, {
+	it('makes a round domain from the values, without a domain', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { data: [{ a: 3 }, { a: 97 }], dimensions: [{ value: 'a', label: 'A' }] }
 		});
@@ -92,7 +92,7 @@ describe('Chart.Parallel', () => {
 	});
 
 	it('goes to the next line, and to the next series', async () => {
-		render(MarkTest, { ...base, markProps: { ...base.markProps, series: 's' } });
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, series: 's' } });
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedName()).toMatch(/^2, one/);
@@ -101,7 +101,7 @@ describe('Chart.Parallel', () => {
 	});
 
 	it('finds the nearest line, also between two axes', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 50, y: 99 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['1']);
@@ -109,11 +109,11 @@ describe('Chart.Parallel', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['2']);
 	});
 
-	it('takes no dimension, and one dimension', () => {
-		const first = render(MarkTest, { ...base, markProps: { data, dimensions: [] } });
+	it('takes no dimension, and one dimension', async () => {
+		const first = await render(MarkTest, { ...base, markProps: { data, dimensions: [] } });
 		expect(points()).toHaveLength(0);
 		first.unmount();
-		render(MarkTest, { ...base, markProps: { data, dimensions: dimensions.slice(0, 1) } });
+		await render(MarkTest, { ...base, markProps: { data, dimensions: dimensions.slice(0, 1) } });
 		expect(shapes()[0]).toBe('M96,100L104,100');
 	});
 

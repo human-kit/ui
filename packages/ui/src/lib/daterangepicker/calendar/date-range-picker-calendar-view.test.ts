@@ -23,7 +23,7 @@ const calendarView = () =>
 
 describe('DateRangePicker with the month and year views', () => {
 	it('picks a range that spans two years and keeps the popover open until the range ends', async () => {
-		render(DateRangePickerCalendarViewTest);
+		await render(DateRangePickerCalendarViewTest);
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
 		// The popover gives its first focus late. It would take it back from the trigger.
@@ -48,7 +48,7 @@ describe('DateRangePicker with the month and year views', () => {
 	});
 
 	it('goes back with Escape in this order: the view, the pending range, the popover', async () => {
-		render(DateRangePickerCalendarViewTest);
+		await render(DateRangePickerCalendarViewTest);
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
 		await expect.poll(() => dialog()!.contains(active())).toBe(true);
@@ -73,7 +73,7 @@ describe('DateRangePicker with the month and year views', () => {
 	});
 
 	it('opens in the day view again after a close', async () => {
-		render(DateRangePickerCalendarViewTest);
+		await render(DateRangePickerCalendarViewTest);
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
 		await expect.poll(() => dialog()!.contains(active())).toBe(true);

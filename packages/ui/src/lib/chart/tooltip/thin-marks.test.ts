@@ -42,7 +42,7 @@ describe('a finger near a mark that is thinner than it', () => {
 		['PolarArea', { labels: false, grid: false }]
 	] as const)('finds it up to 12 pixels away, and no more: %s', async (mark, markProps) => {
 		const margin = { top: 15, right: 15, bottom: 15, left: 15 };
-		render(MarkTest, {
+		await render(MarkTest, {
 			mark,
 			markProps,
 			root: { data, x: 'k', y: 'v', yScale: { domain: [0, 10] }, margin },
@@ -69,7 +69,7 @@ describe('a finger near a mark that is thinner than it', () => {
 		});
 		// One degree is one pixel, and the top left corner of the plot is at 0,100.
 		const features = [feature('large', square(0, 0, 100)), feature('small', square(180, 40, 20))];
-		render(GeoTest, { features });
+		await render(GeoTest, { features });
 		expect(await tap(190, 50)).toMatch(/small/i);
 		expect(await tap(172, 50)).toMatch(/small/i);
 		expect(await tap(160, 50)).toBeUndefined();

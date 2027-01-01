@@ -18,7 +18,7 @@ describe('a children snippet that changes after the mount', () => {
 		'trigger'
 	]) {
 		it(`is rendered by the ${root}`, async () => {
-			const screen = render(ChildrenSwapTest);
+			const screen = await render(ChildrenSwapTest);
 			expect(content(root)).toBe('First');
 			await screen.rerender({ second: true });
 			expect(content(root)).toBe('Second');
@@ -28,7 +28,7 @@ describe('a children snippet that changes after the mount', () => {
 	}
 
 	it('keeps the element of a button across the change', async () => {
-		const screen = render(ChildrenSwapTest);
+		const screen = await render(ChildrenSwapTest);
 		const toggle = document.querySelector('#toggle button');
 		await screen.rerender({ second: true });
 		expect(document.querySelector('#toggle button')).toBe(toggle);

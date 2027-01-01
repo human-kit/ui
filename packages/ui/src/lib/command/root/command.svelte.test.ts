@@ -38,7 +38,7 @@ afterEach(() => {
 
 describe('Command', () => {
 	it('is a combobox with groups that have a name', async () => {
-		render(CommandTest);
+		await render(CommandTest);
 		const list = document.querySelector('[role="listbox"]')!;
 		expect(input().getAttribute('role')).toBe('combobox');
 		expect(input().getAttribute('aria-controls')).toBe(list.id);
@@ -54,7 +54,7 @@ describe('Command', () => {
 	});
 
 	it('puts the best match first, and searches keywords, descriptions and first letters', async () => {
-		render(CommandTest);
+		await render(CommandTest);
 		await type('file');
 		expect(labels()).toEqual(['New file', 'Open file', 'Profile']);
 		await type('pro');
@@ -72,7 +72,7 @@ describe('Command', () => {
 	});
 
 	it('takes a filter, and shows the items as they are with null', async () => {
-		const view = render(CommandTest, {
+		const view = await render(CommandTest, {
 			filter: (item: CommandItem, query: string) => item.id === query
 		});
 		await type('open');
@@ -82,7 +82,7 @@ describe('Command', () => {
 	});
 
 	it('moves with the arrows over the disabled rows, and around the ends', async () => {
-		render(CommandTest);
+		await render(CommandTest);
 		input().focus();
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
 		expect(activeLabel()).toBe('Profile');
@@ -98,7 +98,7 @@ describe('Command', () => {
 	});
 
 	it('stays at the ends without loop', async () => {
-		render(CommandTest, { loop: false });
+		await render(CommandTest, { loop: false });
 		input().focus();
 		await userEvent.keyboard('{ArrowUp}');
 		expect(activeLabel()).toBe('New file');
@@ -107,7 +107,10 @@ describe('Command', () => {
 	it('runs the active row with Enter, and a row with a click', async () => {
 		const onAction = vi.fn();
 		const own = vi.fn();
-		render(CommandTest, { onAction, items: [{ id: 1, label: 'One', onAction: own }, ...ITEMS] });
+		await render(CommandTest, {
+			onAction,
+			items: [{ id: 1, label: 'One', onAction: own }, ...ITEMS]
+		});
 		input().focus();
 		await userEvent.keyboard('{Enter}');
 		expect(own).toHaveBeenCalledOnce();
@@ -119,7 +122,7 @@ describe('Command', () => {
 	});
 
 	it('makes the row of a touch the active one', async () => {
-		render(CommandTest);
+		await render(CommandTest);
 		expect(activeLabel()).toBe('New file');
 		// A click with no move of the pointer before it.
 		rows()[1].click();
@@ -131,14 +134,14 @@ describe('Command', () => {
 
 	it('runs a row once for an Enter that the user holds', async () => {
 		const onAction = vi.fn();
-		render(CommandTest, { onAction });
+		await render(CommandTest, { onAction });
 		input().focus();
 		await userEvent.keyboard('{Enter>3/}');
 		expect(onAction).toHaveBeenCalledOnce();
 	});
 
-	it('leaves the arrows with a modifier to the text field', () => {
-		render(CommandTest);
+	it('leaves the arrows with a modifier to the text field', async () => {
+		await render(CommandTest);
 		for (const modifier of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey']) {
 			for (const key of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']) {
 				const event = new KeyboardEvent('keydown', {
@@ -155,9 +158,9 @@ describe('Command', () => {
 		expect(activeLabel()).toBe('New file');
 	});
 
-	it('does nothing with the keys of an input method', () => {
+	it('does nothing with the keys of an input method', async () => {
 		const onAction = vi.fn();
-		render(CommandTest, { onAction });
+		await render(CommandTest, { onAction });
 		input().dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true })
 		);
@@ -166,7 +169,7 @@ describe('Command', () => {
 
 	it('follows a link with Enter', async () => {
 		const onAction = vi.fn();
-		render(CommandTest, { onAction });
+		await render(CommandTest, { onAction });
 		await type('profile');
 		expect(rows()[0].tagName).toBe('A');
 		await userEvent.keyboard('{Enter}');
@@ -174,8 +177,8 @@ describe('Command', () => {
 		expect(onAction).toHaveBeenCalledOnce();
 	});
 
-	it('shows the press on a row, and leaves the long press of a link to the browser', () => {
-		render(CommandTest);
+	it('shows the press on a row, and leaves the long press of a link to the browser', async () => {
+		await render(CommandTest);
 		const touch = (type: string, target: EventTarget) =>
 			target.dispatchEvent(
 				new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
@@ -195,7 +198,7 @@ describe('Command', () => {
 	});
 
 	it('does not move the active row when the list scrolls under a pointer that is still', async () => {
-		render(CommandTest);
+		await render(CommandTest);
 		const move = (movementY: number) =>
 			rows()[1].dispatchEvent(
 				new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', movementY })
@@ -211,7 +214,7 @@ describe('Command', () => {
 
 	describe('pages', () => {
 		it('opens a page, and goes back to the same query and row', async () => {
-			render(CommandTest);
+			await render(CommandTest);
 			await type('settings');
 			await userEvent.keyboard('{ArrowDown}{ArrowUp}{Enter}');
 			expect(labels()).toEqual(['Light', 'Dark']);
@@ -223,7 +226,7 @@ describe('Command', () => {
 		});
 
 		it('does not leave the page with a Backspace that the user holds', async () => {
-			render(CommandTest);
+			await render(CommandTest);
 			await userEvent.click(rows()[2]);
 			await type('da');
 			input().focus();
@@ -236,7 +239,7 @@ describe('Command', () => {
 
 		// A phone closes its keyboard when the field loses the focus, and opens it again after.
 		it('does not take the focus from the field during a press on Back', async () => {
-			render(CommandTest);
+			await render(CommandTest);
 			await userEvent.click(rows()[2]);
 			input().focus();
 			const blur = vi.fn();
@@ -247,7 +250,7 @@ describe('Command', () => {
 		});
 
 		it('goes back by touch, and keeps the focus in the search field', async () => {
-			render(CommandTest);
+			await render(CommandTest);
 			expect(page.getByRole('button', { name: 'Back' }).elements()).toHaveLength(0);
 			await userEvent.click(rows()[2]);
 			await userEvent.click(page.getByRole('button', { name: 'Back' }));
@@ -257,16 +260,16 @@ describe('Command', () => {
 	});
 
 	describe('the reset of a form', () => {
-		const inForm = (props: Record<string, unknown>) => {
+		const inForm = async (props: Record<string, unknown>) => {
 			const form = document.createElement('form');
 			document.body.append(form);
-			render(CommandTest, { target: form, props });
+			await render(CommandTest, { target: form, props });
 			return form;
 		};
 
 		it('puts back the first query and the first page', async () => {
 			const onQueryChange = vi.fn();
-			const form = inForm({ query: 'settings', onQueryChange });
+			const form = await inForm({ query: 'settings', onQueryChange });
 			await userEvent.click(input());
 			await userEvent.keyboard('{Enter}');
 			await type('dark');
@@ -284,7 +287,7 @@ describe('Command', () => {
 
 		it('keeps the results from the server when the query is the first one', async () => {
 			const load = vi.fn(async () => [{ id: 'a', label: 'a' }]);
-			const form = inForm({ items: [], load, loadDelay: 0 });
+			const form = await inForm({ items: [], load, loadDelay: 0 });
 			await vi.waitFor(() => expect(labels()).toEqual(['a']));
 			form.reset();
 			await wait(30);
@@ -320,7 +323,7 @@ describe('Command', () => {
 
 		it('drops the answer of an old query, and keeps the rows until the new ones come', async () => {
 			const { calls, load } = server();
-			render(CommandTest, { items: [], load, loadDelay: 0 });
+			await render(CommandTest, { items: [], load, loadDelay: 0 });
 			await vi.waitFor(() => expect(calls).toHaveLength(1));
 			await expect.element(page.getByText('Loading…')).toBeVisible();
 			expect(input().getAttribute('aria-busy')).toBe('true');
@@ -342,7 +345,7 @@ describe('Command', () => {
 		it('does not show that there are no results before the first answer', async () => {
 			const { calls, load } = server();
 			const sub = { id: 'cities', label: 'Cities', load } satisfies CommandItem;
-			render(CommandTest, { items: [sub], load });
+			await render(CommandTest, { items: [sub], load });
 			const empty = () => document.querySelector('[data-command-empty]');
 			let seen = 0;
 			const observer = new MutationObserver(() => (seen += empty() ? 1 : 0));
@@ -362,7 +365,7 @@ describe('Command', () => {
 
 		it('waits for a pause in the text', async () => {
 			const { calls, load } = server();
-			render(CommandTest, { items: [], load, loadDelay: 300 });
+			await render(CommandTest, { items: [], load, loadDelay: 300 });
 			await vi.waitFor(() => expect(calls).toHaveLength(1));
 			await type('a');
 			await type('ab');
@@ -373,7 +376,7 @@ describe('Command', () => {
 
 		it('shows an error, and tries again', async () => {
 			const { calls, load } = server();
-			render(CommandTest, { items: [], load });
+			await render(CommandTest, { items: [], load });
 			await vi.waitFor(() => expect(calls).toHaveLength(1));
 			calls[0].fail();
 			await expect.element(page.getByRole('button', { name: 'Retry' })).toBeVisible();
@@ -400,7 +403,7 @@ describe('Command', () => {
 		async function answered(props: Record<string, unknown> = {}) {
 			const { calls, load } = server();
 			const onAction = vi.fn();
-			render(CommandTest, { items: [], load, loadDelay: 0, onAction, ...props });
+			await render(CommandTest, { items: [], load, loadDelay: 0, onAction, ...props });
 			await vi.waitFor(() => expect(calls).toHaveLength(1));
 			calls[0].answer(['Accra', 'Amsterdam']);
 			await vi.waitFor(() => expect(rows().length).toBeGreaterThan(0));
@@ -464,7 +467,7 @@ describe('Command', () => {
 			form.addEventListener('submit', onsubmit);
 			document.body.append(form);
 			const { calls, load } = server();
-			render(CommandTest, { target: form, props: { items: [], load, loadDelay: 0 } });
+			await render(CommandTest, { target: form, props: { items: [], load, loadDelay: 0 } });
 			await vi.waitFor(() => expect(calls).toHaveLength(1));
 			input().focus();
 			// With no rows yet, and then with the old ones.
@@ -516,7 +519,7 @@ describe('Command', () => {
 		it('has no active row while `loading` is true', async () => {
 			const onAction = vi.fn();
 			const items = [{ id: 'Accra', label: 'Accra' }];
-			const view = render(CommandTest, { items, filter: null, onAction });
+			const view = await render(CommandTest, { items, filter: null, onAction });
 			input().focus();
 			await view.rerender({ loading: true });
 			noChoice();
@@ -547,7 +550,7 @@ describe('Command', () => {
 	});
 
 	it('announces the number of results after a pause, in the locale', async () => {
-		render(CommandTest, { locale: 'es' });
+		await render(CommandTest, { locale: 'es' });
 		await type('file');
 		await vi.waitFor(
 			() =>
@@ -562,7 +565,7 @@ describe('Command', () => {
 		const trigger = () => page.getByRole('button', { name: 'Open menu' });
 
 		it('gives the focus to the search field, and back to the trigger', async () => {
-			render(CommandTest, { inDialog: true, hotkey: 'Mod+K' });
+			await render(CommandTest, { inDialog: true, hotkey: 'Mod+K' });
 			const button = trigger().element();
 			expect(button.getAttribute('aria-keyshortcuts')).toMatch(/^(Control|Meta)\+K$/);
 			await userEvent.click(trigger());
@@ -576,7 +579,7 @@ describe('Command', () => {
 		});
 
 		it('keeps the focus in the field on Tab, with a link as the last row', async () => {
-			render(CommandTest, { inDialog: true, open: true });
+			await render(CommandTest, { inDialog: true, open: true });
 			await frame();
 			expect(rows().at(-1)?.tagName).toBe('A');
 			for (const shift of [false, true]) {
@@ -586,7 +589,7 @@ describe('Command', () => {
 		});
 
 		it('has the focus before the next frame, for the keyboard of a phone', async () => {
-			render(CommandTest, { inDialog: true });
+			await render(CommandTest, { inDialog: true });
 			trigger()
 				.element()
 				.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -598,7 +601,7 @@ describe('Command', () => {
 		it.each([true, false])(
 			'returns the focus to the place it had before the hotkey (trigger: %s)',
 			async (withTrigger) => {
-				render(CommandTest, { inDialog: true, hotkey: 'Mod+K', trigger: withTrigger });
+				await render(CommandTest, { inDialog: true, hotkey: 'Mod+K', trigger: withTrigger });
 				const before = page.getByLabelText('Before').element() as HTMLElement;
 				before.focus();
 				expect(hotkey().defaultPrevented).toBe(true);
@@ -613,7 +616,7 @@ describe('Command', () => {
 
 		// The focus was on nothing, and goes to the trigger, which the user scrolled away from.
 		it('does not scroll to the trigger after the hotkey and Escape', async () => {
-			const view = render(CommandTest, { inDialog: true, hotkey: 'Mod+K' });
+			const view = await render(CommandTest, { inDialog: true, hotkey: 'Mod+K' });
 			const pane = view.container;
 			pane.style.cssText = 'height: 300px; overflow: auto';
 			pane.appendChild(document.createElement('div')).style.height = '5000px';
@@ -628,7 +631,7 @@ describe('Command', () => {
 		});
 
 		it('closes with a Dialog.Close in the panel, and gives the focus back', async () => {
-			render(CommandTest, { inDialog: true, close: true });
+			await render(CommandTest, { inDialog: true, close: true });
 			const button = trigger().element();
 			await userEvent.click(trigger());
 			await type('theme');
@@ -643,7 +646,7 @@ describe('Command', () => {
 		it('gives the height that the keyboard leaves free, also with a pinch zoom', async () => {
 			const viewport = Object.assign(new EventTarget(), { height: 800, scale: 1 });
 			vi.spyOn(window, 'visualViewport', 'get').mockReturnValue(viewport as VisualViewport);
-			render(CommandTest, { inDialog: true, open: true });
+			await render(CommandTest, { inDialog: true, open: true });
 			await frame();
 			const height = () => dialog()!.style.getPropertyValue('--command-viewport-height');
 			const resize = (next: number, scale: number) => {
@@ -662,7 +665,7 @@ describe('Command', () => {
 		});
 
 		it('closes with one Escape, and starts again when it opens', async () => {
-			render(CommandTest, { inDialog: true, open: true });
+			await render(CommandTest, { inDialog: true, open: true });
 			await frame();
 			await type('theme');
 			await userEvent.keyboard('{Enter}');
@@ -675,7 +678,7 @@ describe('Command', () => {
 		});
 
 		it('clears, goes back and then closes with escape="clear"', async () => {
-			render(CommandTest, { inDialog: true, open: true, escape: 'clear' });
+			await render(CommandTest, { inDialog: true, open: true, escape: 'clear' });
 			await frame();
 			await type('theme');
 			await userEvent.keyboard('{Enter}');
@@ -689,7 +692,7 @@ describe('Command', () => {
 		});
 
 		it('makes one step for each press of Escape with escape="clear", also when held', async () => {
-			render(CommandTest, { inDialog: true, open: true, escape: 'clear' });
+			await render(CommandTest, { inDialog: true, open: true, escape: 'clear' });
 			await frame();
 			await type('theme');
 			await userEvent.keyboard('{Enter}');
@@ -709,7 +712,7 @@ describe('Command', () => {
 
 		it('closes before the action, and stays open with keepOpen', async () => {
 			const states: (string | null | undefined)[] = [];
-			render(CommandTest, {
+			await render(CommandTest, {
 				inDialog: true,
 				open: true,
 				items: [
@@ -732,7 +735,7 @@ describe('Command', () => {
 		it.each([true, false])(
 			'takes the focus while another dialog goes away, and gives it back to the page (before it: %s)',
 			async (before) => {
-				render(CommandFromDialogTest, { before });
+				await render(CommandFromDialogTest, { before });
 				const start = page.getByRole('button', { name: 'Start' });
 				await userEvent.click(start);
 				await frame();
@@ -748,7 +751,7 @@ describe('Command', () => {
 		);
 
 		it('has the focus again when it opens while it goes away', async () => {
-			render(CommandFromDialogTest);
+			await render(CommandFromDialogTest);
 			hotkey();
 			await frame();
 			await type('open');
@@ -763,7 +766,7 @@ describe('Command', () => {
 		});
 
 		it('gives the focus to a dialog that an action opens, and then back to the page', async () => {
-			render(CommandFromDialogTest);
+			await render(CommandFromDialogTest);
 			const start = page.getByRole('button', { name: 'Start' }).element() as HTMLElement;
 			start.focus();
 			hotkey();
@@ -779,9 +782,9 @@ describe('Command', () => {
 	});
 
 	describe('shortcuts', () => {
-		it('runs a command while the menu is closed', () => {
+		it('runs a command while the menu is closed', async () => {
 			const onAction = vi.fn();
-			render(CommandTest, { inDialog: true, registerShortcuts: true, onAction });
+			await render(CommandTest, { inDialog: true, registerShortcuts: true, onAction });
 			expect(hotkey('Y', { ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(true);
 			expect(onAction.mock.calls[0][0].id).toBe('new');
 			expect(hotkey('y', { ctrlKey: true }).defaultPrevented).toBe(false);
@@ -789,9 +792,14 @@ describe('Command', () => {
 		});
 
 		// A browser that ends the composition before the key says it only with the key code.
-		it('runs no shortcut and no hotkey for a key of an input method', () => {
+		it('runs no shortcut and no hotkey for a key of an input method', async () => {
 			const onAction = vi.fn();
-			render(CommandTest, { inDialog: true, hotkey: 'Mod+K', registerShortcuts: true, onAction });
+			await render(CommandTest, {
+				inDialog: true,
+				hotkey: 'Mod+K',
+				registerShortcuts: true,
+				onAction
+			});
 			for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
 				const shortcut = hotkey('Y', { ctrlKey: true, shiftKey: true, ...init });
 				expect(shortcut.defaultPrevented, JSON.stringify(init)).toBe(false);
@@ -802,9 +810,14 @@ describe('Command', () => {
 			expect(dialog()).toBeNull();
 		});
 
-		it('keeps a held shortcut from the browser, and acts one time', () => {
+		it('keeps a held shortcut from the browser, and acts one time', async () => {
 			const onAction = vi.fn();
-			render(CommandTest, { inDialog: true, hotkey: 'Mod+K', registerShortcuts: true, onAction });
+			await render(CommandTest, {
+				inDialog: true,
+				hotkey: 'Mod+K',
+				registerShortcuts: true,
+				onAction
+			});
 			hotkey('Y', { ctrlKey: true, shiftKey: true });
 			const action = hotkey('Y', { ctrlKey: true, shiftKey: true, repeat: true });
 			expect(action.defaultPrevented).toBe(true);
@@ -814,9 +827,9 @@ describe('Command', () => {
 			expect(dialog()?.getAttribute('data-state')).toBe('open');
 		});
 
-		it('leaves the keys of a text field alone', () => {
+		it('leaves the keys of a text field alone', async () => {
 			const onAction = vi.fn();
-			render(CommandTest, {
+			await render(CommandTest, {
 				inDialog: true,
 				registerShortcuts: true,
 				onAction,
@@ -831,7 +844,7 @@ describe('Command', () => {
 		});
 
 		it('opens the menu on the page of a command', async () => {
-			render(CommandTest, {
+			await render(CommandTest, {
 				inDialog: true,
 				registerShortcuts: true,
 				items: [{ ...ITEMS[2], shortcut: 'Mod+J' }]
@@ -841,8 +854,8 @@ describe('Command', () => {
 			expect(labels()).toEqual(['Light', 'Dark']);
 		});
 
-		it('is not in the name of the row, but in aria-keyshortcuts', () => {
-			render(CommandTest);
+		it('is not in the name of the row, but in aria-keyshortcuts', async () => {
+			await render(CommandTest);
 			const shortcut = rows()[0].querySelector('[data-command-shortcut]')!;
 			expect(rows()[0].getAttribute('aria-keyshortcuts')).toMatch(/^(Control|Meta)\+Shift\+Y$/);
 			expect(shortcut.getAttribute('aria-hidden')).toBe('true');
@@ -865,7 +878,7 @@ describe('Command', () => {
 		};
 
 		it('draws only the rows near the viewport, with the position of each one', async () => {
-			render(CommandTest, { items: many, tall: true });
+			await render(CommandTest, { items: many, tall: true });
 			await frame();
 			expect(rows().length).toBeLessThan(60);
 			expect(rows()[1].getAttribute('aria-setsize')).toBe('3000');
@@ -874,7 +887,7 @@ describe('Command', () => {
 		});
 
 		it('goes to each row with the keyboard, over rows of two heights', async () => {
-			render(CommandTest, { items: many, tall: true });
+			await render(CommandTest, { items: many, tall: true });
 			await frame();
 			input().focus();
 			await userEvent.keyboard('{ArrowUp}');
@@ -893,7 +906,7 @@ describe('Command', () => {
 		});
 
 		it('does not jump when the rows above it get their height', async () => {
-			render(CommandTest, { items: many, tall: true });
+			await render(CommandTest, { items: many, tall: true });
 			await frame();
 			list().scrollTop = 60_000;
 			await frame();
@@ -911,7 +924,7 @@ describe('Command', () => {
 		});
 
 		it('keeps the scroll of the user while `loading` adds rows', async () => {
-			const view = render(CommandTest, { items: many.slice(0, 200), filter: null });
+			const view = await render(CommandTest, { items: many.slice(0, 200), filter: null });
 			await frame();
 			list().scrollTop = 3000;
 			await frame();
@@ -923,7 +936,7 @@ describe('Command', () => {
 		});
 
 		it('goes to the top for a new query', async () => {
-			render(CommandTest, { items: many });
+			await render(CommandTest, { items: many });
 			await frame();
 			list().scrollTop = 5000;
 			await frame();

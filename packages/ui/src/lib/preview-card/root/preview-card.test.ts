@@ -25,7 +25,7 @@ const reasons = (spy: ReturnType<typeof vi.fn>) =>
 describe('PreviewCard pointer', () => {
 	it('opens after the delay and closes after the other one', async () => {
 		const onOpenChange = vi.fn();
-		render(PreviewCardTest, { onOpenChange, delay: 200, closeDelay: 150 });
+		await render(PreviewCardTest, { onOpenChange, delay: 200, closeDelay: 150 });
 		await userEvent.hover(trigger('ada'));
 		expect(card()).toBeNull();
 		await expect.poll(shownName).toBe('Ada');
@@ -39,7 +39,7 @@ describe('PreviewCard pointer', () => {
 	});
 
 	it('does not open for a pointer that only goes over the link', async () => {
-		render(PreviewCardTest, { delay: 150 });
+		await render(PreviewCardTest, { delay: 150 });
 		const at = middleOf(trigger('ada'));
 		point(trigger('ada'), 'pointerenter', at);
 		await wait(30);
@@ -49,7 +49,7 @@ describe('PreviewCard pointer', () => {
 	});
 
 	it('stays open while the pointer is on the card', async () => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 30 });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 30 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.hover(card()!);
@@ -60,7 +60,7 @@ describe('PreviewCard pointer', () => {
 	});
 
 	it('waits for a pointer in the safe area, and closes at once outside of it', async () => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 		const link = trigger('ada');
 		point(link, 'pointerenter', middleOf(link));
 		await expect.poll(shownName).toBe('Ada');
@@ -78,7 +78,7 @@ describe('PreviewCard pointer', () => {
 	it('closes on a press, and does not open again until the pointer comes back', async () => {
 		const onLink = vi.fn();
 		const onOpenChange = vi.fn();
-		render(PreviewCardTest, { delay: 0, onLink, onOpenChange });
+		await render(PreviewCardTest, { delay: 0, onLink, onOpenChange });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.click(trigger('ada'));
@@ -93,7 +93,7 @@ describe('PreviewCard pointer', () => {
 	});
 
 	it('stays open while a drag that selects its text goes out of the card', async () => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.hover(card()!);
@@ -114,7 +114,7 @@ describe('PreviewCard pointer', () => {
 		['', ['pointercancel', 'pointerleave']],
 		[', also after an enter in the middle', ['pointercancel', 'pointerleave', 'pointerenter']]
 	])('closes after a drag that takes its selected text away%s', async (_, events) => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.hover(card()!);
@@ -131,7 +131,7 @@ describe('PreviewCard pointer', () => {
 	});
 
 	it('stays open for a move with no button on itself or on its link', async () => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.hover(card()!);
@@ -146,7 +146,7 @@ describe('PreviewCard pointer', () => {
 	it.each(['card', 'link'])(
 		'stays open when a part of its %s draws itself again under the pointer',
 		async (where) => {
-			render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+			await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 			await userEvent.hover(trigger('ada'));
 			await expect.poll(shownName).toBe('Ada');
 			await userEvent.hover(card()!);
@@ -161,7 +161,7 @@ describe('PreviewCard pointer', () => {
 
 	// Firefox sends such a move to the document for a part of an SVG.
 	it('leaves a move to the document to the next one', async () => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.hover(card()!);
@@ -174,7 +174,7 @@ describe('PreviewCard pointer', () => {
 
 	it('does nothing for a touch: the tap follows the link', async () => {
 		const onLink = vi.fn();
-		render(PreviewCardTest, { delay: 0, onLink });
+		await render(PreviewCardTest, { delay: 0, onLink });
 		const link = trigger('ada');
 		const at = middleOf(link);
 		point(link, 'pointerenter', at, 'touch');
@@ -191,7 +191,7 @@ describe('PreviewCard pointer', () => {
 describe('PreviewCard keyboard', () => {
 	it('opens for a focus from the keyboard, and closes when the focus leaves', async () => {
 		const onOpenChange = vi.fn();
-		render(PreviewCardTest, { delay: 50, onOpenChange, cardLink: false });
+		await render(PreviewCardTest, { delay: 50, onOpenChange, cardLink: false });
 		button('Before').focus();
 		await tabTo(trigger('ada'));
 		expect(document.activeElement).toBe(trigger('ada'));
@@ -202,7 +202,7 @@ describe('PreviewCard keyboard', () => {
 	});
 
 	it('goes through the card with Tab, as if it was after its link', async () => {
-		render(PreviewCardTest, { delay: 0 });
+		await render(PreviewCardTest, { delay: 0 });
 		button('Before').focus();
 		await tabTo(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
@@ -219,7 +219,7 @@ describe('PreviewCard keyboard', () => {
 
 	it('closes on Escape, gives the focus back, and does not open again', async () => {
 		const onOpenChange = vi.fn();
-		render(PreviewCardTest, { delay: 0, onOpenChange });
+		await render(PreviewCardTest, { delay: 0, onOpenChange });
 		button('Before').focus();
 		await tabTo(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
@@ -233,7 +233,7 @@ describe('PreviewCard keyboard', () => {
 
 	// The pointer can rest on a link while the user types: that `Escape` is for the text.
 	it('stays open for the Escape of an IME composition', async () => {
-		render(PreviewCardTest, { delay: 0 });
+		await render(PreviewCardTest, { delay: 0 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
@@ -257,7 +257,7 @@ describe('PreviewCard keyboard', () => {
 		'closes with the pointer after a press on its text, with the focus on %s',
 		async (from) => {
 			const onOpenChange = vi.fn();
-			render(PreviewCardTest, { delay: 0, closeDelay: 30, onOpenChange });
+			await render(PreviewCardTest, { delay: 0, closeDelay: 30, onOpenChange });
 			button('Before').focus();
 			await tabTo(trigger('ada'));
 			await expect.poll(shownName).toBe('Ada');
@@ -273,7 +273,7 @@ describe('PreviewCard keyboard', () => {
 	);
 
 	it('does not open for a focus that comes after a press', async () => {
-		render(PreviewCardTest, { delay: 0 });
+		await render(PreviewCardTest, { delay: 0 });
 		await userEvent.click(button('Before'));
 		trigger('ada').focus();
 		await wait(100);
@@ -289,7 +289,7 @@ describe('PreviewCard keyboard', () => {
 		['menu', 'a press outside', null],
 		['native', 'a button of the application', 'Save']
 	] as const)('stays closed when a %s gives the focus back after %s', async (overlay, _, name) => {
-		render(PreviewCardOverlayTest, { overlay });
+		await render(PreviewCardOverlayTest, { overlay });
 		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement).toBe(button('Before'));
 		await tabTo(trigger('ada'));
@@ -313,7 +313,7 @@ describe('PreviewCard keyboard', () => {
 	it.each(['dialog', 'drawer', 'menu', 'popover'] as const)(
 		'stays closed when a %s gives the focus back after Escape, and opens for the next Tab',
 		async (overlay) => {
-			render(PreviewCardOverlayTest, { overlay });
+			await render(PreviewCardOverlayTest, { overlay });
 			await userEvent.keyboard('{Tab}');
 			await tabTo(trigger('ada'));
 			await expect.poll(shownName).toBe('Ada');
@@ -338,7 +338,7 @@ describe('PreviewCard keyboard', () => {
 describe('PreviewCard state', () => {
 	it('is one card for many links, with the payload of each one', async () => {
 		const onOpenChange = vi.fn();
-		render(PreviewCardTest, { delay: 0, onOpenChange });
+		await render(PreviewCardTest, { delay: 0, onOpenChange });
 		point(trigger('ada'), 'pointerenter', middleOf(trigger('ada')));
 		await expect.poll(shownName).toBe('Ada');
 		const node = card();
@@ -354,14 +354,14 @@ describe('PreviewCard state', () => {
 	});
 
 	it('opens for the first link by default, or for the one that you give', async () => {
-		const screen = render(PreviewCardTest, { defaultOpen: true });
+		const screen = await render(PreviewCardTest, { defaultOpen: true });
 		await expect.poll(shownName).toBe('Ada');
 		await screen.rerender({ triggerRef: trigger('grace') });
 		await expect.poll(shownName).toBe('Grace');
 	});
 
 	it('follows a bound value, and lets the consumer stop a change', async () => {
-		const screen = render(PreviewCardTest, { open: false, delay: 0 });
+		const screen = await render(PreviewCardTest, { open: false, delay: 0 });
 		expect(card()).toBeNull();
 		await screen.rerender({ open: true });
 		await expect.poll(shownName).toBe('Ada');
@@ -377,7 +377,7 @@ describe('PreviewCard state', () => {
 
 	it('stays closed while it is disabled, and closes when it turns disabled', async () => {
 		const onOpenChange = vi.fn();
-		const screen = render(PreviewCardTest, { disabled: true, delay: 0, onOpenChange });
+		const screen = await render(PreviewCardTest, { disabled: true, delay: 0, onOpenChange });
 		await userEvent.hover(trigger('ada'));
 		await wait(50);
 		expect(card()).toBeNull();
@@ -391,7 +391,7 @@ describe('PreviewCard state', () => {
 	});
 
 	it('closes when its link goes away', async () => {
-		const screen = render(PreviewCardTest, { delay: 0 });
+		const screen = await render(PreviewCardTest, { delay: 0 });
 		await userEvent.hover(trigger('grace'));
 		await expect.poll(shownName).toBe('Grace');
 		await screen.rerender({ showGrace: false });
@@ -399,16 +399,16 @@ describe('PreviewCard state', () => {
 	});
 
 	it('is the only open card of the page', async () => {
-		render(PreviewCardTest, { defaultOpen: true, triggerRef: null });
+		await render(PreviewCardTest, { defaultOpen: true, triggerRef: null });
 		await expect.poll(shownName).toBe('Ada');
 		const first = card();
-		render(PreviewCardTest, { defaultOpen: true });
+		await render(PreviewCardTest, { defaultOpen: true });
 		await expect.poll(() => first!.isConnected).toBe(false);
 		expect(document.querySelectorAll('[data-preview-card-content]').length).toBe(1);
 	});
 
 	it('stays open for a card in it', async () => {
-		render(PreviewCardTest, { delay: 0, closeDelay: 30, nested: true });
+		await render(PreviewCardTest, { delay: 0, closeDelay: 30, nested: true });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.hover(trigger('navy'));
@@ -426,7 +426,7 @@ describe('PreviewCard state', () => {
 	});
 
 	it('leaves nothing in the page after an unmount', async () => {
-		const screen = render(PreviewCardTest, { delay: 0 });
+		const screen = await render(PreviewCardTest, { delay: 0 });
 		await userEvent.hover(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		screen.unmount();
@@ -466,7 +466,7 @@ describe('PreviewCard that leaves the page', () => {
 
 	const open = async (from: 'link' | 'card' | 'pointer', props: Record<string, unknown> = {}) => {
 		const onOpenChange = vi.fn();
-		const screen = render(PreviewCardTest, { delay: 0, onOpenChange, ...props });
+		const screen = await render(PreviewCardTest, { delay: 0, onOpenChange, ...props });
 		if (from === 'pointer') await userEvent.hover(trigger('grace'));
 		else focusByKeyboard(trigger('grace'));
 		await expect.poll(shownName).toBe('Grace');
@@ -527,7 +527,7 @@ describe('PreviewCard that leaves the page', () => {
 		'does not open for a link that left while the delay of the %s ran',
 		async (from) => {
 			const onOpenChange = vi.fn();
-			const screen = render(PreviewCardTest, { delay: 150, onOpenChange });
+			const screen = await render(PreviewCardTest, { delay: 150, onOpenChange });
 			if (from === 'pointer') await userEvent.hover(trigger('grace'));
 			else focusByKeyboard(trigger('grace'));
 			await screen.rerender({ showGrace: false });

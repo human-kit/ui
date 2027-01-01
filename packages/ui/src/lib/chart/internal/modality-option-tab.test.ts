@@ -49,7 +49,7 @@ describe('Chart: Option+Tab on an Apple platform, after a pointer press', () => 
 	it.runIf(server.browser === 'webkit')('shows the focus ring of a point', async () => {
 		const field = document.createElement('input');
 		document.body.prepend(field);
-		render(AxisTest);
+		await render(AxisTest);
 		await userEvent.click(field);
 		await userEvent.keyboard('{Alt>}{Tab}{/Alt}');
 		const point = document.querySelector('[data-point]')!;

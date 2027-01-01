@@ -6,7 +6,7 @@ import TableCellColumnIndexTest from './table-cell-column-index-test.svelte';
 
 describe('Table.Cell', () => {
 	it('renders row-header semantics for the first body column', async () => {
-		render(TableTest);
+		await render(TableTest);
 		expect(document.querySelector('tbody [role="rowheader"]')?.textContent).toContain(
 			'danilo@example.com'
 		);
@@ -16,7 +16,7 @@ describe('Table.Cell', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const cell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 
 		await userEvent.click(cell);
@@ -28,7 +28,7 @@ describe('Table.Cell', () => {
 	});
 
 	it('uses columnIndex, and not its place in the row, to find its column', async () => {
-		render(TableCellColumnIndexTest);
+		await render(TableCellColumnIndexTest);
 
 		const last = document.querySelector<HTMLElement>('[data-testid="last"]')!;
 		await expect.poll(() => last.getAttribute('data-column-index')).toBe('3');
@@ -40,7 +40,7 @@ describe('Table.Cell', () => {
 	});
 
 	it('counts the cells of the row when columnIndex is not set', async () => {
-		render(TableCellColumnIndexTest);
+		await render(TableCellColumnIndexTest);
 
 		const query = () => document.querySelectorAll('tr[data-row="plain"] [data-column-index]');
 		await expect.poll(() => query().length).toBe(4);

@@ -87,7 +87,7 @@ const demos = [
 ] as const;
 
 async function renderWith(Demo: (typeof demos)[number][1], text: string) {
-	render(Demo);
+	await render(Demo);
 	expect(matchMedia('(pointer: coarse)').matches).toBe(true);
 	await userEvent.type(field(), text);
 	field().blur();
@@ -190,7 +190,7 @@ describe.runIf(chromium)('TagsInput demos on a phone', () => {
 	});
 
 	it.each(demos)('%s: the field is comfortable for a finger', async (_, Demo) => {
-		render(Demo);
+		await render(Demo);
 		expect(height('[data-tags-input-control]')).toBe(44);
 		for (const tag of tags().reverse()) await userEvent.click(cross(tag));
 		await expect.poll(() => tags().length).toBe(0);
@@ -212,7 +212,7 @@ describe.runIf(chromium)('TagsInput demos on a phone', () => {
 	});
 
 	it('validation: an edit does not change the height of the field', async () => {
-		render(Validation);
+		await render(Validation);
 		const control = '[data-tags-input-control]';
 		const before = { control: height(control), tag: height('[data-tags-input-tag]') };
 		await userEvent.dblClick(tags()[0], { position: { x: 10, y: 10 } });

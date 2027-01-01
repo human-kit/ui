@@ -17,7 +17,7 @@ let styles: HTMLStyleElement | undefined;
 afterEach(() => styles?.remove());
 
 it('goes under the link, or where you put it', async () => {
-	const screen = render(PreviewCardTest, { defaultOpen: true });
+	const screen = await render(PreviewCardTest, { defaultOpen: true });
 	await expect
 		.poll(() => (card() ? Math.abs(box(card()!).top - box(trigger('ada')).bottom - 8) : Infinity))
 		.toBeLessThan(PIXEL);
@@ -30,7 +30,7 @@ it('goes under the link, or where you put it', async () => {
 });
 
 it('goes against the line of the link that the pointer is on', async () => {
-	render(PreviewCardTest, { delay: 0, longLink: true });
+	await render(PreviewCardTest, { delay: 0, longLink: true });
 	const link = trigger('ada');
 	const [first, second] = link.getClientRects();
 	expect(second.top).toBeGreaterThan(first.top);
@@ -44,7 +44,7 @@ it('stays in the page through the exit animation', async () => {
 	styles.textContent =
 		'@keyframes pc-out { to { opacity: 0 } } .pc[data-exiting] { animation: pc-out 300ms; }';
 	document.head.append(styles);
-	render(PreviewCardTest, { delay: 0, closeDelay: 0, cardClass: 'pc' });
+	await render(PreviewCardTest, { delay: 0, closeDelay: 0, cardClass: 'pc' });
 	await userEvent.hover(trigger('ada'));
 	await expect.poll(shownName).toBe('Ada');
 	await userEvent.hover(rest());
@@ -55,7 +55,7 @@ it('stays in the page through the exit animation', async () => {
 });
 
 it('tells that the open card went to a different link', async () => {
-	render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+	await render(PreviewCardTest, { delay: 0, closeDelay: 0 });
 	const isSwitching = () => card()?.hasAttribute('data-switching');
 	await userEvent.hover(trigger('ada'));
 	await expect.poll(shownName).toBe('Ada');
@@ -88,7 +88,7 @@ describe('a transition', () => {
 	});
 
 	it('starts from data-starting-style, and goes to data-ending-style', async () => {
-		render(PreviewCardPairTest);
+		await render(PreviewCardPairTest);
 		await userEvent.hover(link('Ada'));
 		await expect.poll(() => named('Ada')).not.toBeNull();
 		await expect.poll(() => has(named('Ada'), 'starting-style')).toBe(false);
@@ -103,7 +103,7 @@ describe('a transition', () => {
 	});
 
 	it('is off when one card takes the place of another one', async () => {
-		render(PreviewCardPairTest, { closeDelay: 500 });
+		await render(PreviewCardPairTest, { closeDelay: 500 });
 		await userEvent.hover(link('Ada'));
 		await expect.poll(() => named('Ada') && getComputedStyle(named('Ada')!).opacity).toBe('1');
 		await userEvent.hover(rest());
@@ -122,7 +122,7 @@ describe('a transition', () => {
 	});
 
 	it('is off for what is left of the exit of the card before it', async () => {
-		render(PreviewCardPairTest);
+		await render(PreviewCardPairTest);
 		await userEvent.hover(link('Ada'));
 		await expect.poll(() => named('Ada') && getComputedStyle(named('Ada')!).opacity).toBe('1');
 		await userEvent.keyboard('{Escape}');

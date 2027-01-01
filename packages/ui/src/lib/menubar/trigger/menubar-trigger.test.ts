@@ -17,7 +17,7 @@ const rest = restCursor();
 
 describe('Menubar.Trigger keyboard', () => {
 	it('moves the focus with the arrow keys, Home and End, and opens nothing', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedText()).toBe('Edit');
@@ -34,7 +34,7 @@ describe('Menubar.Trigger keyboard', () => {
 	});
 
 	it('stops at the ends without loop', async () => {
-		render(MenubarTest, { loop: false });
+		await render(MenubarTest, { loop: false });
 		trigger('File').focus();
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(focusedText()).toBe('File');
@@ -43,7 +43,7 @@ describe('Menubar.Trigger keyboard', () => {
 	});
 
 	it.each(['{Enter}', ' ', '{ArrowDown}'])('opens with %s on the first item', async (key) => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard(key);
 		await expect.poll(focusedText).toBe('New');
@@ -51,14 +51,14 @@ describe('Menubar.Trigger keyboard', () => {
 	});
 
 	it('opens with ArrowUp on the last item', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('{ArrowUp}');
 		await expect.poll(focusedText).toBe('Quit');
 	});
 
 	it('finds a menu by the text that the user types', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('e');
 		expect(focusedText()).toBe('Edit');
@@ -72,7 +72,7 @@ describe('Menubar.Trigger keyboard', () => {
 	});
 
 	it('leaves the keys with a modifier to the browser', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		const event = new KeyboardEvent('keydown', {
 			key: 'ArrowRight',
@@ -86,7 +86,7 @@ describe('Menubar.Trigger keyboard', () => {
 	});
 
 	it('is one tab stop, and Tab from a panel leaves the bar', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		trigger('File').focus();
 		await userEvent.keyboard('{Tab}');
 		expect(focusedText()).toBe('After');
@@ -102,7 +102,7 @@ describe('Menubar.Trigger keyboard', () => {
 
 describe('Menubar.Trigger pointer', () => {
 	it('opens on a click, and closes on a second click', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		await userEvent.click(trigger('File'));
 		await expect.poll(openNames).toEqual(['File']);
 		// A pointer open highlights no item, as in Menu.
@@ -112,7 +112,7 @@ describe('Menubar.Trigger pointer', () => {
 	});
 
 	it('does not open on hover while the bar is closed', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		await userEvent.hover(trigger('Edit'));
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		expect(openNames()).toEqual([]);
@@ -120,7 +120,7 @@ describe('Menubar.Trigger pointer', () => {
 
 	it('switches on hover once a menu is open, and the keyboard continues from there', async () => {
 		const onChange = vi.fn();
-		render(MenubarTest, { onChange });
+		await render(MenubarTest, { onChange });
 		await userEvent.click(trigger('File'));
 		await expect.poll(openNames).toEqual(['File']);
 		await userEvent.hover(trigger('Edit'));
@@ -138,7 +138,7 @@ describe('Menubar.Trigger pointer', () => {
 	});
 
 	it('keeps the menu of the keyboard when a trigger comes under a pointer at rest', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		const target = trigger('Edit');
 		const { x, y } = target.getBoundingClientRect();
 		const send = (type: string, clientX: number) =>
@@ -163,7 +163,7 @@ describe('Menubar.Trigger pointer', () => {
 	});
 
 	it('goes over a disabled menu', async () => {
-		render(MenubarTest, { editDisabled: true });
+		await render(MenubarTest, { editDisabled: true });
 		await userEvent.click(trigger('File'));
 		await expect.poll(openNames).toEqual(['File']);
 		trigger('Edit').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
@@ -174,7 +174,7 @@ describe('Menubar.Trigger pointer', () => {
 
 	it('switches with one tap', async () => {
 		const onFileOpenChange = vi.fn();
-		render(MenubarTest, { onFileOpenChange });
+		await render(MenubarTest, { onFileOpenChange });
 		tap(trigger('File'));
 		await expect.poll(openNames).toEqual(['File']);
 		await expect.poll(() => document.activeElement?.getAttribute('role')).toBe('menu');
@@ -193,7 +193,7 @@ describe('Menubar.Trigger pointer', () => {
 		async (orientation) => {
 			const seen: [MenubarValue | null, string][] = [];
 			let refuse: MenubarValue | null | undefined = 'file';
-			render(MenubarTest, {
+			await render(MenubarTest, {
 				orientation,
 				onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => {
 					seen.push([value, details.reason]);
@@ -243,7 +243,7 @@ describe('Menubar.Trigger pointer', () => {
 	);
 
 	it('closes on a press outside', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		await userEvent.click(trigger('File'));
 		await expect.poll(openNames).toEqual(['File']);
 		await userEvent.click(rest());

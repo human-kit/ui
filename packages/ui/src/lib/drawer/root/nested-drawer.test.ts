@@ -17,7 +17,7 @@ function byTestId(id: string): HTMLElement | null {
 
 describe('Nested drawers', () => {
 	it('marks the outer drawer while the inner one is open', async () => {
-		const screen = render(NestedDrawerTest);
+		const screen = await render(NestedDrawerTest);
 
 		await screen.getByRole('button', { name: 'Open outer' }).click();
 		await expect.poll(() => byTestId('outer-content')).toBeTruthy();
@@ -41,7 +41,7 @@ describe('Nested drawers', () => {
 	});
 
 	it('counts stack depth from the front', async () => {
-		const screen = render(NestedDrawerTest);
+		const screen = await render(NestedDrawerTest);
 		await screen.getByRole('button', { name: 'Open outer' }).click();
 		await expect.poll(() => byTestId('outer-content')).toBeTruthy();
 
@@ -61,7 +61,7 @@ describe('Nested drawers', () => {
 	});
 
 	it('closes only the inner drawer on Escape', async () => {
-		const screen = render(NestedDrawerTest);
+		const screen = await render(NestedDrawerTest);
 		await screen.getByRole('button', { name: 'Open outer' }).click();
 		await expect.poll(() => byTestId('outer-content')).toBeTruthy();
 
@@ -77,7 +77,7 @@ describe('Nested drawers', () => {
 	});
 
 	it('indents the app while any drawer is open', async () => {
-		const screen = render(NestedDrawerTest);
+		const screen = await render(NestedDrawerTest);
 		const indent = byTestId('indent')!;
 		expect(indent.getAttribute('data-state')).toBe('closed');
 		expect(indent.style.getPropertyValue('--drawer-indent-progress')).toBe('0');
@@ -93,7 +93,7 @@ describe('Nested drawers', () => {
 
 describe('Detached handles', () => {
 	it('opens from a trigger outside the root, carrying its payload', async () => {
-		const screen = render(DrawerHandleTest);
+		const screen = await render(DrawerHandleTest);
 
 		await screen.getByRole('button', { name: 'Open Grace' }).click();
 		await expect.poll(() => byTestId('handle-content')).toBeTruthy();
@@ -101,7 +101,7 @@ describe('Detached handles', () => {
 	});
 
 	it('swaps the payload when a different trigger opens it', async () => {
-		const screen = render(DrawerHandleTest);
+		const screen = await render(DrawerHandleTest);
 
 		await screen.getByRole('button', { name: 'Open Ada' }).click();
 		await expect.poll(() => document.querySelector('[data-drawer-title]')?.textContent).toBe('Ada');
@@ -116,7 +116,7 @@ describe('Detached handles', () => {
 	});
 
 	it('returns focus to the trigger that opened it, not the last one', async () => {
-		const screen = render(DrawerHandleTest);
+		const screen = await render(DrawerHandleTest);
 
 		await screen.getByRole('button', { name: 'Open Ada' }).click();
 		await expect.poll(() => byTestId('handle-content')).toBeTruthy();
@@ -130,7 +130,7 @@ describe('Detached handles', () => {
 
 describe('Nested backdrop', () => {
 	it('leaves the backdrop to the drawer at the back of the stack', async () => {
-		const screen = render(NestedDrawerTest);
+		const screen = await render(NestedDrawerTest);
 
 		await screen.getByRole('button', { name: 'Open outer' }).click();
 		await expect.poll(() => byTestId('outer-content')).toBeTruthy();

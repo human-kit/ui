@@ -44,7 +44,7 @@ beforeEach(async () => {
 
 describe('Sortable shift', () => {
 	it('closes the place of the item and opens the target in its own list', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-c')));
@@ -65,7 +65,7 @@ describe('Sortable shift', () => {
 	});
 
 	it('moves the items down when the item goes up', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-d');
 		await startDrag(item, above(byTestId('item-b')));
@@ -78,7 +78,7 @@ describe('Sortable shift', () => {
 
 	it('shifts nothing at the own place', async () => {
 		const onMove = vi.fn();
-		render(SortableTest, { onMove });
+		await render(SortableTest, { onMove });
 
 		const item = byTestId('item-b');
 		// Just after the middle of the item before: the slot right before the item.
@@ -95,7 +95,7 @@ describe('Sortable shift', () => {
 	});
 
 	it('closes the place in the source list and opens the target in another list', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		await startDrag(item, above(byTestId('item-y')));
@@ -111,7 +111,7 @@ describe('Sortable shift', () => {
 	});
 
 	it('shifts nothing outside the lists, and over a list that refuses the item', async () => {
-		render(SortableTest, { secondAccepts: ['vegetable'] });
+		await render(SortableTest, { secondAccepts: ['vegetable'] });
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-c')));
@@ -129,7 +129,10 @@ describe('Sortable shift', () => {
 	});
 
 	it('uses the width of the item in a horizontal list, and the text direction', async () => {
-		const { unmount } = render(SortableTest, { orientation: 'horizontal', withSecond: false });
+		const { unmount } = await render(SortableTest, {
+			orientation: 'horizontal',
+			withSecond: false
+		});
 
 		let item = byTestId('item-a');
 		await startDrag(item, center(byTestId('item-c'), 20));
@@ -139,7 +142,7 @@ describe('Sortable shift', () => {
 		firePointer(item, 'pointerup', center(byTestId('item-c'), 20));
 		unmount();
 
-		render(SortableTest, { orientation: 'horizontal', withSecond: false, dir: 'rtl' });
+		await render(SortableTest, { orientation: 'horizontal', withSecond: false, dir: 'rtl' });
 		item = byTestId('item-a');
 		await startDrag(item, center(byTestId('item-c'), -20));
 		// From right to left, the next place is on the left: the items move to the right.
@@ -149,7 +152,7 @@ describe('Sortable shift', () => {
 	});
 
 	it('finds the target in the rects of the pick-up, not in the shifted items', async () => {
-		render(SortableTest, { shifted: true });
+		await render(SortableTest, { shifted: true });
 
 		const item = byTestId('item-a');
 		const point = below(byTestId('item-b'));
@@ -168,7 +171,7 @@ describe('Sortable shift', () => {
 	});
 
 	it('clears the shifts at the drop and at a cancel', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-c')));
@@ -183,7 +186,7 @@ describe('Sortable shift', () => {
 
 describe('Sortable shift with the keyboard', () => {
 	it('shifts the items as a pointer does, and moves the item to the target', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		const a = byTestId('item-a').getBoundingClientRect();
 		byTestId('item-b').focus();
@@ -224,7 +227,7 @@ describe('Sortable shift with the keyboard', () => {
 
 	it('keeps the offset of the item until the end of onDragEnd', async () => {
 		const seen: string[] = [];
-		render(SortableTest, {
+		await render(SortableTest, {
 			onDragEnd: () => seen.push(byTestId('item-a').style.getPropertyValue('--sortable-drag-y'))
 		});
 
@@ -245,7 +248,7 @@ describe('Sortable shift in a nested Sortable', () => {
 
 	/** Drags item a before item x: item x and the second list make room for it. */
 	async function dragBeforeX() {
-		render(SortableNestedTest);
+		await render(SortableNestedTest);
 		const item = byTestId('item-a');
 		const point = above(byTestId('item-x'));
 		await startDrag(item, point);

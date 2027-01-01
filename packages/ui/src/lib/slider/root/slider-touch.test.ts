@@ -54,7 +54,7 @@ async function touchDrag(target: HTMLElement, [dx, dy]: [number, number]) {
 
 describe.skipIf(server.browser !== 'chromium')('Slider, on a real touch', () => {
 	async function mount(props: Record<string, unknown>) {
-		render(SliderTest, props);
+		await render(SliderTest, props);
 		spacer = document.createElement('div');
 		spacer.style.height = '3000px';
 		document.body.append(spacer);

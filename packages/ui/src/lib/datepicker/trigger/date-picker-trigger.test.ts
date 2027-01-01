@@ -12,14 +12,14 @@ describe('DatePicker.Trigger', () => {
 	});
 
 	it('has aria-haspopup="dialog"', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		expect(trigger.element()?.getAttribute('aria-haspopup')).toBe('dialog');
 	});
 
 	it('toggles aria-expanded when clicked', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 		const triggerElement = trigger.element();
 
@@ -29,7 +29,7 @@ describe('DatePicker.Trigger', () => {
 	});
 
 	it('sets data-pressed while the trigger pointer is held before opening', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 		const triggerElement = trigger.element();
 
@@ -47,7 +47,7 @@ describe('DatePicker.Trigger', () => {
 	});
 
 	it('does not focus date input segments when clicked with mouse', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -58,7 +58,7 @@ describe('DatePicker.Trigger', () => {
 	});
 
 	it('moves focus to last segment with ArrowLeft', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		trigger.element()?.focus();
@@ -73,7 +73,7 @@ describe('DatePicker.Trigger', () => {
 	});
 
 	it('does not open when disabled', async () => {
-		const screen = render(DatePickerTest, { disabled: true });
+		const screen = await render(DatePickerTest, { disabled: true });
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		trigger.element()?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -84,7 +84,7 @@ describe('DatePicker.Trigger', () => {
 	});
 
 	it('is not rendered when readOnly', async () => {
-		render(DatePickerTest, { readonly: true });
+		await render(DatePickerTest, { readonly: true });
 
 		expect(document.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
@@ -97,7 +97,7 @@ describe('DatePicker.Trigger', () => {
 		const onError = (event: ErrorEvent) => errors.push(String(event.message));
 		window.addEventListener('error', onError);
 		try {
-			const screen = render(DatePickerTest);
+			const screen = await render(DatePickerTest);
 			const trigger = screen.getByRole('button', { name: 'Open calendar' });
 			await trigger.click();
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -118,27 +118,27 @@ describe('Trigger names of the pickers', () => {
 		document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.getAttribute('aria-label');
 
 	it('names an icon-only trigger in the locale of the picker', async () => {
-		render(IconTriggers, { locale: 'es-ES' });
+		await render(IconTriggers, { locale: 'es-ES' });
 		await expect.poll(() => name('date')).toBe('Elegir fecha');
 		expect(name('range')).toBe('Elegir fecha');
 		expect(name('time')).toBe('Elegir hora');
 	});
 
 	it('names an icon-only trigger in English with no locale of its own', async () => {
-		render(IconTriggers);
+		await render(IconTriggers);
 		await expect.poll(() => name('date')).toBe('Choose date');
 		expect(name('time')).toBe('Choose time');
 	});
 
 	it('keeps the name that the consumer gives', async () => {
-		render(IconTriggers, { label: 'Pick a day' });
+		await render(IconTriggers, { label: 'Pick a day' });
 		await expect.poll(() => name('date')).toBe('Pick a day');
 		expect(name('range')).toBe('Pick a day');
 		expect(name('time')).toBe('Pick a day');
 	});
 
 	it('leaves a trigger that has text with its text as the name', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' }).element();
 		expect(trigger.hasAttribute('aria-label')).toBe(false);
 	});
@@ -150,7 +150,7 @@ describe('Trigger name that follows the content', () => {
 	it.each(['img', 'svg', 'inner'] as const)(
 		'gives no default when the content names itself (%s)',
 		async (content) => {
-			render(ContentTest, { content });
+			await render(ContentTest, { content });
 			// The default is set once the button is in the page; wait for the frame.
 			await new Promise((resolve) => setTimeout(resolve, 50));
 			expect(trigger().hasAttribute('aria-label')).toBe(false);
@@ -158,7 +158,7 @@ describe('Trigger name that follows the content', () => {
 	);
 
 	it('names an empty trigger, and drops the name when the date shows up', async () => {
-		const screen = render(ContentTest, { content: 'later', shown: false });
+		const screen = await render(ContentTest, { content: 'later', shown: false });
 		await expect.poll(() => trigger().getAttribute('aria-label')).toBe('Choose date');
 
 		await screen.rerender({ content: 'later', shown: true });

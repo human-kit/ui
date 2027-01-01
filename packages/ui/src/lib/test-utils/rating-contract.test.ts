@@ -16,7 +16,7 @@ describe('rating', () => {
 		['readonly', { readonly: true }],
 		['required', { required: true }]
 	] as const)('has no axe violation with %s', async (_name, props) => {
-		render(Rating, { defaultValue: 3, ...props });
+		await render(Rating, { defaultValue: 3, ...props });
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -24,7 +24,7 @@ describe('rating', () => {
 		['whole items', {}, 'radiogroup'],
 		['half items', { precision: 0.5 }, 'slider']
 	] as const)('has the role of %s', async (_name, props, role) => {
-		render(Rating, { defaultValue: 3, ...props });
+		await render(Rating, { defaultValue: 3, ...props });
 		expect(
 			byId('root').getAttribute('role') ??
 				byId('root').querySelector(`[role="${role}"]`)?.getAttribute('role')
@@ -37,20 +37,20 @@ describe('rating', () => {
 		['a click on the last item', 4, 5]
 	])('sets the value with %s', async (_name, index, expected) => {
 		const onChange = vi.fn();
-		render(Rating, { onChange });
+		await render(Rating, { onChange });
 		await userEvent.click(byId(`item-${index}`));
 		await expect.poll(() => onChange.mock.lastCall?.[0]).toBe(expected);
 		expect(hidden().value).toBe(String(expected));
 	});
 
 	it('clears the value with a second click on the same item when allowClear is on', async () => {
-		render(Rating, { defaultValue: 3 });
+		await render(Rating, { defaultValue: 3 });
 		await userEvent.click(byId('item-2'));
 		await expect.poll(() => hidden().value).toBe('0');
 	});
 
 	it('keeps the value with a second click when allowClear is off', async () => {
-		render(Rating, { defaultValue: 3, allowClear: false });
+		await render(Rating, { defaultValue: 3, allowClear: false });
 		await userEvent.click(byId('item-2'));
 		await settle();
 		expect(hidden().value).toBe('3');
@@ -66,14 +66,14 @@ describe('rating', () => {
 		['Delete', '{Delete}', 0],
 		['Backspace', '{Backspace}', 0]
 	])('moves from 3 with %s', async (_name, keys, expected) => {
-		render(Rating, { defaultValue: 3 });
+		await render(Rating, { defaultValue: 3 });
 		(document.querySelector('[role="radio"][aria-checked="true"]') as HTMLElement).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => hidden().value).toBe(String(expected));
 	});
 
 	it('follows the text direction with the horizontal arrows', async () => {
-		render(Rating, { defaultValue: 3, dir: 'rtl' });
+		await render(Rating, { defaultValue: 3, dir: 'rtl' });
 		(document.querySelector('[role="radio"][aria-checked="true"]') as HTMLElement).focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(() => hidden().value).toBe('2');
@@ -83,7 +83,7 @@ describe('rating', () => {
 		['ArrowRight', '{ArrowRight}', 3.5],
 		['ArrowLeft', '{ArrowLeft}', 2.5]
 	])('steps by the precision with %s', async (_name, keys, expected) => {
-		render(Rating, { defaultValue: 3, precision: 0.5 });
+		await render(Rating, { defaultValue: 3, precision: 0.5 });
 		(document.querySelector('[role="slider"]') as HTMLElement).focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => hidden().value).toBe(String(expected));
@@ -94,7 +94,7 @@ describe('rating', () => {
 		['readonly', { readonly: true }]
 	])('ignores clicks and keys when it is %s', async (_name, props) => {
 		const onChange = vi.fn();
-		render(Rating, { defaultValue: 3, onChange, ...props });
+		await render(Rating, { defaultValue: 3, onChange, ...props });
 		for (const type of ['pointerdown', 'pointerup', 'click']) {
 			byId('item-4').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1 }));
 		}
@@ -107,7 +107,7 @@ describe('rating', () => {
 
 	it('shows the value of the owner and lets it refuse a change', async () => {
 		const onChange = vi.fn();
-		render(Rating, { value: 2, controlledValue: true, onChange });
+		await render(Rating, { value: 2, controlledValue: true, onChange });
 		expect(hidden().value).toBe('2');
 		await userEvent.click(byId('item-4'));
 		await expect.poll(() => onChange.mock.lastCall?.[0]).toBe(5);
@@ -115,7 +115,7 @@ describe('rating', () => {
 	});
 
 	it('writes the value in the output', async () => {
-		render(Rating, { defaultValue: 4 });
+		await render(Rating, { defaultValue: 4 });
 		expect(byId('output').textContent).toContain('4');
 	});
 
@@ -123,7 +123,7 @@ describe('rating', () => {
 		['one item', 1],
 		['ten items', 10]
 	])('draws %s', async (_name, count) => {
-		render(Rating, { count, defaultValue: 1 });
+		await render(Rating, { count, defaultValue: 1 });
 		expect(document.querySelectorAll('[data-testid^="item-"]').length).toBe(count);
 	});
 });

@@ -31,7 +31,7 @@ describe('Chart: a chart without values has no domain', () => {
 		['only missing values, time', { data: missing, xScale: { type: scaleTime } }],
 		['no rows, a mark with its own data', { data: [], own: true }]
 	])('draws no tick, label or grid line: %s', async (_, props) => {
-		render(ValuesTest, props);
+		await render(ValuesTest, props);
 		await settle();
 		expect(ticks()).toBe(0);
 		expect(document.querySelector('figure')!.outerHTML).not.toContain('NaN');
@@ -40,7 +40,7 @@ describe('Chart: a chart without values has no domain', () => {
 	});
 
 	it('draws the ticks of a domain that the consumer gives', async () => {
-		render(ValuesTest, { data: [], yScale: { domain: [0, 10] } });
+		await render(ValuesTest, { data: [], yScale: { domain: [0, 10] } });
 		await settle();
 		expect(labels('left')).toContain('10');
 		expect(labels('bottom')).toEqual([]);

@@ -25,7 +25,7 @@ function countEffects(top: EffectNode) {
 
 async function effects(count: number, plain: boolean) {
 	let tree: EffectNode | undefined;
-	const view = render(DataGridCellEffectsTest, {
+	const view = await render(DataGridCellEffectsTest, {
 		count,
 		plain,
 		findTop: () => {

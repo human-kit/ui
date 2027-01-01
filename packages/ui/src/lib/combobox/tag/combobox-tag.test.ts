@@ -6,21 +6,21 @@ import ComboBoxMultiselectTest from '../root/combobox-multiselect-test.svelte';
 describe('ComboBox.Tag', () => {
 	describe('Rendering', () => {
 		it('renders with role="listitem"', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 
 			const tag = screen.getByRole('listitem');
 			await expect.element(tag).toBeInTheDocument();
 		});
 
 		it('has data-tag-id attribute', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 
 			const tag = screen.getByRole('listitem');
 			await expect.element(tag).toHaveAttribute('data-tag-id', 'apple');
 		});
 
 		it('uses virtual focus (no tabindex)', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 
 			const tag = screen.getByRole('listitem');
 			await expect.element(tag).not.toHaveAttribute('tabindex');
@@ -29,7 +29,7 @@ describe('ComboBox.Tag', () => {
 
 	describe('Assistive Technology Exposure', () => {
 		it('gives each tag a deterministic id derived from its value', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
 
 			const tags = screen.container.querySelectorAll<HTMLElement>('[data-tag-id]');
 			expect(tags[0].id).toMatch(/^combobox-tag-.+-apple$/);
@@ -40,7 +40,7 @@ describe('ComboBox.Tag', () => {
 
 		it('points aria-activedescendant at the last tag on ArrowLeft and removes it with Delete', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(ComboBoxMultiselectTest, {
+			const screen = await render(ComboBoxMultiselectTest, {
 				value: ['apple', 'banana'],
 				onValueChange
 			});
@@ -74,7 +74,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('clears the tag reference from aria-activedescendant when virtual focus returns to the input', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -91,7 +91,7 @@ describe('ComboBox.Tag', () => {
 
 	describe('Virtual Focus Navigation', () => {
 		it('navigates to previous tag on ArrowLeft', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
 			const input = screen.getByRole('combobox');
 
 			// Focus input and navigate to last tag
@@ -112,7 +112,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('navigates to next tag on ArrowRight', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
 			const input = screen.getByRole('combobox');
 
 			// Focus input and navigate to first tag (ArrowLeft twice)
@@ -133,7 +133,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('clears virtual focus on ArrowRight from last tag', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Navigate to the only tag
@@ -151,7 +151,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('opens popover on ArrowDown from virtually focused tag', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Navigate to tag
@@ -169,7 +169,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('opens popover on ArrowUp from virtually focused tag', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Navigate to tag
@@ -188,7 +188,7 @@ describe('ComboBox.Tag', () => {
 
 		it('removes tag on Delete key', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(ComboBoxMultiselectTest, {
+			const screen = await render(ComboBoxMultiselectTest, {
 				value: ['apple', 'banana'],
 				onValueChange
 			});
@@ -207,7 +207,7 @@ describe('ComboBox.Tag', () => {
 
 		it('removes tag on Backspace key', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(ComboBoxMultiselectTest, {
+			const screen = await render(ComboBoxMultiselectTest, {
 				value: ['apple', 'banana'],
 				onValueChange
 			});
@@ -225,7 +225,9 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('virtually focuses next tag after deletion', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana', 'cherry'] });
+			const screen = await render(ComboBoxMultiselectTest, {
+				value: ['apple', 'banana', 'cherry']
+			});
 			const input = screen.getByRole('combobox');
 
 			// Navigate to first tag (ArrowLeft 3 times)
@@ -245,7 +247,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('clears virtual focus after deleting last remaining tag', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Navigate to the tag
@@ -265,7 +267,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('clears virtual focus and types in input on character key', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
 			const input = screen.getByRole('combobox');
 
 			// Navigate to a tag
@@ -284,11 +286,11 @@ describe('ComboBox.Tag', () => {
 	});
 
 	describe('Right to left', () => {
-		function setup(value: string[], inputDir?: string) {
+		async function setup(value: string[], inputDir?: string) {
 			const wrapper = document.body.appendChild(document.createElement('div'));
 			wrapper.dir = 'rtl';
 			onTestFinished(() => wrapper.remove());
-			render(ComboBoxMultiselectTest, { target: wrapper, props: { value } });
+			await render(ComboBoxMultiselectTest, { target: wrapper, props: { value } });
 			const input = wrapper.querySelector('input') as HTMLInputElement;
 			if (inputDir) input.dir = inputDir;
 			input.focus();
@@ -300,7 +302,7 @@ describe('ComboBox.Tag', () => {
 		}
 
 		it('goes to the tags with the right arrow, and back with the left arrow', async () => {
-			const { focusedTag } = setup(['apple', 'banana']);
+			const { focusedTag } = await setup(['apple', 'banana']);
 
 			await userEvent.keyboard('{ArrowLeft}');
 			expect(focusedTag()).toBeUndefined();
@@ -317,7 +319,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('goes to the tags only from the start of the text', async () => {
-			const { input, focusedTag } = setup(['apple']);
+			const { input, focusedTag } = await setup(['apple']);
 			await userEvent.keyboard('שלום');
 
 			input.setSelectionRange(1, 1);
@@ -335,7 +337,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('follows the direction of the input while it has text', async () => {
-			const { input, focusedTag } = setup(['apple'], 'ltr');
+			const { input, focusedTag } = await setup(['apple'], 'ltr');
 			await userEvent.keyboard('test');
 
 			input.setSelectionRange(0, 0);
@@ -348,7 +350,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('removes the last tag, and the focused tag, with Backspace', async () => {
-			const { tagIds, focusedTag } = setup(['apple', 'banana', 'cherry']);
+			const { tagIds, focusedTag } = await setup(['apple', 'banana', 'cherry']);
 
 			await userEvent.keyboard('{Backspace}');
 			await expect.poll(tagIds).toEqual(['apple', 'banana']);
@@ -362,7 +364,7 @@ describe('ComboBox.Tag', () => {
 
 	describe('Input to Tags Navigation', () => {
 		it('virtually focuses last tag on ArrowLeft when cursor is at input start', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
 			const input = screen.getByRole('combobox');
 
 			// Focus input (cursor at start)
@@ -380,7 +382,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('does not virtually focus tag on ArrowLeft when cursor is not at start', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// Type something and focus input
@@ -401,7 +403,7 @@ describe('ComboBox.Tag', () => {
 		});
 
 		it('does not focus tag on click (virtual focus only via arrows)', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 			const input = screen.getByRole('combobox');
 
 			// First focus the input

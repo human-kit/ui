@@ -27,7 +27,7 @@ afterEach(() => {
 
 describe('Reasoning.StepLabel', () => {
 	it('shows the label, and shimmers only while the step runs', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [{ id: 'a', status: 'running', label: 'Searching' }]
 		});
@@ -51,7 +51,7 @@ describe('Reasoning.StepLabel', () => {
 	it('stops the shimmer under reduced motion, and the elapsed time still counts', async () => {
 		mockReducedMotion(true);
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			streaming: true,
 			steps: [{ id: 'a', status: 'running', label: 'Searching' }]

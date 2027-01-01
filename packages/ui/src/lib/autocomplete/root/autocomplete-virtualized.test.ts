@@ -24,7 +24,7 @@ function isInView(text: string) {
 }
 
 async function setup(props: Record<string, unknown> = {}) {
-	render(AutocompleteVirtualizedTest, props);
+	await render(AutocompleteVirtualizedTest, props);
 	await expect.poll(() => options().length).toBeGreaterThan(0);
 	await userEvent.click(input());
 }
@@ -111,7 +111,7 @@ describe('Autocomplete (virtualized)', () => {
 	});
 
 	it('does not take with Enter a highlighted row that became disabled', async () => {
-		const screen = render(AutocompleteVirtualizedTest);
+		const screen = await render(AutocompleteVirtualizedTest);
 		await expect.poll(() => options().length).toBeGreaterThan(0);
 		await userEvent.click(input());
 		const selected = () => document.querySelector('[data-testid="selected"]')!.textContent;

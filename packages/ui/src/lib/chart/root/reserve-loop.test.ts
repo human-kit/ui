@@ -15,14 +15,14 @@ describe('the margins that the parts ask for', () => {
 	// 598 px wide, and the part asks for 8. Without a way out, the margin flips at each pass
 	// until Svelte stops the updates with effect_update_depth_exceeded.
 	it('settle on the larger margin when a measure flips between two values', async () => {
-		render(ReserveLoopTest);
+		await render(ReserveLoopTest);
 		flushSync();
 		await settle();
 		expect(range()).toBe('30,628');
 	});
 
 	it('settle again after a change of the width', async () => {
-		const screen = render(ReserveLoopTest, { width: 700 });
+		const screen = await render(ReserveLoopTest, { width: 700 });
 		await settle();
 		// 662 px wide: the part asks for 12, and the plot stays wide.
 		expect(range()).toBe('30,688');

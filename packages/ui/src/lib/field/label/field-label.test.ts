@@ -10,7 +10,7 @@ const input = () => element('input') as HTMLInputElement;
 
 describe('Field.Label', () => {
 	it('gives the label to the first control, and an id to each one', async () => {
-		render(FieldTest, { second: true });
+		await render(FieldTest, { second: true });
 		await tick();
 		expect(element('second').id).not.toBe(input().id);
 		await userEvent.click(element('label'));
@@ -18,19 +18,19 @@ describe('Field.Label', () => {
 	});
 
 	it('gives the label to a control that replaces the first one', async () => {
-		const screen = render(FieldTest, {});
+		const screen = await render(FieldTest, {});
 		await screen.rerender({ swap: true });
 		await tick();
 		expect((element('label') as HTMLLabelElement).htmlFor).toBe(element('swapped').id);
 	});
 
 	it('points at a native control with `for`', async () => {
-		render(FieldControlsTest, { control: 'Input' });
+		await render(FieldControlsTest, { control: 'Input' });
 		expect((element('label') as HTMLLabelElement).control?.id).toBe('control');
 	});
 
 	it('has no `for` in front of a set, and still moves the focus to it', async () => {
-		render(FieldControlsTest, { control: 'RadioGroup' });
+		await render(FieldControlsTest, { control: 'RadioGroup' });
 		await tick();
 		expect(element('label').hasAttribute('for')).toBe(false);
 		expect(document.getElementById('control')?.getAttribute('role')).toBe('radiogroup');

@@ -27,8 +27,8 @@ function getValueOutput(): string | null {
 }
 
 describe('SearchField', () => {
-	it('makes a searchbox that the label names', () => {
-		const screen = render(SearchFieldTest);
+	it('makes a searchbox that the label names', async () => {
+		const screen = await render(SearchFieldTest);
 		const input = screen.getByRole('searchbox', { name: 'Search' }).element() as HTMLInputElement;
 
 		expect(input).toBe(getInput());
@@ -37,8 +37,8 @@ describe('SearchField', () => {
 		expect(getRoot().getAttribute('data-search-field-root')).toBe('true');
 	});
 
-	it('gives the clear button a name, keeps it out of the tab order, and points it at the input', () => {
-		render(SearchFieldTest, { defaultValue: 'cats' });
+	it('gives the clear button a name, keeps it out of the tab order, and points it at the input', async () => {
+		await render(SearchFieldTest, { defaultValue: 'cats' });
 		const clear = getClear();
 
 		expect(clear.getAttribute('aria-label')).toBe('Clear search');
@@ -46,19 +46,19 @@ describe('SearchField', () => {
 		expect(clear.getAttribute('aria-controls')).toBe(getInput().id);
 	});
 
-	it('translates the name of the clear button with the locale', () => {
-		render(SearchFieldTest, { defaultValue: 'gatos', locale: 'es-AR' });
+	it('translates the name of the clear button with the locale', async () => {
+		await render(SearchFieldTest, { defaultValue: 'gatos', locale: 'es-AR' });
 		expect(getClear().getAttribute('aria-label')).toBe('Borrar búsqueda');
 	});
 
-	it('lets an aria-label replace the name of the clear button', () => {
-		render(SearchFieldTest, { defaultValue: 'cats', clearLabel: 'Reset filter' });
+	it('lets an aria-label replace the name of the clear button', async () => {
+		await render(SearchFieldTest, { defaultValue: 'cats', clearLabel: 'Reset filter' });
 		expect(getClear().getAttribute('aria-label')).toBe('Reset filter');
 	});
 
 	it('writes the typed text to bind:value and calls onChange', async () => {
 		const onChange = vi.fn();
-		render(SearchFieldTest, { onChange });
+		await render(SearchFieldTest, { onChange });
 		expect(getRoot().getAttribute('data-empty')).toBe('true');
 
 		await userEvent.type(getInput(), 'cat');
@@ -70,7 +70,7 @@ describe('SearchField', () => {
 	});
 
 	it('shows a value that the parent sets', async () => {
-		const screen = render(SearchFieldTest, { defaultValue: 'cats' });
+		const screen = await render(SearchFieldTest, { defaultValue: 'cats' });
 		expect(getInput().value).toBe('cats');
 
 		await screen.getByRole('button', { name: 'Set value' }).click();
@@ -82,7 +82,7 @@ describe('SearchField', () => {
 		const onClear = vi.fn();
 		const onChange = vi.fn();
 		const onOuterKeyDown = vi.fn();
-		render(SearchFieldTest, { defaultValue: 'cats', onClear, onChange, onOuterKeyDown });
+		await render(SearchFieldTest, { defaultValue: 'cats', onClear, onChange, onOuterKeyDown });
 
 		getInput().focus();
 		await userEvent.keyboard('{Escape}');
@@ -100,7 +100,7 @@ describe('SearchField', () => {
 	it('lets Escape go on when the field is already empty', async () => {
 		const onClear = vi.fn();
 		const onOuterKeyDown = vi.fn();
-		render(SearchFieldTest, { onClear, onOuterKeyDown });
+		await render(SearchFieldTest, { onClear, onOuterKeyDown });
 
 		getInput().focus();
 		await userEvent.keyboard('{Escape}');
@@ -111,7 +111,7 @@ describe('SearchField', () => {
 
 	it('empties a value that a script wrote to the input', async () => {
 		const onClear = vi.fn();
-		render(SearchFieldTest, { onClear });
+		await render(SearchFieldTest, { onClear });
 		const input = getInput();
 
 		input.focus();
@@ -122,9 +122,9 @@ describe('SearchField', () => {
 		expect(onClear).toHaveBeenCalledTimes(1);
 	});
 
-	it('does not empty the field on an Escape that ends an IME composition', () => {
+	it('does not empty the field on an Escape that ends an IME composition', async () => {
 		const onClear = vi.fn();
-		render(SearchFieldTest, { defaultValue: 'かな', onClear });
+		await render(SearchFieldTest, { defaultValue: 'かな', onClear });
 		const input = getInput();
 
 		input.focus();
@@ -143,7 +143,7 @@ describe('SearchField', () => {
 
 	it('calls onSubmit with the text on Enter, and the form also submits', async () => {
 		const onSubmit = vi.fn();
-		render(SearchFieldTest, { defaultValue: 'cats', name: 'q', onSubmit });
+		await render(SearchFieldTest, { defaultValue: 'cats', name: 'q', onSubmit });
 
 		getInput().focus();
 		await userEvent.keyboard('{Enter}');
@@ -156,7 +156,7 @@ describe('SearchField', () => {
 
 	it('empties the field with the clear button and keeps the focus in the input', async () => {
 		const onClear = vi.fn();
-		render(SearchFieldTest, { defaultValue: 'cats', onClear });
+		await render(SearchFieldTest, { defaultValue: 'cats', onClear });
 
 		getInput().focus();
 		await userEvent.click(getClear());
@@ -168,7 +168,7 @@ describe('SearchField', () => {
 	});
 
 	it('puts the focus in the input after a press on the clear button from outside', async () => {
-		const screen = render(SearchFieldTest, { defaultValue: 'cats' });
+		const screen = await render(SearchFieldTest, { defaultValue: 'cats' });
 
 		await screen.getByRole('button', { name: 'Before' }).click();
 		await userEvent.click(getClear());
@@ -177,7 +177,7 @@ describe('SearchField', () => {
 	});
 
 	it('disables the clear button while the field is empty', async () => {
-		render(SearchFieldTest);
+		await render(SearchFieldTest);
 		expect(getClear().disabled).toBe(true);
 		expect(getClear().getAttribute('data-empty')).toBe('true');
 
@@ -189,7 +189,7 @@ describe('SearchField', () => {
 	it('keeps the text in a read-only field', async () => {
 		const onClear = vi.fn();
 		const onSubmit = vi.fn();
-		render(SearchFieldTest, { defaultValue: 'cats', readonly: true, onClear, onSubmit });
+		await render(SearchFieldTest, { defaultValue: 'cats', readonly: true, onClear, onSubmit });
 		const input = getInput();
 
 		expect(input.readOnly).toBe(true);
@@ -205,8 +205,8 @@ describe('SearchField', () => {
 		expect(onSubmit).not.toHaveBeenCalled();
 	});
 
-	it('disables the input and the clear button', () => {
-		render(SearchFieldTest, { defaultValue: 'cats', disabled: true });
+	it('disables the input and the clear button', async () => {
+		await render(SearchFieldTest, { defaultValue: 'cats', disabled: true });
 
 		expect(getInput().disabled).toBe(true);
 		expect(getClear().disabled).toBe(true);
@@ -216,8 +216,8 @@ describe('SearchField', () => {
 		);
 	});
 
-	it('sets required and invalid on the input', () => {
-		render(SearchFieldTest, { required: true, invalid: true });
+	it('sets required and invalid on the input', async () => {
+		await render(SearchFieldTest, { required: true, invalid: true });
 		const input = getInput();
 
 		expect(input.required).toBe(true);
@@ -228,7 +228,7 @@ describe('SearchField', () => {
 	});
 
 	it('puts the text back to defaultValue on a form reset', async () => {
-		const screen = render(SearchFieldTest, { defaultValue: 'cats', name: 'q' });
+		const screen = await render(SearchFieldTest, { defaultValue: 'cats', name: 'q' });
 
 		await userEvent.clear(getInput());
 		await userEvent.type(getInput(), 'dogs');
@@ -240,15 +240,15 @@ describe('SearchField', () => {
 		expect(getInput().value).toBe('cats');
 	});
 
-	it('rejects a part with no root', () => {
-		expect(() => render(SearchFieldOrphanTest)).toThrowError(
+	it('rejects a part with no root', async () => {
+		await expect(render(SearchFieldOrphanTest)).rejects.toThrowError(
 			/SearchField.Input must be used within SearchField.Root/
 		);
 	});
 
 	describe('focus state', () => {
 		it('shows the focus ring on the input and the root after a Tab', async () => {
-			const screen = render(SearchFieldTest);
+			const screen = await render(SearchFieldTest);
 
 			await screen.getByRole('button', { name: 'Before' }).click();
 			await userEvent.keyboard('{Tab}');
@@ -266,7 +266,7 @@ describe('SearchField', () => {
 		});
 
 		it('shows no focus ring after a pointer press', async () => {
-			render(SearchFieldTest);
+			await render(SearchFieldTest);
 
 			await userEvent.click(getInput());
 
@@ -277,7 +277,7 @@ describe('SearchField', () => {
 		});
 
 		it('shows the focus ring when a key press follows a pointer press', async () => {
-			render(SearchFieldTest);
+			await render(SearchFieldTest);
 
 			await userEvent.click(getInput());
 			await expect.poll(() => getInput().getAttribute('data-focused')).toBe('true');
@@ -289,7 +289,7 @@ describe('SearchField', () => {
 		});
 
 		it('keeps the root focus state while the clear button gets a press', async () => {
-			render(SearchFieldTest, { defaultValue: 'cats' });
+			await render(SearchFieldTest, { defaultValue: 'cats' });
 
 			await userEvent.click(getInput());
 			await userEvent.click(getClear());
@@ -299,7 +299,7 @@ describe('SearchField', () => {
 		});
 
 		it('removes the focus state when the focus leaves the field', async () => {
-			const screen = render(SearchFieldTest);
+			const screen = await render(SearchFieldTest);
 
 			await userEvent.click(getInput());
 			await screen.getByRole('button', { name: 'Submit' }).click();

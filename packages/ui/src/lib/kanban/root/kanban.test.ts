@@ -41,7 +41,7 @@ beforeEach(async () => {
 describe('Kanban cards', () => {
 	it('reorders the cards of a column, and writes the move into the columns', async () => {
 		const moves: KanbanMoveDetails[] = [];
-		render(KanbanTest, { onMove: (details) => moves.push(details) });
+		await render(KanbanTest, { onMove: (details) => moves.push(details) });
 
 		await dragTo(byTestId('card-a'), below(byTestId('card-c')));
 
@@ -59,7 +59,7 @@ describe('Kanban cards', () => {
 
 	it('moves a card to another column', async () => {
 		const ends: KanbanDragEndDetails[] = [];
-		render(KanbanTest, { onDragEnd: (details) => ends.push(details) });
+		await render(KanbanTest, { onDragEnd: (details) => ends.push(details) });
 
 		await dragTo(byTestId('card-b'), below(byTestId('card-e')));
 
@@ -75,7 +75,7 @@ describe('Kanban cards', () => {
 	});
 
 	it('shows the column under a dragged card, and the count of each column', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		await startDrag(byTestId('card-a'), center(byTestId('list-done')));
 		expect(byTestId('column-done').getAttribute('data-over')).toBe('true');
@@ -89,7 +89,7 @@ describe('Kanban cards', () => {
 	});
 
 	it('moves a card grabbed at its edge to the column that holds most of it', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const card = byTestId('card-a');
 		const { width } = card.getBoundingClientRect();
@@ -108,7 +108,7 @@ describe('Kanban cards', () => {
 	});
 
 	it('starts no column drag from a press on a card, also without a header', async () => {
-		render(KanbanTest, { withHeaders: false });
+		await render(KanbanTest, { withHeaders: false });
 
 		await dragTo(byTestId('card-a'), below(byTestId('card-d')));
 
@@ -118,7 +118,7 @@ describe('Kanban cards', () => {
 
 	it('leaves the columns to your code with controlledColumns', async () => {
 		const onMove = vi.fn();
-		render(KanbanTest, { controlledColumns: true, onMove });
+		await render(KanbanTest, { controlledColumns: true, onMove });
 
 		await dragTo(byTestId('card-a'), below(byTestId('card-e')));
 
@@ -130,7 +130,7 @@ describe('Kanban cards', () => {
 describe('Kanban columns', () => {
 	it('moves a column by its header, also over the cards of other columns', async () => {
 		const moves: KanbanMoveDetails[] = [];
-		render(KanbanTest, { onMove: (details) => moves.push(details) });
+		await render(KanbanTest, { onMove: (details) => moves.push(details) });
 
 		// The pointer ends over the cards of the last column: the board still takes the column.
 		await dragTo(byTestId('header-todo'), rightOf(byTestId('card-e')));
@@ -150,7 +150,7 @@ describe('Kanban columns', () => {
 	});
 
 	it('gives the cards of a shifted column no shift of the column', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const point = rightOf(byTestId('column-doing'));
 		await startDrag(byTestId('header-todo'), point);
@@ -166,7 +166,7 @@ describe('Kanban columns', () => {
 	});
 
 	it('shifts the other columns during a column drag', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		// The point comes before the drag: the shift moves the column away from it.
 		const point = rightOf(byTestId('column-doing'));
@@ -180,7 +180,7 @@ describe('Kanban columns', () => {
 	});
 
 	it('names the header after the column, and moves the column with the keyboard', async () => {
-		const screen = render(KanbanTest);
+		const screen = await render(KanbanTest);
 
 		const header = screen.getByRole('button', { name: 'Move To do' });
 		expect(header.element()).toBe(byTestId('header-todo'));
@@ -201,7 +201,7 @@ describe('Kanban columns', () => {
 describe('Kanban keyboard', () => {
 	it('moves a card across columns and back with the keyboard, and keeps the focus on it', async () => {
 		const moves: KanbanMoveDetails[] = [];
-		render(KanbanTest, { onMove: (details) => moves.push(details) });
+		await render(KanbanTest, { onMove: (details) => moves.push(details) });
 
 		byTestId('card-b').focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -230,7 +230,7 @@ describe('Kanban keyboard', () => {
 	});
 
 	it('cancels a keyboard drag with Escape', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		byTestId('card-a').focus();
 		await userEvent.keyboard(' {ArrowRight}{Escape}');
@@ -243,7 +243,7 @@ describe('Kanban keyboard', () => {
 
 describe('Kanban constraints', () => {
 	it('shows a full column, and refuses a card there (WIP limit)', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		expect(byTestId('column-doing').hasAttribute('data-full')).toBe(false);
 		await dragTo(byTestId('card-a'), below(byTestId('card-d')));
@@ -270,7 +270,7 @@ describe('Kanban constraints', () => {
 
 	it('locks a column: its cards and the column do not move, and it takes no card', async () => {
 		const onMove = vi.fn();
-		render(KanbanTest, {
+		await render(KanbanTest, {
 			onMove,
 			columns: [
 				{ id: 'todo', title: 'To do', cards: [{ id: 'a', title: 'Alpha' }] },
@@ -292,7 +292,7 @@ describe('Kanban constraints', () => {
 	});
 
 	it('lets another column move past a locked one, which does not move itself', async () => {
-		render(KanbanTest, {
+		await render(KanbanTest, {
 			columns: [
 				{ id: 'todo', title: 'To do', cards: [{ id: 'a', title: 'Alpha' }] },
 				{ id: 'doing', title: 'Doing', locked: true, cards: [{ id: 'd', title: 'Delta' }] },
@@ -306,7 +306,7 @@ describe('Kanban constraints', () => {
 	});
 
 	it('takes only the card types of accepts', async () => {
-		render(KanbanTest, {
+		await render(KanbanTest, {
 			columns: [
 				{
 					id: 'todo',
@@ -330,7 +330,7 @@ describe('Kanban constraints', () => {
 describe('Kanban move targets', () => {
 	it('moves a card to another column from its menu', async () => {
 		const moves: KanbanMoveDetails[] = [];
-		const screen = render(KanbanTest, {
+		const screen = await render(KanbanTest, {
 			withMenus: true,
 			onMove: (details) => moves.push(details)
 		});
@@ -363,7 +363,7 @@ describe('Kanban move targets', () => {
 
 describe('Kanban overlay', () => {
 	it('tells a card from a column in its render state', async () => {
-		render(KanbanTest, { withOverlay: true });
+		await render(KanbanTest, { withOverlay: true });
 
 		await startDrag(byTestId('card-b'), center(byTestId('list-done')));
 		expect(byTestId('overlay-content').textContent).toBe('card:b:todo');
@@ -385,7 +385,7 @@ describe('Kanban drop rect and measure', () => {
 	it('gives the rect of the overlay in onDragEnd', async () => {
 		const ends: KanbanDragEndDetails[] = [];
 		let overlayInCallback: DOMRect | undefined;
-		render(KanbanTest, {
+		await render(KanbanTest, {
 			withOverlay: true,
 			onDragEnd: (details) => {
 				ends.push(details);
@@ -401,7 +401,7 @@ describe('Kanban drop rect and measure', () => {
 	});
 
 	it('finds the target at the place of a card that still runs an animation', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const c = byTestId('card-c').getBoundingClientRect();
 		// A settle animation of the card, from a place far below.
@@ -423,7 +423,7 @@ describe('Kanban drop rect and measure', () => {
 describe('Kanban touch and scroll', () => {
 	it('picks up a card after a long press of a finger', async () => {
 		const onDragStart = vi.fn();
-		render(KanbanTest, { onDragStart, touchDelay: 100 });
+		await render(KanbanTest, { onDragStart, touchDelay: 100 });
 
 		const card = byTestId('card-a');
 		const start = center(card);
@@ -441,7 +441,7 @@ describe('Kanban touch and scroll', () => {
 
 	it('scrolls the header with a swipe of a finger, without a column drag', async () => {
 		const onDragStart = vi.fn();
-		render(KanbanTest, { onDragStart, touchDelay: 100 });
+		await render(KanbanTest, { onDragStart, touchDelay: 100 });
 
 		const header = byTestId('header-todo');
 		expect(header.getAttribute('style') ?? '').not.toContain('touch-action: none');
@@ -455,7 +455,7 @@ describe('Kanban touch and scroll', () => {
 	});
 
 	it('scrolls the board near its edge during a card drag', async () => {
-		render(KanbanTest, { boardWidth: 300 });
+		await render(KanbanTest, { boardWidth: 300 });
 
 		const board = byTestId('board');
 		expect(board.scrollLeft).toBe(0);
@@ -469,7 +469,7 @@ describe('Kanban touch and scroll', () => {
 
 describe('Kanban accessibility', () => {
 	it('is a list of columns, each with a list of cards', async () => {
-		const screen = render(KanbanTest);
+		const screen = await render(KanbanTest);
 
 		expect(screen.getByRole('list', { name: 'Sprint' }).element()).toBe(byTestId('board'));
 		expect(screen.getByRole('list', { name: 'To do' }).element()).toBe(byTestId('list-todo'));
@@ -482,7 +482,7 @@ describe('Kanban accessibility', () => {
 	});
 
 	it('has no axe violation, with menus, and during a drag', async () => {
-		const screen = render(KanbanTest, { withMenus: true, withOverlay: true });
+		const screen = await render(KanbanTest, { withMenus: true, withOverlay: true });
 
 		expect(await axeViolations()).toBe('');
 		await startDrag(byTestId('card-a'), above(byTestId('card-e')));
@@ -496,7 +496,7 @@ describe('Kanban accessibility', () => {
 
 	it('gives the Sortable context, for a composition of your own', async () => {
 		let ctx: SortableRootContext | undefined;
-		render(KanbanTest, { onContext: (context) => (ctx = context) });
+		await render(KanbanTest, { onContext: (context) => (ctx = context) });
 		await tick();
 		if (!ctx) throw new Error('No context');
 
@@ -512,13 +512,13 @@ describe('Kanban dropAnimation', () => {
 				document.querySelectorAll<HTMLElement>('[data-testid^="card-"], [data-testid^="column-"]')
 			).filter((node) => node.getAnimations().length > 0);
 
-		const off = render(KanbanTest);
+		const off = await render(KanbanTest);
 		await dragTo(byTestId('card-a'), center(byTestId('list-done')));
 		expect(order().done).toContain('a');
 		expect(sliding()).toEqual([]);
 		off.unmount();
 
-		render(KanbanTest, { dropAnimation: true });
+		await render(KanbanTest, { dropAnimation: true });
 		await dragTo(byTestId('card-a'), center(byTestId('list-done')));
 		await tick();
 		expect(sliding().length).toBeGreaterThan(0);
@@ -529,7 +529,7 @@ describe('Kanban dropAnimation', () => {
 	it.each([false, true])(
 		'starts each card where it was before a column drop (overlay: %s)',
 		async (withOverlay) => {
-			render(KanbanTest, { dropAnimation: { duration: 4000 }, withOverlay });
+			await render(KanbanTest, { dropAnimation: { duration: 4000 }, withOverlay });
 			const header = byTestId('header-todo');
 			const point = rightOf(byTestId('column-done'));
 			await startDrag(header, point);

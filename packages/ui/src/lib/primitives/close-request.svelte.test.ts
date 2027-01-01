@@ -24,7 +24,7 @@ const isOpen = (label: string) => {
 	return !!node && node.getAttribute('data-state') !== 'closed';
 };
 
-async function press(screen: ReturnType<typeof render>, name: string, label: string) {
+async function press(screen: Awaited<ReturnType<typeof render>>, name: string, label: string) {
 	await screen.getByRole('button', { name, exact: true }).click();
 	await expect.poll(() => isOpen(label)).toBe(true);
 }
@@ -80,7 +80,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 		['Open dialog', 'First'],
 		['Open drawer', 'Drawer']
 	])('closes the layer of "%s", and the next Back is for the page', async (name, label) => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		const page = await watchThePage();
 
 		await press(screen, name, label);
@@ -95,7 +95,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 
 	it('gives the reason of Escape, and no focus ring after a press', async () => {
 		const onPopoverChange = vi.fn();
-		const screen = render(CloseRequestTest, { onPopoverChange });
+		const screen = await render(CloseRequestTest, { onPopoverChange });
 		await press(screen, 'Open dialog', 'First');
 		await press(screen, 'Open popover', 'Popover');
 
@@ -115,7 +115,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 		['Open menu', 'Menu'],
 		['Show countries', 'Country']
 	])('closes the layer of "%s" before the dialog around it', async (name, label) => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		await screen.getByRole('button', { name, exact: true }).click();
 		const upper = () =>
@@ -134,7 +134,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('closes a select before the dialog around it', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		await screen.getByRole('combobox', { name: /Fruit/ }).click();
 		await expect.poll(() => document.querySelector('[data-select-popover]')).toBeTruthy();
@@ -151,7 +151,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	it.skipIf(server.browser !== 'chromium')(
 		'gets no close request from the Escape of an IME composition',
 		async () => {
-			const screen = render(CloseRequestTest);
+			const screen = await render(CloseRequestTest);
 			await press(screen, 'Open dialog', 'First');
 			const field = document.createElement('input');
 			const composing: boolean[] = [];
@@ -177,7 +177,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	);
 
 	it('closes a submenu alone', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		await press(screen, 'Open menu', 'Menu');
 		await screen.getByRole('menuitem', { name: 'More' }).click();
@@ -193,7 +193,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('closes one layer for each Back when no user action opened them', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await screen.rerender({ open: true });
 		await expect.poll(() => isOpen('First')).toBe(true);
 		await screen.rerender({ open: true, nestedOpen: true });
@@ -212,7 +212,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 		['shouldCloseOnEscape is false', { shouldCloseOnEscape: false }],
 		['the owner of the open state refuses the close', { refuses: true }]
 	])('keeps the dialog for one Back for each user action when %s', async (_, props) => {
-		const screen = render(CloseRequestTest, props);
+		const screen = await render(CloseRequestTest, props);
 		const page = await watchThePage();
 		await press(screen, 'Open dialog', 'First');
 
@@ -235,14 +235,14 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('leaves Back to the page for a non-modal drawer that does not close', async () => {
-		const screen = render(CloseRequestTest, { modal: false, shouldCloseOnEscape: false });
+		const screen = await render(CloseRequestTest, { modal: false, shouldCloseOnEscape: false });
 		await press(screen, 'Open drawer', 'Drawer');
 
 		expect(watchers.size).toBe(0);
 	});
 
 	it('gives the Back of an exit animation to the layer below', async () => {
-		const screen = render(CloseRequestTest, { slow: true });
+		const screen = await render(CloseRequestTest, { slow: true });
 		const page = await watchThePage();
 		await press(screen, 'Open dialog', 'First');
 
@@ -257,7 +257,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('closes the dialog below on a second Back during the exit of the upper one', async () => {
-		const screen = render(CloseRequestTest, { slow: true });
+		const screen = await render(CloseRequestTest, { slow: true });
 		await press(screen, 'Open dialog', 'First');
 		await press(screen, 'Open nested', 'Nested');
 
@@ -270,7 +270,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('holds no watcher for a layer that goes away while open', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		await press(screen, 'Open popover', 'Popover');
 		expect(watchers.size).toBe(1);
@@ -282,7 +282,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 
 	// Chrome on Android loses Back on the next page when a page is left with a watcher.
 	it('holds no watcher while the page is away, and takes it back on the return', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 
 		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
@@ -293,7 +293,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('closes the suggestions of a mention before the dialog around them', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		const field = screen.getByRole('textbox', { name: 'Comment' });
 		await field.click();
@@ -313,7 +313,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 	});
 
 	it('closes a native popover in the dialog first', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		await screen.getByRole('button', { name: 'Open native popover' }).click();
 		const native = document.querySelector('[data-testid="native"]')!;
@@ -330,7 +330,7 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 
 describe('Escape with a watcher on the page', () => {
 	it('closes one layer for each press', async () => {
-		const screen = render(CloseRequestTest);
+		const screen = await render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
 		await press(screen, 'Open nested', 'Nested');
 
@@ -344,7 +344,7 @@ describe('Escape with a watcher on the page', () => {
 	});
 
 	it.runIf(isSupported)('does not use up the watcher of a dialog that stays open', async () => {
-		const screen = render(CloseRequestTest, { shouldCloseOnEscape: false });
+		const screen = await render(CloseRequestTest, { shouldCloseOnEscape: false });
 		await press(screen, 'Open dialog', 'First');
 
 		await pressEscape();
@@ -355,7 +355,7 @@ describe('Escape with a watcher on the page', () => {
 	});
 
 	it('still reaches a native popover in a dialog that stays open', async () => {
-		const screen = render(CloseRequestTest, { shouldCloseOnEscape: false });
+		const screen = await render(CloseRequestTest, { shouldCloseOnEscape: false });
 		await press(screen, 'Open dialog', 'First');
 		await screen.getByRole('button', { name: 'Open native popover' }).click();
 		const native = document.querySelector('[data-testid="native"]')!;
@@ -372,7 +372,7 @@ describe('A browser without CloseWatcher', () => {
 		const spied = host.CloseWatcher;
 		host.CloseWatcher = undefined;
 		try {
-			const screen = render(CloseRequestTest);
+			const screen = await render(CloseRequestTest);
 			await press(screen, 'Open dialog', 'First');
 			await press(screen, 'Open popover', 'Popover');
 

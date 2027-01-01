@@ -8,8 +8,8 @@ function separator() {
 }
 
 describe('Separator', () => {
-	it('is a horizontal separator by default, with no aria-orientation', () => {
-		render(SeparatorTest);
+	it('is a horizontal separator by default, with no aria-orientation', async () => {
+		await render(SeparatorTest);
 		const element = separator();
 
 		expect(element.getAttribute('role')).toBe('separator');
@@ -20,8 +20,8 @@ describe('Separator', () => {
 		expect(element.getAttribute('data-testid')).toBe('separator');
 	});
 
-	it('says it is vertical', () => {
-		render(SeparatorTest, { orientation: 'vertical' });
+	it('says it is vertical', async () => {
+		await render(SeparatorTest, { orientation: 'vertical' });
 		const element = separator();
 
 		expect(element.getAttribute('role')).toBe('separator');
@@ -29,8 +29,8 @@ describe('Separator', () => {
 		expect(element.getAttribute('data-orientation')).toBe('vertical');
 	});
 
-	it('is out of the accessibility tree when decorative', () => {
-		render(SeparatorTest, { orientation: 'vertical', decorative: true });
+	it('is out of the accessibility tree when decorative', async () => {
+		await render(SeparatorTest, { orientation: 'vertical', decorative: true });
 		const element = separator();
 
 		expect(element.getAttribute('role')).toBe('none');
@@ -40,13 +40,13 @@ describe('Separator', () => {
 	});
 
 	it('is not a tab stop', async () => {
-		render(SeparatorTest);
+		await render(SeparatorTest);
 		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement?.tagName).toBe('BUTTON');
 	});
 
 	it('gives its element to bind:element, and takes it back on unmount', async () => {
-		const screen = render(SeparatorTest);
+		const screen = await render(SeparatorTest);
 		await expect
 			.poll(() => document.querySelector('[data-testid="element-tag"]')?.textContent)
 			.toBe('DIV');

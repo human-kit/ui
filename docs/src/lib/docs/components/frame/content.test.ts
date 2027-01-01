@@ -15,7 +15,7 @@ const pane = () => document.querySelector<HTMLElement>('[data-testid="page"]')!.
 // The pane scrolls when its card has a height, as the fixed frame gives it.
 async function mount(path: string) {
 	setPage({ pathname: path });
-	render(Content, { props: { children } });
+	await render(Content, { props: { children } });
 	await tick();
 	pane().parentElement!.style.height = '400px';
 }

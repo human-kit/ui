@@ -21,9 +21,9 @@ function links(): HTMLAnchorElement[] {
 }
 
 describe('Sidebar', () => {
-	it('renders every group label and item link', () => {
+	it('renders every group label and item link', async () => {
 		setPage({ pathname: '/docs/button' });
-		render(Sidebar, { props: { nav: NAV } });
+		await render(Sidebar, { props: { nav: NAV } });
 		const text = document.body.textContent ?? '';
 		expect(text).toContain('Form');
 		expect(text).toContain('Overlays');
@@ -31,9 +31,9 @@ describe('Sidebar', () => {
 		expect(titles).toEqual(['Button', 'Input', 'Dialog']);
 	});
 
-	it('marks the item matching the current route as the active page', () => {
+	it('marks the item matching the current route as the active page', async () => {
 		setPage({ pathname: '/docs/dialog' });
-		render(Sidebar, { props: { nav: NAV } });
+		await render(Sidebar, { props: { nav: NAV } });
 		const active = links().filter((a) => a.getAttribute('aria-current') === 'page');
 		expect(active).toHaveLength(1);
 		expect(active[0].textContent?.trim()).toBe('Dialog');
@@ -46,7 +46,7 @@ describe('Sidebar', () => {
 			{ slug: 'dialog', title: 'Dialog', since: '0.0.1' },
 			{ slug: 'button', title: 'Button' }
 		];
-		render(Sidebar, { props: { nav: [{ label: 'Structure', items }] } });
+		await render(Sidebar, { props: { nav: [{ label: 'Structure', items }] } });
 		// The exact name: a screen reader must hear two words, not "CarouselNew".
 		await expect
 			.element(browserPage.getByRole('link', { name: 'Carousel New', exact: true }))

@@ -18,14 +18,14 @@ const API: ComponentApi = {
 };
 
 describe('ApiReference', () => {
-	it('renders a heading per part with a stable slug id', () => {
-		render(ApiReference, { api: API });
+	it('renders a heading per part with a stable slug id', async () => {
+		await render(ApiReference, { api: API });
 		const heading = document.querySelector('h3#api-root');
 		expect(heading?.textContent).toBe('Root');
 	});
 
-	it('renders the part props and data attributes', () => {
-		render(ApiReference, { api: API });
+	it('renders the part props and data attributes', async () => {
+		await render(ApiReference, { api: API });
 		const text = document.body.textContent ?? '';
 		expect(text).toContain('value'); // prop row
 		expect(text).toContain('data-open'); // data attribute row

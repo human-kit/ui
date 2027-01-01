@@ -5,7 +5,7 @@ import TreeSectionMixedTest from './tree-section-mixed-test.svelte';
 
 describe('Tree.Section', () => {
 	it('labels the section group from its header when present', async () => {
-		const screen = render(TreeSectionTest);
+		const screen = await render(TreeSectionTest);
 		const group = screen.getByRole('group');
 		const header = screen.getByText('Files');
 
@@ -17,7 +17,7 @@ describe('Tree.Section', () => {
 
 	it('renders top-level items declared outside sections alongside section items', async () => {
 		let treeContext: import('../index.js').TreeContext | undefined;
-		const screen = render(TreeSectionMixedTest, {
+		const screen = await render(TreeSectionMixedTest, {
 			onContext: (context) => {
 				treeContext = context;
 			}

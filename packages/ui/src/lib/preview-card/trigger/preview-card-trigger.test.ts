@@ -8,7 +8,7 @@ import { PreviewCardTrigger } from '../index.js';
 restCursor();
 
 it('is a link, and points at the card only while it is open', async () => {
-	render(PreviewCardTest, { delay: 0 });
+	await render(PreviewCardTest, { delay: 0 });
 	const link = trigger('ada');
 	expect(link.tagName).toBe('A');
 	expect(link.dataset.state).toBe('closed');
@@ -23,7 +23,7 @@ it('is a link, and points at the card only while it is open', async () => {
 
 it('follows the link with Enter, and closes the card', async () => {
 	const onLink = vi.fn();
-	render(PreviewCardTest, { delay: 0, onLink });
+	await render(PreviewCardTest, { delay: 0, onLink });
 	document.querySelector('button')!.focus();
 	await tabTo(trigger('ada'));
 	await expect.poll(shownName).toBe('Ada');
@@ -32,8 +32,8 @@ it('follows the link with Enter, and closes the card', async () => {
 	await expect.poll(card).toBeNull();
 });
 
-it('throws outside a root', () => {
-	expect(() => render(PreviewCardTrigger)).toThrow(
+it('throws outside a root', async () => {
+	await expect(render(PreviewCardTrigger)).rejects.toThrow(
 		'PreviewCard.Trigger must be used inside a PreviewCard.Root'
 	);
 });

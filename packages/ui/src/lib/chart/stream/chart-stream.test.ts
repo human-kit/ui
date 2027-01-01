@@ -22,9 +22,9 @@ const layers = () =>
 	[...document.querySelectorAll('[data-stream-layer]')].map((path) => path.getAttribute('d'));
 
 describe('Chart.Stream', () => {
-	it('draws one layer for each series around the middle, with the first one at the top', () => {
+	it('draws one layer for each series around the middle, with the first one at the top', async () => {
 		// A unit is 10 pixels: 8, 8 and 4 units around 50 pixels.
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		expect(layers()).toEqual([
 			'M0,10L100,10L200,30L200,50L100,50L0,30Z',
 			'M0,30L100,50L200,50L200,70L100,90L0,90Z'
@@ -32,8 +32,8 @@ describe('Chart.Stream', () => {
 		expect(shapes()[0]).toBe('M-3,20a3,3 0 1 0 6,0a3,3 0 1 0 -6,0Z');
 	});
 
-	it('has the values in the names and the table, not the places in the stack', () => {
-		render(MarkTest, base);
+	it('has the values in the names and the table, not the places in the stack', async () => {
+		await render(MarkTest, base);
 		expect(names().slice(0, 2)).toEqual(['0, one, 2', '10, one, 4']);
 		expect(table()).toEqual([
 			['t', 'one', 'two'],
@@ -45,14 +45,14 @@ describe('Chart.Stream', () => {
 	});
 
 	it('goes in time with the horizontal arrows, and down to the next layer', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}{ArrowDown}');
 		expect(focusedName()).toBe('10, two, 4');
 	});
 
 	it('finds the layer under the pointer, also far from its places', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 45, y: 35 } });
 		await expect.poll(() => texts('[data-tooltip-value]')).toEqual(['one 2']);
@@ -60,8 +60,8 @@ describe('Chart.Stream', () => {
 		await expect.poll(() => texts('[data-tooltip-value]')).toEqual(['two 4']);
 	});
 
-	it('has no thickness where a series has no row, and no point there', () => {
-		render(MarkTest, {
+	it('has no thickness where a series has no row, and no point there', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { ...base.markProps, data: data.filter((row) => row.t !== 10 || row.s !== 'one') }
 		});
@@ -69,19 +69,22 @@ describe('Chart.Stream', () => {
 		expect(layers()[0]).toBe('M0,10L100,30L200,30L200,50L100,30L0,30Z');
 	});
 
-	it('puts the places in order, whatever the order of the rows', () => {
-		const first = render(MarkTest, base);
+	it('puts the places in order, whatever the order of the rows', async () => {
+		const first = await render(MarkTest, base);
 		const before = layers();
 		first.unmount();
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data: [...data].reverse() } });
+		await render(MarkTest, {
+			...base,
+			markProps: { ...base.markProps, data: [...data].reverse() }
+		});
 		// The last series is now the first one.
 		expect(points()[0].getAttribute('aria-label')).toBe('0, two, 6');
 		expect(layers()).toHaveLength(before.length);
 		expect(names().slice(0, 3)).toEqual(['0, two, 6', '10, two, 4', '20, two, 2']);
 	});
 
-	it('takes categories, and dates across a change of the clock', () => {
-		const first = render(MarkTest, {
+	it('takes categories, and dates across a change of the clock', async () => {
+		const first = await render(MarkTest, {
 			...base,
 			scales: { x: 'band' },
 			markProps: { ...base.markProps, data: data.map((row) => ({ ...row, t: `m${row.t}` })) }
@@ -89,7 +92,7 @@ describe('Chart.Stream', () => {
 		expect(names()[1]).toBe('m10, one, 4');
 		first.unmount();
 		const days = data.map((row) => ({ ...row, t: new Date(Date.UTC(2026, 2, 28 + row.t / 10)) }));
-		render(MarkTest, {
+		await render(MarkTest, {
 			...base,
 			scales: { x: 'time' },
 			markProps: { ...base.markProps, data: days }

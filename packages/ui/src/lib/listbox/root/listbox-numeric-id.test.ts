@@ -5,7 +5,7 @@ import ListBoxNumericIdTest from './listbox-numeric-id-test.svelte';
 
 describe('ListBox keyboard id typing', () => {
 	it('keeps numeric-like string ids as strings', async () => {
-		const screen = render(ListBoxNumericIdTest);
+		const screen = await render(ListBoxNumericIdTest);
 		const listbox = screen.getByRole('listbox');
 
 		await listbox.click();
@@ -17,7 +17,7 @@ describe('ListBox keyboard id typing', () => {
 	});
 
 	it('keeps number ids as numbers', async () => {
-		const screen = render(ListBoxNumericIdTest);
+		const screen = await render(ListBoxNumericIdTest);
 		const listbox = screen.getByRole('listbox');
 
 		await listbox.click();

@@ -28,7 +28,7 @@ describe('Menu demo: searchable submenu', () => {
 	});
 
 	it('focuses the search, filters with the typed text and closes on Enter', async () => {
-		const screen = render(SearchableSubmenu);
+		const screen = await render(SearchableSubmenu);
 		const trigger = screen.getByRole('button', { name: 'Account' });
 		(trigger.element() as HTMLElement).focus();
 
@@ -48,7 +48,7 @@ describe('Menu demo: searchable submenu', () => {
 	});
 
 	it('closes the whole menu on a click on a bank', async () => {
-		const screen = render(SearchableSubmenu);
+		const screen = await render(SearchableSubmenu);
 		await screen.getByRole('button', { name: 'Account' }).click();
 		await screen.getByRole('menuitem', { name: 'Switch bank' }).click();
 		await expect.poll(() => document.activeElement).toBe(searchInput());

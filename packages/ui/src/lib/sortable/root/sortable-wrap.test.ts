@@ -136,7 +136,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 	};
 
 	it('puts an item from the first line after the last one of the second', async () => {
-		render(SortableWrapTest, { words, dir });
+		await render(SortableWrapTest, { words, dir });
 		const to = after('cycle');
 		const drop = await drag('doctor', to);
 
@@ -152,7 +152,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 	});
 
 	it('takes the free space under the last line as the end', async () => {
-		render(SortableWrapTest, { words, dir });
+		await render(SortableWrapTest, { words, dir });
 		const first = rect('patient');
 		const drop = await drag('patient', { x: middle(first).x, y: rect('cycle').bottom + 20 });
 		await drop();
@@ -160,7 +160,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 	});
 
 	it('moves each item in two axes to its place', async () => {
-		render(SortableWrapTest, { words, dir });
+		await render(SortableWrapTest, { words, dir });
 		const atRest = places();
 		await drag('cycle', {
 			x: middle(rect('patient')).x - (dir === 'ltr' ? 20 : -20),
@@ -189,7 +189,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 			['d', 60],
 			['e', 60]
 		];
-		render(SortableWrapTest, { words: mixed, dir });
+		await render(SortableWrapTest, { words: mixed, dir });
 		const node = item('wide');
 		const start = middle(rect('wide'));
 		const frame = byTestId('frame').getBoundingClientRect();
@@ -218,7 +218,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 			['d', 90],
 			['wide', 140]
 		];
-		render(SortableWrapTest, { words: full, dir });
+		await render(SortableWrapTest, { words: full, dir });
 		const list = byTestId('list-first');
 		// The end of the first line: "wide" does not fit there, and it goes to the second one.
 		const drop = await drag('a', after('wide', 30));
@@ -238,7 +238,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 			['z', 140]
 		];
 		const onMove = vi.fn();
-		render(SortableWrapTest, { words, other, dir, onMove });
+		await render(SortableWrapTest, { words, other, dir, onMove });
 		const list = byTestId('list-second');
 		const height = list.getBoundingClientRect().height;
 		const drop = await drag('doctor', after('z', 60));
@@ -257,7 +257,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 			['d', 140]
 		];
 		const onMove = vi.fn();
-		render(SortableWrapTest, { words: [['lone', 100]], other: full, dir, onMove });
+		await render(SortableWrapTest, { words: [['lone', 100]], other: full, dir, onMove });
 		const last = rect('d');
 		const node = item('lone');
 		const drop = await drag('lone', { x: middle(last).x, y: last.bottom + 8 });
@@ -278,7 +278,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 			['c', 60]
 		];
 		// No transition: the list moves at once, the hardest case for a loop.
-		render(SortableWrapTest, {
+		await render(SortableWrapTest, {
 			words: [['lone', 200]],
 			other: full,
 			dir,
@@ -313,7 +313,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 	}, 30000);
 
 	it('keeps the places with a centered list', async () => {
-		render(SortableWrapTest, { words, dir, justify: 'center' });
+		await render(SortableWrapTest, { words, dir, justify: 'center' });
 		const drop = await drag('patient', after('cycle', 20));
 		const shown = places();
 		await drop();
@@ -326,7 +326,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 	});
 
 	it('moves with the keyboard, in two axes', async () => {
-		render(SortableWrapTest, { words, dir });
+		await render(SortableWrapTest, { words, dir });
 		const node = item('patient');
 		const atRest = places();
 		node.focus();
@@ -340,7 +340,7 @@ describe.each(['ltr', 'rtl'] as const)('a list that wraps (%s)', (dir) => {
 	});
 
 	it.skipIf(server.browser !== 'chromium')('takes the end with a real finger', async () => {
-		render(SortableWrapTest, { words, dir });
+		await render(SortableWrapTest, { words, dir });
 		const to = after('cycle');
 		const finger = createFinger();
 		await finger.down(item('doctor'));

@@ -24,7 +24,7 @@ async function typeDate(month: string, day: string, year: string) {
 
 describe('DatePicker invalid text', () => {
 	it('marks the segments and the input as invalid for a date before minValue', async () => {
-		render(DatePickerTest, { defaultValue: '2026-02-10', minValue: '2026-02-10' });
+		await render(DatePickerTest, { defaultValue: '2026-02-10', minValue: '2026-02-10' });
 		await typeDate('02', '01', '2026');
 		await userEvent.tab();
 		expect(text()).toEqual(['2', '1', '2026']);
@@ -33,7 +33,7 @@ describe('DatePicker invalid text', () => {
 	});
 
 	it('removes the invalid state when the text becomes valid', async () => {
-		render(DatePickerTest, { defaultValue: '2026-02-10', minValue: '2026-02-10' });
+		await render(DatePickerTest, { defaultValue: '2026-02-10', minValue: '2026-02-10' });
 		await typeDate('02', '01', '2026');
 		for (const element of segments()) expect(element.getAttribute('aria-invalid')).toBe('true');
 		await type('day', '15');
@@ -42,13 +42,13 @@ describe('DatePicker invalid text', () => {
 	});
 
 	it('does not mark a valid date as invalid', async () => {
-		render(DatePickerTest, { defaultValue: '2026-02-10' });
+		await render(DatePickerTest, { defaultValue: '2026-02-10' });
 		for (const element of segments()) expect(element.getAttribute('aria-invalid')).toBeNull();
 		expect(group().hasAttribute('data-invalid')).toBe(false);
 	});
 
 	it('marks a date after maxValue and an unavailable date as invalid', async () => {
-		render(DatePickerTest, { defaultValue: '2026-02-10', maxValue: '2026-02-20' });
+		await render(DatePickerTest, { defaultValue: '2026-02-10', maxValue: '2026-02-20' });
 		await typeDate('02', '25', '2026');
 		for (const element of segments()) expect(element.getAttribute('aria-invalid')).toBe('true');
 	});
@@ -61,7 +61,7 @@ describe('DatePicker impossible dates', () => {
 		['02', '30', '2027'],
 		['02', '29', '2027']
 	])('keeps %s/%s/%s as typed, invalid and with no value', async (month, day, year) => {
-		render(DatePickerTest, { defaultValue: '2026-02-10' });
+		await render(DatePickerTest, { defaultValue: '2026-02-10' });
 		await typeDate(month, day, year);
 		await userEvent.tab();
 		expect(text()).toEqual([`${Number(month)}`, day, year]);
@@ -70,7 +70,7 @@ describe('DatePicker impossible dates', () => {
 	});
 
 	it('accepts 02/29 in a leap year and drops the value when a typed year is not one', async () => {
-		render(DatePickerTest, { defaultValue: '2026-02-10' });
+		await render(DatePickerTest, { defaultValue: '2026-02-10' });
 		await type('year', '2028');
 		await type('month', '02');
 		await type('day', '29');
@@ -81,7 +81,7 @@ describe('DatePicker impossible dates', () => {
 	});
 
 	it('drops the value and keeps the 31st when a typed month is shorter', async () => {
-		render(DatePickerTest, { defaultValue: '2026-01-31' });
+		await render(DatePickerTest, { defaultValue: '2026-01-31' });
 		await type('month', '04');
 		await expect.poll(() => value()).toBe('');
 		expect(text()).toEqual(['4', '31', '2026']);
@@ -105,7 +105,7 @@ describe('DatePicker opening month', () => {
 
 	it('opens on the first allowed month when today is before minValue', async () => {
 		const minValue = dateInYears(2);
-		render(DatePickerTest, { defaultValue: '', minValue, maxValue: dateInYears(3) });
+		await render(DatePickerTest, { defaultValue: '', minValue, maxValue: dateInYears(3) });
 		await open();
 		const cell = document.querySelector<HTMLElement>(`[role="button"][data-date="${minValue}"]`);
 		expect(cell).not.toBeNull();
@@ -115,7 +115,7 @@ describe('DatePicker opening month', () => {
 
 	it('opens on the last allowed month when today is after maxValue', async () => {
 		const maxValue = dateInYears(-3);
-		render(DatePickerTest, { defaultValue: '', minValue: dateInYears(-4), maxValue });
+		await render(DatePickerTest, { defaultValue: '', minValue: dateInYears(-4), maxValue });
 		await open();
 		const cell = document.querySelector<HTMLElement>(`[role="button"][data-date="${maxValue}"]`);
 		expect(cell).not.toBeNull();
@@ -127,7 +127,7 @@ describe('DatePicker typed in the order of the segments', () => {
 	// Month, day, year typed without a pause. The year arrives last, one digit at a time, so a
 	// leap day must survive the digits of the year that are still too short to say "leap".
 	async function typeInOrder(digits: string) {
-		render(DatePickerTest, { defaultValue: '' });
+		await render(DatePickerTest, { defaultValue: '' });
 		segments()[0]!.focus();
 		await userEvent.keyboard(digits);
 	}
@@ -150,7 +150,7 @@ describe('DatePicker typed in the order of the segments', () => {
 	});
 
 	it('keeps the leap day when the user types the year before the day', async () => {
-		render(DatePickerTest, { defaultValue: '' });
+		await render(DatePickerTest, { defaultValue: '' });
 		await type('year', '2028');
 		await type('month', '02');
 		await type('day', '29');

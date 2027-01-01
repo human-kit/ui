@@ -25,7 +25,7 @@ describe('the reset of a form', () => {
 		const { first, sent, change } = CASES[control];
 
 		it('puts the first value back everywhere', async () => {
-			render(FormResetTest, { control, style, first });
+			await render(FormResetTest, { control, style, first });
 			await settle();
 			const before = read();
 			expect(before.sent).toEqual(sent);
@@ -51,7 +51,7 @@ describe('the reset of a form', () => {
 
 		it('changes nothing when a handler stops it', async () => {
 			const onreset = (event: Event) => event.preventDefault();
-			render(FormResetTest, { control, style, first, onreset });
+			await render(FormResetTest, { control, style, first, onreset });
 			await change();
 			await settle();
 			const changed = read();
@@ -63,7 +63,7 @@ describe('the reset of a form', () => {
 
 	it.each(CONTROLS)('%s goes back to no value', async (control) => {
 		const first = EMPTY[control];
-		render(FormResetTest, { control, style: 'bind', first });
+		await render(FormResetTest, { control, style: 'bind', first });
 		await settle();
 		const before = read();
 		await CASES[control].change();
@@ -75,7 +75,7 @@ describe('the reset of a form', () => {
 	});
 
 	it('sends the option of the select after each of many choices', async () => {
-		render(FormResetTest, { control: 'Select', style: 'bind', first: 'apple' });
+		await render(FormResetTest, { control: 'Select', style: 'bind', first: 'apple' });
 		for (const name of ['Pear', 'Apple', 'Pear', 'Apple']) {
 			await userEvent.click(role('combobox'));
 			await userEvent.click(page.getByRole('option', { name }));
@@ -87,7 +87,7 @@ describe('the reset of a form', () => {
 	// Code reads the values in the line after the call, as it can with a native field.
 	it.each(TABLE)('%s, %s, is at its first value when `reset()` returns', async (control, style) => {
 		const { first, change } = CASES[control];
-		render(FormResetTest, { control, style, first });
+		await render(FormResetTest, { control, style, first });
 		await settle();
 		const before = read();
 		await change();
@@ -110,7 +110,7 @@ describe('the reset of a form', () => {
 
 	it.each(TABLE)('%s, %s, keeps the native defaults after two resets', async (control, style) => {
 		const { first, change } = CASES[control];
-		render(FormResetTest, { control, style, first });
+		await render(FormResetTest, { control, style, first });
 		await settle();
 		const before = read();
 		const native = defaults();
@@ -132,7 +132,7 @@ describe('the reset of a form', () => {
 			const { first, change } = CASES[control];
 			let stop = true;
 			const onreset = (event: Event) => stop && event.preventDefault();
-			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await render(FormResetTest, { control, style: 'bind', first, onreset });
 			await settle();
 			const before = read();
 			const native = defaults();
@@ -159,7 +159,7 @@ describe('the reset of a form', () => {
 	)('$control goes back one task later when a handler calls $stop', async ({ control, stop }) => {
 		const { first, change } = CASES[control];
 		const onreset = (event: Event) => event[stop]();
-		render(FormResetTest, { control, style: 'bind', first, onreset });
+		await render(FormResetTest, { control, style: 'bind', first, onreset });
 		await settle();
 		const before = read();
 		const native = defaults();
@@ -185,7 +185,7 @@ describe('the reset of a form', () => {
 		async (control) => {
 			const { first, sent, change } = CASES[control];
 			const onreset = (event: Event) => (event.target as HTMLFormElement).remove();
-			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await render(FormResetTest, { control, style: 'bind', first, onreset });
 			await settle();
 			const native = defaults();
 			await change();
@@ -231,7 +231,7 @@ describe('the reset of a form', () => {
 		/** Changes a NumberField, then runs `effect`, which has to reset the form one time. */
 		async function run(effect: () => void, onChange?: (value: unknown) => void) {
 			const { first, change } = CASES.NumberField;
-			render(FormResetTest, {
+			await render(FormResetTest, {
 				control: 'NumberField',
 				style: 'default',
 				first,
@@ -295,7 +295,7 @@ describe('the reset of a form', () => {
 		async (control) => {
 			const { first, change } = CASES[control];
 			const onreset = (_: Event, set: (value: unknown) => void) => set(first);
-			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await render(FormResetTest, { control, style: 'bind', first, onreset });
 			await settle();
 			const before = read();
 			for (const reset of [
@@ -317,7 +317,7 @@ describe('the reset of a form', () => {
 		async (control) => {
 			const { first, change } = CASES[control];
 			const more = { form: 'form' };
-			render(FormResetTest, { control, style: 'default', first, more, outside: true });
+			await render(FormResetTest, { control, style: 'default', first, more, outside: true });
 			await settle();
 			const before = read();
 			expect(before.sent).toEqual(CASES[control].sent);
@@ -335,7 +335,7 @@ describe('the reset of a form', () => {
 		['DateRangePicker', type('end', '03')],
 		['TimePicker', type(null, '11')]
 	] as const)('%s drops a value that is not complete', async (control, change) => {
-		render(FormResetTest, { control, style: 'default' });
+		await render(FormResetTest, { control, style: 'default' });
 		await settle();
 		const before = read();
 		await change();
@@ -352,7 +352,7 @@ describe('the reset of a form', () => {
 		async (style, typed) => {
 			const onChange = vi.fn();
 			const more = { minValue: '10:00', maxValue: '18:00', onChange };
-			render(FormResetTest, { control: 'TimePicker', style, first: '20:15', more });
+			await render(FormResetTest, { control: 'TimePicker', style, first: '20:15', more });
 			await settle();
 			const before = read();
 			expect(before.text).toMatch(/0?8\s*:\s*15/);
@@ -380,7 +380,7 @@ describe('the reset of a form', () => {
 		'%s goes back when it is disabled',
 		async (control) => {
 			const { first, change } = CASES[control];
-			const screen = render(FormResetTest, { control, style: 'bind', first });
+			const screen = await render(FormResetTest, { control, style: 'bind', first });
 			await settle();
 			const before = read();
 			await change();
@@ -396,7 +396,7 @@ describe('the reset of a form', () => {
 	it('reports the first value one time', async () => {
 		const onChange = vi.fn();
 		const { first, change } = CASES.CheckboxGroup;
-		render(FormResetTest, {
+		await render(FormResetTest, {
 			control: 'CheckboxGroup',
 			style: 'default',
 			first,
@@ -413,7 +413,7 @@ describe('the reset of a form', () => {
 	});
 
 	it('leaves the other fields of the form to the browser', async () => {
-		render(FormResetTest, { control: 'Input', style: 'default', first: 'first' });
+		await render(FormResetTest, { control: 'Input', style: 'default', first: 'first' });
 		const native = document.createElement('input');
 		native.defaultValue = 'mine';
 		native.setAttribute('aria-label', 'Native');

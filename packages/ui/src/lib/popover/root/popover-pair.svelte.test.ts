@@ -24,7 +24,7 @@ function tap(name: string) {
 describe('a press on another trigger, with a non-modal popover open', () => {
 	describe.each(['Second', 'Edit'])('%s', (name) => {
 		it.each(['tap', 'click'])('opens its panel, which stays open (%s)', async (how) => {
-			render(PopoverPairTest);
+			await render(PopoverPairTest);
 			await userEvent.click(button('First'));
 			await expect.poll(panels).toEqual(['First panel']);
 			if (how === 'tap') tap(name);

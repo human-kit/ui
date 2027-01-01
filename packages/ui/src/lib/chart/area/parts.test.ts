@@ -10,15 +10,15 @@ const texts = (selector: string) =>
 	[...document.querySelectorAll(selector)].map((element) => element.textContent?.trim());
 
 describe('Chart.Area', () => {
-	it('puts the series one on the other, and the scale includes the tops', () => {
-		render(PartsTest);
+	it('puts the series one on the other, and the scale includes the tops', async () => {
+		await render(PartsTest);
 		// The largest stack is 30 + 15 = 45, at the top of the plot. The first series is on the top.
 		expect(points()[2].getAttribute('cy')).toBe('0');
 		expect(points()[5].getAttribute('cy')).toBe(String(Math.round((1 - 15 / 45) * 20000) / 100));
 	});
 
 	it('hides the points, and shows the point that has the focus', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		expect(points()[0].getAttribute('r')).toBe('0');
 		points()[0].focus();
 		await tick();
@@ -27,8 +27,8 @@ describe('Chart.Area', () => {
 });
 
 describe('Chart.DataTable', () => {
-	it('makes a table with a row per x value and a column per series', () => {
-		render(PartsTest);
+	it('makes a table with a row per x value and a column per series', async () => {
+		await render(PartsTest);
 		const table = document.querySelector('table')!;
 
 		expect(texts('thead th')).toEqual(['month', 'Tea', 'Coffee']);
@@ -39,8 +39,8 @@ describe('Chart.DataTable', () => {
 		expect(table.getAttribute('aria-labelledby')).toBe(document.querySelector('figcaption')!.id);
 	});
 
-	it('keeps the table off the screen by default, and shows it on request', () => {
-		const { rerender } = render(PartsTest);
+	it('keeps the table off the screen by default, and shows it on request', async () => {
+		const { rerender } = await render(PartsTest);
 		// The styles that hide the table are on the box around it.
 		const hidden = getComputedStyle(document.querySelector('table')!.parentElement!);
 		expect(hidden.clipPath).toBe('inset(50%)');
@@ -54,8 +54,8 @@ describe('Chart.DataTable', () => {
 });
 
 describe('Chart.Legend', () => {
-	it('lists the series, out of the accessibility tree', () => {
-		render(PartsTest);
+	it('lists the series, out of the accessibility tree', async () => {
+		await render(PartsTest);
 		const legend = document.querySelector('[data-legend]')!;
 		expect(legend.getAttribute('aria-hidden')).toBe('true');
 		expect(texts('[data-legend-item]')).toEqual(['Tea', 'Coffee']);
@@ -67,7 +67,7 @@ describe('Chart.Legend', () => {
 
 describe('Chart.Tooltip', () => {
 	it('shows the point that has the keyboard focus', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 
@@ -79,7 +79,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('closes on Escape, and opens again on the next point', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await userEvent.keyboard('{Escape}');
@@ -91,7 +91,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('shows the point under the pointer, and closes when the pointer leaves', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		// The points have no size, thus the pointer goes to the position of the point in the plot.
 		const point = points()[4];
 		await userEvent.hover(document.querySelector('svg')!, {
@@ -105,7 +105,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('opens on a tap, stays when the finger lifts, and closes on a tap out of the plot', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		const svg = document.querySelector('svg')!;
 		const box = svg.getBoundingClientRect();
 		const point = points()[4];
@@ -134,7 +134,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('stays in the width of the figure at the first and the last point', async () => {
-		render(PartsTest, { long: true });
+		await render(PartsTest, { long: true });
 		const figure = document.querySelector('figure')!.getBoundingClientRect();
 		points()[0].focus();
 		for (const key of ['{ArrowRight}', '{Home}', '{End}']) {
@@ -147,7 +147,7 @@ describe('Chart.Tooltip', () => {
 	});
 
 	it('does not open for a focus from a pointer press', async () => {
-		render(PartsTest);
+		await render(PartsTest);
 		const point = points()[0];
 		point.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		point.focus();

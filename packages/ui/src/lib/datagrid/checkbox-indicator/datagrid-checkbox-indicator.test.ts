@@ -4,7 +4,7 @@ import CheckboxTest from '../checkbox/datagrid-checkbox-test.svelte';
 
 describe('DataGrid.CheckboxIndicator', () => {
 	it('renders indicator content when the table checkbox is checked', async () => {
-		render(CheckboxTest, {
+		await render(CheckboxTest, {
 			selectionMode: 'multiple',
 			initialSelectedKeys: ['danilo']
 		});

@@ -25,7 +25,7 @@ async function switchRows(heights: [number, number]) {
 		'[data-testid="panel-billing"]': heights[1]
 	});
 	try {
-		render(AccordionTest, { defaultValue: ['overview'], selectionMode: 'single' });
+		await render(AccordionTest, { defaultValue: ['overview'], selectionMode: 'single' });
 		const root = element('accordion-root');
 		const overview = element('panel-overview');
 		const billing = element('panel-billing');
@@ -64,7 +64,7 @@ describe('Accordion: the height of the list while the open item changes', () => 
 	});
 
 	it('stays constant with no motion', async () => {
-		render(AccordionTest, { defaultValue: ['overview'], selectionMode: 'single' });
+		await render(AccordionTest, { defaultValue: ['overview'], selectionMode: 'single' });
 		const root = element('accordion-root');
 		await expectSettledOpen(element('panel-overview'));
 		await nextFrame();

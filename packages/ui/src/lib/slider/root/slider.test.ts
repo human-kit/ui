@@ -69,7 +69,7 @@ function at(
 
 describe('Slider', () => {
 	it('renders a group named by the label, and a native slider in the thumb', async () => {
-		const screen = render(SliderTest, { defaultValue: 25 });
+		const screen = await render(SliderTest, { defaultValue: 25 });
 
 		const group = screen.getByRole('group', { name: 'Volume' });
 		expect(group.element()).toBe(byTestId('root'));
@@ -90,7 +90,7 @@ describe('Slider', () => {
 	});
 
 	it('names the slider from an aria-label on the root when there is no label', async () => {
-		const screen = render(SliderTest, { withLabel: false, ariaLabel: 'Brightness' });
+		const screen = await render(SliderTest, { withLabel: false, ariaLabel: 'Brightness' });
 
 		expect(screen.getByRole('group', { name: 'Brightness' }).element()).toBe(byTestId('root'));
 		expect(screen.getByRole('slider', { name: 'Brightness' }).element()).toBe(input());
@@ -98,14 +98,14 @@ describe('Slider', () => {
 	});
 
 	it('starts at min, and writes the default back to bind:value', async () => {
-		render(SliderTest, { min: 10 });
+		await render(SliderTest, { min: 10 });
 
 		expect(input().value).toBe('10');
 		await expect.poll(() => boundValue()).toBe(10);
 	});
 
 	it('positions the thumb and the fill in percent of the value', async () => {
-		render(SliderTest, { defaultValue: 25 });
+		await render(SliderTest, { defaultValue: 25 });
 
 		expect(byTestId('thumb-0').style.insetInlineStart).toBe('25%');
 		expect(byTestId('fill').style.width).toBe('25%');
@@ -116,7 +116,7 @@ describe('Slider', () => {
 		it('steps with the arrows, pages with PageUp and PageDown, and jumps with Home and End', async () => {
 			const changes: Array<[SliderValue, string]> = [];
 			const ends: SliderValue[] = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 50,
 				onChange: (value, details) => changes.push([value, details.reason]),
 				onChangeEnd: (value) => ends.push(value)
@@ -151,7 +151,7 @@ describe('Slider', () => {
 		it('reports one end for a held key', async () => {
 			const changes: SliderValue[] = [];
 			const ends: Array<[SliderValue, SliderChangeDetails['reason']]> = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 50,
 				onChange: (value) => changes.push(value),
 				onChangeEnd: (value, details) => ends.push([value, details.reason])
@@ -185,7 +185,7 @@ describe('Slider', () => {
 
 		it('reports the end when the focus leaves with a key still held', async () => {
 			const ends: SliderValue[] = [];
-			render(SliderTest, { defaultValue: 50, onChangeEnd: (value) => ends.push(value) });
+			await render(SliderTest, { defaultValue: 50, onChangeEnd: (value) => ends.push(value) });
 
 			input().focus();
 			input().dispatchEvent(
@@ -199,7 +199,7 @@ describe('Slider', () => {
 
 		it('stops at the ends, and reports nothing there', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, { defaultValue: 100, onChange: (value) => changes.push(value) });
+			await render(SliderTest, { defaultValue: 100, onChange: (value) => changes.push(value) });
 
 			input().focus();
 			await userEvent.keyboard('{ArrowRight}{PageUp}{End}');
@@ -209,7 +209,7 @@ describe('Slider', () => {
 		});
 
 		it('uses the step, and a largeStep of its own', async () => {
-			render(SliderTest, { defaultValue: 0, step: 5, largeStep: 25 });
+			await render(SliderTest, { defaultValue: 0, step: 5, largeStep: 25 });
 
 			input().focus();
 			await userEvent.keyboard('{ArrowRight}');
@@ -219,7 +219,7 @@ describe('Slider', () => {
 		});
 
 		it('keeps a decimal step exact', async () => {
-			render(SliderTest, { defaultValue: 0.1, min: 0, max: 1, step: 0.1 });
+			await render(SliderTest, { defaultValue: 0.1, min: 0, max: 1, step: 0.1 });
 
 			input().focus();
 			await userEvent.keyboard('{ArrowRight}{ArrowRight}');
@@ -229,7 +229,7 @@ describe('Slider', () => {
 		});
 
 		it('flips ArrowLeft and ArrowRight in a right-to-left context', async () => {
-			render(SliderTest, { defaultValue: 50, dir: 'rtl' });
+			await render(SliderTest, { defaultValue: 50, dir: 'rtl' });
 
 			input().focus();
 			await userEvent.keyboard('{ArrowRight}');
@@ -242,7 +242,7 @@ describe('Slider', () => {
 		});
 
 		it('reads ArrowUp as more on a vertical track too', async () => {
-			render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+			await render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
 
 			expect(input().getAttribute('aria-orientation')).toBe('vertical');
 			input().focus();
@@ -255,7 +255,7 @@ describe('Slider', () => {
 		});
 
 		it('leaves a key with a modifier to the browser', async () => {
-			render(SliderTest, { defaultValue: 50 });
+			await render(SliderTest, { defaultValue: 50 });
 
 			input().focus();
 			const event = new KeyboardEvent('keydown', {
@@ -275,7 +275,7 @@ describe('Slider', () => {
 		it('moves the thumb to a press on the track, and focuses it without a focus ring', async () => {
 			const changes: Array<[SliderValue, SliderChangeDetails['reason']]> = [];
 			const ends: SliderValue[] = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 25,
 				onChange: (value, details) => changes.push([value, details.reason]),
 				onChangeEnd: (value) => ends.push(value)
@@ -309,7 +309,7 @@ describe('Slider', () => {
 
 		it('takes a real click on the track', async () => {
 			const ends: SliderValue[] = [];
-			const screen = render(SliderTest, {
+			const screen = await render(SliderTest, {
 				defaultValue: 25,
 				onChangeEnd: (value) => ends.push(value)
 			});
@@ -329,7 +329,7 @@ describe('Slider', () => {
 
 		it('keeps the value on a press on the thumb, and moves it with the drag', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
+			await render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
 			const track = byTestId('track');
 			const thumb = byTestId('thumb-0');
 			const thumbRect = thumb.getBoundingClientRect();
@@ -356,7 +356,7 @@ describe('Slider', () => {
 
 		it('does not move the thumb by the distance between its center and the finger', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, { defaultValue: 50, onChange: (value) => changes.push(value) });
+			await render(SliderTest, { defaultValue: 50, onChange: (value) => changes.push(value) });
 			const thumb = byTestId('thumb-0');
 			const rect = thumb.getBoundingClientRect();
 			const y = rect.top + rect.height / 2;
@@ -372,7 +372,7 @@ describe('Slider', () => {
 		});
 
 		it('keeps the distance of the press on a vertical thumb too', async () => {
-			render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+			await render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
 			const thumb = byTestId('thumb-0');
 			const rect = thumb.getBoundingClientRect();
 			const x = rect.left + rect.width / 2;
@@ -384,7 +384,7 @@ describe('Slider', () => {
 		});
 
 		it('ignores a press with a button that is not the main one', async () => {
-			render(SliderTest, { defaultValue: 25 });
+			await render(SliderTest, { defaultValue: 25 });
 			const track = byTestId('track');
 
 			track.dispatchEvent(
@@ -403,7 +403,7 @@ describe('Slider', () => {
 		});
 
 		it('reads the start edge as max in a right-to-left context', async () => {
-			render(SliderTest, { defaultValue: 50, dir: 'rtl' });
+			await render(SliderTest, { defaultValue: 50, dir: 'rtl' });
 			const track = byTestId('track');
 
 			await pointer(track, 'pointerdown', at(track, 0.25));
@@ -414,7 +414,7 @@ describe('Slider', () => {
 		});
 
 		it('reads the bottom edge as min on a vertical track', async () => {
-			render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+			await render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
 			const track = byTestId('track');
 
 			await pointer(track, 'pointerdown', at(track, 0.25, 'vertical'));
@@ -426,7 +426,7 @@ describe('Slider', () => {
 		});
 
 		it('snaps a press to the step', async () => {
-			render(SliderTest, { defaultValue: 0, step: 10 });
+			await render(SliderTest, { defaultValue: 0, step: 10 });
 			const track = byTestId('track');
 
 			await pointer(track, 'pointerdown', at(track, 0.44));
@@ -438,7 +438,7 @@ describe('Slider', () => {
 
 	describe('range', () => {
 		it('renders one slider per value, named by its end and by the label', async () => {
-			const screen = render(SliderTest, { defaultValue: [25, 45] });
+			const screen = await render(SliderTest, { defaultValue: [25, 45] });
 
 			expect(screen.getByRole('slider', { name: 'Minimum Volume' }).element()).toBe(input(0));
 			expect(screen.getByRole('slider', { name: 'Maximum Volume' }).element()).toBe(input(1));
@@ -453,7 +453,10 @@ describe('Slider', () => {
 		});
 
 		it('takes the names the thumbs give', async () => {
-			const screen = render(SliderTest, { defaultValue: [25, 45], thumbLabels: ['Low', 'High'] });
+			const screen = await render(SliderTest, {
+				defaultValue: [25, 45],
+				thumbLabels: ['Low', 'High']
+			});
 
 			expect(screen.getByRole('slider', { name: 'Low Volume' }).element()).toBe(input(0));
 			expect(screen.getByRole('slider', { name: 'High Volume' }).element()).toBe(input(1));
@@ -461,7 +464,10 @@ describe('Slider', () => {
 
 		it('does not let a thumb pass its neighbor', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, { defaultValue: [40, 42], onChange: (value) => changes.push(value) });
+			await render(SliderTest, {
+				defaultValue: [40, 42],
+				onChange: (value) => changes.push(value)
+			});
 
 			input(0).focus();
 			await userEvent.keyboard('{End}');
@@ -478,7 +484,7 @@ describe('Slider', () => {
 		});
 
 		it('keeps minStepsBetweenThumbs between the thumbs', async () => {
-			render(SliderTest, { defaultValue: [40, 50], step: 5, minStepsBetweenThumbs: 2 });
+			await render(SliderTest, { defaultValue: [40, 50], step: 5, minStepsBetweenThumbs: 2 });
 
 			input(0).focus();
 			await userEvent.keyboard('{End}');
@@ -493,7 +499,7 @@ describe('Slider', () => {
 		});
 
 		it('moves the nearest thumb on a press on the track', async () => {
-			render(SliderTest, { defaultValue: [20, 80] });
+			await render(SliderTest, { defaultValue: [20, 80] });
 			const track = byTestId('track');
 
 			await pointer(track, 'pointerdown', at(track, 0.6));
@@ -509,7 +515,7 @@ describe('Slider', () => {
 		});
 
 		it('separates two stacked thumbs with a press to either side', async () => {
-			render(SliderTest, { defaultValue: [50, 50] });
+			await render(SliderTest, { defaultValue: [50, 50] });
 			const track = byTestId('track');
 
 			// The press to the right takes the upper thumb.
@@ -524,7 +530,7 @@ describe('Slider', () => {
 		});
 
 		it('takes the lower thumb for a press to the left of two stacked thumbs', async () => {
-			render(SliderTest, { defaultValue: [50, 50] });
+			await render(SliderTest, { defaultValue: [50, 50] });
 			const track = byTestId('track');
 
 			await pointer(track, 'pointerdown', at(track, 0.3));
@@ -534,7 +540,7 @@ describe('Slider', () => {
 		});
 
 		it('takes the thumb that can move from a press on two stacked thumbs', async () => {
-			render(SliderTest, { defaultValue: [100, 100] });
+			await render(SliderTest, { defaultValue: [100, 100] });
 			const track = byTestId('track');
 			const top = byTestId('thumb-1');
 			const topRect = top.getBoundingClientRect();
@@ -568,7 +574,7 @@ describe('Slider', () => {
 		});
 
 		it('draws the thumb the user touched last above the others', async () => {
-			render(SliderTest, { defaultValue: [25, 45] });
+			await render(SliderTest, { defaultValue: [25, 45] });
 
 			expect(byTestId('thumb-0').style.zIndex).toBe('');
 			expect(byTestId('thumb-1').style.zIndex).toBe('');
@@ -587,7 +593,7 @@ describe('Slider', () => {
 
 		it('reports an array with one element for a range of one', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, { defaultValue: [25], onChange: (value) => changes.push(value) });
+			await render(SliderTest, { defaultValue: [25], onChange: (value) => changes.push(value) });
 
 			expect(input(0).hasAttribute('aria-label')).toBe(false);
 			input(0).focus();
@@ -600,7 +606,7 @@ describe('Slider', () => {
 	describe('states', () => {
 		it('disables the native inputs and reports no change', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 25,
 				disabled: true,
 				onChange: (value) => changes.push(value)
@@ -624,7 +630,7 @@ describe('Slider', () => {
 
 		it('keeps a readonly thumb in the tab order, but refuses each change', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 25,
 				readonly: true,
 				onChange: (value) => changes.push(value)
@@ -645,7 +651,7 @@ describe('Slider', () => {
 		});
 
 		it('marks an invalid value on the input and the parts', async () => {
-			render(SliderTest, { defaultValue: 25, invalid: true });
+			await render(SliderTest, { defaultValue: 25, invalid: true });
 
 			expect(input().getAttribute('aria-invalid')).toBe('true');
 			expect(byTestId('root').getAttribute('data-invalid')).toBe('true');
@@ -655,7 +661,7 @@ describe('Slider', () => {
 
 	describe('value', () => {
 		it('follows a value the parent sends down', async () => {
-			const screen = render(SliderTest, { value: 25 });
+			const screen = await render(SliderTest, { value: 25 });
 
 			await screen.rerender({ value: 60 });
 
@@ -665,7 +671,7 @@ describe('Slider', () => {
 
 		it('lets a controlled parent refuse a change', async () => {
 			const changes: SliderValue[] = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				value: 25,
 				controlledValue: true,
 				onChange: (value) => changes.push(value)
@@ -683,7 +689,7 @@ describe('Slider', () => {
 		it('takes a change that assistive technology writes to the native input', async () => {
 			const changes: Array<[SliderValue, SliderChangeDetails['reason']]> = [];
 			const ends: SliderValue[] = [];
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 25,
 				step: 5,
 				onChange: (value, details) => changes.push([value, details.reason]),
@@ -699,7 +705,7 @@ describe('Slider', () => {
 		});
 
 		it('formats the text with formatOptions, and reads a text of its own', async () => {
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: 0.25,
 				min: 0,
 				max: 1,
@@ -713,7 +719,7 @@ describe('Slider', () => {
 		});
 
 		it('reads the text that getValueText gives', async () => {
-			render(SliderTest, {
+			await render(SliderTest, {
 				defaultValue: [1, 3],
 				min: 0,
 				max: 5,
@@ -727,7 +733,7 @@ describe('Slider', () => {
 
 	describe('form', () => {
 		it('sends the value with the name, one entry per thumb', async () => {
-			render(SliderFormTest, { defaultValue: [20, 80] });
+			await render(SliderFormTest, { defaultValue: [20, 80] });
 			const form = document.querySelector('form') as HTMLFormElement;
 
 			const data = new FormData(form);
@@ -735,7 +741,7 @@ describe('Slider', () => {
 		});
 
 		it('sends the names the thumbs give', async () => {
-			render(SliderFormTest, { defaultValue: [20, 80], thumbNames: ['low', 'high'] });
+			await render(SliderFormTest, { defaultValue: [20, 80], thumbNames: ['low', 'high'] });
 			const form = document.querySelector('form') as HTMLFormElement;
 
 			const data = new FormData(form);
@@ -746,7 +752,7 @@ describe('Slider', () => {
 
 		it('returns to the default on a form reset', async () => {
 			const changes: Array<[SliderValue, SliderChangeDetails['reason']]> = [];
-			render(SliderFormTest, {
+			await render(SliderFormTest, {
 				defaultValue: 30,
 				onChange: (value, details) => changes.push([value, details.reason])
 			});
@@ -766,7 +772,7 @@ describe('Slider', () => {
 
 	describe('focus', () => {
 		it('shows the keyboard focus on the thumb and on the root', async () => {
-			render(SliderTest, { defaultValue: 25 });
+			await render(SliderTest, { defaultValue: 25 });
 
 			byTestId('before').focus();
 			await userEvent.keyboard('{Tab}');
@@ -789,7 +795,7 @@ describe('Slider', () => {
 		});
 
 		it('shows the focus ring after a key press that follows a pointer press', async () => {
-			render(SliderTest, { defaultValue: 25 });
+			await render(SliderTest, { defaultValue: 25 });
 			const track = byTestId('track');
 
 			await pointer(track, 'pointerdown', at(track, 0.5));
@@ -804,7 +810,7 @@ describe('Slider', () => {
 		});
 
 		it('puts the focus on the first thumb from a press on the label', async () => {
-			render(SliderTest, { defaultValue: [25, 45] });
+			await render(SliderTest, { defaultValue: [25, 45] });
 
 			byTestId('label').click();
 
@@ -812,7 +818,7 @@ describe('Slider', () => {
 		});
 
 		it('tabs through the thumbs of a range in order', async () => {
-			render(SliderTest, { defaultValue: [25, 45] });
+			await render(SliderTest, { defaultValue: [25, 45] });
 
 			byTestId('before').focus();
 			await userEvent.keyboard('{Tab}');
@@ -829,20 +835,20 @@ describe('Slider, with a finger', () => {
 	const touch = (target: Element, type: string, init: PointerInit) =>
 		pointer(target, type, init, 1, 'touch');
 
-	it('lets the page scroll across the slider, and keeps the other axis for the thumb', () => {
-		const { unmount } = render(SliderTest, { defaultValue: 50 });
+	it('lets the page scroll across the slider, and keeps the other axis for the thumb', async () => {
+		const { unmount } = await render(SliderTest, { defaultValue: 50 });
 		expect(byTestId('track').style.touchAction).toBe('pan-y');
 		expect(byTestId('thumb-0').style.touchAction).toBe('pan-y');
 		unmount();
 
-		render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+		await render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
 		expect(byTestId('track').style.touchAction).toBe('pan-x');
 		expect(byTestId('thumb-0').style.touchAction).toBe('pan-x');
 	});
 
 	it('sets the value with a tap on the track', async () => {
 		const ends: SliderValue[] = [];
-		render(SliderTest, { defaultValue: 25, onChangeEnd: (value) => ends.push(value) });
+		await render(SliderTest, { defaultValue: 25, onChangeEnd: (value) => ends.push(value) });
 		const track = byTestId('track');
 
 		await touch(track, 'pointerdown', at(track, 0.75));
@@ -856,7 +862,7 @@ describe('Slider, with a finger', () => {
 
 	it('keeps the value for a swipe that starts on the track and goes across it', async () => {
 		const changes: SliderValue[] = [];
-		render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
+		await render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
 		const track = byTestId('track');
 		const start = at(track, 0.75);
 
@@ -872,7 +878,7 @@ describe('Slider, with a finger', () => {
 	});
 
 	it('drags from a press on the track along the slider', async () => {
-		render(SliderTest, { defaultValue: 25 });
+		await render(SliderTest, { defaultValue: 25 });
 		const track = byTestId('track');
 
 		await touch(track, 'pointerdown', at(track, 0.5));
@@ -885,7 +891,7 @@ describe('Slider, with a finger', () => {
 	it('goes back to the value before the press when the touch is cancelled', async () => {
 		const changes: SliderValue[] = [];
 		const ends: SliderValue[] = [];
-		render(SliderTest, {
+		await render(SliderTest, {
 			defaultValue: 25,
 			onChange: (value) => changes.push(value),
 			onChangeEnd: (value) => ends.push(value)
@@ -908,7 +914,7 @@ describe('Slider, with a finger', () => {
 	it('never changes the value for a page scroll that starts on the thumb', async () => {
 		const changes: SliderValue[] = [];
 		const ends: SliderValue[] = [];
-		render(SliderTest, {
+		await render(SliderTest, {
 			defaultValue: 25,
 			onChange: (value) => changes.push(value),
 			onChangeEnd: (value) => ends.push(value)
@@ -932,7 +938,7 @@ describe('Slider, with a finger', () => {
 
 	it('does not move the value when a finger taps the thumb', async () => {
 		const changes: SliderValue[] = [];
-		render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
+		await render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
 		const thumb = byTestId('thumb-0');
 		const rect = thumb.getBoundingClientRect();
 		const point = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
@@ -945,7 +951,7 @@ describe('Slider, with a finger', () => {
 	});
 
 	it('moves a vertical slider with a tap, and ignores a swipe across it', async () => {
-		render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+		await render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
 		const track = byTestId('track');
 		const start = at(track, 0.25, 'vertical');
 

@@ -18,7 +18,7 @@ describe('TransferList (virtualized)', () => {
 	// The moved rows leave the list, and the one that takes the place of the first of them
 	// was far outside the window: the focus fell to the body.
 	it('keeps the focus in the list after moving a long selection with Ctrl+Enter', async () => {
-		render(TransferListVirtualizedTest);
+		await render(TransferListVirtualizedTest);
 		await expect.poll(() => option('Donor 0001')).toBeTruthy();
 		await userEvent.hover(document.querySelector<HTMLElement>('[data-testid="outside"]')!);
 

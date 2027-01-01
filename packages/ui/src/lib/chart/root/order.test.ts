@@ -10,7 +10,7 @@ const focusedMark = () => {
 
 describe('the order of the series for the vertical arrows', () => {
 	it('follows the legend, and goes through the marks of a series before the next series', async () => {
-		render(OrderTest);
+		await render(OrderTest);
 		const legend = [...document.querySelectorAll('[data-legend-item]')].map((item) =>
 			item.getAttribute('data-series')
 		);

@@ -13,7 +13,7 @@ const focusedOption = () =>
 
 describe('Select opened by a pointer', () => {
 	it('highlights no option when there is no value, as the menu does', async () => {
-		render(SelectTest);
+		await render(SelectTest);
 		await userEvent.click(queryTrigger());
 
 		await expect.poll(queryListbox).toBeTruthy();
@@ -23,7 +23,7 @@ describe('Select opened by a pointer', () => {
 	});
 
 	it('starts the arrow keys at the first or the last option', async () => {
-		render(SelectTest);
+		await render(SelectTest);
 		await userEvent.click(queryTrigger());
 		await expect.poll(() => document.activeElement).toBe(queryListbox());
 
@@ -40,14 +40,14 @@ describe('Select opened by a pointer', () => {
 	});
 
 	it('still focuses the selected option', async () => {
-		render(SelectTest, { defaultValue: 'kiwi' });
+		await render(SelectTest, { defaultValue: 'kiwi' });
 		await userEvent.click(queryTrigger());
 
 		await expect.poll(focusedOption).toBe('Kiwi');
 	});
 
 	it('still focuses the first option when the keyboard opens the list', async () => {
-		render(SelectTest);
+		await render(SelectTest);
 		queryTrigger().focus();
 		await userEvent.keyboard('{ArrowDown}');
 

@@ -9,7 +9,7 @@ const input = () => element('input') as HTMLInputElement;
 
 describe('Field.Description', () => {
 	it('keeps a persistent description next to the error', async () => {
-		render(FieldTest, { persistent: true, error: 'Not a city' });
+		await render(FieldTest, { persistent: true, error: 'Not a city' });
 		await tick();
 		expect(element('description').hidden).toBe(false);
 		expect(input().getAttribute('aria-describedby')).toBe(

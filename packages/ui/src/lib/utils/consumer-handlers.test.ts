@@ -15,7 +15,7 @@ describe('the handlers of the consumer', () => {
 		it('run together with the press and the highlight of the item', async () => {
 			const names = ['onpointerdown', 'onkeydown', 'onpointerenter', 'onpointerleave'] as const;
 			const handlers = Object.fromEntries(names.map((name) => [name, vi.fn()]));
-			render(ConsumerHandlersTest, { part, handlers });
+			await render(ConsumerHandlersTest, { part, handlers });
 			await expect.poll(row).toBeTruthy();
 
 			await userEvent.hover(row());
@@ -37,7 +37,7 @@ describe('the handlers of the consumer', () => {
 
 		it('run on a disabled item, which shows no press', async () => {
 			const onpointerdown = vi.fn();
-			render(ConsumerHandlersTest, { part, handlers: { onpointerdown }, disabled: true });
+			await render(ConsumerHandlersTest, { part, handlers: { onpointerdown }, disabled: true });
 			await expect.poll(row).toBeTruthy();
 			fire(row(), down());
 			await new Promise((resolve) => setTimeout(resolve, 30));
@@ -51,7 +51,7 @@ describe('the handlers of the consumer', () => {
 
 	it('a click on a Table.Cell runs the handler and selects the row', async () => {
 		const onclick = vi.fn();
-		render(ConsumerHandlersTest, { part: 'Cell', handlers: { onclick } });
+		await render(ConsumerHandlersTest, { part: 'Cell', handlers: { onclick } });
 		await userEvent.click(cell());
 		expect(onclick).toHaveBeenCalledOnce();
 		await expect.poll(selected).toBeGreaterThan(0);
@@ -59,7 +59,7 @@ describe('the handlers of the consumer', () => {
 
 	it('`preventDefault` in the handler of the consumer stops the one of the part', async () => {
 		const onclick = vi.fn((event: Event) => event.preventDefault());
-		render(ConsumerHandlersTest, { part: 'Cell', handlers: { onclick } });
+		await render(ConsumerHandlersTest, { part: 'Cell', handlers: { onclick } });
 		await userEvent.click(cell());
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		expect(onclick).toHaveBeenCalledOnce();

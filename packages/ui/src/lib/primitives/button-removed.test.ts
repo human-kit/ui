@@ -18,7 +18,7 @@ const PARTS = [
 // Chromium sends `focusout` while Svelte takes the element out: a read of a prop there warns.
 describe('a button that goes away with the focus', () => {
 	it.each(PARTS)('gives no warning: %s', async (part) => {
-		const screen = render(Fixture, { props: { part } });
+		const screen = await render(Fixture, { props: { part } });
 		await expect.element(screen.getByText('Go')).toBeInTheDocument();
 		const button = screen.getByText('Go').element().closest<HTMLElement>('button, a')!;
 		button.focus();

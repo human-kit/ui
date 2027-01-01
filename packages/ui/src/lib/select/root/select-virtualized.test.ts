@@ -33,7 +33,7 @@ async function open() {
 
 describe('Select (virtualized)', () => {
 	it('renders a window of the options', async () => {
-		render(SelectVirtualizedTest);
+		await render(SelectVirtualizedTest);
 		await open();
 
 		await expect.poll(() => options().length).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe('Select (virtualized)', () => {
 	});
 
 	it('opens on the selected option when it is far down the list', async () => {
-		render(SelectVirtualizedTest, { defaultValue: 'D-1500' });
+		await render(SelectVirtualizedTest, { defaultValue: 'D-1500' });
 		await open();
 
 		await expect.poll(focusedOptionText).toBe('D-1500');
@@ -51,7 +51,7 @@ describe('Select (virtualized)', () => {
 	});
 
 	it('reaches the real ends with Home and End', async () => {
-		render(SelectVirtualizedTest);
+		await render(SelectVirtualizedTest);
 		await open();
 
 		await userEvent.keyboard('{End}');
@@ -63,7 +63,7 @@ describe('Select (virtualized)', () => {
 	});
 
 	it('finds an option that is not rendered with the typeahead', async () => {
-		render(SelectVirtualizedTest);
+		await render(SelectVirtualizedTest);
 		await open();
 
 		await userEvent.keyboard('D-2');
@@ -71,7 +71,7 @@ describe('Select (virtualized)', () => {
 	});
 
 	it('moves ten options with PageDown past the rendered window', async () => {
-		render(SelectVirtualizedTest, { defaultValue: 'D-0100' });
+		await render(SelectVirtualizedTest, { defaultValue: 'D-0100' });
 		await open();
 		await expect.poll(focusedOptionText).toBe('D-0100');
 
@@ -82,7 +82,7 @@ describe('Select (virtualized)', () => {
 	});
 
 	it('selects an option reached with End', async () => {
-		render(SelectVirtualizedTest);
+		await render(SelectVirtualizedTest);
 		await open();
 
 		await userEvent.keyboard('{End}');

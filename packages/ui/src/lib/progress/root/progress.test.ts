@@ -20,7 +20,7 @@ async function press(selector: string) {
 
 describe('Progress.Root', () => {
 	it('is a progressbar with its numbers and its name', async () => {
-		const screen = render(ProgressTest, { value: 31 });
+		const screen = await render(ProgressTest, { value: 31 });
 		const bar = byTestId('progress');
 
 		expect(bar.getAttribute('role')).toBe('progressbar');
@@ -39,8 +39,8 @@ describe('Progress.Root', () => {
 		expect(bar.hasAttribute('data-indeterminate')).toBe(false);
 	});
 
-	it('reads the value as a position in a range that does not start at zero', () => {
-		render(ProgressTest, { value: 150, min: 100, max: 300 });
+	it('reads the value as a position in a range that does not start at zero', async () => {
+		await render(ProgressTest, { value: 150, min: 100, max: 300 });
 		const bar = byTestId('progress');
 
 		expect(bar.getAttribute('aria-valuemin')).toBe('100');
@@ -50,8 +50,8 @@ describe('Progress.Root', () => {
 		expect(byTestId('indicator').style.width).toBe('25%');
 	});
 
-	it('holds a value out of the range at the near end', () => {
-		render(ProgressTest, { value: 140 });
+	it('holds a value out of the range at the near end', async () => {
+		await render(ProgressTest, { value: 140 });
 		const bar = byTestId('progress');
 
 		expect(bar.getAttribute('aria-valuenow')).toBe('100');
@@ -61,7 +61,7 @@ describe('Progress.Root', () => {
 	});
 
 	it('is complete when the value reaches max', async () => {
-		render(ProgressTest, { value: 31 });
+		await render(ProgressTest, { value: 31 });
 		const bar = byTestId('progress');
 
 		await press('[data-set-value="100"]');
@@ -76,7 +76,7 @@ describe('Progress.Root', () => {
 	});
 
 	it('gives no number while the progress is indeterminate', async () => {
-		render(ProgressTest, { value: null, ariaValueText: 'Almost there' });
+		await render(ProgressTest, { value: null, ariaValueText: 'Almost there' });
 		const bar = byTestId('progress');
 
 		expect(bar.hasAttribute('aria-valuenow')).toBe(false);
@@ -96,15 +96,15 @@ describe('Progress.Root', () => {
 		expect(byTestId('indicator').style.width).toBe('50%');
 	});
 
-	it('treats a value that is not a number as indeterminate', () => {
-		render(ProgressTest, { value: Number.NaN });
+	it('treats a value that is not a number as indeterminate', async () => {
+		await render(ProgressTest, { value: Number.NaN });
 
 		expect(byTestId('progress').hasAttribute('aria-valuenow')).toBe(false);
 		expect(byTestId('progress').getAttribute('data-indeterminate')).toBe('true');
 	});
 
 	it('goes back to indeterminate when the value goes away', async () => {
-		render(ProgressTest, { value: 31 });
+		await render(ProgressTest, { value: 31 });
 
 		await press('[data-set-value="null"]');
 
@@ -113,8 +113,8 @@ describe('Progress.Root', () => {
 		expect(byTestId('indicator').getAttribute('style')).toBe('');
 	});
 
-	it('formats the value in a unit when format is given', () => {
-		render(ProgressTest, {
+	it('formats the value in a unit when format is given', async () => {
+		await render(ProgressTest, {
 			value: 512,
 			max: 2048,
 			format: { style: 'unit', unit: 'megabyte', unitDisplay: 'short' }
@@ -128,7 +128,7 @@ describe('Progress.Root', () => {
 
 	it('takes the value text from getValueText, and aria-valuetext wins over it', async () => {
 		const calls: [string, number | null][] = [];
-		const screen = render(ProgressTest, {
+		const screen = await render(ProgressTest, {
 			value: 31,
 			getValueText: (formattedValue, value) => {
 				calls.push([formattedValue, value]);
@@ -144,8 +144,8 @@ describe('Progress.Root', () => {
 		expect(bar.getAttribute('aria-valuetext')).toBe('A third');
 	});
 
-	it('follows the locale of the provider', () => {
-		render(LocaleProbe, { locale: 'de-DE', value: 31 });
+	it('follows the locale of the provider', async () => {
+		await render(LocaleProbe, { locale: 'de-DE', value: 31 });
 
 		// German puts a narrow no-break space before the sign.
 		const expected = new Intl.NumberFormat('de-DE', { style: 'percent' }).format(0.31);
@@ -155,7 +155,7 @@ describe('Progress.Root', () => {
 	});
 
 	it('gives the state to bind:context and the element to bind:element', async () => {
-		render(ProgressTest, { value: 31 });
+		await render(ProgressTest, { value: 31 });
 		await tick();
 
 		expect(byTestId('element').textContent).toBe('progress');
@@ -170,8 +170,8 @@ describe('Progress.Root', () => {
 		});
 	});
 
-	it('takes no focus and shows no focus state', () => {
-		render(ProgressTest, { value: 31 });
+	it('takes no focus and shows no focus state', async () => {
+		await render(ProgressTest, { value: 31 });
 
 		expect(byTestId('progress').getAttribute('tabindex')).toBeNull();
 		expectNoFalseFocusAttributes();
@@ -181,7 +181,7 @@ describe('Progress.Root', () => {
 
 describe('Progress.Label', () => {
 	it('names the bar, and a second label adds its id', async () => {
-		render(ProgressTest, { value: 31, showSecondLabel: true });
+		await render(ProgressTest, { value: 31, showSecondLabel: true });
 		const bar = byTestId('progress');
 
 		await expect
@@ -192,7 +192,7 @@ describe('Progress.Label', () => {
 	});
 
 	it('follows a new id of the label', async () => {
-		const screen = render(ProgressTest, { value: 31, labelId: 'first' });
+		const screen = await render(ProgressTest, { value: 31, labelId: 'first' });
 		const bar = byTestId('progress');
 
 		await expect.poll(() => bar.getAttribute('aria-labelledby')).toBe('first');
@@ -204,7 +204,7 @@ describe('Progress.Label', () => {
 	});
 
 	it('leaves the bar unnamed when the label goes away', async () => {
-		render(ProgressTest, { value: 31 });
+		await render(ProgressTest, { value: 31 });
 		const bar = byTestId('progress');
 
 		await expect.poll(() => bar.getAttribute('aria-labelledby')).toBe(byTestId('label').id);
@@ -215,14 +215,14 @@ describe('Progress.Label', () => {
 	});
 
 	it('gives way to an aria-labelledby of the consumer', async () => {
-		render(ProgressTest, { value: 31, ariaLabelledBy: 'outside-label' });
+		await render(ProgressTest, { value: 31, ariaLabelledBy: 'outside-label' });
 		await tick();
 
 		expect(byTestId('progress').getAttribute('aria-labelledby')).toBe('outside-label');
 	});
 
 	it('keeps an aria-label of the consumer', async () => {
-		render(ProgressTest, { value: 31, showLabel: false, ariaLabel: 'Upload' });
+		await render(ProgressTest, { value: 31, showLabel: false, ariaLabel: 'Upload' });
 		await tick();
 
 		expect(byTestId('progress').getAttribute('aria-label')).toBe('Upload');
@@ -231,8 +231,8 @@ describe('Progress.Label', () => {
 });
 
 describe('Progress.Value', () => {
-	it('is hidden from the screen reader, and shows the formatted value', () => {
-		render(ProgressTest, { value: 31 });
+	it('is hidden from the screen reader, and shows the formatted value', async () => {
+		await render(ProgressTest, { value: 31 });
 		const value = byTestId('value');
 
 		expect(value.getAttribute('aria-hidden')).toBe('true');
@@ -240,7 +240,7 @@ describe('Progress.Value', () => {
 	});
 
 	it('gives its state to the children', async () => {
-		render(ProgressTest, { value: 31, customValue: true });
+		await render(ProgressTest, { value: 31, customValue: true });
 		const value = byTestId('value');
 
 		expect(value.textContent?.trim()).toBe('31 of 100');
@@ -252,8 +252,8 @@ describe('Progress.Value', () => {
 });
 
 describe('Progress.Indicator', () => {
-	it('fills the track from the start edge', () => {
-		render(ProgressTest, { value: 31 });
+	it('fills the track from the start edge', async () => {
+		await render(ProgressTest, { value: 31 });
 		const indicator = byTestId('indicator');
 		const track = byTestId('track');
 
@@ -265,8 +265,8 @@ describe('Progress.Indicator', () => {
 		expect(indicator.getBoundingClientRect().width).toBe(62);
 	});
 
-	it('fills a vertical track from the bottom', () => {
-		render(ProgressTest, { value: 31, orientation: 'vertical' });
+	it('fills a vertical track from the bottom', async () => {
+		await render(ProgressTest, { value: 31, orientation: 'vertical' });
 		const indicator = byTestId('indicator');
 		const track = byTestId('track');
 
@@ -277,10 +277,10 @@ describe('Progress.Indicator', () => {
 		expect(indicator.getBoundingClientRect().bottom).toBe(track.getBoundingClientRect().bottom);
 	});
 
-	it('fills from the right on a right-to-left page', () => {
+	it('fills from the right on a right-to-left page', async () => {
 		document.documentElement.dir = 'rtl';
 		try {
-			render(ProgressTest, { value: 31 });
+			await render(ProgressTest, { value: 31 });
 			const indicator = byTestId('indicator');
 			const track = byTestId('track');
 
@@ -290,8 +290,8 @@ describe('Progress.Indicator', () => {
 		}
 	});
 
-	it('keeps the style of the consumer next to its own', () => {
-		render(ProgressTest, { value: 31 });
+	it('keeps the style of the consumer next to its own', async () => {
+		await render(ProgressTest, { value: 31 });
 		const track = byTestId('track');
 
 		expect(track.style.width).toBe('200px');

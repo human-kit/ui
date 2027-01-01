@@ -43,7 +43,7 @@ describe('Tooltip trigger events', () => {
 			return original.call(this, type, ...rest);
 		};
 		try {
-			render(TooltipTriggerEventsTest);
+			await render(TooltipTriggerEventsTest);
 			await tick();
 		} finally {
 			EventTarget.prototype.addEventListener = original;
@@ -52,7 +52,7 @@ describe('Tooltip trigger events', () => {
 	});
 
 	it('closes on a press that starts on an element inside the trigger', async () => {
-		render(TooltipTriggerEventsTest);
+		await render(TooltipTriggerEventsTest);
 		const trigger = document.querySelector('[data-tooltip-trigger]')!;
 
 		await pointer(trigger, 'pointerenter');
@@ -70,7 +70,7 @@ describe('Tooltip trigger events', () => {
 		button.textContent = 'Shadow';
 		shadow.append(button);
 
-		render(TooltipTriggerEventsTest, { triggerRef: button });
+		await render(TooltipTriggerEventsTest, { triggerRef: button });
 		await tick();
 
 		await pointer(button, 'pointerenter');

@@ -16,7 +16,7 @@ async function settle() {
 
 describe('Chart.Axis', () => {
 	it('labels the time axis with years, and the names of the points with the full value', async () => {
-		render(AxisTest);
+		await render(AxisTest);
 		await settle();
 
 		expect(texts('[data-axis="bottom"] [data-tick] text')).toEqual([
@@ -34,7 +34,9 @@ describe('Chart.Axis', () => {
 	});
 
 	it('uses the format of the consumer for the ticks and the names', async () => {
-		render(AxisTest, { yFormat: { style: 'currency', currency: 'USD', maximumFractionDigits: 0 } });
+		await render(AxisTest, {
+			yFormat: { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }
+		});
 		await settle();
 
 		expect(texts('[data-axis="left"] [data-tick] text')[0]).toBe('$0');
@@ -46,7 +48,7 @@ describe('Chart.Axis', () => {
 	it.each(['bottom', 'top'] as const)(
 		'puts a year on a second line, away from the plot: %s',
 		async (position) => {
-			render(AxisTest, { dates: months, position });
+			await render(AxisTest, { dates: months, position });
 			await settle();
 			expect(texts(`[data-axis="${position}"] [data-tick] text`)).toContain('Jan');
 			const find = (text: string) =>
@@ -69,7 +71,7 @@ describe('Chart.Axis', () => {
 	);
 
 	it('keeps the year on the line of the month on a vertical axis', async () => {
-		render(AxisTest, { dates: months, position: 'left' });
+		await render(AxisTest, { dates: months, position: 'left' });
 		await settle();
 		const labels = [
 			...document.querySelectorAll<SVGTextElement>('[data-axis="left"] [data-tick] text')
@@ -81,7 +83,7 @@ describe('Chart.Axis', () => {
 	});
 
 	it('removes the space of the second line when no tick has one', async () => {
-		const screen = render(AxisTest, { dates: months });
+		const screen = await render(AxisTest, { dates: months });
 		const line = () =>
 			Number(
 				document
@@ -96,15 +98,15 @@ describe('Chart.Axis', () => {
 		expect(line()).toBeGreaterThan(two + 8);
 	});
 
-	it('keeps the axes out of the accessibility tree', () => {
-		render(AxisTest);
+	it('keeps the axes out of the accessibility tree', async () => {
+		await render(AxisTest);
 		for (const axis of document.querySelectorAll('[data-axis], [data-grid]')) {
 			expect(axis.getAttribute('aria-hidden')).toBe('true');
 		}
 	});
 
 	it('makes the margins large enough for the labels', async () => {
-		render(AxisTest);
+		await render(AxisTest);
 		await settle();
 		const svg = document.querySelector('svg')!.getBoundingClientRect();
 		for (const element of document.querySelectorAll('[data-axis] text')) {
@@ -119,7 +121,7 @@ describe('Chart.Axis', () => {
 	it('has its labels in the same places in a page from right to left', async () => {
 		const places = async (dir: string) => {
 			document.documentElement.dir = dir;
-			const screen = render(AxisTest);
+			const screen = await render(AxisTest);
 			await settle();
 			const { left } = document.querySelector('[data-plot]')!.getBoundingClientRect();
 			const out = [...document.querySelectorAll('[data-axis] text')].map((text) => [
@@ -134,7 +136,7 @@ describe('Chart.Axis', () => {
 	});
 
 	it('measures its labels again after a font loads', async () => {
-		render(AxisTest);
+		await render(AxisTest);
 		await settle();
 		const line = () => document.querySelector('[data-axis="left"]')!.getAttribute('transform')!;
 		const place = () => Number(line().match(/[\d.]+/)![0]);
@@ -148,7 +150,7 @@ describe('Chart.Axis', () => {
 	});
 
 	it('puts one grid line on each tick of the y axis', async () => {
-		render(AxisTest);
+		await render(AxisTest);
 		await settle();
 		expect(document.querySelectorAll('[data-grid] line')).toHaveLength(
 			document.querySelectorAll('[data-axis="left"] [data-tick]').length
@@ -165,7 +167,7 @@ describe('Chart.Axis', () => {
 
 	it('shows each name of a category while the names do not touch', async () => {
 		const names = ['January', 'February', 'March', 'April'];
-		render(BarTest, { data: rowsOf(names) });
+		await render(BarTest, { data: rowsOf(names) });
 		await settle();
 		expect(shown().map(({ name }) => name)).toEqual(names);
 		expect(document.querySelector('[data-tick][visibility]')).toBeNull();
@@ -173,7 +175,7 @@ describe('Chart.Axis', () => {
 
 	it('shows one of each few names of categories when the names would touch', async () => {
 		const names = Array.from({ length: 6 }, (_, i) => `Department ${i + 1}`);
-		render(BarTest, { data: rowsOf(names) });
+		await render(BarTest, { data: rowsOf(names) });
 		await settle();
 		const boxes = shown();
 		expect(boxes.map(({ name }) => name)).toEqual(['Department 1', 'Department 3', 'Department 5']);
@@ -213,7 +215,7 @@ describe('Chart.Axis', () => {
 	}
 
 	it('shows all of the names again when the axis gets wider', async () => {
-		const screen = render(MarkTest, categories(departments, 300));
+		const screen = await render(MarkTest, categories(departments, 300));
 		await settle();
 		expect(shown().length).toBeLessThan(departments.length);
 		await screen.rerender(categories(departments, 900));
@@ -222,7 +224,10 @@ describe('Chart.Axis', () => {
 	});
 
 	it('takes the smallest step, also with one long name', async () => {
-		render(MarkTest, categories(['A', 'B', 'C', 'A much longer name', 'E', 'F', 'G', 'H'], 300));
+		await render(
+			MarkTest,
+			categories(['A', 'B', 'C', 'A much longer name', 'E', 'F', 'G', 'H'], 300)
+		);
 		await settle();
 		expect(shown().map(({ name }) => name)).toEqual(['A', 'C', 'E', 'G']);
 	});
@@ -232,7 +237,7 @@ describe('Chart.Axis', () => {
 		[24, 3]
 	])('thins rows of 17 pixels by the font, not by the line: %ipx', async (font, count) => {
 		const remove = css(`[data-axis] { font-size: ${font}px }`);
-		render(MarkTest, categories(departments, 300, 'left'));
+		await render(MarkTest, categories(departments, 300, 'left'));
 		await settle();
 		expect(document.querySelectorAll('[data-tick]:not([visibility])')).toHaveLength(count);
 		remove();
@@ -242,7 +247,7 @@ describe('Chart.Axis', () => {
 		'keeps each name that the CSS of the consumer turns: %s',
 		async (turn) => {
 			const remove = css(`[data-tick] text { ${turn}; transform-box: fill-box }`);
-			render(MarkTest, categories(departments, 300));
+			await render(MarkTest, categories(departments, 300));
 			await settle();
 			expect(shown()).toHaveLength(departments.length);
 			remove();

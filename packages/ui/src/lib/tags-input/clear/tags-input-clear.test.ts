@@ -4,7 +4,7 @@ import { announcement, renderTagsInput, tagsOf } from '../../test-utils/tags-inp
 
 describe('TagsInput.Clear', () => {
 	it('removes all of the tags and the text', async () => {
-		const { container, field, getByRole, root } = renderTagsInput({ initial: ['a', 'b'] });
+		const { container, field, getByRole, root } = await renderTagsInput({ initial: ['a', 'b'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('x');
 		const clear = getByRole('button', { name: 'Remove all tags' });

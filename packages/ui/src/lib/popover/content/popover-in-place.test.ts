@@ -8,7 +8,7 @@ const panel = () => sheet()?.querySelector<HTMLElement>('[data-top-layer]') ?? n
 const frames = () =>
 	new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-async function openSheet(screen: ReturnType<typeof render>) {
+async function openSheet(screen: Awaited<ReturnType<typeof render>>) {
 	const trigger = screen.getByRole('button', { name: 'Filters' });
 	// Read now: while the sheet is open the page is inert and the locator finds nothing.
 	const element = trigger.element() as HTMLElement;
@@ -27,7 +27,7 @@ describe('Popover.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('renders in the drawer, with no position style, and only the drawer is modal', async () => {
-		const screen = render(PopoverInPlaceTest);
+		const screen = await render(PopoverInPlaceTest);
 		await openSheet(screen);
 
 		const element = panel()!;
@@ -41,7 +41,7 @@ describe('Popover.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('keeps Tab in the drawer with one focus trap', async () => {
-		const screen = render(PopoverInPlaceTest);
+		const screen = await render(PopoverInPlaceTest);
 		await openSheet(screen);
 
 		for (let i = 0; i < 4; i += 1) {
@@ -52,7 +52,7 @@ describe('Popover.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('stays open after a press in the drawer outside the panel', async () => {
-		const screen = render(PopoverInPlaceTest);
+		const screen = await render(PopoverInPlaceTest);
 		await openSheet(screen);
 
 		await screen.getByRole('heading', { name: 'Filter the list' }).click();
@@ -62,7 +62,7 @@ describe('Popover.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('closes the popover and the drawer on Escape, and returns the focus to the trigger', async () => {
-		const screen = render(PopoverInPlaceTest);
+		const screen = await render(PopoverInPlaceTest);
 		const trigger = await openSheet(screen);
 
 		await userEvent.keyboard('{Escape}');

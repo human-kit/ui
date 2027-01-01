@@ -9,7 +9,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Reasoning.StepInput and Reasoning.StepOutput', () => {
 	it('are closed at the start, and open with their own trigger', async () => {
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [
 				{ id: 'a', kind: 'tool', label: 'Call', input: '{"city":"Lima"}', output: '18 degrees' }

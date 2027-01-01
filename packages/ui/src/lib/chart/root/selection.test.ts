@@ -94,7 +94,7 @@ describe('Chart.Root: the selection after an update of the data', () => {
 	});
 
 	it('keeps the point of the second mark when two marks have one series name', async () => {
-		render(SelectionTest, { data, second: data.map((row) => ({ ...row, v: row.v! + 5 })) });
+		await render(SelectionTest, { data, second: data.map((row) => ({ ...row, v: row.v! + 5 })) });
 		await select(4);
 		await tick();
 		expect(value()).toBe('1,1,1,7,b');

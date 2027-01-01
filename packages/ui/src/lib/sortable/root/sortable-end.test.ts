@@ -12,7 +12,7 @@ describe.each(['ltr', 'rtl'] as const)('Sortable, the end of a row (%s)', (dir) 
 	const side = dir === 'ltr' ? 1 : -1;
 
 	async function dragFirst(grabX: number, finger: (last: DOMRect) => { x: number; y: number }) {
-		render(SortableTest, { orientation: 'horizontal', dir });
+		await render(SortableTest, { orientation: 'horizontal', dir });
 		const item = byTestId('item-a');
 		const start = item.getBoundingClientRect();
 		const point = finger(rect('item-d'));
@@ -44,7 +44,7 @@ describe.each(['ltr', 'rtl'] as const)('Sortable, the end of a row (%s)', (dir) 
 
 describe('Sortable, lists one under the other in a list of lists', () => {
 	async function dragTask(to: () => { x: number; y: number }) {
-		render(SortableFrameTest);
+		await render(SortableFrameTest);
 		const task = byTestId('task-c');
 		const point = to();
 		await startDragAt(task, { x: 20, y: 20 }, { x: point.x - 20, y: point.y - 20 });

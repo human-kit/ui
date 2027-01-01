@@ -43,7 +43,7 @@ beforeEach(async () => {
 describe('Mention.Root', () => {
 	describe('Triggers', () => {
 		it('opens the suggestions at a trigger, and filters them by the query', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('Hi @');
 
@@ -63,14 +63,14 @@ describe('Mention.Root', () => {
 		])('finds a name by the query %s, with or without accents', async (query, found) => {
 			const names = ['Sol Giménez', 'Ana Gómez', 'Lucía Núñez', 'Bruno'];
 			const items = names.map((label) => ({ id: label, label }));
-			render(MentionTest, { triggers: [{ char: '@', items }] });
+			await render(MentionTest, { triggers: [{ char: '@', items }] });
 			await userEvent.click(field());
 			await userEvent.keyboard(`@${query}`);
 			await expect.poll(options).toEqual([found]);
 		});
 
 		it('does not open in the middle of a word, for example in an email address', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('mail@example');
 			await new Promise((resolve) => setTimeout(resolve, 50));
@@ -78,7 +78,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('closes when the query ends with a space', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('@an');
 			await expect.poll(popupOpen).toBe(true);
@@ -88,7 +88,7 @@ describe('Mention.Root', () => {
 
 		it('uses the suggestions of each trigger', async () => {
 			const onQueryChange = vi.fn();
-			render(MentionTest, { onQueryChange });
+			await render(MentionTest, { onQueryChange });
 			await userEvent.click(field());
 			await userEvent.keyboard('#');
 			await expect.poll(options).toEqual(['design', 'release']);
@@ -103,7 +103,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('opens again when the caret moves back into a query', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('@br and more');
 			await expect.poll(popupOpen).toBe(false);
@@ -114,7 +114,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('detects a trigger from input events alone, with no keydown', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			const element = field();
 			element.focus();
 			typeWithoutKeys(element, 'Hi ');
@@ -125,7 +125,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('reads no trigger and handles no key during an IME composition', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			const element = field();
 			element.focus();
 			element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
@@ -158,7 +158,7 @@ describe('Mention.Root', () => {
 
 	describe('Keyboard', () => {
 		it('moves the active option with the arrow keys, and loops', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('@');
 			await expect.poll(activeText).toBe('Ana Gómez');
@@ -177,7 +177,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('skips a disabled option', async () => {
-			render(MentionTest, { disabledId: 'user:2' });
+			await render(MentionTest, { disabledId: 'user:2' });
 			await userEvent.click(field());
 			await userEvent.keyboard('@');
 			await expect.poll(activeText).toBe('Ana Gómez');
@@ -187,7 +187,7 @@ describe('Mention.Root', () => {
 
 		it('inserts the token with Enter, puts a space and the caret after it, and closes', async () => {
 			const onSelect = vi.fn();
-			render(MentionTest, { onSelect });
+			await render(MentionTest, { onSelect });
 			await userEvent.click(field());
 			await userEvent.keyboard('Hi @br');
 			await expect.poll(activeText).toBe('Bruno Díaz');
@@ -209,7 +209,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('inserts the token with Tab and keeps the focus in the field', async () => {
-			render(MentionTest, { field: 'input' });
+			await render(MentionTest, { field: 'input' });
 			await userEvent.click(field());
 			await userEvent.keyboard('@ca{Tab}');
 			expect(field().value).toBe('@Carla Ruiz ');
@@ -217,14 +217,14 @@ describe('Mention.Root', () => {
 		});
 
 		it('does not put a space when insertSpace is off', async () => {
-			render(MentionTest, { insertSpace: false });
+			await render(MentionTest, { insertSpace: false });
 			await userEvent.click(field());
 			await userEvent.keyboard('@an{Enter}');
 			expect(field().value).toBe('@Ana Gómez');
 		});
 
 		it('moves over a space that is already after the query', async () => {
-			render(MentionTest, { defaultValue: '@an world' });
+			await render(MentionTest, { defaultValue: '@an world' });
 			const element = field();
 			await userEvent.click(element);
 			element.setSelectionRange(3, 3);
@@ -237,7 +237,7 @@ describe('Mention.Root', () => {
 
 		it('closes with Escape, keeps the text, and stays closed for the same mention', async () => {
 			const onOpenChange = vi.fn();
-			render(MentionTest, { onOpenChange });
+			await render(MentionTest, { onOpenChange });
 			await userEvent.click(field());
 			await userEvent.keyboard('@a');
 			await expect.poll(popupOpen).toBe(true);
@@ -256,7 +256,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('lets Escape close a dialog when the suggestions are closed', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			const onKeydown = vi.fn();
 			document.addEventListener('keydown', onKeydown);
 			await userEvent.click(field());
@@ -271,7 +271,7 @@ describe('Mention.Root', () => {
 
 	describe('Pointer', () => {
 		it('inserts the token on a click, and the field keeps the focus', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('Hey @');
 			await expect.poll(popupOpen).toBe(true);
@@ -285,7 +285,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('closes when the field loses the focus', async () => {
-			render(MentionTest);
+			await render(MentionTest);
 			await userEvent.click(field());
 			await userEvent.keyboard('@');
 			await expect.poll(popupOpen).toBe(true);
@@ -296,7 +296,7 @@ describe('Mention.Root', () => {
 
 	describe('Accessibility', () => {
 		it('sets the combobox attributes on an input only while the suggestions show', async () => {
-			render(MentionTest, { id: 'aria', field: 'input' });
+			await render(MentionTest, { id: 'aria', field: 'input' });
 			const element = field();
 			expect(element.getAttribute('role')).toBeNull();
 			expect(element.getAttribute('aria-expanded')).toBeNull();
@@ -326,7 +326,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('keeps the textbox role of a textarea, with the other combobox attributes', async () => {
-			render(MentionTest, { id: 'area' });
+			await render(MentionTest, { id: 'area' });
 			const element = field();
 			await userEvent.click(element);
 			await userEvent.keyboard('@');
@@ -340,14 +340,14 @@ describe('Mention.Root', () => {
 		});
 
 		it('has no axe violation while the suggestions show, in an input and in a textarea', async () => {
-			const first = render(MentionTest, { field: 'input' });
+			const first = await render(MentionTest, { field: 'input' });
 			await userEvent.click(field());
 			await userEvent.keyboard('@');
 			await expect.poll(popupOpen).toBe(true);
 			expect(await axeViolations(document.body)).toBe('');
 			first.unmount();
 
-			render(MentionTest, { field: 'textarea' });
+			await render(MentionTest, { field: 'textarea' });
 			await userEvent.click(field());
 			await userEvent.keyboard('@zzz');
 			await expect.poll(() => document.querySelector('[data-mention-empty]')).not.toBeNull();
@@ -358,7 +358,7 @@ describe('Mention.Root', () => {
 	describe('Value', () => {
 		it('reads the default value into plain text and token ranges', async () => {
 			const onValueChange = vi.fn();
-			render(MentionTest, {
+			await render(MentionTest, {
 				defaultValue: 'Hi @[Ana Gómez](user:1), see #[design](topic:1)',
 				onValueChange
 			});
@@ -379,7 +379,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('makes a token plain text when an edit goes into it', async () => {
-			render(MentionTest, { defaultValue: '@[Ana Gómez](user:1) ok' });
+			await render(MentionTest, { defaultValue: '@[Ana Gómez](user:1) ok' });
 			const element = field();
 			await userEvent.click(element);
 			element.setSelectionRange(10, 10);
@@ -389,7 +389,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('writes the value to a hidden input for a form', async () => {
-			render(MentionTest, { name: 'message', defaultValue: '@[Ana Gómez](user:1)' });
+			await render(MentionTest, { name: 'message', defaultValue: '@[Ana Gómez](user:1)' });
 			const hidden = document.querySelector(
 				'input[type="hidden"][name="message"]'
 			) as HTMLInputElement;
@@ -400,7 +400,7 @@ describe('Mention.Root', () => {
 
 	describe('Atomic delete', () => {
 		it('selects the whole token on the first Backspace, and deletes it on the next', async () => {
-			render(MentionTest, { atomicDelete: true, defaultValue: 'Hi @[Ana Gómez](user:1)' });
+			await render(MentionTest, { atomicDelete: true, defaultValue: 'Hi @[Ana Gómez](user:1)' });
 			const element = field();
 			await userEvent.click(element);
 			element.setSelectionRange(element.value.length, element.value.length);
@@ -413,7 +413,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('selects the whole token on Delete at its start', async () => {
-			render(MentionTest, { atomicDelete: true, defaultValue: '@[Ana Gómez](user:1)!' });
+			await render(MentionTest, { atomicDelete: true, defaultValue: '@[Ana Gómez](user:1)!' });
 			const element = field();
 			await userEvent.click(element);
 			element.setSelectionRange(0, 0);
@@ -424,7 +424,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('deletes one character when atomicDelete is off', async () => {
-			render(MentionTest, { defaultValue: 'Hi @[Ana Gómez](user:1)' });
+			await render(MentionTest, { defaultValue: 'Hi @[Ana Gómez](user:1)' });
 			const element = field();
 			await userEvent.click(element);
 			element.setSelectionRange(element.value.length, element.value.length);
@@ -443,7 +443,7 @@ describe('Mention.Root', () => {
 						resolvers.push({ query, resolve });
 					})
 			);
-			render(MentionTest, {
+			await render(MentionTest, {
 				triggers: [{ char: '@', items: search, debounce: 300 }]
 			});
 			await userEvent.click(field());
@@ -470,7 +470,7 @@ describe('Mention.Root', () => {
 
 		it('aborts the signal of an older request', async () => {
 			const signals: AbortSignal[] = [];
-			render(MentionTest, {
+			await render(MentionTest, {
 				triggers: [
 					{
 						char: '@',
@@ -490,7 +490,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('shows the no-results state and the empty state', async () => {
-			render(MentionTest, {
+			await render(MentionTest, {
 				triggers: [{ char: '@', debounce: 0, items: async (query: string) => (query ? [] : []) }]
 			});
 			await userEvent.click(field());
@@ -508,7 +508,7 @@ describe('Mention.Root', () => {
 		});
 
 		it('shows the error state when the source fails', async () => {
-			render(MentionTest, {
+			await render(MentionTest, {
 				triggers: [
 					{
 						char: '@',
@@ -529,7 +529,7 @@ describe('Mention.Root', () => {
 
 	describe('Position', () => {
 		it('puts the popup under the trigger, and keeps it there while the user types', async () => {
-			render(MentionTest, { field: 'input' });
+			await render(MentionTest, { field: 'input' });
 			await userEvent.click(field());
 			await userEvent.keyboard('Hello @');
 			const popup = () => document.querySelector('[data-mention-popup]') as HTMLElement;

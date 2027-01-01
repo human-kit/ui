@@ -4,10 +4,10 @@ import LocaleProviderTest from './locale-provider-test.svelte';
 import LocaleProviderInitialValueTest from './locale-provider-initial-value-test.svelte';
 
 describe('LocaleProvider', () => {
-	it('provides initial locale value immediately to context subscribers', () => {
+	it('provides initial locale value immediately to context subscribers', async () => {
 		const seenValues: Array<string | undefined> = [];
 
-		render(LocaleProviderInitialValueTest, {
+		await render(LocaleProviderInitialValueTest, {
 			locale: 'fr-FR',
 			onValue: (value: string | undefined) => {
 				seenValues.push(value);
@@ -19,7 +19,7 @@ describe('LocaleProvider', () => {
 	});
 
 	it('provides locale through context to Calendar.Root', async () => {
-		const screen = render(LocaleProviderTest, { locale: 'es-ES' });
+		const screen = await render(LocaleProviderTest, { locale: 'es-ES' });
 		const heading = screen.getByRole('heading');
 
 		expect(heading.element()?.textContent).toContain('2026');

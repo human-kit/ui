@@ -15,7 +15,7 @@ describe('TagsInput: add', () => {
 	it('adds a tag with Enter, and does not submit the form', async () => {
 		const onsubmit = vi.fn();
 		const onChange = vi.fn();
-		const { container, field } = renderTagsInput({ onsubmit, root: { onChange } });
+		const { container, field } = await renderTagsInput({ onsubmit, root: { onChange } });
 		await userEvent.click(field);
 		await userEvent.keyboard('  svelte {Enter}');
 		expect(tagsOf(container)).toEqual(['svelte']);
@@ -29,7 +29,7 @@ describe('TagsInput: add', () => {
 
 	it('submits the form with Enter when there is no text', async () => {
 		const onsubmit = vi.fn();
-		const { field } = renderTagsInput({
+		const { field } = await renderTagsInput({
 			initial: ['a', 'b'],
 			root: { name: 'tags' },
 			onsubmit
@@ -43,7 +43,7 @@ describe('TagsInput: add', () => {
 	});
 
 	it('adds a tag when the user types the delimiter', async () => {
-		const { container, field } = renderTagsInput();
+		const { container, field } = await renderTagsInput();
 		await userEvent.click(field);
 		await userEvent.keyboard('one,two,th');
 		expect(tagsOf(container)).toEqual(['one', 'two']);
@@ -51,7 +51,7 @@ describe('TagsInput: add', () => {
 	});
 
 	it('keeps the text after a delimiter in the middle', async () => {
-		const { container, field } = renderTagsInput();
+		const { container, field } = await renderTagsInput();
 		await userEvent.click(field);
 		await userEvent.keyboard('onetwo{ArrowLeft}{ArrowLeft}{ArrowLeft},');
 		expect(tagsOf(container)).toEqual(['one']);
@@ -59,21 +59,21 @@ describe('TagsInput: add', () => {
 	});
 
 	it('takes other delimiters, also more than one character', async () => {
-		const { container, field } = renderTagsInput({ root: { delimiters: [' ', '--'] } });
+		const { container, field } = await renderTagsInput({ root: { delimiters: [' ', '--'] } });
 		await userEvent.click(field);
 		await userEvent.keyboard('a b--c,d ');
 		expect(tagsOf(container)).toEqual(['a', 'b', 'c,d']);
 	});
 
 	it('takes only Enter with an empty list of delimiters', async () => {
-		const { container, field } = renderTagsInput({ root: { delimiters: [] } });
+		const { container, field } = await renderTagsInput({ root: { delimiters: [] } });
 		await userEvent.click(field);
 		await userEvent.keyboard('a,b{Enter}');
 		expect(tagsOf(container)).toEqual(['a,b']);
 	});
 
 	it('ignores a delimiter with no text', async () => {
-		const { container, field } = renderTagsInput();
+		const { container, field } = await renderTagsInput();
 		await userEvent.click(field);
 		await userEvent.keyboard(', ,');
 		expect(tagsOf(container)).toEqual([]);
@@ -81,14 +81,14 @@ describe('TagsInput: add', () => {
 	});
 
 	it('adds on blur only when it is asked', async () => {
-		const first = renderTagsInput();
+		const first = await renderTagsInput();
 		await userEvent.click(first.field);
 		await userEvent.keyboard('draft{Tab}');
 		expect(tagsOf(first.container)).toEqual([]);
 		expect(first.field.value).toBe('draft');
 		first.unmount();
 
-		const second = renderTagsInput({ root: { addOnBlur: true } });
+		const second = await renderTagsInput({ root: { addOnBlur: true } });
 		await userEvent.click(second.field);
 		await userEvent.keyboard('draft{Tab}');
 		expect(tagsOf(second.container)).toEqual(['draft']);
@@ -96,7 +96,7 @@ describe('TagsInput: add', () => {
 	});
 
 	it('keeps the typed text when only the window loses the focus', async () => {
-		const { container, field } = renderTagsInput({ root: { addOnBlur: true } });
+		const { container, field } = await renderTagsInput({ root: { addOnBlur: true } });
 		await userEvent.click(field);
 		await userEvent.keyboard('ada');
 		// The window sends this event, and the field stays the active element.
@@ -106,7 +106,7 @@ describe('TagsInput: add', () => {
 	});
 
 	it('pastes a list, with the text that is already there', async () => {
-		const { container, field } = renderTagsInput({ initial: ['b'] });
+		const { container, field } = await renderTagsInput({ initial: ['b'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('x');
 		expect(paste(field, 'a, b\nc\r\nd\te')).toBe(false);
@@ -116,13 +116,13 @@ describe('TagsInput: add', () => {
 	});
 
 	it('leaves the paste of one word to the browser', async () => {
-		const { field } = renderTagsInput();
+		const { field } = await renderTagsInput();
 		await userEvent.click(field);
 		expect(paste(field, 'one word')).toBe(true);
 	});
 
 	it('changes the text with `normalize`', async () => {
-		const { container, field } = renderTagsInput({
+		const { container, field } = await renderTagsInput({
 			root: { normalize: (tag) => tag.trim().toLowerCase().replace(/^#/, '') }
 		});
 		await userEvent.click(field);
@@ -131,7 +131,7 @@ describe('TagsInput: add', () => {
 	});
 
 	it('does not use a key of an IME composition', async () => {
-		const { container, field } = renderTagsInput();
+		const { container, field } = await renderTagsInput();
 		await userEvent.click(field);
 		const key = (init: KeyboardEventInit) =>
 			field.dispatchEvent(
@@ -156,7 +156,7 @@ describe('TagsInput: add', () => {
 describe('TagsInput: rejection', () => {
 	it('keeps the text of a duplicate and says why', async () => {
 		const onReject = vi.fn();
-		const { container, field, root, getByTestId } = renderTagsInput({
+		const { container, field, root, getByTestId } = await renderTagsInput({
 			initial: ['a'],
 			root: { onReject }
 		});
@@ -171,7 +171,7 @@ describe('TagsInput: rejection', () => {
 		expect(field.value).toBe('a');
 		expect(root.dataset.rejected).toBe('duplicate');
 		expect(field.getAttribute('aria-invalid')).toBe('true');
-		await expect.element(getByTestId('message')).toHaveTextContent('a is already in the list');
+		await expect.element(getByTestId('message')).toMatchTextContent('a is already in the list');
 		await expect.poll(announcement).toBe('a is already in the list');
 
 		await userEvent.keyboard('b');
@@ -180,14 +180,14 @@ describe('TagsInput: rejection', () => {
 	});
 
 	it('removes the delimiter of a text that is not correct', async () => {
-		const { field } = renderTagsInput({ initial: ['a'] });
+		const { field } = await renderTagsInput({ initial: ['a'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('a,');
 		expect(field.value).toBe('a');
 	});
 
 	it('accepts duplicates when it is asked, and removes only the correct one', async () => {
-		const { container, field } = renderTagsInput({
+		const { container, field } = await renderTagsInput({
 			initial: ['a', 'b'],
 			root: { allowDuplicates: true }
 		});
@@ -203,7 +203,7 @@ describe('TagsInput: rejection', () => {
 
 	it('stops at `max`', async () => {
 		const onReject = vi.fn();
-		const { container, field } = renderTagsInput({ root: { max: 2, onReject } });
+		const { container, field } = await renderTagsInput({ root: { max: 2, onReject } });
 		await userEvent.click(field);
 		paste(field, 'a,b,c,d');
 		await expect.poll(() => tagsOf(container)).toEqual(['a', 'b']);
@@ -215,14 +215,14 @@ describe('TagsInput: rejection', () => {
 
 	it('names the texts of a paste that did not go in', async () => {
 		const onReject = vi.fn();
-		const { field, getByTestId } = renderTagsInput({
+		const { field, getByTestId } = await renderTagsInput({
 			initial: ['a'],
 			root: { max: 2, onReject }
 		});
 		await userEvent.click(field);
 		paste(field, 'a,b,c,d,c');
 		const message = 'The limit is 2 tags. Not added: c, d';
-		await expect.element(getByTestId('message')).toHaveTextContent(message);
+		await expect.element(getByTestId('message')).toMatchTextContent(message);
 		await expect.poll(announcement).toBe(`b added. ${message}`);
 		// Each rejection keeps the message of its own tag.
 		expect(onReject.mock.calls.map(([rejection]) => rejection.message)).toEqual([
@@ -234,16 +234,16 @@ describe('TagsInput: rejection', () => {
 	});
 
 	it('names the first five texts of a long paste, and counts the others', async () => {
-		const { field, getByTestId } = renderTagsInput({ root: { validate: () => 'No.' } });
+		const { field, getByTestId } = await renderTagsInput({ root: { validate: () => 'No.' } });
 		await userEvent.click(field);
 		paste(field, 'a,b,c,d,e,f,g');
 		await expect
 			.element(getByTestId('message'))
-			.toHaveTextContent('No. Not added: a, b, c, d, e +2');
+			.toMatchTextContent('No. Not added: a, b, c, d, e +2');
 	});
 
 	it('adds no note after a paste that only repeats a tag', async () => {
-		const { field, getByTestId } = renderTagsInput({ initial: ['a'] });
+		const { field, getByTestId } = await renderTagsInput({ initial: ['a'] });
 		await userEvent.click(field);
 		paste(field, 'b,a');
 		await expect
@@ -252,7 +252,7 @@ describe('TagsInput: rejection', () => {
 	});
 
 	it('checks a tag with a regular expression, also with the `g` flag', async () => {
-		const { container, field } = renderTagsInput({ root: { validate: /^[a-z]+$/g } });
+		const { container, field } = await renderTagsInput({ root: { validate: /^[a-z]+$/g } });
 		await userEvent.click(field);
 		await userEvent.keyboard('ab,cd,e1,');
 		expect(tagsOf(container)).toEqual(['ab', 'cd']);
@@ -263,21 +263,21 @@ describe('TagsInput: rejection', () => {
 		const validate = vi.fn((tag: string, tags: string[]) =>
 			tag.includes('@') ? tags.length < 1 || 'Only one' : false
 		);
-		const { container, field, getByTestId } = renderTagsInput({ root: { validate } });
+		const { container, field, getByTestId } = await renderTagsInput({ root: { validate } });
 		await userEvent.click(field);
 		await userEvent.keyboard('ada{Enter}');
-		await expect.element(getByTestId('message')).toHaveTextContent('ada is not valid');
+		await expect.element(getByTestId('message')).toMatchTextContent('ada is not valid');
 		await userEvent.keyboard('@x{Enter}');
 		expect(tagsOf(container)).toEqual(['ada@x']);
 		await userEvent.keyboard('b@x{Enter}');
-		await expect.element(getByTestId('message')).toHaveTextContent('Only one');
+		await expect.element(getByTestId('message')).toMatchTextContent('Only one');
 		expect(validate).toHaveBeenLastCalledWith('b@x', ['ada@x']);
 	});
 });
 
 describe('TagsInput: keys', () => {
 	it('moves through the tags with the arrow keys, and the focus stays in the field', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a', 'b', 'c'] });
+		const { container, field } = await renderTagsInput({ initial: ['a', 'b', 'c'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(activeTag(container)).toBe('c');
@@ -295,7 +295,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it('goes to the tags only from the start of the text', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a'] });
+		const { container, field } = await renderTagsInput({ initial: ['a'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('x{ArrowLeft}');
 		expect(activeTag(container)).toBe(null);
@@ -307,7 +307,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it('uses the other arrow keys in a right-to-left page', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a', 'b'], dir: 'rtl' });
+		const { container, field } = await renderTagsInput({ initial: ['a', 'b'], dir: 'rtl' });
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(activeTag(container)).toBe(null);
@@ -320,7 +320,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it('removes the last tag with Backspace in an empty field', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a', 'b'] });
+		const { container, field } = await renderTagsInput({ initial: ['a', 'b'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('x{Backspace}');
 		expect(tagsOf(container)).toEqual(['a', 'b']);
@@ -331,7 +331,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it('does not remove a tag while the user holds Backspace', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a'] });
+		const { container, field } = await renderTagsInput({ initial: ['a'] });
 		await userEvent.click(field);
 		field.dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'Backspace', repeat: true, bubbles: true })
@@ -340,7 +340,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it.each(['Backspace', 'Delete'])('removes the tag under the arrow keys with %s', async (key) => {
-		const { container, field } = renderTagsInput({ initial: ['a', 'b', 'c'] });
+		const { container, field } = await renderTagsInput({ initial: ['a', 'b', 'c'] });
 		await userEvent.click(field);
 		await userEvent.keyboard(`{ArrowLeft}{ArrowLeft}{${key}}`);
 		expect(tagsOf(container)).toEqual(['a', 'c']);
@@ -354,7 +354,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it('goes back to the field with Escape, and the key stops there', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a'] });
+		const { container, field } = await renderTagsInput({ initial: ['a'] });
 		const outside = vi.fn();
 		document.addEventListener('keydown', outside);
 		await userEvent.click(field);
@@ -369,7 +369,7 @@ describe('TagsInput: keys', () => {
 	});
 
 	it('leaves the tags when the focus leaves the field', async () => {
-		const { container, field, root } = renderTagsInput({ initial: ['a'] });
+		const { container, field, root } = await renderTagsInput({ initial: ['a'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(root.dataset.focusWithin).toBe('true');
@@ -382,7 +382,7 @@ describe('TagsInput: keys', () => {
 
 describe('TagsInput: pointer', () => {
 	it('puts the arrow keys on the tag that the user presses', async () => {
-		const { container, field, getByTestId } = renderTagsInput({ initial: ['a', 'b'] });
+		const { container, field, getByTestId } = await renderTagsInput({ initial: ['a', 'b'] });
 		await userEvent.click(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
 		expect(document.activeElement).toBe(field);
 		await expect.poll(() => activeTag(container)).toBe('a');
@@ -393,7 +393,7 @@ describe('TagsInput: pointer', () => {
 		['the empty space of the control', '[data-tags-input-control]'],
 		['the label', '[data-tags-input-label]']
 	])('leaves the tag when the user presses %s', async (_, selector) => {
-		const { container, field, getByTestId } = renderTagsInput({ initial: ['a', 'b', 'c'] });
+		const { container, field, getByTestId } = await renderTagsInput({ initial: ['a', 'b', 'c'] });
 		await userEvent.click(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
 		await expect.poll(() => activeTag(container)).toBe('a');
 		// The padding of the control is empty space.
@@ -407,7 +407,7 @@ describe('TagsInput: pointer', () => {
 
 describe('TagsInput: state', () => {
 	it('follows the value of the parent', async () => {
-		const { container, field, fixture } = renderTagsInput({ initial: ['a'] });
+		const { container, field, fixture } = await renderTagsInput({ initial: ['a'] });
 		await userEvent.click(field);
 		await userEvent.keyboard('b{Enter}');
 		expect(fixture.getValue()).toEqual(['a', 'b']);
@@ -419,7 +419,7 @@ describe('TagsInput: state', () => {
 
 	it('does not change the array of the parent', async () => {
 		const defaultValue = Object.freeze(['a']) as string[];
-		const { container, field } = renderTagsInput({ root: { defaultValue } });
+		const { container, field } = await renderTagsInput({ root: { defaultValue } });
 		await userEvent.click(field);
 		await userEvent.keyboard('b{Enter}{ArrowLeft}{ArrowLeft}{Delete}');
 		expect(tagsOf(container)).toEqual(['b']);
@@ -427,7 +427,9 @@ describe('TagsInput: state', () => {
 	});
 
 	it('goes back to the tags of the start on a form reset', async () => {
-		const { container, field, getByRole } = renderTagsInput({ root: { defaultValue: ['a'] } });
+		const { container, field, getByRole } = await renderTagsInput({
+			root: { defaultValue: ['a'] }
+		});
 		await userEvent.click(field);
 		await userEvent.keyboard('b{Enter}draft');
 		await userEvent.click(getByRole('button', { name: 'Reset' }));
@@ -440,7 +442,7 @@ describe('TagsInput: state', () => {
 		['lime', ['lime']],
 		['', []]
 	])('adds on blur what a script left in the field: "%s"', async (written, tags) => {
-		const { container, field } = renderTagsInput({ root: { addOnBlur: true } });
+		const { container, field } = await renderTagsInput({ root: { addOnBlur: true } });
 		await userEvent.click(field);
 		await userEvent.keyboard('ban');
 		field.value = written;
@@ -449,7 +451,7 @@ describe('TagsInput: state', () => {
 	});
 
 	it('gives the parts the text that a script writes in the field', async () => {
-		const { container, field, root } = renderTagsInput({ root: { required: true } });
+		const { container, field, root } = await renderTagsInput({ root: { required: true } });
 		const clear = container.querySelector<HTMLButtonElement>('[data-tags-input-clear]')!;
 		const states = () => [root.dataset.empty, field.dataset.empty, clear.disabled];
 		await userEvent.click(field);
@@ -467,7 +469,7 @@ describe('TagsInput: state', () => {
 
 	it('asks for a tag in a required field, also when there is only text', async () => {
 		const onsubmit = vi.fn();
-		const { field, getByRole } = renderTagsInput({
+		const { field, getByRole } = await renderTagsInput({
 			root: { required: true, name: 'tags' },
 			native: true,
 			onsubmit
@@ -488,7 +490,7 @@ describe('TagsInput: state', () => {
 	});
 
 	it('does not change anything while it is read-only', async () => {
-		const { container, field, root } = renderTagsInput({
+		const { container, field, root } = await renderTagsInput({
 			initial: ['a', 'b'],
 			root: { readonly: true, editable: true, name: 'tags' }
 		});
@@ -512,7 +514,7 @@ describe('TagsInput: state', () => {
 	});
 
 	it('is out of the form and has no controls while it is disabled', async () => {
-		const { container, field, root } = renderTagsInput({
+		const { container, field, root } = await renderTagsInput({
 			initial: ['a'],
 			root: { disabled: true, name: 'tags' }
 		});
@@ -523,7 +525,7 @@ describe('TagsInput: state', () => {
 	});
 
 	it('uses the language of LocaleProvider', async () => {
-		const { field, getByRole } = renderTagsInput({ initial: ['a'], locale: 'es-CO' });
+		const { field, getByRole } = await renderTagsInput({ initial: ['a'], locale: 'es-CO' });
 		await expect.element(getByRole('button', { name: 'Quitar a' })).toBeInTheDocument();
 		await userEvent.click(field);
 		await userEvent.keyboard('b{Enter}');
@@ -531,7 +533,7 @@ describe('TagsInput: state', () => {
 	});
 
 	it('has no axe violation, with a tag under the arrow keys too', async () => {
-		const { container, field } = renderTagsInput({ initial: ['a', 'b'] });
+		const { container, field } = await renderTagsInput({ initial: ['a', 'b'] });
 		expect(await axeViolations(container)).toBe('');
 		await userEvent.click(field);
 		await userEvent.keyboard('{ArrowLeft}');
@@ -539,7 +541,7 @@ describe('TagsInput: state', () => {
 	});
 
 	it('leaves nothing after the unmount', async () => {
-		const { field, unmount } = renderTagsInput({ initial: ['a'], root: { addOnBlur: true } });
+		const { field, unmount } = await renderTagsInput({ initial: ['a'], root: { addOnBlur: true } });
 		await userEvent.click(field);
 		await userEvent.keyboard('b');
 		await unmount();
@@ -554,8 +556,8 @@ describe('TagsInput: state', () => {
 		['Input', 'TagsInput.Root'],
 		['Clear', 'TagsInput.Root'],
 		['Tag', 'TagsInput.Tags']
-	] as const)('says where %s must be', (part, parent) => {
-		expect(() => render(Orphan, { props: { part } })).toThrow(
+	] as const)('says where %s must be', async (part, parent) => {
+		await expect(render(Orphan, { props: { part } })).rejects.toThrow(
 			`TagsInput.${part} must be used inside a ${parent}`
 		);
 	});
@@ -564,7 +566,7 @@ describe('TagsInput: state', () => {
 describe('TagsInput: the details of a change', () => {
 	it('gives the tags that came and went, and an undo is one write', async () => {
 		const onChange = vi.fn();
-		const { container, field, fixture } = renderTagsInput({
+		const { container, field, fixture } = await renderTagsInput({
 			initial: ['a', 'b', 'a'],
 			root: { onChange, editable: true, allowDuplicates: true }
 		});
@@ -600,7 +602,7 @@ describe('TagsInput: a change that the parent does not take', () => {
 	async function mount(answer: (next: string[], previous: string[]) => string[]) {
 		// The region of the page keeps the text of the test before.
 		document.querySelector('[data-live-announcer]')?.remove();
-		const screen = renderTagsInput({
+		const screen = await renderTagsInput({
 			initial: ['a', 'b'],
 			root: {
 				editable: true,
@@ -660,7 +662,7 @@ describe('TagsInput.Root: the capture handlers of the consumer', () => {
 		const names = ['keydown', 'input', 'compositionend', 'paste', 'blur', 'pointerdown'];
 		const calls = vi.fn((event: Event) => event.type);
 		const handlers = Object.fromEntries(names.map((name) => [`on${name}capture`, calls]));
-		const { container, field } = renderTagsInput({ root: { ...handlers, addOnBlur: true } });
+		const { container, field } = await renderTagsInput({ root: { ...handlers, addOnBlur: true } });
 		await userEvent.click(field);
 		await userEvent.keyboard('a{Enter}');
 		paste(field, 'b,c');
@@ -675,7 +677,7 @@ describe('TagsInput.Root: the capture handlers of the consumer', () => {
 		const prevent = (event: Event) => {
 			if (!(event instanceof KeyboardEvent) || event.key === 'Enter') event.preventDefault();
 		};
-		const { container, field } = renderTagsInput({
+		const { container, field } = await renderTagsInput({
 			root: { onkeydowncapture: prevent, onpastecapture: prevent }
 		});
 		await userEvent.click(field);

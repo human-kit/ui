@@ -64,19 +64,19 @@ async function drag(
 
 describe('Drawer', () => {
 	describe('Visibility', () => {
-		it('is closed by default', () => {
-			render(DrawerTest);
+		it('is closed by default', async () => {
+			await render(DrawerTest);
 			expect(panel()).toBeNull();
 		});
 
 		it('opens from the trigger', async () => {
-			const screen = render(DrawerTest);
+			const screen = await render(DrawerTest);
 			await screen.getByRole('button', { name: 'Open Drawer' }).click();
 			await expect.poll(panel).toBeTruthy();
 		});
 
 		it('closes on Escape', async () => {
-			const screen = render(DrawerTest);
+			const screen = await render(DrawerTest);
 			await screen.getByRole('button', { name: 'Open Drawer' }).click();
 			await expect.poll(panel).toBeTruthy();
 
@@ -85,7 +85,7 @@ describe('Drawer', () => {
 		});
 
 		it('stays open on Escape with shouldCloseOnEscape=false', async () => {
-			const screen = render(DrawerTest, { shouldCloseOnEscape: false });
+			const screen = await render(DrawerTest, { shouldCloseOnEscape: false });
 			await screen.getByRole('button', { name: 'Open Drawer' }).click();
 			await expect.poll(panel).toBeTruthy();
 
@@ -95,7 +95,7 @@ describe('Drawer', () => {
 		});
 
 		it('closes from Drawer.Close', async () => {
-			const screen = render(DrawerTest);
+			const screen = await render(DrawerTest);
 			await screen.getByRole('button', { name: 'Open Drawer' }).click();
 			await expect.poll(panel).toBeTruthy();
 
@@ -105,14 +105,14 @@ describe('Drawer', () => {
 		});
 
 		it('renders open when defaultOpen is set', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 		});
 	});
 
 	describe('Accessibility', () => {
 		it('is a modal dialog named by its title and described by its description', async () => {
-			const screen = render(DrawerTest, { defaultOpen: true });
+			const screen = await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -134,19 +134,19 @@ describe('Drawer', () => {
 		});
 
 		it('renders the title as a heading', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 			expect(document.querySelector('[data-drawer-title]')?.tagName).toBe('H2');
 		});
 
 		it('drops aria-modal when modal is false', async () => {
-			render(DrawerTest, { defaultOpen: true, modal: false });
+			await render(DrawerTest, { defaultOpen: true, modal: false });
 			await expect.poll(panel).toBeTruthy();
 			expect(panel()!.hasAttribute('aria-modal')).toBe(false);
 		});
 
 		it('leaves the page alone when modal is false', async () => {
-			render(DrawerTest, { defaultOpen: true, modal: false });
+			await render(DrawerTest, { defaultOpen: true, modal: false });
 			await expect.poll(panel).toBeTruthy();
 
 			// The whole point of a non-modal drawer: the page stays scrollable and
@@ -163,7 +163,7 @@ describe('Drawer', () => {
 		});
 
 		it('moves focus into the panel on open and back to the trigger on close', async () => {
-			const screen = render(DrawerTest);
+			const screen = await render(DrawerTest);
 			const trigger = screen.getByRole('button', { name: 'Open Drawer' });
 			await trigger.click();
 			await expect.poll(panel).toBeTruthy();
@@ -178,7 +178,7 @@ describe('Drawer', () => {
 		});
 
 		it('returns the focus to the trigger after an outside press, so the keyboard can open it again', async () => {
-			const screen = render(DrawerTest);
+			const screen = await render(DrawerTest);
 			const trigger = screen.getByRole('button', { name: 'Open Drawer' });
 			await trigger.click();
 			await expect.poll(panel).toBeTruthy();
@@ -201,7 +201,7 @@ describe('Drawer', () => {
 		});
 
 		it('marks the first frame so the enter transition has somewhere to start', async () => {
-			const screen = render(DrawerTest);
+			const screen = await render(DrawerTest);
 
 			// The attribute lives for two frames by design, so it has to be caught as the
 			// nodes are inserted. Polling for it races the very timer that clears it, and
@@ -230,7 +230,7 @@ describe('Drawer', () => {
 		});
 
 		it('exposes the anchored side', async () => {
-			render(DrawerTest, { defaultOpen: true, side: 'left' });
+			await render(DrawerTest, { defaultOpen: true, side: 'left' });
 			await expect.poll(panel).toBeTruthy();
 			expect(panel()!.getAttribute('data-side')).toBe('left');
 		});
@@ -239,7 +239,7 @@ describe('Drawer', () => {
 	describe('Controlled state', () => {
 		it('reports every change through onOpenChange', async () => {
 			const onOpenChange = vi.fn();
-			const screen = render(DrawerTest, { onOpenChange });
+			const screen = await render(DrawerTest, { onOpenChange });
 
 			await screen.getByRole('button', { name: 'Open Drawer' }).click();
 			expect(onOpenChange).toHaveBeenCalledWith(true);
@@ -253,7 +253,7 @@ describe('Drawer', () => {
 			const onOpenChange = vi.fn();
 			// `open` stays true and is never flowed back down: the drawer must not
 			// close itself.
-			render(DrawerTest, { open: true, controlledOpen: true, onOpenChange });
+			await render(DrawerTest, { open: true, controlledOpen: true, onOpenChange });
 			await expect.poll(panel).toBeTruthy();
 
 			await userEvent.keyboard('{Escape}');
@@ -265,7 +265,7 @@ describe('Drawer', () => {
 
 	describe('Swipe to dismiss', () => {
 		it('dismisses when dragged past half the panel', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -280,7 +280,7 @@ describe('Drawer', () => {
 		});
 
 		it('springs back after a short, slow drag', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -301,7 +301,7 @@ describe('Drawer', () => {
 		});
 
 		it('tracks the finger while dragging', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -324,7 +324,7 @@ describe('Drawer', () => {
 		});
 
 		it('stays put when the drag is mostly across the axis', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -339,7 +339,7 @@ describe('Drawer', () => {
 		});
 
 		it('leaves the drag to a scrolled body', async () => {
-			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
@@ -358,7 +358,7 @@ describe('Drawer', () => {
 		});
 
 		it('never drags from the body with a mouse, which selects text there', async () => {
-			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
@@ -385,7 +385,7 @@ describe('Drawer', () => {
 		});
 
 		it('drags from the body with a finger once the body is at its top', async () => {
-			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
@@ -402,7 +402,7 @@ describe('Drawer', () => {
 		});
 
 		it('springs back after a short, slow drag that starts in the body', async () => {
-			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
@@ -423,7 +423,7 @@ describe('Drawer', () => {
 		});
 
 		it('keeps a horizontal drag in the body for the body', async () => {
-			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
@@ -439,7 +439,7 @@ describe('Drawer', () => {
 		});
 
 		it('still drags from the panel around the body', async () => {
-			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
 			// The title sits outside Drawer.Body, so it is part of the handle.
@@ -455,7 +455,7 @@ describe('Drawer', () => {
 		});
 
 		it('stretches against a pull past fully open, without uncovering the page', async () => {
-			render(DrawerTest, { defaultOpen: true });
+			await render(DrawerTest, { defaultOpen: true });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -501,7 +501,7 @@ describe('Drawer', () => {
 		});
 
 		it('resists instead of dismissing when dismissible is false', async () => {
-			render(DrawerTest, { defaultOpen: true, dismissible: false });
+			await render(DrawerTest, { defaultOpen: true, dismissible: false });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -537,7 +537,7 @@ describe('Drawer', () => {
 		const snapPoints = [200, 100];
 
 		it('rests at the most open point by default', async () => {
-			render(DrawerTest, { defaultOpen: true, snapPoints });
+			await render(DrawerTest, { defaultOpen: true, snapPoints });
 			await expect.poll(panel).toBeTruthy();
 
 			await expect
@@ -547,7 +547,7 @@ describe('Drawer', () => {
 		});
 
 		it('keeps the backdrop steady while moving between snap points', async () => {
-			render(DrawerTest, { defaultOpen: true, snapPoints });
+			await render(DrawerTest, { defaultOpen: true, snapPoints });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -589,7 +589,7 @@ describe('Drawer', () => {
 		});
 
 		it('rests at the requested point', async () => {
-			render(DrawerTest, { defaultOpen: true, snapPoints, defaultSnapPoint: 100 });
+			await render(DrawerTest, { defaultOpen: true, snapPoints, defaultSnapPoint: 100 });
 			await expect.poll(panel).toBeTruthy();
 
 			await expect
@@ -601,7 +601,7 @@ describe('Drawer', () => {
 
 		it('settles on the next point down instead of dismissing', async () => {
 			const onSnapPointChange = vi.fn();
-			render(DrawerTest, { defaultOpen: true, snapPoints, onSnapPointChange });
+			await render(DrawerTest, { defaultOpen: true, snapPoints, onSnapPointChange });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -625,7 +625,7 @@ describe('Drawer', () => {
 		});
 
 		it('lets a hard flick from the top point dismiss outright', async () => {
-			render(DrawerTest, { defaultOpen: true, snapPoints });
+			await render(DrawerTest, { defaultOpen: true, snapPoints });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -645,7 +645,7 @@ describe('Drawer', () => {
 
 		it('holds that flick to one step with snapToSequentialPoints', async () => {
 			const onSnapPointChange = vi.fn();
-			render(DrawerTest, {
+			await render(DrawerTest, {
 				defaultOpen: true,
 				snapPoints,
 				snapToSequentialPoints: true,
@@ -672,7 +672,7 @@ describe('Drawer', () => {
 		});
 
 		it('dismisses when dragged past the last point', async () => {
-			render(DrawerTest, { defaultOpen: true, snapPoints, defaultSnapPoint: 100 });
+			await render(DrawerTest, { defaultOpen: true, snapPoints, defaultSnapPoint: 100 });
 			await expect.poll(panel).toBeTruthy();
 
 			const content = panel()!;
@@ -688,14 +688,14 @@ describe('Drawer', () => {
 
 	describe('Layout', () => {
 		it('pins itself to its edge without a viewport', async () => {
-			render(DrawerTest, { defaultOpen: true, side: 'bottom' });
+			await render(DrawerTest, { defaultOpen: true, side: 'bottom' });
 			await expect.poll(panel).toBeTruthy();
 			expect(panel()!.style.position).toBe('fixed');
 			expect(panel()!.style.bottom).toBe('0px');
 		});
 
 		it('stays in flow inside a viewport', async () => {
-			render(DrawerTest, { defaultOpen: true, withViewport: true });
+			await render(DrawerTest, { defaultOpen: true, withViewport: true });
 			await expect.poll(panel).toBeTruthy();
 			// `relative`, not unset: the panel has to be a containing block for the bleed
 			// box that covers an overdrag. The viewport still does the placing.

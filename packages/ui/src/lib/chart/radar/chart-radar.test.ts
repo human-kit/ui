@@ -8,8 +8,8 @@ const shown = () =>
 		.filter((text) => getComputedStyle(text).visibility !== 'hidden')
 		.map((text) => ({ name: text.textContent, text: text as SVGTextElement }));
 
-function radar(names: string[], size: number) {
-	render(MarkTest, {
+async function radar(names: string[], size: number) {
+	await render(MarkTest, {
 		mark: 'Radar',
 		scales: { x: 'band' },
 		root: { data: names.map((k, i) => ({ k, v: i + 1 })), x: 'k', y: 'v' },
@@ -39,7 +39,7 @@ function expectInside() {
 
 describe('Chart.Radar names', () => {
 	it('keeps the radius while the names have room', async () => {
-		radar(['A', 'B', 'C', 'D'], 300);
+		await radar(['A', 'B', 'C', 'D'], 300);
 		await settle();
 		// Half of 300, less the space for the names, and the gap to them.
 		expect(reach()).toBe(150 - 28 + 10);
@@ -49,7 +49,7 @@ describe('Chart.Radar names', () => {
 
 	it('makes the circle smaller for a long name at a side', async () => {
 		const names = ['Speed', 'Long trips', 'Price', 'Safety'];
-		radar(names, 300);
+		await radar(names, 300);
 		await settle();
 		expect(reach()).toBeLessThan(150 - 28 + 10);
 		expect(shown().map(({ name }) => name)).toEqual(names);
@@ -57,7 +57,10 @@ describe('Chart.Radar names', () => {
 	});
 
 	it('keeps half of the circle, and hides a name that still has no room', async () => {
-		radar(['Speed', 'A name that is much too long for a small chart', 'Price', 'Safety'], 240);
+		await radar(
+			['Speed', 'A name that is much too long for a small chart', 'Price', 'Safety'],
+			240
+		);
 		await settle();
 		expect(reach()).toBe((120 - 28) / 2 + 10);
 		expect(shown().map(({ name }) => name)).toEqual(['Speed', 'Price', 'Safety']);

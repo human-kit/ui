@@ -7,7 +7,7 @@ import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js
 describe('ComboBox.List', () => {
 	describe('Accessibility', () => {
 		it('has role="listbox"', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -19,7 +19,7 @@ describe('ComboBox.List', () => {
 		});
 
 		it('has aria-label', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -34,7 +34,7 @@ describe('ComboBox.List', () => {
 
 	describe('Empty state', () => {
 		it('displays empty placeholder when no items match', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and type something that won't match
@@ -49,7 +49,7 @@ describe('ComboBox.List', () => {
 
 	describe('Selection behavior', () => {
 		it('contains options matching data', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -63,7 +63,7 @@ describe('ComboBox.List', () => {
 		});
 
 		it('supports Enter to select focused item', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate
@@ -83,7 +83,7 @@ describe('ComboBox.List', () => {
 		});
 
 		it('never serializes false focus attributes while navigating options', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();

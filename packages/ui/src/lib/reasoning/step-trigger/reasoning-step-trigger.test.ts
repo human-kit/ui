@@ -11,7 +11,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Reasoning.StepTrigger', () => {
 	it('opens and closes the detail of its step with a click, Enter and Space', async () => {
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [{ id: 'a', kind: 'search', label: 'Search', detail: 'Three results' }]
 		});
@@ -43,7 +43,7 @@ describe('Reasoning.StepTrigger', () => {
 	});
 
 	it('does not announce an expanded state while its step has no content', async () => {
-		render(StepTriggerAloneTest);
+		await render(StepTriggerAloneTest);
 		const trigger = byTestId<HTMLButtonElement>('step-trigger')!;
 		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
 		expect(trigger.hasAttribute('aria-controls')).toBe(false);
@@ -54,7 +54,7 @@ describe('Reasoning.StepTrigger', () => {
 	});
 
 	it('announces the expanded state when the content comes and takes it back when it goes', async () => {
-		render(StepTriggerAloneTest);
+		await render(StepTriggerAloneTest);
 		const trigger = byTestId<HTMLButtonElement>('step-trigger')!;
 		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
 

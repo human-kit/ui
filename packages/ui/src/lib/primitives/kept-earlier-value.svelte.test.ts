@@ -47,7 +47,7 @@ describe('the user goes back to the value that the parent had before', () => {
 	it.each(Object.keys(CHANGED) as ControlName[])('in %s', async (control) => {
 		const prop = control === 'Checkbox' || control === 'Switch' ? 'checked' : 'value';
 		const { first, change } = CASES[control];
-		const { rerender } = render(FormResetTest, {
+		const { rerender } = await render(FormResetTest, {
 			control,
 			style: 'default',
 			first: undefined,
@@ -75,7 +75,7 @@ describe('the user goes back to the value that the parent had before', () => {
 			...(state === 'ListBox' && { selectionMode: 'single' })
 		});
 		const text = () => document.querySelector(shown)?.textContent?.trim() ?? null;
-		const { rerender } = render(KeptPropTest, { state, more: more(earlier) });
+		const { rerender } = await render(KeptPropTest, { state, more: more(earlier) });
 		await expect.poll(text).toBe('one');
 		await rerender({ more: more(next) });
 		await expect.poll(text).not.toBe('one');

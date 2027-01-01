@@ -15,7 +15,7 @@ async function setup(initial?: ComposerValue, mode: 'bind' | 'controlled' = 'bin
 	const warn = vi.spyOn(console, 'warn');
 	let context: ComposerContext | undefined;
 	const values: (ComposerValue | undefined)[] = [];
-	const screen = render(ComposerStateTest, {
+	const screen = await render(ComposerStateTest, {
 		initial,
 		mode,
 		onContext: (next: ComposerContext) => (context = next),

@@ -6,12 +6,12 @@ import TableBodyRecycleTest from './table-body-recycle-test.svelte';
 
 describe('Table.Body', () => {
 	it('marks the body as empty when there are no rows', async () => {
-		render(TableTest, { rows: [] });
+		await render(TableTest, { rows: [] });
 		expect(document.querySelector('tbody[data-empty]')).toBeTruthy();
 	});
 
 	it('supports item-driven virtualization with typed items and a fixed default overscan', async () => {
-		render(TableBodyItemsTest);
+		await render(TableBodyItemsTest);
 
 		await expect
 			.poll(() => document.querySelector('[role="grid"]')?.getAttribute('aria-rowcount'))
@@ -29,7 +29,7 @@ describe('Table.Body', () => {
 	});
 
 	it('keeps aria-rowindex aligned with the logical row index while virtualizing', async () => {
-		render(TableBodyItemsTest);
+		await render(TableBodyItemsTest);
 
 		// Header rows are numbered first (1-based), body rows continue after them.
 		await expect
@@ -71,7 +71,7 @@ describe('Table.Body', () => {
 		}
 
 		it('gives the row of an item that left to an item that enters', async () => {
-			render(TableBodyRecycleTest);
+			await render(TableBodyRecycleTest);
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			const firstRow = document.querySelector('tbody tr[data-item-id="row-001"]');
@@ -86,7 +86,7 @@ describe('Table.Body', () => {
 		});
 
 		it('keeps the content and the row index of each row in line with its item', async () => {
-			render(TableBodyRecycleTest);
+			await render(TableBodyRecycleTest);
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			scrollTo(100);
@@ -99,7 +99,7 @@ describe('Table.Body', () => {
 		});
 
 		it('builds no new row while it scrolls by small steps', async () => {
-			render(TableBodyRecycleTest);
+			await render(TableBodyRecycleTest);
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			const rows = new Set(document.querySelectorAll('tbody tr[data-item-id]'));
@@ -119,7 +119,7 @@ describe('Table.Body', () => {
 		});
 
 		it('builds a new row for every item that enters when recycle is off', async () => {
-			render(TableBodyRecycleTest, { recycle: false });
+			await render(TableBodyRecycleTest, { recycle: false });
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			const firstRow = document.querySelector('tbody tr[data-item-id="row-001"]');

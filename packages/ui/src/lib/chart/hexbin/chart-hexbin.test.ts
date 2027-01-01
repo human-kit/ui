@@ -34,8 +34,8 @@ const next = random(6);
 const MANY = Array.from({ length: 5000 }, () => ({ w: next() * 20, h: next() * 10 }));
 
 describe('Chart.Hexbin', () => {
-	it('draws one hexagon for the rows that are near, with a name that has the number', () => {
-		render(MarkTest, base);
+	it('draws one hexagon for the rows that are near, with a name that has the number', async () => {
+		await render(MarkTest, base);
 		// The first two rows are in the hexagon at the corner of the plot.
 		expect(shapes()[0]).toBe('M0,-10L8.66,-5L8.66,5L0,10L-8.66,5L-8.66,-5Z');
 		expect(names()).toEqual([
@@ -54,7 +54,7 @@ describe('Chart.Hexbin', () => {
 	// The place of the last hexagons depends on the size of the plot.
 	it.each([200, 213, 227, 241])('keeps each hexagon inside a chart of %d pixels', async (width) => {
 		const edges = [0, 0.5, 1].flatMap((x) => [0, 0.5, 1].map((y) => ({ w: x * 20, h: y * 10 })));
-		render(MarkTest, {
+		await render(MarkTest, {
 			...base,
 			width,
 			height: width - 90,
@@ -79,15 +79,15 @@ describe('Chart.Hexbin', () => {
 			.toBe(true);
 	});
 
-	it('gives each hexagon its place in the domain and its step', () => {
-		render(MarkTest, base);
+	it('gives each hexagon its place in the domain and its step', async () => {
+		await render(MarkTest, base);
 		expect(points().map((p) => p.style.getPropertyValue('--value'))).toEqual(['1', '0.5', '0.5']);
 		// From 0 to 2 rows: three steps.
 		expect(points().map((p) => p.getAttribute('data-step'))).toEqual(['2', '1', '1']);
 	});
 
-	it('uses the domain, the steps and the words of the consumer', () => {
-		render(MarkTest, {
+	it('uses the domain, the steps and the words of the consumer', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { ...base.markProps, domain: [0, 4], steps: [2], valueLabel: 'People' }
 		});
@@ -96,7 +96,7 @@ describe('Chart.Hexbin', () => {
 	});
 
 	it('goes along a row with the horizontal arrows, and to the next row with the others', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		points()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedName()).toBe('Width 2, Height 10, Values 1');
@@ -107,7 +107,7 @@ describe('Chart.Hexbin', () => {
 	});
 
 	it('finds the hexagon under the pointer', async () => {
-		render(MarkTest, base);
+		await render(MarkTest, base);
 		const svg = document.querySelector('svg')!;
 		await userEvent.hover(svg, { position: { x: 12, y: 2 } });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['Width 2']);
@@ -115,16 +115,16 @@ describe('Chart.Hexbin', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['Width 0']);
 	});
 
-	it('leaves out the rows out of the domain', () => {
-		render(MarkTest, {
+	it('leaves out the rows out of the domain', async () => {
+		await render(MarkTest, {
 			...base,
 			markProps: { ...base.markProps, data: [...data, { w: 50, h: 5 }, { w: 5, h: -1 }] }
 		});
 		expect(points()).toHaveLength(3);
 	});
 
-	it('has each row in one hexagon', () => {
-		render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows(500) } });
+	it('has each row in one hexagon', async () => {
+		await render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows(500) } });
 		const counts = table()
 			.slice(1)
 			.map((row) => Number(row[2]));
@@ -172,8 +172,12 @@ describe('Chart.Hexbin without a domain', () => {
 			]
 		],
 		['one row', [{ w: 3, h: 3 }]]
-	])('draws %s', (_name, data) => {
-		render(MarkTest, { mark: 'Hexbin', markProps: { data, x: 'w', y: 'h' }, root: { data: [] } });
+	])('draws %s', async (_name, data) => {
+		await render(MarkTest, {
+			mark: 'Hexbin',
+			markProps: { data, x: 'w', y: 'h' },
+			root: { data: [] }
+		});
 		expect(points().length).toBeGreaterThan(0);
 		for (const name of names()) expect(name).not.toMatch(/NaN|∞|undefined/);
 	});

@@ -5,13 +5,13 @@ import CalendarGridHeaderCustomTest from './calendar-grid-header-custom-test.sve
 
 describe('Calendar.GridHeader', () => {
 	it('renders seven weekday headers', async () => {
-		render(CalendarRootTest);
+		await render(CalendarRootTest);
 		const headerCells = document.querySelectorAll('th[role="columnheader"]');
 		expect(headerCells.length).toBe(7);
 	});
 
 	it('supports custom header cell rendering', async () => {
-		render(CalendarGridHeaderCustomTest);
+		await render(CalendarGridHeaderCustomTest);
 		const customCell = Array.from(document.querySelectorAll('th')).find((cell) =>
 			cell.textContent?.startsWith('DAY-')
 		);
@@ -20,7 +20,7 @@ describe('Calendar.GridHeader', () => {
 	});
 
 	it('exposes the long weekday name as aria-label and abbr on each header cell', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-05-10',
 			locale: 'en-US',
 			firstDayOfWeek: 'sun',

@@ -8,12 +8,12 @@ import ScrollAreaTest from '../root/scroll-area-test.svelte';
 const html = (markup: string) => createRawSnippet(() => ({ render: () => markup }));
 
 beforeEach(async () => {
-	await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+	await userEvent.hover(document.documentElement, { position: { x: 400, y: 880 } });
 });
 
 describe('ScrollArea.Viewport', () => {
 	it('is a native scroller with no native scrollbar', async () => {
-		render(ScrollAreaTest);
+		await render(ScrollAreaTest);
 		await measured();
 		const viewport = byTestId('viewport');
 		expect(getComputedStyle(viewport).overflowY).toBe('auto');
@@ -23,7 +23,10 @@ describe('ScrollArea.Viewport', () => {
 
 	it('gives the content element a class, for a layout of its children', async () => {
 		const content = html('<i style="height: 60px">a</i>');
-		const screen = render(ScrollAreaTest, { content, viewportProps: { contentClass: 'stack' } });
+		const screen = await render(ScrollAreaTest, {
+			content,
+			viewportProps: { contentClass: 'stack' }
+		});
 		const wrapper = byTestId('viewport').firstElementChild!;
 		expect(wrapper.className).toBe('stack');
 		expect(byTestId('viewport').hasAttribute('contentclass')).toBe(false);
@@ -34,7 +37,7 @@ describe('ScrollArea.Viewport', () => {
 	});
 
 	it('scrolls with the keyboard', async () => {
-		render(ScrollAreaTest, { height: 1000 });
+		await render(ScrollAreaTest, { height: 1000 });
 		await measured();
 		const viewport = byTestId('viewport');
 		await userEvent.tab();
@@ -49,7 +52,7 @@ describe('ScrollArea.Viewport', () => {
 	});
 
 	it('is a region only with a name, and a role or a tabindex of the consumer stands', async () => {
-		const screen = render(ScrollAreaTest, { viewportProps: { 'aria-label': 'Log' } });
+		const screen = await render(ScrollAreaTest, { viewportProps: { 'aria-label': 'Log' } });
 		await measured();
 		const viewport = byTestId('viewport');
 		expect(viewport.getAttribute('role')).toBe('region');
@@ -64,7 +67,7 @@ describe('ScrollArea.Viewport', () => {
 
 	it('wraps a text at the width of the area, and sees a wide content that comes later', async () => {
 		const text = 'word '.repeat(60);
-		const screen = render(ScrollAreaTest, {
+		const screen = await render(ScrollAreaTest, {
 			orientation: 'both',
 			content: html(`<p style="margin: 0">${text}</p>`)
 		});
@@ -78,7 +81,7 @@ describe('ScrollArea.Viewport', () => {
 
 	it('sees a text that grows', async () => {
 		const content = html('<p style="margin: 0"></p>');
-		render(ScrollAreaTest, { content });
+		await render(ScrollAreaTest, { content });
 		await frames();
 		expect(byTestId('root').hasAttribute('data-has-overflow-y')).toBe(false);
 		document.querySelector('p')!.textContent = 'word '.repeat(300);
@@ -87,7 +90,7 @@ describe('ScrollArea.Viewport', () => {
 
 	it('gives its element and calls the scroll handler', async () => {
 		const onscroll = vi.fn();
-		render(ScrollAreaTest, { viewportProps: { onscroll } });
+		await render(ScrollAreaTest, { viewportProps: { onscroll } });
 		await measured();
 		byTestId('viewport').scrollTop = 10;
 		await expect.poll(() => onscroll.mock.calls.length).toBe(1);

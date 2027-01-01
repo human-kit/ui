@@ -5,7 +5,7 @@ import TableTest from '../root/table-test.svelte';
 
 describe('Table.SortTrigger', () => {
 	it('keeps the header cell as the grid tab stop and toggles sort explicitly', async () => {
-		render(TableTest);
+		await render(TableTest);
 
 		const groupHeader = document.querySelectorAll<HTMLElement>('thead [role="columnheader"]')[1]!;
 		const groupSortTrigger = document.querySelector<HTMLElement>(
@@ -32,7 +32,7 @@ describe('Table.SortTrigger', () => {
 	});
 
 	it('keeps the snippet sortDirection in sync for controlled initial, toggle, and clear states', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' },
 			showSortClearButton: true
 		});
@@ -71,7 +71,7 @@ describe('Table.SortTrigger', () => {
 	});
 
 	it('allows tabbing from the header cell into the trigger button', async () => {
-		render(TableTest);
+		await render(TableTest);
 
 		const groupHeader = document.querySelectorAll<HTMLElement>('thead [role="columnheader"]')[1]!;
 		const groupSortTrigger = document.querySelector<HTMLElement>(

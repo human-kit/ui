@@ -28,7 +28,7 @@ async function send(type: string, x: number, y: number, pointerType = 'mouse') {
 
 describe('Chart.Tooltip mode="x"', () => {
 	it('shows all of the series at the nearest x, at any height', async () => {
-		render(XTest);
+		await render(XTest);
 		for (const y of [2, 100, 198]) {
 			await send('pointermove', 390, y);
 			expect(key()).toBe('30');
@@ -40,13 +40,13 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('leaves out a series without a value at that x', async () => {
-		render(XTest);
+		await render(XTest);
 		await send('pointermove', 210, 100);
 		expect(rows()).toEqual(['A 80', 'C 50']);
 	});
 
 	it('draws a rule at the x, behind the marks and without pointer events', async () => {
-		render(XTest);
+		await render(XTest);
 		expect(rule()).toBeNull();
 		await send('pointermove', 220, 100);
 		expect(plot().firstElementChild).toBe(rule());
@@ -62,7 +62,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('draws the rule over the fills of an area, and behind the last points', async () => {
-		render(XTest, { mark: 'Area' });
+		await render(XTest, { mark: 'Area' });
 		await send('pointermove', 220, 100);
 		const follows = (a: Element, b: Element) =>
 			!!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -73,7 +73,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('puts the box beside the rule, at one height, and does not cover the rule', async () => {
-		render(XTest);
+		await render(XTest);
 		await send('pointermove', 5, 150);
 		const [at, first] = [plot().getBoundingClientRect(), box()!.getBoundingClientRect()];
 		expect(first.left).toBeCloseTo(at.left + 8, 0);
@@ -89,7 +89,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('aligns the values at the end', async () => {
-		render(XTest);
+		await render(XTest);
 		await send('pointermove', 398, 100);
 		const ends = [...box()!.querySelectorAll('[data-tooltip-value]')].map((row) => {
 			const range = document.createRange();
@@ -104,7 +104,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('does not write the focus, and a click selects the nearest point in 40 pixels', async () => {
-		render(XTest);
+		await render(XTest);
 		await send('pointermove', 200, 195);
 		expect(output('focused')).toBe('none');
 		await send('click', 200, 120);
@@ -115,7 +115,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('shows the series at the x of the focused point, and marks its row', async () => {
-		render(XTest);
+		await render(XTest);
 		await userEvent.keyboard('{Tab}');
 		expect(key()).toBe('10');
 		expect(rows()).toEqual(['A 90', 'B 10']);
@@ -133,7 +133,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('has the order of the legend, which is the one of a stack from the top down', async () => {
-		render(XTest, { mark: 'Bar' });
+		await render(XTest, { mark: 'Bar' });
 		await send('pointermove', 300, 5);
 		expect(key()).toBe('two');
 		expect(rows()).toEqual(['A 20', 'B 21']);
@@ -144,7 +144,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('has no rule for bars, and keeps the column free', async () => {
-		render(XTest, { mark: 'Bar' });
+		await render(XTest, { mark: 'Bar' });
 		await send('pointermove', 100, 5);
 		expect(rule()).toBeNull();
 		expect(box()!.getBoundingClientRect().left).toBeCloseTo(
@@ -154,7 +154,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('goes along y for horizontal bars, and keeps the bar free', async () => {
-		render(XTest, { mark: 'Bar', horizontal: true });
+		await render(XTest, { mark: 'Bar', horizontal: true });
 		await send('pointermove', 390, 10);
 		expect(key()).toBe('one');
 		expect(rows()).toEqual(['A 10', 'B 11']);
@@ -167,7 +167,7 @@ describe('Chart.Tooltip mode="x"', () => {
 
 	it('names the value of one series without a name', async () => {
 		const data = [{ k: 1, s: '', v: 5 }];
-		const screen = render(XTest, { names: false, data, label: 'Price' });
+		const screen = await render(XTest, { names: false, data, label: 'Price' });
 		await send('pointermove', 100, 5);
 		expect(rows()).toEqual(['Price 5']);
 		await screen.rerender({ label: undefined });
@@ -177,7 +177,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	it.each(['Dot', 'Arc'] as const)(
 		'keeps the nearest point for a mark of points: %s',
 		async (mark) => {
-			render(XTest, { mark });
+			await render(XTest, { mark });
 			await send('pointermove', 100, 100);
 			if (mark === 'Dot') {
 				expect(box()).toBeNull();
@@ -192,7 +192,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	);
 
 	it('gives the points and the nearest one to a content of your own', async () => {
-		const screen = render(XTest, { custom: true });
+		const screen = await render(XTest, { custom: true });
 		await send('pointermove', 5, 5);
 		expect(box()!.textContent!.trim()).toBe('A: A 90, B 10');
 		await send('pointermove', 5, 199);
@@ -203,7 +203,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('keeps the box when a finger slides, away from the finger', async () => {
-		render(XTest);
+		await render(XTest);
 		await send('pointerdown', 5, 60, 'touch');
 		expect(rows()).toEqual(['A 90', 'B 10']);
 		expect(getComputedStyle(plot()).touchAction).toBe('pan-y pinch-zoom');
@@ -217,7 +217,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('stays closed at the same x after Escape, at each height', async () => {
-		render(XTest);
+		await render(XTest);
 		await send('pointermove', 20, 5);
 		expect(rows()).toEqual(['A 90', 'B 10']);
 		await userEvent.keyboard('{Escape}');
@@ -231,7 +231,7 @@ describe('Chart.Tooltip mode="x"', () => {
 	});
 
 	it('closes when the points go', async () => {
-		const screen = render(XTest);
+		const screen = await render(XTest);
 		await send('pointermove', 5, 5);
 		await screen.rerender({ data: [] });
 		expect([box(), rule()]).toEqual([null, null]);
@@ -255,7 +255,7 @@ describe('Chart.Tooltip mode="x" on an area, with the box open', () => {
 		});
 
 	it.each(['mouse', 'touch'])('selects the point of a %s click', async (pointerType) => {
-		render(XTest, { mark: 'Area', data: DATA });
+		await render(XTest, { mark: 'Area', data: DATA });
 		const [elements, before] = [points(), names()];
 		// The third point of B, in the group that has the rule.
 		for (const i of [6, 5]) {
@@ -272,7 +272,7 @@ describe('Chart.Tooltip mode="x" on an area, with the box open', () => {
 	});
 
 	it('moves the focus and its ring to the next point with the keyboard', async () => {
-		render(XTest, { mark: 'Area', data: DATA });
+		await render(XTest, { mark: 'Area', data: DATA });
 		const elements = points();
 		await userEvent.keyboard('{Tab}{ArrowDown}');
 		for (const i of [5, 6, 7]) {
@@ -289,7 +289,7 @@ describe('Chart.Tooltip mode="x" on an area, with the box open', () => {
 	});
 
 	it('draws the line with its area at a new size', async () => {
-		const screen = render(XTest, { mark: 'Area', data: DATA });
+		const screen = await render(XTest, { mark: 'Area', data: DATA });
 		const elements = points();
 		await send('pointerdown', ...(place(elements[5]) as [number, number]), 'touch');
 		for (const width of [600, 300]) {
@@ -306,7 +306,7 @@ describe('Chart.Tooltip mode="x" on an area, with the box open', () => {
 	});
 
 	it('takes new data, and leaves the groups as before when it closes', async () => {
-		const screen = render(XTest, { mark: 'Area', data: DATA });
+		const screen = await render(XTest, { mark: 'Area', data: DATA });
 		const groups = () =>
 			[...plot().querySelectorAll('[data-mark="area"] > g')].map((g) =>
 				[...g.children].map((child) => child.tagName)

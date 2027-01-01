@@ -26,7 +26,7 @@ function visibleOptionCount() {
 }
 
 async function open() {
-	const screen = render(ComboBoxVirtualizedTest);
+	const screen = await render(ComboBoxVirtualizedTest);
 	const input = screen.getByRole('combobox');
 
 	await input.click();
@@ -181,7 +181,7 @@ describe('ComboBox.List (virtualized)', () => {
 	// measurement saw a scroller as tall as its content, asked for a window of every row,
 	// and mounted the whole list before shrinking back — seven seconds for 1122 options.
 	it('never mounts more than a screenful, even before the scroller is constrained', async () => {
-		const screen = render(ComboBoxVirtualizedTest, { count: 1122, constrainLate: true });
+		const screen = await render(ComboBoxVirtualizedTest, { count: 1122, constrainLate: true });
 		const input = screen.getByRole('combobox');
 
 		await input.click();
@@ -246,7 +246,7 @@ describe('ComboBox.List (virtualized)', () => {
 	// in the last session unmounted on the way and took the focus with it, so the list
 	// opened at the top instead of on the selection.
 	it('reopens on the selection when a press opens it', async () => {
-		const screen = render(ComboBoxVirtualizedTest, { trigger: 'press', rowHeight: 30 });
+		const screen = await render(ComboBoxVirtualizedTest, { trigger: 'press', rowHeight: 30 });
 		const input = screen.getByRole('combobox');
 
 		await input.click();

@@ -32,8 +32,12 @@ async function press(index: number, keys: string) {
 const keep = (_: unknown, now: unknown) => now;
 const take = (next: unknown) => next;
 
-function mount(picker: PickerName, answer: (next: unknown, now: unknown) => unknown, more = {}) {
-	render(ControlledDatesTest, { picker, first: FIRST[picker], answer, ...more });
+async function mount(
+	picker: PickerName,
+	answer: (next: unknown, now: unknown) => unknown,
+	more = {}
+) {
+	await render(ControlledDatesTest, { picker, first: FIRST[picker], answer, ...more });
 	return settle();
 }
 

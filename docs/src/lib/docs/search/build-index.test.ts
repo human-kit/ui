@@ -13,7 +13,7 @@ const pageModules = import.meta.glob('/src/content/**/index.md') as Record<
 
 async function renderedIds(slug: string): Promise<Set<string>> {
 	const module = await pageModules[`/src/content/${slug}/index.md`]();
-	const { container } = render(module.default);
+	const { container } = await render(module.default);
 	return new Set(Array.from(container.querySelectorAll('[id]')).map((element) => element.id));
 }
 

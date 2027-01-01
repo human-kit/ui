@@ -10,7 +10,7 @@ beforeEach(async () => {
 
 describe('Kanban.Board', () => {
 	it('is a horizontal list named by its label', async () => {
-		const screen = render(KanbanTest);
+		const screen = await render(KanbanTest);
 
 		const board = screen.getByRole('list', { name: 'Sprint' }).element();
 		expect(board).toBe(byTestId('board'));
@@ -20,7 +20,7 @@ describe('Kanban.Board', () => {
 	});
 
 	it('never takes a card: a release on the board outside the columns cancels', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const board = byTestId('board');
 		const rect = board.getBoundingClientRect();

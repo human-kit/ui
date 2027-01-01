@@ -30,15 +30,15 @@ function rowTrigger(name: string): HTMLElement {
 }
 
 describe('PropsTable', () => {
-	it('renders a row per prop with a required marker', () => {
-		render(PropsTable, { props: { part: 'root', props: PROPS } });
+	it('renders a row per prop with a required marker', async () => {
+		await render(PropsTable, { props: { part: 'root', props: PROPS } });
 		// The required prop shows the `*` marker; the optional one does not.
 		expect(rowTrigger('value').textContent).toContain('value*');
 		expect(rowTrigger('disabled').textContent).not.toContain('disabled*');
 	});
 
-	it('colors primitive type tokens', () => {
-		render(PropsTable, { props: { part: 'root', props: PROPS } });
+	it('colors primitive type tokens', async () => {
+		await render(PropsTable, { props: { part: 'root', props: PROPS } });
 		// `boolean` is a TS primitive → the token span gets the primitive hue class.
 		const colored = [...document.querySelectorAll('span')].some(
 			(s) => s.textContent === 'boolean' && s.className.includes('text-blue')
@@ -47,7 +47,7 @@ describe('PropsTable', () => {
 	});
 
 	it('reveals the description only after expanding the row', async () => {
-		render(PropsTable, { props: { part: 'root', props: PROPS } });
+		await render(PropsTable, { props: { part: 'root', props: PROPS } });
 		// The panel content mounts on open, so the description isn't visible collapsed.
 		const descVisible = () =>
 			[...document.querySelectorAll('dd')].some(

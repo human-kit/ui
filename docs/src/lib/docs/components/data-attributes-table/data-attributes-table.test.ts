@@ -9,8 +9,8 @@ const ATTRS: ApiDataAttribute[] = [
 ];
 
 describe('DataAttributesTable', () => {
-	it('renders every attribute name with its description in-column', () => {
-		render(DataAttributesTable, { attributes: ATTRS });
+	it('renders every attribute name with its description in-column', async () => {
+		await render(DataAttributesTable, { attributes: ATTRS });
 		const text = document.body.textContent ?? '';
 		for (const attr of ATTRS) {
 			expect(text).toContain(attr.name);
@@ -18,8 +18,8 @@ describe('DataAttributesTable', () => {
 		}
 	});
 
-	it('renders one row per attribute plus the header row', () => {
-		render(DataAttributesTable, { attributes: ATTRS });
+	it('renders one row per attribute plus the header row', async () => {
+		await render(DataAttributesTable, { attributes: ATTRS });
 		// Header cell "Data attribute" is present.
 		expect(document.body.textContent).toContain('Data attribute');
 		// Each attribute name renders in its own mono chip.

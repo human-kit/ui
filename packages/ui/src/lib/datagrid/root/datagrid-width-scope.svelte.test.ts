@@ -42,7 +42,7 @@ afterEach(() => {
 
 describe('DataGrid.Root column widths are scoped to their table', () => {
 	it('keeps the widths of two tables side by side and of one nested in a cell', async () => {
-		const screen = render(DataGridWidthScope);
+		const screen = await render(DataGridWidthScope);
 		const measured = widths(screen.container);
 
 		for (const [key, width] of Object.entries(EXPECTED)) expect(measured[key]).toBe(width);
@@ -52,7 +52,7 @@ describe('DataGrid.Root column widths are scoped to their table', () => {
 	});
 
 	it('gives every table an id of its own', async () => {
-		const screen = render(DataGridWidthScope);
+		const screen = await render(DataGridWidthScope);
 		const keys = new Set(
 			[...screen.container.querySelectorAll<HTMLElement>('[data-h]')].map(
 				(h) => h.getAttribute('data-column-token')!.split(':')[0]

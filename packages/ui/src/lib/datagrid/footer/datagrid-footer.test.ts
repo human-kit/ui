@@ -4,7 +4,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.Footer', () => {
 	it('renders footer summary content', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		expect(document.querySelector('[data-datagrid-footer]')?.textContent).toContain('3 users');
 	});
 });

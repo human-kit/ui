@@ -12,8 +12,8 @@ function tocLinks(): HTMLAnchorElement[] {
 }
 
 describe('Toc', () => {
-	it('renders a "(Top)" entry followed by the provided headings', () => {
-		render(Toc, { props: { headings: HEADINGS } });
+	it('renders a "(Top)" entry followed by the provided headings', async () => {
+		await render(Toc, { props: { headings: HEADINGS } });
 		const items = tocLinks().map((a) => a.textContent?.trim());
 		expect(items).toEqual(['(Top)', 'Anatomy', 'Root']);
 		// "(Top)" targets the top-of-document fragment.
@@ -22,14 +22,14 @@ describe('Toc', () => {
 		expect(tocLinks()[1].getAttribute('href')).toBe('#anatomy');
 	});
 
-	it('marks "(Top)" active while scrolled at the top (no heading active)', () => {
-		render(Toc, { props: { headings: HEADINGS } });
+	it('marks "(Top)" active while scrolled at the top (no heading active)', async () => {
+		await render(Toc, { props: { headings: HEADINGS } });
 		// With nothing scrolled past, the active item is "(Top)".
 		expect(tocLinks()[0].className).toContain('font-medium');
 	});
 
-	it('renders nothing when there are no headings', () => {
-		render(Toc, { props: { headings: [] } });
+	it('renders nothing when there are no headings', async () => {
+		await render(Toc, { props: { headings: [] } });
 		expect(document.querySelector('nav[aria-label="On this page"]')).toBeNull();
 	});
 });

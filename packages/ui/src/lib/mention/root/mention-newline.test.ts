@@ -14,7 +14,7 @@ async function open(kind: 'input' | 'textarea') {
 		{ id: '1', label: 'Alba' },
 		{ id: '2', label: 'Alma' }
 	];
-	render(MentionTest, { field: kind, triggers: [{ char: '@', items }] });
+	await render(MentionTest, { field: kind, triggers: [{ char: '@', items }] });
 	await userEvent.click(field());
 	await userEvent.keyboard('@al');
 	await expect.poll(popupOpen).toBe(true);

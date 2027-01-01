@@ -4,7 +4,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.EmptyState', () => {
 	it('renders a single semantic row when the body is empty', async () => {
-		render(DataGridTest, { rows: [] });
+		await render(DataGridTest, { rows: [] });
 		expect(document.querySelectorAll('[data-datagrid-body] [role="row"][data-empty]').length).toBe(
 			1
 		);
