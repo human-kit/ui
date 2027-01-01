@@ -1,9 +1,10 @@
 import { flushSync, hydrate, tick, unmount } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { commands } from 'vitest/browser';
 import type { TreeContext } from '../index.js';
 import TreeLazyTest from './tree-lazy-test.svelte';
+import { stubIdle } from '../../test-utils/stub-idle.js';
 
 const FIXTURE = 'src/lib/tree/root/tree-lazy-test.svelte';
 const LABS_SUBTREE = ['labs', 'blood', 'hormones', 'march', 'april'];
@@ -28,40 +29,6 @@ function clickCheckbox(id: string) {
 	if (!checkbox) throw new Error(`No checkbox for ${id}`);
 	checkbox.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
 	checkbox.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
-}
-
-// Holds the background registration until a test runs it, so a test can act before it.
-function stubIdle() {
-	const callbacks = new Map<number, IdleRequestCallback>();
-	let next = 1;
-	const request = globalThis.requestIdleCallback;
-	const cancel = globalThis.cancelIdleCallback;
-	const cancelSpy = vi.fn((handle: number) => callbacks.delete(handle));
-	globalThis.requestIdleCallback = ((callback: IdleRequestCallback) => {
-		const handle = next++;
-		callbacks.set(handle, callback);
-		return handle;
-	}) as typeof requestIdleCallback;
-	globalThis.cancelIdleCallback = cancelSpy as unknown as typeof cancelIdleCallback;
-	return {
-		cancelSpy,
-		pending: () => callbacks.size,
-		runAll() {
-			while (callbacks.size > 0) {
-				const [handle, callback] = callbacks.entries().next().value as [
-					number,
-					IdleRequestCallback
-				];
-				callbacks.delete(handle);
-				callback({ didTimeout: false, timeRemaining: () => 50 });
-			}
-			flushSync();
-		},
-		restore() {
-			globalThis.requestIdleCallback = request;
-			globalThis.cancelIdleCallback = cancel;
-		}
-	};
 }
 
 type LazyProps = {
