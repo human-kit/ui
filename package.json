@@ -4,7 +4,7 @@
 	"type": "module",
 	"packageManager": "pnpm@11.29.1",
 	"engines": {
-		"node": ">=20",
+		"node": ">=22.12",
 		"pnpm": ">=9"
 	},
 	"scripts": {
