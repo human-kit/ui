@@ -4,9 +4,9 @@ import { untrack } from 'svelte';
  * Renders an element while `shown()` is true, and takes it away while it is false: the same as
  * `{#if shown()}{@render render()}{/if}` in a client snippet, without the block.
  *
- * The block brings the branch code of Svelte into the bundle, its hydration code too, and a
- * derived for its condition: more code than a small part (an avatar fallback) has. Here it is one
- * effect that follows `shown`, renders the element before its anchor, and removes it again.
+ * The block brings the branch code of Svelte into the bundle, its hydration code too: more code
+ * than a small part (an avatar fallback) has. Here it is a derived and one effect that follows it,
+ * renders the element before its anchor, and removes it again.
  *
  * Hydration. When the server rendered the element, hydration hands it over as the anchor: the
  * first run takes it with its content, even when it does not show anymore (an image that loaded
@@ -42,9 +42,10 @@ export function renderWhile(
 	let first = true;
 	let before = anchor;
 	let removeClaimed = $state(false);
+	// A derived: the element goes when the answer changes, not on each change that `shown` reads.
+	const show = $derived.by(shown);
 	$effect.pre(() => {
 		void removeClaimed;
-		const show = shown();
 		const firstRun = first;
 		first = false;
 		if (!show && !claim) return;

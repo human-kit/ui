@@ -2,9 +2,11 @@ import { flushSync, hydrate, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
+import AvatarGroupTest from '../group/avatar-group-test.svelte';
 import AvatarTest from './avatar-test.svelte';
 
 const FIXTURE = 'src/lib/avatar/root/avatar-test.svelte';
+const GROUP_FIXTURE = 'src/lib/avatar/group/avatar-group-test.svelte';
 // A 1 by 1 PNG. The browser loads it at once, from memory.
 const PIXEL =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -90,5 +92,27 @@ describe('Avatar, hydrated', () => {
 		expect(fallback?.textContent?.trim()).toBe('AL');
 		expect(fallback?.parentElement).toBe(page.querySelector('[data-testid="root"]'));
 		expect(page.querySelector('[data-testid="fallback-tag"]')?.textContent).toBe('SPAN');
+	});
+
+	it('keeps the server elements of the avatars of a group', async () => {
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(GROUP_FIXTURE);
+		document.body.append(target);
+		const page = target;
+		const roots = () => [...page.querySelectorAll('[data-testid="avatar"]')];
+		const server = roots();
+		expect(server).toHaveLength(5);
+
+		const warn = vi.spyOn(console, 'warn');
+		try {
+			app = hydrate(AvatarGroupTest, { target: page });
+			flushSync();
+			expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([]);
+		} finally {
+			warn.mockRestore();
+		}
+
+		expect(roots()).toHaveLength(5);
+		expect(roots().every((root, index) => root === server[index])).toBe(true);
 	});
 });

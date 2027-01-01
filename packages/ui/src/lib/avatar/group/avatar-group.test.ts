@@ -49,6 +49,17 @@ describe('Avatar.Group', () => {
 		expect(count()?.getAttribute('aria-label')).toBe('1 más');
 	});
 
+	it('keeps the elements of its avatars when one more joins', async () => {
+		const screen = render(AvatarGroupTest, { names: ['Ada', 'Grace'] });
+		const [first, second] = avatars();
+
+		await screen.rerender({ names: ['Ada', 'Grace', 'Katherine'] });
+
+		expect(avatars()).toHaveLength(3);
+		expect(avatars()[0]).toBe(first);
+		expect(avatars()[1]).toBe(second);
+	});
+
 	it('follows the list: an avatar that leaves lets the next one in', async () => {
 		const screen = render(AvatarGroupTest, { max: 3 });
 		expect(count()?.textContent?.trim()).toBe('+2');
