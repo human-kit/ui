@@ -28,12 +28,12 @@
 <div id="radio">
 	<RadioGroup.Root bind:value={size} name="size">
 		<RadioGroup.Label>Size</RadioGroup.Label>
-		<RadioGroup.Item value="small"
-			><RadioGroup.Indicator>•</RadioGroup.Indicator>Small</RadioGroup.Item
-		>
-		<RadioGroup.Item value="medium"
-			><RadioGroup.Indicator>•</RadioGroup.Indicator>Medium</RadioGroup.Item
-		>
+		<RadioGroup.Item value="small">
+			<RadioGroup.Indicator>•</RadioGroup.Indicator>Small
+		</RadioGroup.Item>
+		<RadioGroup.Item value="medium">
+			<RadioGroup.Indicator>•</RadioGroup.Indicator>Medium
+		</RadioGroup.Item>
 	</RadioGroup.Root>
 	<output data-testid="size">{size}</output>
 </div>

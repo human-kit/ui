@@ -34,9 +34,9 @@
 {/snippet}
 
 {#snippet serverIndicator(indicator: RadioIndicatorState)}
-	<span {...indicator.serverAttributes({ 'data-radio-group-indicator': 'true' })}
-		>{@render (indicator.props.children as Snippet | undefined)?.()}</span
-	>
+	<span {...indicator.serverAttributes({ 'data-radio-group-indicator': 'true' })}>
+		{@render (indicator.props.children as Snippet | undefined)?.()}
+	</span>
 {/snippet}
 
 {#if props.forceMount || radio.isChecked}

@@ -130,8 +130,9 @@
 							Get started
 							<ArrowRight />
 						</a>
-						<a href={resolve('/docs/about')} class={buttonVariants({ variant: 'outline' })}>About</a
-						>
+						<a href={resolve('/docs/about')} class={buttonVariants({ variant: 'outline' })}>
+							About
+						</a>
 					</div>
 
 					<div class="mt-8 max-w-xl">
@@ -198,18 +199,19 @@
 							<path d="M80.5 66H280.5M77 69.5L84 62.5M277 69.5L284 62.5" />
 							<path d="M80.5 58V74M280.5 58V74" stroke-width="0.5" />
 							<rect x="156" y="59" width="49" height="14" class="fill-background" stroke="none" />
-							<text x="180.5" y="69.5" text-anchor="middle" class="fill-redline" stroke="none"
-								>dialog</text
-							>
+							<text x="180.5" y="69.5" text-anchor="middle" class="fill-redline" stroke="none">
+								dialog
+							</text>
 
 							<path d="M269 100H300V24" />
-							<text x="300" y="17" text-anchor="middle" class="fill-redline" stroke="none">esc</text
-							>
+							<text x="300" y="17" text-anchor="middle" class="fill-redline" stroke="none">
+								esc
+							</text>
 
 							<path d="M190.5 200.5V270" />
-							<text x="190.5" y="283" text-anchor="middle" class="fill-redline" stroke="none"
-								>focus</text
-							>
+							<text x="190.5" y="283" text-anchor="middle" class="fill-redline" stroke="none">
+								focus
+							</text>
 						</g>
 					</svg>
 				</div>

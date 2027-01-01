@@ -127,8 +127,9 @@
 			<Composer.UploadTrigger aria-label="Attach an image" class={button}>
 				<Paperclip size={16} />
 			</Composer.UploadTrigger>
-			<Composer.Button onPress={addSample} class="{button} px-2">Add a sample image</Composer.Button
-			>
+			<Composer.Button onPress={addSample} class="{button} px-2">
+				Add a sample image
+			</Composer.Button>
 		</div>
 	</Composer.Root>
 	<!-- In room that is always there (two lines on a phone), thus it moves and covers nothing.

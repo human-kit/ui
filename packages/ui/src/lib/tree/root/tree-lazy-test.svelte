@@ -65,9 +65,9 @@
 	<Tree.Item id={node.id} title={node.title} style={virtual ? 'height: 24px' : undefined}>
 		<Mounts id={node.id} />
 		{#if node.children}
-			<Tree.Trigger aria-label={`Open ${node.title}`} data-testid={`trigger-${node.id}`}
-				>&gt;</Tree.Trigger
-			>
+			<Tree.Trigger aria-label={`Open ${node.title}`} data-testid={`trigger-${node.id}`}>
+				&gt;
+			</Tree.Trigger>
 		{/if}
 		<Tree.Checkbox aria-label={`Select ${node.title}`} data-testid={`checkbox-${node.id}`} />
 		<Tree.Label>{node.title}</Tree.Label>

@@ -62,6 +62,7 @@
 	{@render meter()}
 {/if}
 
-<output data-testid="context"
-	>{context?.percent} {context?.status} {context?.valueText} {element?.dataset.testid}</output
->
+<!-- One expression: the tests read the exact text, and a new line between values changes it. -->
+<output data-testid="context">
+	{[context?.percent, context?.status, context?.valueText, element?.dataset.testid].join(' ')}
+</output>

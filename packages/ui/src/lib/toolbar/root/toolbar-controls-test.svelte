@@ -189,8 +189,10 @@
 				<Switch.Root
 					aria-label="Wrap"
 					onCheckedChange={change}
-					style="display: inline-block; width: 40px; height: 20px"><Switch.Thumb /></Switch.Root
+					style="display: inline-block; width: 40px; height: 20px"
 				>
+					<Switch.Thumb />
+				</Switch.Root>
 			{:else if control === 'RadioGroup'}
 				<RadioGroup.Root defaultValue="left" aria-label="Align" onChange={change}>
 					<RadioGroup.Item value="left">Left</RadioGroup.Item>

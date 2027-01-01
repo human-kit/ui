@@ -152,8 +152,10 @@
 														<Menu.Item
 															class={menuItemClass}
 															disabled={target.disabled}
-															onAction={target.move}>{target.label}</Menu.Item
+															onAction={target.move}
 														>
+															{target.label}
+														</Menu.Item>
 													{/each}
 													{#if others.length > 0}
 														<Menu.Separator class="my-1 h-px bg-neutral-200 dark:bg-neutral-800" />
@@ -162,8 +164,10 @@
 														<Menu.Item
 															class={menuItemClass}
 															disabled={target.disabled}
-															onAction={target.move}>{target.label}</Menu.Item
+															onAction={target.move}
 														>
+															{target.label}
+														</Menu.Item>
 													{/each}
 												</Menu.Content>
 											</Menu.Root>
@@ -171,13 +175,15 @@
 									</Kanban.MoveTargets>
 								</span>
 								<span class="flex items-center justify-between">
-									<span class="rounded px-1.5 py-0.5 text-xs font-medium {tagClass[card.tag]}"
-										>{card.tag}</span
-									>
+									<span class="rounded px-1.5 py-0.5 text-xs font-medium {tagClass[card.tag]}">
+										{card.tag}
+									</span>
 									<span
 										class="flex size-6 items-center justify-center rounded-full bg-neutral-900 text-[10px] font-semibold text-white dark:bg-white dark:text-neutral-900"
-										aria-hidden="true">{card.owner}</span
+										aria-hidden="true"
 									>
+										{card.owner}
+									</span>
 								</span>
 							</Kanban.Card>
 						{/each}

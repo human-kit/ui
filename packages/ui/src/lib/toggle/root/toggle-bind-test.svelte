@@ -11,8 +11,9 @@
 	<Toggle.Root bind:element selected={external} aria-label="Bold">B</Toggle.Root>
 {/if}
 
-<output data-testid="bound">{element ? element.getAttribute('aria-label') : String(element)}</output
->
+<output data-testid="bound">
+	{element ? element.getAttribute('aria-label') : String(element)}
+</output>
 <button type="button" data-select onclick={() => (external = true)}>Select</button>
 <button type="button" data-unselect onclick={() => (external = false)}>Unselect</button>
 <button type="button" data-hide onclick={() => (shown = false)}>Hide</button>

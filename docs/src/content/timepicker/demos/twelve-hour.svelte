@@ -65,8 +65,9 @@
 			</div>
 			{#if phone.current}
 				<PickerSheet bind:open {trigger} title="Time">
-					<TimePicker.Popover positioning={false} role="group">{@render panel()}</TimePicker.Popover
-					>
+					<TimePicker.Popover positioning={false} role="group">
+						{@render panel()}
+					</TimePicker.Popover>
 				</PickerSheet>
 			{:else}
 				<TimePicker.Popover

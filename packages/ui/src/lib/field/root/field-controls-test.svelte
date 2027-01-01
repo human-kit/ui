@@ -100,8 +100,9 @@
 			<Select.Trigger><Select.Value placeholder="Choose" /></Select.Trigger>
 			<Select.Popover>
 				<Select.List>
-					{#each fruits as fruit (fruit.id)}<Select.Item id={fruit.id}>{fruit.name}</Select.Item
-						>{/each}
+					{#each fruits as fruit (fruit.id)}<Select.Item id={fruit.id}>
+							{fruit.name}
+						</Select.Item>{/each}
 				</Select.List>
 			</Select.Popover>
 		</Select.Root>
@@ -110,8 +111,9 @@
 			<ComboBox.Input />
 			<ComboBox.Popover>
 				<ComboBox.List>
-					{#each fruits as fruit (fruit.id)}<ComboBox.Item id={fruit.id}>{fruit.name}</ComboBox.Item
-						>{/each}
+					{#each fruits as fruit (fruit.id)}<ComboBox.Item id={fruit.id}>
+							{fruit.name}
+						</ComboBox.Item>{/each}
 				</ComboBox.List>
 			</ComboBox.Popover>
 		</ComboBox.Root>
@@ -119,9 +121,9 @@
 		<Autocomplete.Root aria-label="Fruits">
 			<Autocomplete.Input />
 			<Autocomplete.List>
-				{#each fruits as fruit (fruit.id)}<Autocomplete.Item id={fruit.id}
-						>{fruit.name}</Autocomplete.Item
-					>{/each}
+				{#each fruits as fruit (fruit.id)}<Autocomplete.Item id={fruit.id}>
+						{fruit.name}
+					</Autocomplete.Item>{/each}
 			</Autocomplete.List>
 		</Autocomplete.Root>
 	{:else if control === 'Checkbox'}
@@ -194,13 +196,15 @@
 	{:else if control === 'TransferList'}
 		<TransferList.Root items={fruits}>
 			<TransferList.Source label="Available">
-				{#snippet children(item: Fruit)}<TransferList.Item {item}>{item.name}</TransferList.Item
-					>{/snippet}
+				{#snippet children(item: Fruit)}<TransferList.Item {item}>
+						{item.name}
+					</TransferList.Item>{/snippet}
 			</TransferList.Source>
 			<TransferList.MoveAll to="target">Move all</TransferList.MoveAll>
 			<TransferList.Target label="Selected">
-				{#snippet children(item: Fruit)}<TransferList.Item {item}>{item.name}</TransferList.Item
-					>{/snippet}
+				{#snippet children(item: Fruit)}<TransferList.Item {item}>
+						{item.name}
+					</TransferList.Item>{/snippet}
 			</TransferList.Target>
 		</TransferList.Root>
 	{/if}

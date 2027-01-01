@@ -62,8 +62,9 @@
 {/if}
 
 {#if showControls}
-	<button type="button" data-testid="set-open" onclick={() => (currentOpen = true)}>Set open</button
-	>
+	<button type="button" data-testid="set-open" onclick={() => (currentOpen = true)}>
+		Set open
+	</button>
 	<button type="button" data-testid="set-closed" onclick={() => (currentOpen = false)}>
 		Set closed
 	</button>

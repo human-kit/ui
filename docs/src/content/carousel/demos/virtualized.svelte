@@ -44,9 +44,9 @@
 	</Carousel.Viewport>
 
 	<div class="flex items-center gap-3 text-sm text-neutral-600 dark:text-neutral-400">
-		<Carousel.Previous class={button}
-			><ChevronLeft class="size-4 rtl:-scale-x-100" /></Carousel.Previous
-		>
+		<Carousel.Previous class={button}>
+			<ChevronLeft class="size-4 rtl:-scale-x-100" />
+		</Carousel.Previous>
 		<Carousel.Next class={button}><ChevronRight class="size-4 rtl:-scale-x-100" /></Carousel.Next>
 		<Carousel.Status class="tabular-nums" />
 		<Button.Root

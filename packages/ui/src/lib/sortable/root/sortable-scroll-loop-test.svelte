@@ -56,8 +56,10 @@
 		tall.push(
 			...Array.from({ length: 12 }, (_, i) => ({ id: `t${from + i}`, label: `Tall ${from + i}` }))
 		);
-	}}>More</button
+	}}
 >
+	More
+</button>
 
 <div
 	data-testid="scroller"

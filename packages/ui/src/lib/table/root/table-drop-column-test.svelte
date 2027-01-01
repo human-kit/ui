@@ -35,6 +35,6 @@
 	</Table.Body>
 </Table.Root>
 
-<button type="button" data-testid="drop-group" onclick={() => (withGroup = false)}
-	>Drop group</button
->
+<button type="button" data-testid="drop-group" onclick={() => (withGroup = false)}>
+	Drop group
+</button>

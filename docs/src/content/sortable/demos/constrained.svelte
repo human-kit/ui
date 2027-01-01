@@ -70,9 +70,9 @@
 			class={listClass}
 		>
 			{#each bowl as entry (entry.id)}
-				<Sortable.Item id={entry.id} type={entry.type} class="{itemClass} {motion}"
-					>{entry.name}</Sortable.Item
-				>
+				<Sortable.Item id={entry.id} type={entry.type} class="{itemClass} {motion}">
+					{entry.name}
+				</Sortable.Item>
 			{/each}
 		</Sortable.List>
 	</div>

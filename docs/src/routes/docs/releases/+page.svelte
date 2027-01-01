@@ -78,8 +78,10 @@
 										href={entry.prUrl}
 										target="_blank"
 										rel="noreferrer"
-										aria-label="Pull request #{entry.pr}">#{entry.pr}</a
+										aria-label="Pull request #{entry.pr}"
 									>
+										#{entry.pr}
+									</a>
 								{/if}
 							</li>
 						{/each}

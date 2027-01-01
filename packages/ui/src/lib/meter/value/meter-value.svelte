@@ -73,8 +73,10 @@
 		aria-hidden="true"
 		data-meter-value="true"
 		data-orientation="horizontal"
-		data-status="optimum">{@render partContent(part)}</span
+		data-status="optimum"
 	>
+		{@render partContent(part)}
+	</span>
 {/snippet}
 
 {@render render(part)}

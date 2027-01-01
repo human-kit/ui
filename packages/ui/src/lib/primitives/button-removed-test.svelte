@@ -49,8 +49,9 @@
 		{:else if part === 'Tooltip'}
 			<Tooltip.Root><Tooltip.Trigger disabled={off()}>Go</Tooltip.Trigger></Tooltip.Root>
 		{:else if part === 'TimePicker'}
-			<TimePicker.Root disabled={off()}><TimePicker.Trigger>Go</TimePicker.Trigger></TimePicker.Root
-			>
+			<TimePicker.Root disabled={off()}>
+				<TimePicker.Trigger>Go</TimePicker.Trigger>
+			</TimePicker.Root>
 		{:else if part === 'Toast'}
 			<Toast.Provider {manager}>
 				<Toast.Viewport>

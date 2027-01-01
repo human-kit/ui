@@ -304,5 +304,4 @@
 	onpointerdown={composeEventHandlers(handlePress, onPointerDownExternal ?? undefined)}
 	onmouseenter={composeEventHandlers(handleMouseEnter, onMouseEnterExternal ?? undefined)}
 	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
-	class={className}
-></textarea>
+	class={className}></textarea>

@@ -27,9 +27,9 @@
 		class="group/calendar w-full max-w-[20.625rem] border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 	>
 		<div class="flex items-center justify-between py-2 sm:gap-1 sm:px-2">
-			<Calendar.TriggerPrevious class={nav}
-				><ChevronLeft class="size-4 rtl:-scale-x-100" /></Calendar.TriggerPrevious
-			>
+			<Calendar.TriggerPrevious class={nav}>
+				<ChevronLeft class="size-4 rtl:-scale-x-100" />
+			</Calendar.TriggerPrevious>
 			<div class="flex min-w-0 flex-wrap items-center justify-center">
 				<Calendar.ViewTrigger target="month" class={heading}>
 					{#snippet children({ label })}
@@ -48,9 +48,9 @@
 					{/snippet}
 				</Calendar.ViewTrigger>
 			</div>
-			<Calendar.TriggerNext class={nav}
-				><ChevronRight class="size-4 rtl:-scale-x-100" /></Calendar.TriggerNext
-			>
+			<Calendar.TriggerNext class={nav}>
+				<ChevronRight class="size-4 rtl:-scale-x-100" />
+			</Calendar.TriggerNext>
 		</div>
 		<!-- One fixed height for the three views, so the calendar never moves under the finger. A phone
 		     has the width for seven columns of 40 px with a small gap and no padding. -->

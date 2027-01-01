@@ -40,9 +40,9 @@
 					{@render children({ name: item.name, index, symbol: item.shape?.name })}
 				{:else}
 					<span data-swatch="">
-						{#if item.shape}<svg width="12" height="12" viewBox="-6 -6 12 12"
-								><path d={item.shape.d} fill="currentColor" /></svg
-							>{/if}
+						{#if item.shape}<svg width="12" height="12" viewBox="-6 -6 12 12">
+								<path d={item.shape.d} fill="currentColor" />
+							</svg>{/if}
 					</span>
 					{item.name}
 				{/if}

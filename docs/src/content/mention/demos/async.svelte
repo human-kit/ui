@@ -49,8 +49,9 @@
 		>
 			<Mention.Loading
 				class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
-				>Searching…</Mention.Loading
 			>
+				Searching…
+			</Mention.Loading>
 			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400">
 				{#snippet children(query)}
 					{query ? `No one matches “${query}”` : 'Type a name'}
@@ -61,8 +62,9 @@
 					<Mention.Item
 						item={person}
 						class="flex cursor-default items-center justify-between gap-3 px-2 py-1 {listRow.touch} text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
-						>{person.label}</Mention.Item
 					>
+						{person.label}
+					</Mention.Item>
 				{/snippet}
 			</Mention.List>
 		</Mention.Popup>

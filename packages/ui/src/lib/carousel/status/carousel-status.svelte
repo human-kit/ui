@@ -20,10 +20,10 @@
 	const position = $derived(count ? carousel.index + 1 : 0);
 </script>
 
-<span {...restProps} bind:this={element} class={className} data-carousel-status="true"
-	>{#if children}{@render children({ position, count })}{:else}{localize(
+<span {...restProps} bind:this={element} class={className} data-carousel-status="true">
+	{#if children}{@render children({ position, count })}{:else}{localize(
 			carousel.locale,
 			CAROUSEL_SLIDE_LABEL,
 			{ position, count }
-		)}{/if}</span
->
+		)}{/if}
+</span>

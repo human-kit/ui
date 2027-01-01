@@ -67,9 +67,9 @@
 			</Command.Dialog>
 		</Command.Root>
 		<Drawer.Root><Drawer.Trigger data-testid="drawer">Open drawer</Drawer.Trigger></Drawer.Root>
-		<Popover.Root
-			><Popover.Trigger data-testid="popover">Open popover</Popover.Trigger></Popover.Root
-		>
+		<Popover.Root>
+			<Popover.Trigger data-testid="popover">Open popover</Popover.Trigger>
+		</Popover.Root>
 		<Menu.Root><Menu.Trigger data-testid="menu">Open menu</Menu.Trigger></Menu.Root>
 		<Menubar.Root aria-label="Editor">
 			<Menubar.Menu value="file">
@@ -99,8 +99,10 @@
 					<Breadcrumbs.Link
 						href="#press"
 						data-testid="link"
-						onclick={(event) => event.preventDefault()}>Accessibility guide</Breadcrumbs.Link
+						onclick={(event) => event.preventDefault()}
 					>
+						Accessibility guide
+					</Breadcrumbs.Link>
 				</Breadcrumbs.Item>
 			</Breadcrumbs.List>
 		</Breadcrumbs.Root>
@@ -116,17 +118,19 @@
 		<NavigationMenu.Root aria-label="Site">
 			<NavigationMenu.List>
 				<NavigationMenu.Item>
-					<NavigationMenu.Trigger data-testid="nav-trigger" {disabled}
-						>Products list</NavigationMenu.Trigger
-					>
+					<NavigationMenu.Trigger data-testid="nav-trigger" {disabled}>
+						Products list
+					</NavigationMenu.Trigger>
 					<NavigationMenu.Content>Panel</NavigationMenu.Content>
 				</NavigationMenu.Item>
 				<NavigationMenu.Item>
 					<NavigationMenu.Link
 						href="#press"
 						data-testid="nav-link"
-						onclick={(event) => event.preventDefault()}>Pricing page</NavigationMenu.Link
+						onclick={(event) => event.preventDefault()}
 					>
+						Pricing page
+					</NavigationMenu.Link>
 				</NavigationMenu.Item>
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
@@ -134,8 +138,10 @@
 			<PreviewCard.Trigger
 				href="#press"
 				data-testid="preview-link"
-				onclick={(event) => event.preventDefault()}>Ada Lovelace</PreviewCard.Trigger
+				onclick={(event) => event.preventDefault()}
 			>
+				Ada Lovelace
+			</PreviewCard.Trigger>
 		</PreviewCard.Root>
 		<Dropzone data-testid="dropzone" onclick={(event) => event.preventDefault()} {disabled}>
 			Choose some files
@@ -143,9 +149,9 @@
 		<Reasoning.Root defaultOpen>
 			<Reasoning.Trigger data-testid="reasoning">Thought process</Reasoning.Trigger>
 			<Reasoning.Content style="height: 180px; overflow-y: auto;">
-				<Reasoning.JumpToLatest data-testid="jump" style="position: sticky; top: 0;"
-					>Jump to latest</Reasoning.JumpToLatest
-				>
+				<Reasoning.JumpToLatest data-testid="jump" style="position: sticky; top: 0;">
+					Jump to latest
+				</Reasoning.JumpToLatest>
 				<Reasoning.Steps aria-label="Steps">
 					<Reasoning.Step status="error" label="Read the page">
 						<Reasoning.StepRetry data-testid="step-retry">Retry step</Reasoning.StepRetry>
@@ -231,9 +237,9 @@
 					Red color
 				</ColorPicker.Swatch>
 			</ColorPicker.SwatchList>
-			<ColorPicker.EyeDropper data-testid="eye-dropper" onclick={(event) => event.preventDefault()}
-				>Pick a color</ColorPicker.EyeDropper
-			>
+			<ColorPicker.EyeDropper data-testid="eye-dropper" onclick={(event) => event.preventDefault()}>
+				Pick a color
+			</ColorPicker.EyeDropper>
 		</ColorPicker.Root>
 		<Composer.Root>
 			<Composer.Toolbar aria-label="Formatting">
@@ -343,7 +349,9 @@
 		<Button.Root
 			data-testid="stopped"
 			onpointerup={(event) => event.stopPropagation()}
-			onclick={(event) => event.stopPropagation()}>Stops the events</Button.Root
+			onclick={(event) => event.stopPropagation()}
 		>
+			Stops the events
+		</Button.Root>
 	{/if}
 </div>

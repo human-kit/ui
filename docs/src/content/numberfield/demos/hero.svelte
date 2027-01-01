@@ -16,13 +16,13 @@
 <div class="flex flex-col items-center gap-3">
 	<NumberField.Root bind:value min={0} max={100} step={1} class="space-y-2">
 		<NumberField.Group class={groupClass}>
-			<NumberField.Decrement class={`${buttonClass} border-r`}
-				><MinusIcon class="size-3.5" /></NumberField.Decrement
-			>
+			<NumberField.Decrement class={`${buttonClass} border-r`}>
+				<MinusIcon class="size-3.5" />
+			</NumberField.Decrement>
 			<NumberField.Input aria-label="Quantity" class={inputClass} />
-			<NumberField.Increment class={`${buttonClass} border-l`}
-				><PlusIcon class="size-3.5" /></NumberField.Increment
-			>
+			<NumberField.Increment class={`${buttonClass} border-l`}>
+				<PlusIcon class="size-3.5" />
+			</NumberField.Increment>
 		</NumberField.Group>
 	</NumberField.Root>
 </div>

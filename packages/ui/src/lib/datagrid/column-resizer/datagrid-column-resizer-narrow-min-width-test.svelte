@@ -71,6 +71,6 @@
 	</DataGrid.Root>
 </div>
 
-<output data-testid="narrow-min-width-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}</output
->
+<output data-testid="narrow-min-width-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}
+</output>

@@ -112,9 +112,9 @@
 						{#if withHeaders}
 							<Kanban.ColumnHeader data-testid={`header-${column.id}`} style="padding: 8px;">
 								<span>{column.title}</span>
-								<span data-testid={`count-${column.id}`}
-									>{count}{column.maxCards ? `/${column.maxCards}` : ''}{full ? ' full' : ''}</span
-								>
+								<span data-testid={`count-${column.id}`}>
+									{count}{column.maxCards ? `/${column.maxCards}` : ''}{full ? ' full' : ''}
+								</span>
 							</Kanban.ColumnHeader>
 						{/if}
 						<Kanban.CardList
@@ -138,14 +138,17 @@
 										<Kanban.MoveTargets>
 											{#snippet children({ targets, triggerLabel })}
 												<Menu.Root>
-													<Menu.Trigger aria-label={triggerLabel} data-testid={`trigger-${card.id}`}
-														>...</Menu.Trigger
+													<Menu.Trigger
+														aria-label={triggerLabel}
+														data-testid={`trigger-${card.id}`}
 													>
+														...
+													</Menu.Trigger>
 													<Menu.Content>
 														{#each targets as target (target.key)}
-															<Menu.Item disabled={target.disabled} onAction={target.move}
-																>{target.label}</Menu.Item
-															>
+															<Menu.Item disabled={target.disabled} onAction={target.move}>
+																{target.label}
+															</Menu.Item>
 														{/each}
 													</Menu.Content>
 												</Menu.Root>
@@ -167,10 +170,10 @@
 			</Kanban.Overlay>
 		{/if}
 	</Kanban.Root>
-	<output data-testid="order"
-		>{JSON.stringify(
+	<output data-testid="order">
+		{JSON.stringify(
 			Object.fromEntries(columns.map((column) => [column.id, column.cards.map((card) => card.id)]))
-		)}</output
-	>
+		)}
+	</output>
 	<output data-testid="columns">{JSON.stringify(columns.map((column) => column.id))}</output>
 </div>

@@ -106,14 +106,16 @@
 		onpointerover={handleRadioEvent}
 		onpointerout={handleRadioEvent}
 		onfocusin={handleRadioEvent}
-		onfocusout={handleRadioEvent}>{@render syncedContent(state)}</span
+		onfocusout={handleRadioEvent}
 	>
+		{@render syncedContent(state)}
+	</span>
 {/snippet}
 
 {#snippet serverRadio(state: RadioItemState)}
-	<input {...state.serverInput()} /><span {...state.serverRoot()}
-		>{@render (state.props.children as Snippet | undefined)?.()}</span
-	>
+	<input {...state.serverInput()} /><span {...state.serverRoot()}>
+		{@render (state.props.children as Snippet | undefined)?.()}
+	</span>
 {/snippet}
 
 {@render render(state)}

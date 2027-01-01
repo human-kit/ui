@@ -20,5 +20,7 @@
 	bind:element
 	data-reasoning-sources-trigger="true"
 	data-expanded={sources.open || undefined}
-	data-count={sources.count}>{@render children?.(sources)}</CollapsibleTrigger
+	data-count={sources.count}
 >
+	{@render children?.(sources)}
+</CollapsibleTrigger>

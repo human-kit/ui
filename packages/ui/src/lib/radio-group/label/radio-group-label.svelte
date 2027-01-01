@@ -104,9 +104,9 @@
 {/snippet}
 
 {#snippet serverLabel(label: LabelPart)}
-	<span {...label.serverAttributes({ 'data-radio-group-label': 'true' })}
-		>{@render (label.props.children as Snippet | undefined)?.()}</span
-	>
+	<span {...label.serverAttributes({ 'data-radio-group-label': 'true' })}>
+		{@render (label.props.children as Snippet | undefined)?.()}
+	</span>
 {/snippet}
 
 {@render render(label)}

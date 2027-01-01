@@ -713,15 +713,15 @@
 	{#if children}
 		{@render children()}
 	{/if}
-	<svelte:element this={'style'} bind:this={widthStyleElement}
-		>{browser ? columnWidthRules : server!.columnWidthRules}</svelte:element
-	>
+	<svelte:element this={'style'} bind:this={widthStyleElement}>
+		{browser ? columnWidthRules : server!.columnWidthRules}
+	</svelte:element>
 </div>
 
-<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}
-	>{sortAnnouncement}</span
->
+<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>
+	{sortAnnouncement}
+</span>
 
-<span id={ctx.selectionUnavailableDescriptionId} style={visuallyHiddenStyle}
-	>{resolveLocalizedString($localeStore, 'table.selectionUnavailable')}</span
->
+<span id={ctx.selectionUnavailableDescriptionId} style={visuallyHiddenStyle}>
+	{resolveLocalizedString($localeStore, 'table.selectionUnavailable')}
+</span>

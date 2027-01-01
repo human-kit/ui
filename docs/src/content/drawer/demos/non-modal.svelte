@@ -41,9 +41,9 @@
 					<Drawer.Title class="truncate text-sm font-medium text-neutral-900 dark:text-white">
 						Everywhere at the End of Time
 					</Drawer.Title>
-					<Drawer.Description class="truncate text-xs text-neutral-600 dark:text-neutral-400"
-						>The Caretaker</Drawer.Description
-					>
+					<Drawer.Description class="truncate text-xs text-neutral-600 dark:text-neutral-400">
+						The Caretaker
+					</Drawer.Description>
 				</Drawer.Body>
 
 				<Button.Root

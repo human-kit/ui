@@ -43,9 +43,9 @@
 		{/each}
 	</Carousel.Viewport>
 	<div class="flex justify-center gap-2">
-		<Carousel.Previous class={button}
-			><ChevronLeft class="size-4 rtl:-scale-x-100" /></Carousel.Previous
-		>
+		<Carousel.Previous class={button}>
+			<ChevronLeft class="size-4 rtl:-scale-x-100" />
+		</Carousel.Previous>
 		<Carousel.Next class={button}><ChevronRight class="size-4 rtl:-scale-x-100" /></Carousel.Next>
 	</div>
 </Carousel.Root>

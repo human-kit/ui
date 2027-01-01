@@ -275,10 +275,10 @@
 	{/if}
 	<!-- Far enough from the lists that an item dragged onto it covers none of them. -->
 	<button type="button" data-testid="outside" style="margin-top: 48px;">Outside</button>
-	<output data-testid="order"
-		>{JSON.stringify({
+	<output data-testid="order">
+		{JSON.stringify({
 			first: first.map((entry) => entry.id),
 			second: second.map((entry) => entry.id)
-		})}</output
-	>
+		})}
+	</output>
 </div>

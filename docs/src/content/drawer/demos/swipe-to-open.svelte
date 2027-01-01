@@ -35,9 +35,9 @@
 		>
 			<!-- The title stays OUTSIDE Drawer.Body: the body cannot be dragged, so the
 			     panel needs some surface that can be. -->
-			<Drawer.Title class="text-lg font-semibold text-neutral-900 dark:text-white"
-				>Menu</Drawer.Title
-			>
+			<Drawer.Title class="text-lg font-semibold text-neutral-900 dark:text-white">
+				Menu
+			</Drawer.Title>
 			<Drawer.Body>
 				<nav class="mt-4 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">
 					<p>Home</p>

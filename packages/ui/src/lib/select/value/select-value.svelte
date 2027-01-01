@@ -91,8 +91,10 @@
 		id={host.sync ?? id}
 		class={className}
 		data-select-value="true"
-		data-placeholder={hasSelection ? undefined : 'true'}>{@render hostContent(host)}</span
+		data-placeholder={hasSelection ? undefined : 'true'}
 	>
+		{@render hostContent(host)}
+	</span>
 {/snippet}
 
 {#snippet valueServer()}
@@ -101,8 +103,10 @@
 		{id}
 		class={className}
 		data-select-value="true"
-		data-placeholder={hasSelection ? undefined : 'true'}>{@render hostContent(host)}</span
+		data-placeholder={hasSelection ? undefined : 'true'}
 	>
+		{@render hostContent(host)}
+	</span>
 {/snippet}
 
 {@render render()}

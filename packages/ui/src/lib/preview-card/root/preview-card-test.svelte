@@ -54,8 +54,10 @@
 				<PreviewCard.Trigger
 					href="#grace"
 					payload={{ name: 'Grace', role: 'Admiral' }}
-					onclick={follow}>Grace</PreviewCard.Trigger
+					onclick={follow}
 				>
+					Grace
+				</PreviewCard.Trigger>
 			{/if}
 		</p>
 		<PreviewCard.Content

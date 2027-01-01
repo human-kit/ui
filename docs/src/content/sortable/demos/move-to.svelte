@@ -81,8 +81,10 @@
 											<Menu.Item
 												class={menuItemClass}
 												disabled={target.disabled}
-												onAction={target.move}>{target.label}</Menu.Item
+												onAction={target.move}
 											>
+												{target.label}
+											</Menu.Item>
 										{/each}
 									</Menu.Content>
 								</Menu.Root>

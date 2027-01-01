@@ -251,16 +251,16 @@
 		onmousedown={handleTriggerEvent}
 		onmouseup={handleTriggerEvent}
 		onfocusin={handleTriggerEvent}
-		onfocusout={handleTriggerEvent}>{@render hostContent(trigger)}</button
+		onfocusout={handleTriggerEvent}
 	>
+		{@render hostContent(trigger)}
+	</button>
 {/snippet}
 
 {#snippet serverTrigger(trigger: TriggerState)}
-	<button {...serverAttributes(trigger)}
-		>{@render (trigger.content as Snippet<[TooltipTriggerRenderState]> | undefined)?.(
-			trigger
-		)}</button
-	>
+	<button {...serverAttributes(trigger)}>
+		{@render (trigger.content as Snippet<[TooltipTriggerRenderState]> | undefined)?.(trigger)}
+	</button>
 {/snippet}
 
 {@render render(trigger)}

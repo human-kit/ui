@@ -101,8 +101,10 @@
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}
 					data-slice-label=""
-					visibility={shows(i) ? undefined : 'hidden'}>{labelTexts[i]}</text
+					visibility={shows(i) ? undefined : 'hidden'}
 				>
+					{labelTexts[i]}
+				</text>
 			{/each}
 		</g>
 	{/if}

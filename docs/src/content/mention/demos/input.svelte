@@ -23,9 +23,9 @@
 		<Mention.Popup
 			class="min-w-56 overflow-auto border border-neutral-200 bg-white p-1 text-sm shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
-				>No people found</Mention.Empty
-			>
+			<Mention.Empty class="px-2 py-1 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400">
+				No people found
+			</Mention.Empty>
 			<Mention.List aria-label="People" class={popupList.mention}>
 				{#snippet children(person)}
 					<Mention.Item

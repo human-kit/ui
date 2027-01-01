@@ -123,8 +123,10 @@
 					dy="0.32em"
 					style:transform-origin={ctx.origin(round(middle), round(top(i) + height / 2))}
 					data-category={String(p.x)}
-					visibility={height < 14 ? 'hidden' : undefined}>{labelText(p)}</text
+					visibility={height < 14 ? 'hidden' : undefined}
 				>
+					{labelText(p)}
+				</text>
 			{/each}
 		</g>
 	{/if}

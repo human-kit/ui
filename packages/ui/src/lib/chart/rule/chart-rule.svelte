@@ -79,8 +79,10 @@
 			dx={vertical ? '0.32em' : undefined}
 			dy={vertical ? '0.71em' : '-0.32em'}
 			text-anchor={vertical ? undefined : 'end'}
-			fill="currentColor">{label}</text
+			fill="currentColor"
 		>
+			{label}
+		</text>
 		<desc {id}>{label}, {channel ? `${channel} ${text}` : text}</desc>
 	{/if}
 </g>

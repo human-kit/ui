@@ -31,8 +31,10 @@
 				onclick={() => {
 					first = false;
 					menu = true;
-				}}>Search instead</button
+				}}
 			>
+				Search instead
+			</button>
 		</Dialog.Content>
 	</Dialog.Portal>
 </Dialog.Root>

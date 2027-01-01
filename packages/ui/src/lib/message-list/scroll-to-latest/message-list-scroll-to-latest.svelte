@@ -55,6 +55,8 @@
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
 		data-starting-style={presence.isStarting || undefined}
-		data-ending-style={presence.isExiting || undefined}>{@render children?.({ unread })}</button
+		data-ending-style={presence.isExiting || undefined}
 	>
+		{@render children?.({ unread })}
+	</button>
 {/if}

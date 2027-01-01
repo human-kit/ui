@@ -111,9 +111,9 @@
 
 {#snippet root()}
 	{#if kind === 'context'}
-		<Menu.ContextTrigger data-testid="root-trigger" style="width: 120px"
-			>Surface</Menu.ContextTrigger
-		>
+		<Menu.ContextTrigger data-testid="root-trigger" style="width: 120px">
+			Surface
+		</Menu.ContextTrigger>
 	{:else}
 		<Menu.Trigger data-testid="root-trigger" bind:element={trigger}>Open</Menu.Trigger>
 	{/if}
@@ -146,9 +146,9 @@
 	{#if options.controlled?.includes(level)}
 		<Menu.SubmenuRoot {open} onOpenChange={handleOpenChange}>{@render submenu()}</Menu.SubmenuRoot>
 	{:else}
-		<Menu.SubmenuRoot bind:open onOpenChange={handleOpenChange}
-			>{@render submenu()}</Menu.SubmenuRoot
-		>
+		<Menu.SubmenuRoot bind:open onOpenChange={handleOpenChange}>
+			{@render submenu()}
+		</Menu.SubmenuRoot>
 	{/if}
 {:else if kind === 'menubar'}
 	<Menubar.Root aria-label="Application">

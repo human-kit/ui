@@ -55,8 +55,8 @@
 	</Mention.Root>
 </form>
 
-<output data-testid="state"
-	>{JSON.stringify({
+<output data-testid="state">
+	{JSON.stringify({
 		heard,
 		bound,
 		notes,
@@ -68,5 +68,5 @@
 		command,
 		person,
 		comment
-	})}</output
->
+	})}
+</output>

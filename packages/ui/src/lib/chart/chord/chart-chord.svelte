@@ -292,10 +292,11 @@
 					text-anchor={Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end'}
 					data-category={node.name}
 					visibility={circle.fits[i] ? undefined : 'hidden'}
-					>{typeof labels === 'function'
-						? labels({ name: node.name, out: node.out, in: node.in })
-						: node.name}</text
 				>
+					{typeof labels === 'function'
+						? labels({ name: node.name, out: node.out, in: node.in })
+						: node.name}
+				</text>
 			{/each}
 		</g>
 	{/if}

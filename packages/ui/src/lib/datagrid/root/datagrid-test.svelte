@@ -253,9 +253,9 @@
 <output data-testid="selected-keys">{JSON.stringify([...currentSelectedKeys])}</output>
 <output data-testid="row-action-log">{JSON.stringify(rowActionLog)}</output>
 <output data-testid="event-log">{JSON.stringify(eventLog)}</output>
-<output data-testid="sort-descriptor"
-	>{currentSortDescriptor
+<output data-testid="sort-descriptor">
+	{currentSortDescriptor
 		? `${currentSortDescriptor.column}:${currentSortDescriptor.direction}`
-		: ''}</output
->
+		: ''}
+</output>
 <output data-testid="hidden-columns">{JSON.stringify(hiddenColumns ?? [])}</output>

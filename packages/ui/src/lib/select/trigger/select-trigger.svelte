@@ -297,8 +297,10 @@
 		onmousedown={handleEvent}
 		onmouseup={handleEvent}
 		onfocusin={handleEvent}
-		onfocusout={handleEvent}>{@render hostContent(host)}</button
+		onfocusout={handleEvent}
 	>
+		{@render hostContent(host)}
+	</button>
 {/snippet}
 
 {#snippet triggerServer()}
@@ -326,8 +328,10 @@
 		data-invalid={ctx.isInvalid || undefined}
 		data-button-root="true"
 		data-disabled={ctx.isDisabled || undefined}
-		data-pressed={ctx.isOpen || undefined}>{@render hostContent(host)}</button
+		data-pressed={ctx.isOpen || undefined}
 	>
+		{@render hostContent(host)}
+	</button>
 {/snippet}
 
 {@render render()}

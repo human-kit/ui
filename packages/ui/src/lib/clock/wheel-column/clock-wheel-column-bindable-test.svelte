@@ -11,6 +11,6 @@
 </Clock.Root>
 
 <p data-testid="bind-value">{value}</p>
-<button type="button" data-testid="set-value-16-45" onclick={() => (value = '16:45')}
-	>Set value</button
->
+<button type="button" data-testid="set-value-16-45" onclick={() => (value = '16:45')}>
+	Set value
+</button>

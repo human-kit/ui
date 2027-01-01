@@ -33,6 +33,6 @@
 	</DataGrid.Body>
 </DataGrid.Root>
 
-<output data-testid="pinned-column-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths))}</output
->
+<output data-testid="pinned-column-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths))}
+</output>

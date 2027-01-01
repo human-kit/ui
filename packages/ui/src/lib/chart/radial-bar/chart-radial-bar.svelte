@@ -147,8 +147,10 @@
 					y={ly}
 					style:transform-origin={ctx.origin(round(lx - 8), ly)}
 					dy="0.32em"
-					data-category={String(p.x)}>{ctx.formatX(ctx.toX(p.x))}</text
+					data-category={String(p.x)}
 				>
+					{ctx.formatX(ctx.toX(p.x))}
+				</text>
 			{/each}
 		</g>
 	{/if}

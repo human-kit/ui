@@ -39,8 +39,10 @@
 	onclick={() => {
 		panelOpen = true;
 		setLayer(true);
-	}}>Open</button
+	}}
 >
+	Open
+</button>
 
 {#snippet content()}
 	{#if panel === 'menu'}

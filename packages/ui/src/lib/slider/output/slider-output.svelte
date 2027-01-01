@@ -70,8 +70,10 @@
 		class={host.sync ?? className ?? ''}
 		data-slider-output="true"
 		data-orientation={ctx.orientation}
-		data-disabled={ctx.isDisabled || undefined}>{@render hostContent(host)}</output
+		data-disabled={ctx.isDisabled || undefined}
 	>
+		{@render hostContent(host)}
+	</output>
 {/snippet}
 
 {#snippet outputServer()}

@@ -659,13 +659,13 @@
 	{/if}
 </table>
 
-<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}
-	>{sortAnnouncement}</span
->
+<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>
+	{sortAnnouncement}
+</span>
 
-<span id={ctx.selectionUnavailableDescriptionId} style={visuallyHiddenStyle}
-	>{resolveLocalizedString($localeStore, 'table.selectionUnavailable')}</span
->
+<span id={ctx.selectionUnavailableDescriptionId} style={visuallyHiddenStyle}>
+	{resolveLocalizedString($localeStore, 'table.selectionUnavailable')}
+</span>
 
 <style>
 	/* A column with a width of its own makes the layout fixed, as the inline style does once

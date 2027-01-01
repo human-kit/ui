@@ -168,14 +168,16 @@
 		onmousedown={handleEvent}
 		onmouseup={handleEvent}
 		onfocusin={handleEvent}
-		onfocusout={handleEvent}>{@render syncedContent(link)}</a
+		onfocusout={handleEvent}
 	>
+		{@render syncedContent(link)}
+	</a>
 {/snippet}
 
 {#snippet serverLink(link: LinkPart)}
-	<a {...serverAttributes(link)}
-		>{@render (link.content as Snippet<[LinkRenderState]> | undefined)?.(link)}</a
-	>
+	<a {...serverAttributes(link)}>
+		{@render (link.content as Snippet<[LinkRenderState]> | undefined)?.(link)}
+	</a>
 {/snippet}
 
 {@render render(link)}

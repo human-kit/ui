@@ -38,10 +38,10 @@
 <p data-testid="bind-value">{value}</p>
 <p data-testid="bind-open">{String(open)}</p>
 <p data-testid="bind-changes">{changes}</p>
-<button type="button" data-testid="clear-undefined" onclick={() => (value = undefined)}
-	>Clear undefined</button
->
+<button type="button" data-testid="clear-undefined" onclick={() => (value = undefined)}>
+	Clear undefined
+</button>
 <button type="button" data-testid="clear-null" onclick={() => (value = null)}>Clear null</button>
-<button type="button" data-testid="set-external" onclick={() => (value = externalValue)}
-	>Set external</button
->
+<button type="button" data-testid="set-external" onclick={() => (value = externalValue)}>
+	Set external
+</button>

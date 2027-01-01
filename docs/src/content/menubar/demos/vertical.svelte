@@ -40,9 +40,9 @@
 					class="min-w-40 border border-neutral-200 bg-white p-1 shadow-md outline-none transition-opacity duration-100 data-ending-style:opacity-0 data-instant:duration-0 dark:border-neutral-800 dark:bg-neutral-900"
 				>
 					{#each items as item (item)}
-						<Menubar.Item class={itemClass} onAction={() => (lastAction = item)}
-							>{item}</Menubar.Item
-						>
+						<Menubar.Item class={itemClass} onAction={() => (lastAction = item)}>
+							{item}
+						</Menubar.Item>
 					{/each}
 				</Menubar.Content>
 			</Menubar.Menu>

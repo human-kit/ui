@@ -103,8 +103,10 @@
 					dy="0.32em"
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}
-					visibility={shows(i) ? undefined : 'hidden'}>{labelTexts[i]}</text
+					visibility={shows(i) ? undefined : 'hidden'}
 				>
+					{labelTexts[i]}
+				</text>
 			{/each}
 		</g>
 	{/if}

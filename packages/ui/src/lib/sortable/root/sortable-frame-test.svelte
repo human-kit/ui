@@ -47,9 +47,7 @@
 			{/each}
 		</Sortable.List>
 	</Sortable.Root>
-	<output data-testid="order"
-		>{JSON.stringify(
-			Object.fromEntries(sections.map((section) => [section.id, section.tasks]))
-		)}</output
-	>
+	<output data-testid="order">
+		{JSON.stringify(Object.fromEntries(sections.map((section) => [section.id, section.tasks])))}
+	</output>
 </div>
