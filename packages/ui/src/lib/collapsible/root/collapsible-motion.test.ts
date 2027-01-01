@@ -132,7 +132,7 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 				const { trigger, panel, height } = mount({ forceMount });
 				await expectSettledClosed(panel);
 
-				const states: { open: boolean; hidden: boolean; content: boolean }[] = [];
+				const states: { open: boolean; hidden: HTMLElement['hidden']; content: boolean }[] = [];
 				for (let toggle = 0; toggle < toggles; toggle++) {
 					trigger.click();
 					await new Promise((resolve) => setTimeout(resolve, 40));
