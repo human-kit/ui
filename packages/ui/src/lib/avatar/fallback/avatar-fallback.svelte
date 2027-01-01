@@ -106,7 +106,8 @@
 				),
 			() => part.element,
 			// The server never loads the image: it shows the fallback unless a delay holds it back.
-			untrack(delayOf) <= 0
+			untrack(delayOf) <= 0,
+			'data-avatar-fallback'
 		);
 	}
 
