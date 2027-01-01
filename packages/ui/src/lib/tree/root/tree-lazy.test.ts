@@ -1,9 +1,10 @@
 import { flushSync, hydrate, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { commands } from 'vitest/browser';
 import type { TreeContext } from '../index.js';
 import TreeLazyTest from './tree-lazy-test.svelte';
+import { stubIdle } from '../../test-utils/stub-idle.js';
 
 const FIXTURE = 'src/lib/tree/root/tree-lazy-test.svelte';
 
@@ -154,9 +155,20 @@ describe('Tree: descendant propagation over closed branches', () => {
 	});
 
 	it('shows a closed branch as partly selected when a hidden descendant is', async () => {
-		await renderTree({ selectionPropagation: 'descendants', selectedKeys: new Set(['april']) });
+		// The tree learns it while the browser is idle, and a busy machine can have no idle time.
+		const idle = stubIdle();
+		try {
+			await renderTree({ selectionPropagation: 'descendants', selectedKeys: new Set(['april']) });
+			flushSync();
+			expect(row('labs')?.getAttribute('aria-checked')).toBe('false');
 
-		await expect.poll(() => row('labs')?.getAttribute('aria-checked')).toBe('mixed');
+			idle.runAll();
+			await expect.poll(() => row('labs')?.getAttribute('aria-checked')).toBe('mixed');
+		} finally {
+			// The unmount cancels the background step, thus it needs the stub.
+			await cleanup();
+			idle.restore();
+		}
 	});
 });
 
