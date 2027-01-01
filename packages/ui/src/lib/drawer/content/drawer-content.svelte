@@ -612,13 +612,16 @@
 	`aria-hidden` is needed. Setting both meant that during the exit animation (still
 	mounted, `isOpen` already false) a descendant that retained focus sat under
 	`aria-hidden`, tripping the browser's "aria-hidden on a focused element" warning.
+
+	`aria-labelledby` is `null` without a title: it removes the name that the server wrote.
+	With `undefined`, a spread before Svelte 5.34.5 keeps it at hydration.
 -->
 <div
 	bind:this={panelRef}
 	class={className}
 	role="dialog"
 	aria-modal={isOpen && isModal ? 'true' : undefined}
-	aria-labelledby={ctx.labelledBy ?? (browser || restProps['aria-label'] ? undefined : ctx.titleId)}
+	aria-labelledby={ctx.labelledBy ?? (browser || restProps['aria-label'] ? null : ctx.titleId)}
 	aria-describedby={ctx.describedBy}
 	inert={!isOpen && !keepsPage(panelRef)}
 	data-drawer-content

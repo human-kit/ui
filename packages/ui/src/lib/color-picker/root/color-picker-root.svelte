@@ -349,13 +349,15 @@
 	);
 </script>
 
+<!-- `null` removes the name that the server wrote. With `undefined`, a spread before Svelte
+     5.34.5 keeps it at hydration. -->
 <div
 	{...restProps}
 	bind:this={() => rootRef, bindRoot}
 	id={rootId}
 	role="group"
-	aria-labelledby={labelledBy ?? serverLabel}
-	aria-label={labelledBy ? undefined : (ariaLabel ?? defaultLabel)}
+	aria-labelledby={labelledBy ?? serverLabel ?? null}
+	aria-label={labelledBy ? null : (ariaLabel ?? defaultLabel)}
 	aria-describedby={ariaDescribedBy}
 	aria-disabled={disabled || undefined}
 	class={className}
