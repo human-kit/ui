@@ -120,6 +120,17 @@
 
 	// The setter of `bind:this`, in place of an effect.
 	function bindElement(node: HTMLInputElement | null) {
+		// The server's markup takes keys, and the code of a message, before the page hydrates. The
+		// text goes across the cells in a microtask, when each of them has its element.
+		const typed = node && node.value !== node.defaultValue ? node.value : '';
+		if (typed) {
+			queueMicrotask(() => {
+				const active = document.activeElement as HTMLElement | null;
+				ctx.insertText(index, typed, { reason: 'input' });
+				// The person can be in a different field by now.
+				if (!active?.matches('[data-pin-input-cell]')) active?.focus();
+			});
+		}
 		inputRef = node;
 		element = node;
 		if (!node) {

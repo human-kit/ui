@@ -2,6 +2,7 @@ import { flushSync, hydrate, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
+import PinInputTest from './pin-input-test.svelte';
 import PinInputFormTest from './pin-input-form-test.svelte';
 
 const FIXTURE = 'src/lib/pin-input/root/pin-input-form-test.svelte';
@@ -50,6 +51,50 @@ describe('PinInput, hydrated', () => {
 		flushSync();
 
 		expect(hidden.value).toBe('123');
+	});
+
+	describe('with text from before', () => {
+		/** The page of the server, with `texts` in its cells before the script runs. */
+		async function typed(texts: string[], focus: string) {
+			const onComplete = vi.fn();
+			target = document.createElement('div');
+			target.innerHTML = await commands.renderOnServer(
+				'src/lib/pin-input/root/pin-input-test.svelte',
+				{ otp: true }
+			);
+			document.body.append(target);
+			const page = target;
+			const cells = [...page.querySelectorAll<HTMLInputElement>('[data-pin-input-cell]')];
+			texts.forEach((text, index) => (cells[index].value = text));
+			page.querySelector<HTMLElement>(`[data-testid="${focus}"]`)!.focus();
+			app = hydrate(PinInputTest, { target: page, props: { otp: true, onComplete } });
+			flushSync();
+			const values = () => cells.map((cell) => cell.value).join('|');
+			const focused = () => document.activeElement?.getAttribute('data-testid');
+			return { values, focused, onComplete };
+		}
+
+		it('spreads the code of a message across the cells', async () => {
+			const { values, focused, onComplete } = await typed(['1234'], 'cell-0');
+
+			await expect.poll(values).toBe('1|2|3|4');
+			expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+			expect(focused()).toBe('cell-3');
+		});
+
+		it('keeps the characters of two cells, and moves to the next one', async () => {
+			const { values, focused } = await typed(['1', '2'], 'cell-1');
+
+			await expect.poll(values).toBe('1|2||');
+			expect(focused()).toBe('cell-2');
+		});
+
+		it('leaves the focus in the field where the person is now', async () => {
+			const { values, focused } = await typed(['1', '2'], 'after');
+
+			await expect.poll(values).toBe('1|2||');
+			expect(focused()).toBe('after');
+		});
 	});
 
 	it('drops the hidden input without a name', async () => {
