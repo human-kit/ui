@@ -542,10 +542,9 @@ describe('NumberField', () => {
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 		increment?.dispatchEvent(pointerEvent('pointerdown', 0));
-		await wait(520);
-		increment?.dispatchEvent(pointerEvent('pointerup', 0));
-
+		// Held until it repeats: with a fixed time, a slow machine releases before the first repeat.
 		await expect.poll(() => Number(getValueOutput())).toBeGreaterThan(1);
+		increment?.dispatchEvent(pointerEvent('pointerup', 0));
 	});
 
 	describe('with a finger', () => {
