@@ -184,6 +184,8 @@ export type TableBodyScroller = {
 	scrollToRow: (id: TableSelectionKey) => Promise<void>;
 	/** How many rows one `PageUp` or `PageDown` moves: the rows the viewport shows. */
 	getPageSize: () => number;
+	/** The height of a header that stays on top of the rows, or 0. */
+	getHeaderHeight?: () => number;
 };
 
 type TableRowRegistration = {
@@ -2556,9 +2558,39 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		}
 		focusedRowTarget = null;
 		focusedCellKey = key;
-		const focusTarget = cell.focusDelegate?.() ?? cell.element;
-		focusTarget.focus();
-		focusTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		const isPinned = getCellColumn(cell)?.pin !== undefined;
+		focusInView(
+			cell.focusDelegate?.() ?? cell.element,
+			cell.section === 'body',
+			isPinned ? undefined : getPinnedWidths()
+		);
+	}
+
+	/** The widths of the columns that stay at each side while the others scroll under them. */
+	function getPinnedWidths() {
+		const widths = { left: 0, right: 0 };
+		for (const token of getVisibleOrderedColumnTokens()) {
+			const column = columns.get(token);
+			if (!column?.pin) continue;
+			widths[column.pin] += getColumnWidth(column.id) ?? getMeasuredHeaderWidth(token) ?? 0;
+		}
+		return widths;
+	}
+
+	/** Focuses an element and scrolls it out from under the header and the pinned columns. */
+	function focusInView(
+		element: HTMLElement,
+		isInBody: boolean,
+		pinned?: ReturnType<typeof getPinnedWidths>
+	) {
+		const { style } = element;
+		const before = style.scrollMargin;
+		// The browser keeps this margin free for the scroll of `focus()` and for the one after it.
+		style.scrollMarginTop = `${(isInBody && bodyScroller?.getHeaderHeight?.()) || 0}px`;
+		style.scrollMarginInline = `${pinned?.left ?? 0}px ${pinned?.right ?? 0}px`;
+		element.focus();
+		element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		style.scrollMargin = before;
 	}
 
 	function focusRowByToken(token: string, edge: TableRowFocusEdge) {
@@ -2575,8 +2607,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		}
 		focusedCellKey = null;
 		focusedRowTarget = { rowToken: token, edge };
-		row.element.focus();
-		row.element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		focusInView(row.element, true);
 	}
 
 	function setFocusedCell(key: string | null) {

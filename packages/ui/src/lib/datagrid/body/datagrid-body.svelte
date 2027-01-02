@@ -309,17 +309,19 @@
 
 		return watchRowViewport(scrollers, updateMetrics);
 	});
-	/** The height of a header that stays on top of the scroller while the rows pass under it. */
-	function stickyHeaderHeight(container: HTMLElement) {
+	/** The height that a header takes at the top of the scroller, when the rows pass under it. */
+	function getHeaderHeight() {
 		const head = bodyElement
 			?.closest('[role="grid"]')
 			?.querySelector<HTMLElement>('[data-datagrid-header]');
-		if (!head || !container.contains(head)) return 0;
-		const cell = head.querySelector('[role="columnheader"]');
-		const sticky = [head, cell].some(
-			(element) => element && getComputedStyle(element).position === 'sticky'
-		);
-		return sticky ? head.getBoundingClientRect().height : 0;
+		if (!head) return 0;
+		for (const element of [head, head.querySelector('[role="columnheader"]')]) {
+			const style = element && getComputedStyle(element);
+			if (style?.position === 'sticky') {
+				return head.getBoundingClientRect().height + (Number.parseFloat(style.top) || 0);
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -335,7 +337,7 @@
 		const rowTop = offsets ? offsets[index] : index * virtualizer.rowHeight;
 		const rowBottom = offsets ? offsets[index + 1] : rowTop + virtualizer.rowHeight;
 		const view = readRowViewport(bodyElement, scrollers);
-		const header = stickyHeaderHeight(view.scroller);
+		const header = getHeaderHeight();
 
 		let distance = 0;
 		if (rowTop < view.top + header) distance = rowTop - header - view.top;
@@ -352,7 +354,7 @@
 	function getPageSize() {
 		if (!bodyElement) return 10;
 		const view = readRowViewport(bodyElement, getScrollers(bodyElement));
-		const height = view.height - stickyHeaderHeight(view.scroller);
+		const height = view.height - getHeaderHeight();
 		const rowHeight =
 			virtualizer?.rowHeight ??
 			bodyElement.querySelector<HTMLElement>('[role="row"]')?.offsetHeight ??
@@ -367,7 +369,7 @@
 	});
 
 	$effect(() => {
-		table.setBodyScroller({ scrollToRow, getPageSize });
+		table.setBodyScroller({ scrollToRow, getPageSize, getHeaderHeight });
 		return () => table.setBodyScroller(null);
 	});
 </script>
