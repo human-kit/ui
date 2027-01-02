@@ -5,7 +5,12 @@
 	import type { FileUploadActionProps } from '../types.js';
 
 	/** FileUpload.Retry — sends the file again. It shows after an error or a stop. */
-	let { onclick, element = $bindable(), ...props }: FileUploadActionProps = $props();
+	let {
+		disabled = false,
+		onclick,
+		element = $bindable(),
+		...props
+	}: FileUploadActionProps = $props();
 
 	const uploads = useFileUpload('Retry');
 	const item = useFileItem('Retry');
@@ -17,6 +22,7 @@
 		{...props}
 		bind:element
 		type="button"
+		disabled={disabled || uploads.source.disabled}
 		data-file-upload-retry="true"
 		onclick={(event: MouseEvent) => {
 			onclick?.(event as never);

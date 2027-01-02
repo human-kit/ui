@@ -416,6 +416,18 @@ describe('FileUpload', () => {
 		expect(names()).toEqual(['a']);
 	});
 
+	it('sends no file again while it is disabled', async () => {
+		const { calls, upload } = server();
+		const { rerender } = await render(FileUploadTest, { upload });
+		await pick(file('a.txt'));
+		await calls[0].fail();
+		await rerender({ disabled: true });
+		await expect.element(button('Retry a.txt')).toBeDisabled();
+		await rerender({ disabled: false });
+		await userEvent.click(button('Retry a.txt'));
+		expect(calls).toHaveLength(2);
+	});
+
 	it('hydrates with no warning', { timeout: 30_000 }, async () => {
 		const props = {
 			defaultFiles: [{ id: '1', name: 'a.txt', size: 10, url: '/a.txt' }],
