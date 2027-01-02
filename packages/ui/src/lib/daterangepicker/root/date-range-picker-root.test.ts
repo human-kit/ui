@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DateRangePickerTest from './date-range-picker-test.svelte';
@@ -523,6 +523,22 @@ describe('DateRangePicker.Root', () => {
 		);
 		await expect.poll(() => document.activeElement).toBe(first);
 		before.remove();
+	});
+
+	it('asks for each day of a typed range one time for each key', async () => {
+		const isDateUnavailable = vi.fn(() => false);
+		await render(DateRangePickerTest, {
+			defaultValue: { start: '2016-01-01', end: '2025-12-31' },
+			isDateUnavailable
+		});
+		getSegment('end', 'day').element().focus();
+		isDateUnavailable.mockClear();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect
+			.poll(() => document.querySelector('[data-testid="date-range-picker-value"]')?.textContent)
+			.toBe('2016-01-01/2025-12-30');
+		// The range has 3,652 days. Each walk takes time, and a user feels three of them.
+		expect(isDateUnavailable.mock.calls.length).toBeLessThan(3_700);
 	});
 });
 

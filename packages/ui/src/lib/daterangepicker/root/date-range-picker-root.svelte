@@ -448,9 +448,9 @@
 		) {
 			return;
 		}
-		// A range crossing an unavailable interior day is not committable, no
-		// matter whether it was typed or (defensively) selected in the calendar.
-		if (hasUnavailableInteriorDay(normalizedNextValue)) {
+		// A range crossing an unavailable interior day is not committable. A typed
+		// one has no such day (see `maybeCommitDrafts`), and the walk can be long.
+		if (source === 'calendar' && hasUnavailableInteriorDay(normalizedNextValue)) {
 			return;
 		}
 		if (disabled || readonly) return;
@@ -543,38 +543,17 @@
 	}
 
 	function maybeCommitDrafts() {
-		const startEvaluation = evaluateDatePickerDraft(startSegmentDraft, {
-			isDateOutOfRange,
-			isDateUnavailable: isDateUnavailableInternal
-		});
-		const endEvaluation = evaluateDatePickerDraft(endSegmentDraft, {
-			isDateOutOfRange,
-			isDateUnavailable: isDateUnavailableInternal
-		});
-
-		if (
-			startEvaluation.isCommitable &&
-			startEvaluation.value &&
-			endEvaluation.isCommitable &&
-			endEvaluation.value
-		) {
-			const nextRange = {
-				start: startEvaluation.value,
-				end: endEvaluation.value
-			};
-			// A typed range must validate the whole path, not just the endpoints:
-			// when an interior day is unavailable the draft is treated as invalid
-			// (both parts flag it, see `isDraftRangePathUnavailable`) and the
-			// public value clears below instead of committing. The same holds for an
-			// end before the start (`isDraftRangeReversed`): the text is never swapped,
-			// so the value never shows another range than the text does.
-			if (
-				compareDatePickerValues(nextRange.start, nextRange.end) <= 0 &&
-				!hasUnavailableInteriorDay(nextRange)
-			) {
-				setValue(nextRange, 'input');
-				return;
-			}
+		const start = startDraftEvaluation.value;
+		const end = endDraftEvaluation.value;
+		// A typed range must validate the whole path, not just the endpoints:
+		// when an interior day is unavailable the draft is treated as invalid
+		// (both parts flag it, see `isDraftRangePathUnavailable`) and the
+		// public value clears below instead of committing. The same holds for an
+		// end before the start (`isDraftRangeReversed`): the text is never swapped,
+		// so the value never shows another range than the text does.
+		if (start && end && !isInvalidDraft) {
+			setValue({ start, end }, 'input');
+			return;
 		}
 
 		publishCommittedValue(null, true);
