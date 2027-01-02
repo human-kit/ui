@@ -14,6 +14,7 @@ import {
 	type Attributes,
 	type CheckableProps
 } from '../../primitives/checkable.svelte.js';
+import { isBound } from '../../primitives/kept-prop.svelte.js';
 import type { CheckboxGroupContext } from '../../checkbox-group/root/context.svelte.js';
 import type { CheckboxContext, CheckboxState as CheckboxStateName } from './context.js';
 
@@ -69,6 +70,10 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 	// The state that the checkbox holds itself (`CHECKED`, `INDETERMINATE` or neither), for when
 	// no prop carries it.
 	#held = $state(0);
+	// The states that a parent without a binding gave a value to, one time: from then, `undefined` is
+	// the off state. With a binding, `undefined` can be a component between the two that forgot what
+	// the checkbox wrote.
+	#given = 0;
 	#registered = '';
 	readonly #owner = Symbol('checkbox-root');
 
@@ -127,6 +132,11 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 		const props = this.props;
 		const group = this.group;
 		const held = this.#held;
+		if (props.checked !== undefined && !isBound(props, 'checked')) this.#given |= CHECKED;
+		if (props.indeterminate !== undefined && !isBound(props, 'indeterminate')) {
+			this.#given |= INDETERMINATE;
+		}
+		const own = held & ~this.#given;
 		return (
 			resolve(
 				group
@@ -135,12 +145,12 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 						? props.checked
 						: this.holds('checked')
 							? held === CHECKED
-							: (props.checked ?? held === CHECKED),
+							: (props.checked ?? own === CHECKED),
 				props.controlledIndeterminate
 					? props.indeterminate
 					: this.holds('indeterminate')
 						? held === INDETERMINATE
-						: (props.indeterminate ?? held === INDETERMINATE)
+						: (props.indeterminate ?? own === INDETERMINATE)
 			) |
 			// A grouped checkbox adds the disabled and read-only state of the group to its own.
 			// `required` is NOT among them: native `required` on a checkbox demands THAT box, so
