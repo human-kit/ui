@@ -23,6 +23,7 @@
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { restingRectOf } from '../../internal/resting-rect.js';
 	import { Portal } from '../../portal/index.js';
 	import { useTooltipContext } from '../root/context.js';
 	import type { TooltipContentProps } from '../types.js';
@@ -130,7 +131,7 @@
 		return {
 			contextElement: trigger,
 			getBoundingClientRect() {
-				const rect = trigger.getBoundingClientRect();
+				const rect = restingRectOf(trigger);
 				const left = axis === 'y' ? rect.left : x;
 				const top = axis === 'x' ? rect.top : y;
 				const width = axis === 'y' ? rect.width : 0;

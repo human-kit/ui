@@ -1,3 +1,5 @@
+import { restingRectOf } from '../../internal/resting-rect.js';
+
 export type Box = { left: number; top: number; width: number; height: number };
 
 /**
@@ -10,7 +12,7 @@ export function boxRelativeTo(element: Element, placed: HTMLElement): Box {
 	const isPage = !parent || getComputedStyle(parent).position === 'static';
 	const host = isPage ? document.documentElement : parent;
 	const origin = host.getBoundingClientRect();
-	const { left, top, width, height } = element.getBoundingClientRect();
+	const { left, top, width, height } = restingRectOf(element);
 	return {
 		left: left - origin.left - (isPage ? 0 : host.clientLeft - host.scrollLeft),
 		top: top - origin.top - (isPage ? 0 : host.clientTop - host.scrollTop),
