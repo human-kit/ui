@@ -7,6 +7,12 @@ import CheckboxGroupReplaceTest from './checkbox-group-replace-test.svelte';
 const COUNT = 200;
 const many = Array.from({ length: COUNT }, (_, index) => `v${index}`);
 
+const checked = () =>
+	Array.from(document.querySelectorAll('[role="checkbox"][aria-checked="true"]'), (box) =>
+		box.getAttribute('data-testid')
+	);
+const box = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+
 afterEach(() => vi.restoreAllMocks());
 
 // Each box that left put the other boxes in order and reported a change: a filter that left 10 of
@@ -25,13 +31,46 @@ it('reports one change for the boxes that leave together', async () => {
 	expect(compare.mock.calls.length).toBeLessThan(COUNT);
 });
 
-describe('a checkbox that takes the place of another one with the same value', () => {
-	const checked = () =>
-		Array.from(document.querySelectorAll('[role="checkbox"][aria-checked="true"]'), (box) =>
-			box.getAttribute('data-testid')
-		);
-	const box = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+it('follows a value that comes after the mount, and one that changes in place', async () => {
+	let value = $state<string[] | undefined>();
+	await render(CheckboxGroupItemsTest, {
+		props: {
+			items: ['a', 'b', 'c'],
+			defaultValue: ['a'],
+			get value() {
+				return value;
+			},
+			set value(next) {
+				value = next;
+			}
+		}
+	});
+	expect(checked()).toEqual(['a']);
 
+	value = ['b'];
+	await expect.poll(checked).toEqual(['b']);
+	value.push('c');
+	await expect.poll(checked).toEqual(['b', 'c']);
+
+	await userEvent.click(box('a'));
+	expect(value).toEqual(['a', 'b', 'c']);
+	value.splice(0, 2);
+	await expect.poll(checked).toEqual(['c']);
+
+	value = [];
+	await expect.poll(checked).toEqual([]);
+});
+
+// The fixture binds the group, and its own parent gives no value: Svelte forgets there what the group
+// wrote when a prop changes.
+it('keeps the selection when the component that binds it gets new props', async () => {
+	const screen = await render(CheckboxGroupItemsTest, { items: ['a', 'b'] });
+	await userEvent.click(box('b'));
+	await screen.rerender({ items: ['a', 'b', 'c'] });
+	expect(checked()).toEqual(['b']);
+});
+
+describe('a checkbox that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value: %s', async (kind) => {
 		const changes: string[][] = [];
 		const onChange = (value: string[]) => changes.push(value);
