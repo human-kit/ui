@@ -48,6 +48,19 @@ describe('Mention.Textarea', () => {
 		await expect.poll(valueText).toBe('#reset @[Bruno](u2)!');
 	});
 
+	it('closes the suggestions when a value from outside takes the mention away', async () => {
+		const screen = await render(MentionTextareaTest, { next: '' });
+		await userEvent.click(textarea());
+		await userEvent.keyboard('hi @');
+		await expect.poll(() => textarea().hasAttribute('data-open')).toBe(true);
+		// As a shortcut of the app that sends the text: the focus stays in the field.
+		(screen.getByRole('button', { name: 'Set value' }).element() as HTMLButtonElement).click();
+		await expect.poll(() => textarea().value).toBe('');
+		await expect.poll(() => textarea().hasAttribute('data-open')).toBe(false);
+		await userEvent.keyboard('{Enter}');
+		expect(textarea().value).toBe('\n');
+	});
+
 	it('uses a custom serialize and parse pair, and a custom token text', async () => {
 		const serialize = (segments: unknown[]) =>
 			segments

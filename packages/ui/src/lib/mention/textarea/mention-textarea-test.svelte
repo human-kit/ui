@@ -4,13 +4,22 @@
 
 	type Props = {
 		initial?: string;
+		/** The value that the button sets. */
+		next?: string;
 		serialize?: (segments: MentionSegment[]) => string;
 		parse?: (value: string) => MentionSegment[];
 		getTokenText?: (token: MentionToken) => string;
 		oninput?: (event: Event) => void;
 	};
 
-	let { initial = '', serialize, parse, getTokenText, oninput }: Props = $props();
+	let {
+		initial = '',
+		next = '#reset @[Bruno](u2)',
+		serialize,
+		parse,
+		getTokenText,
+		oninput
+	}: Props = $props();
 	// svelte-ignore state_referenced_locally
 	let value = $state(initial);
 	const people = [
@@ -37,5 +46,5 @@
 		</Mention.List>
 	</Mention.Popup>
 </Mention.Root>
-<button type="button" onclick={() => (value = '#reset @[Bruno](u2)')}>Set value</button>
+<button type="button" onclick={() => (value = next)}>Set value</button>
 <output data-testid="value">{value}</output>

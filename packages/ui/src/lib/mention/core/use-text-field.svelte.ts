@@ -48,6 +48,15 @@ export function useMentionTextField(
 		};
 	});
 
+	// A value from outside, such as an empty one after a send, can take the mention away. It opens
+	// no suggestions: the user did not type it.
+	$effect(() => {
+		void host.text;
+		untrack(() => {
+			if (ctx.controller.match) ctx.controller.update();
+		});
+	});
+
 	// The Highlight part reads the field during the server render too.
 	untrack(() => ctx.setTextField(host));
 
