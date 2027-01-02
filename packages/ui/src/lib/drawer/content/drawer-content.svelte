@@ -651,7 +651,13 @@
 			// A non-modal drawer lets the user operate the page, thus the press goes through.
 			consumePress: ctx.modal !== false
 		}));
-		use(focusTrap, () => ({ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }));
+		use(focusTrap, () => ({
+			enabled: shouldTrapFocus,
+			initialFocus,
+			trigger: ctx.triggerRef,
+			// An open drawer that stops to be modal keeps the focus.
+			restoreFocus: shouldTrapFocus || !isOpen
+		}));
 		use(scrollLock, () => shouldLockScroll);
 		use(ariaHideOutside, () => isOpen && isModal);
 		use(swipeGesture, () => swipeOptions);
