@@ -237,7 +237,7 @@
 	onfocusout={handleFocusOut}
 	onkeydown={handleKeydown}
 >
-	{#each segments as segment, index (index)}
+	{#each segments as segment, index (segment.type === 'literal' ? `literal-${index}` : segment.type)}
 		{#if children}
 			{@render children(segment)}
 		{:else}
