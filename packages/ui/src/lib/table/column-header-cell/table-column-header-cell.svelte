@@ -13,6 +13,7 @@
 	} from '../../primitives/input-modality.js';
 
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { getActiveElement, getFocusedDescendant } from '../../internal/element-focus.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
@@ -136,7 +137,7 @@
 		const resizer = target?.querySelector<HTMLElement>('[data-table-column-resizer="true"]');
 		if (!resizer) return false;
 		resizer.focus();
-		return document.activeElement === resizer;
+		return getActiveElement(resizer) === resizer;
 	}
 
 	function getSiblingHeaderCell(direction: 'left' | 'right') {
@@ -193,13 +194,6 @@
 		isFocusVisibleWithin = false;
 	}
 
-	function getFocusedDescendant() {
-		if (!element) return null;
-		const active = element.ownerDocument.activeElement;
-		if (!(active instanceof HTMLElement) || active === element) return null;
-		return element.contains(active) ? active : null;
-	}
-
 	watchFocusVisible({
 		isFocused: () => isElementFocused,
 		element: () => element ?? null,
@@ -211,7 +205,7 @@
 
 	watchFocusVisible({
 		isFocused: () => isFocusWithin,
-		element: getFocusedDescendant,
+		element: () => getFocusedDescendant(element),
 		set: (visible) => (isFocusVisibleWithin = visible)
 	});
 

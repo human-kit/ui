@@ -16,6 +16,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { readable } from 'svelte/store';
+	import { getActiveElement, getFocusedDescendant } from '../../internal/element-focus.js';
 	import { resolveLocalizedString } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
@@ -601,8 +602,7 @@
 	}
 
 	function syncFocusWithin() {
-		focusWithin =
-			!!tableElement && !!document.activeElement && tableElement.contains(document.activeElement);
+		focusWithin = tableElement?.contains(getActiveElement(tableElement)) === true;
 		if (!focusWithin) {
 			setFocusVisible(false);
 			ctx.setFocusedCell(null);
@@ -620,13 +620,6 @@
 	// focus handler. One watch on the focused descendant therefore serves them all: a key press
 	// that follows a pointer press brings the ring back on the cell, the row and the checkbox
 	// at once.
-	function getFocusedDescendant() {
-		if (!tableElement) return null;
-		const active = tableElement.ownerDocument.activeElement;
-		if (!(active instanceof HTMLElement)) return null;
-		return tableElement.contains(active) ? active : null;
-	}
-
 	function setFocusVisible(visible: boolean) {
 		focusVisible = visible;
 		ctx.setFocusVisible(visible);
@@ -634,7 +627,7 @@
 
 	watchFocusVisible({
 		isFocused: () => focusWithin,
-		element: getFocusedDescendant,
+		element: () => getFocusedDescendant(tableElement),
 		set: setFocusVisible
 	});
 

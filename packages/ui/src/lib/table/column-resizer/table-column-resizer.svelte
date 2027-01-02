@@ -154,20 +154,18 @@
 		element?.focus({ preventScroll: true });
 	}
 
-	function focusAdjacentHeaderCell(direction: 'left' | 'right') {
+	function focusNextHeaderCell() {
 		const headerCell = element?.closest('th') as HTMLElement | null;
 		const headerRow = headerCell?.closest('tr');
-		if (!headerCell || !headerRow) return false;
+		if (!headerCell || !headerRow) return;
 
 		const headerCells = Array.from(
 			headerRow.querySelectorAll<HTMLElement>('th[role="columnheader"]:not([aria-hidden])')
 		);
 		const currentIndex = headerCells.indexOf(headerCell);
-		if (currentIndex < 0) return false;
+		if (currentIndex < 0) return;
 
-		const target = headerCells[currentIndex + (direction === 'left' ? -1 : 1)] ?? null;
-		target?.focus();
-		return document.activeElement === target;
+		headerCells[currentIndex + 1]?.focus();
 	}
 
 	function updateWidth(nextWidth: number) {
@@ -435,16 +433,19 @@
 			cancelPointerResize();
 		};
 
+		// The window of the handle: a table in an iframe gets its pointer events there.
+		const view = element?.ownerDocument.defaultView ?? window;
+
 		// With pointer capture active the browser routes all pointer events for
 		// this pointerId to the capturing element. Those events then bubble up
 		// to window, so we keep using window listeners — this also works in test
 		// environments that dispatch synthetic events directly on window.
-		window.addEventListener('pointermove', handlePointerMove);
-		window.addEventListener('pointerup', handlePointerUp);
-		window.addEventListener('pointercancel', handlePointerCancel);
-		window.addEventListener('keydown', handleWindowKeyDown, true);
-		window.addEventListener('contextmenu', handleContextMenu, true);
-		window.addEventListener('blur', handleWindowBlur);
+		view.addEventListener('pointermove', handlePointerMove);
+		view.addEventListener('pointerup', handlePointerUp);
+		view.addEventListener('pointercancel', handlePointerCancel);
+		view.addEventListener('keydown', handleWindowKeyDown, true);
+		view.addEventListener('contextmenu', handleContextMenu, true);
+		view.addEventListener('blur', handleWindowBlur);
 		removeListeners = () => {
 			if (animationFrameId !== null) {
 				cancelAnimationFrame(animationFrameId);
@@ -455,12 +456,12 @@
 			} catch {
 				/* already released */
 			}
-			window.removeEventListener('pointermove', handlePointerMove);
-			window.removeEventListener('pointerup', handlePointerUp);
-			window.removeEventListener('pointercancel', handlePointerCancel);
-			window.removeEventListener('keydown', handleWindowKeyDown, true);
-			window.removeEventListener('contextmenu', handleContextMenu, true);
-			window.removeEventListener('blur', handleWindowBlur);
+			view.removeEventListener('pointermove', handlePointerMove);
+			view.removeEventListener('pointerup', handlePointerUp);
+			view.removeEventListener('pointercancel', handlePointerCancel);
+			view.removeEventListener('keydown', handleWindowKeyDown, true);
+			view.removeEventListener('contextmenu', handleContextMenu, true);
+			view.removeEventListener('blur', handleWindowBlur);
 		};
 	}
 
@@ -523,7 +524,7 @@
 						? event.key === 'ArrowLeft'
 						: event.key === 'ArrowRight';
 					if (movesToNextHeader) {
-						focusAdjacentHeaderCell('right');
+						focusNextHeaderCell();
 					} else {
 						focusHeaderCell();
 					}
