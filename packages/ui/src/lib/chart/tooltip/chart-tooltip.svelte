@@ -155,11 +155,13 @@
 	const open = $derived(!!tip);
 
 	// A move of the focus to another point opens the tooltip again. Escape after a tap only makes the
-	// focus visible, and that is not a move: this looks at the id alone.
+	// focus visible, and that is not a move: this looks at the id alone. After a move with the
+	// keyboard, the tooltip leaves the point of a pointer that rests on the plot.
 	const focusId = $derived(ctx.focus.id);
 	$effect(() => {
 		void focusId;
 		dismissed = false;
+		if (untrack(() => ctx.focus.visible)) hoveredId = null;
 	});
 
 	// What the box under the pointer showed when Escape closed it. The box stays closed there: it

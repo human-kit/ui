@@ -84,6 +84,26 @@ describe('Chart.Tooltip', () => {
 		expect(position()[0]).toBeCloseTo(Number(point.getAttribute('cx')), 0);
 	});
 
+	it('goes with the keyboard from the point of a pointer that rests, and comes back to it', async () => {
+		await render(PartsTest);
+		const at = (i: number) => Number(points()[i].getAttribute('cx'));
+		const cy = Number(points()[0].getAttribute('cy'));
+		points()[0].focus();
+		await hoverAt(at(0), cy);
+		expect(position()[0]).toBeCloseTo(at(0), 0);
+
+		await userEvent.keyboard('{ArrowRight}');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(points()[2].hasAttribute('data-focus-visible')).toBe(true);
+		expect(position()[0]).toBeCloseTo(at(2), 0);
+
+		await hoverAt(at(0) + 2, cy);
+		expect(position()[0]).toBeCloseTo(at(0), 0);
+		await userEvent.hover(document.querySelector('figcaption')!);
+		// Without the pointer, the tooltip is at the focused point again.
+		expect(position()[0]).toBeCloseTo(at(2), 0);
+	});
+
 	it('closes when the focus goes from a point to another element in the plot', async () => {
 		await render(PartsTest);
 		const svg = document.querySelector('svg')!;
