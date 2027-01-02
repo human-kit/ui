@@ -110,6 +110,7 @@ export class NavigationMenuContext {
 	#crossed: NavigationMenuItemState | null = null;
 
 	constructor(options: NavigationMenuOptions, parent: NavigationMenuContext | null) {
+	#isDestroyed = false;
 		this.#options = options;
 		this.parent = parent;
 	}
@@ -137,7 +138,15 @@ export class NavigationMenuContext {
 		const { value } = item;
 		this.#items.set(value, item);
 		return () => {
-			if (this.#items.get(value) === item) this.#items.delete(value);
+			if (this.#items.get(value) !== item) return;
+			this.#items.delete(value);
+			// The menu closes when its open item leaves the page. Later than the update, because a new
+			// part can take its place.
+			if (this.value !== value) return;
+			queueMicrotask(() => {
+				if (this.#isDestroyed || this.value !== value || this.#items.has(value)) return;
+				this.set(null, 'hover-out');
+			});
 		};
 	}
 
@@ -386,6 +395,7 @@ export function getNavigationMenuContext(): NavigationMenuContext | undefined {
 	return getContext(ROOT_KEY);
 }
 
+		this.#isDestroyed = true;
 export function setNavigationMenuContext(context: NavigationMenuContext): NavigationMenuContext {
 	return setContext(ROOT_KEY, context);
 }
