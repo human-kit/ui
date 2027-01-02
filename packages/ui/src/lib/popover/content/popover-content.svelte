@@ -58,6 +58,7 @@
 	} from '../root/focus-state.js';
 	import { getInteractionModality } from '../../primitives/input-modality.js';
 	import { isDismissKey } from '../../internal/composition.js';
+	import { onFocusMove } from '../../internal/focus-move.js';
 
 	/**
 	 * Popover.Content - The floating content panel.
@@ -317,15 +318,14 @@
 		if (shouldCloseOnEscape ?? true) close('escape-key', event);
 	}
 
-	function handleDocumentFocusIn(event: FocusEvent) {
+	function handleFocusMove(target: Node, event: FocusEvent) {
 		if (!shouldCloseOnBlurResolved || !isOpen || !isTopmost()) return;
 
-		const target = event.target as Node;
-
-		const focusInPopover = popoverRef?.contains(target) || target === popoverRef;
-		const focusInTrigger = triggerRef?.contains(target) || target === triggerRef;
-
-		if (!focusInPopover && !focusInTrigger && !isInExemptElement(target)) {
+		if (
+			!popoverRef?.contains(target) &&
+			!triggerRef?.contains(target) &&
+			!isInExemptElement(target)
+		) {
 			close('focus-out', event);
 		}
 	}
@@ -419,16 +419,16 @@
 	$effect(() => {
 		if (!isOpen) return;
 		document.addEventListener('keydown', handleKeydown);
-		document.addEventListener('focusin', handleDocumentFocusIn);
 		document.addEventListener('scroll', handleScroll, true);
 		const viewport = window.visualViewport;
 		viewportResizedAt = Number.NEGATIVE_INFINITY;
 		restingPlace = triggerPlace();
 		viewport?.addEventListener('resize', handleViewportResize);
+		const stopFocusMoves = onFocusMove(handleFocusMove);
 		return () => {
+			stopFocusMoves();
 			viewport?.removeEventListener('resize', handleViewportResize);
 			document.removeEventListener('keydown', handleKeydown);
-			document.removeEventListener('focusin', handleDocumentFocusIn);
 			document.removeEventListener('scroll', handleScroll, true);
 		};
 	});

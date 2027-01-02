@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
 	import { clickOutside, isInExemptElement } from '../../primitives/click-outside.js';
+	import { onFocusMove } from '../../internal/focus-move.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import {
 		getNavigationMenuContext,
@@ -104,16 +105,14 @@
 	// The keys and the focus outside the menu matter only while a panel is open.
 	$effect(() => {
 		if (menu.value === null) return;
-		const isInside = (event: Event) => element?.contains(event.target as Node);
+		const isInside = (target: EventTarget | null) => element?.contains(target as Node);
 		const handleKeydown = (event: KeyboardEvent) => {
-			if (!isInside(event)) menu.handleEscape(event);
+			if (!isInside(event.target)) menu.handleEscape(event);
 		};
-		const handleFocusIn = (event: FocusEvent) => {
-			if (isInside(event) || isInExemptElement(event.target)) return;
-			menu.handleFocusIn(event.target as Node, event);
-		};
+		const stopFocusMoves = onFocusMove((target, event) => {
+			if (!isInside(target) && !isInExemptElement(target)) menu.handleFocusIn(target, event);
+		});
 		document.addEventListener('keydown', handleKeydown);
-		document.addEventListener('focusin', handleFocusIn);
 		// The menu of a layout stays in the page when the user goes back, and its panel would cover
 		// the page before. `popstate` also comes from a link to a place in this page, so it cannot tell.
 		const { navigation } = window as Window & { navigation?: EventTarget };
@@ -123,8 +122,8 @@
 		// A menu in a panel goes away with it.
 		if (!parent) navigation?.addEventListener('navigate', handleNavigate);
 		return () => {
+			stopFocusMoves();
 			document.removeEventListener('keydown', handleKeydown);
-			document.removeEventListener('focusin', handleFocusIn);
 			navigation?.removeEventListener('navigate', handleNavigate);
 		};
 	});

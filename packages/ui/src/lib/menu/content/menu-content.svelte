@@ -30,6 +30,7 @@
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { isComposingKey } from '../../internal/composition.js';
+	import { onFocusMove } from '../../internal/focus-move.js';
 
 	/**
 	 * Menu.Content - The floating menu panel (role="menu").
@@ -258,10 +259,9 @@
 		if (shouldCloseOnEscape) ctx.close('escape-key', event);
 	}
 
-	function handleDocumentFocusIn(event: FocusEvent) {
+	function handleFocusMove(target: Node, event: FocusEvent) {
 		// Only the topmost menu arbitrates focus-out, then closes the whole chain.
 		if (!isOpen || !isTopmost()) return;
-		const target = event.target as Node;
 
 		// Transient focus loss: when a focused element is removed from the DOM (e.g. swapping
 		// the menu's own content between panels) the browser hands focus to <body>. That isn't
@@ -329,10 +329,10 @@
 	$effect(() => {
 		if (!isOpen) return;
 		document.addEventListener('keydown', handleKeydown);
-		document.addEventListener('focusin', handleDocumentFocusIn);
+		const stopFocusMoves = onFocusMove(handleFocusMove);
 		return () => {
+			stopFocusMoves();
 			document.removeEventListener('keydown', handleKeydown);
-			document.removeEventListener('focusin', handleDocumentFocusIn);
 		};
 	});
 
