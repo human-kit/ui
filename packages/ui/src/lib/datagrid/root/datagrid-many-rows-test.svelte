@@ -1,17 +1,19 @@
 <script lang="ts">
 	import { DataGrid } from '../index.js';
-	import type { DataGridKeyboardNavigation } from './context.svelte.js';
+	import type { DataGridRootProps } from '../types.js';
 
-	type Props = {
+	type Props = Omit<DataGridRootProps, 'children'> & {
 		count?: number;
+		firstId?: number;
 		manual?: boolean;
 		header?: boolean;
-		keyboardNavigation?: DataGridKeyboardNavigation;
 	};
-	let { count = 3, manual = false, header = true, keyboardNavigation = 'grid' }: Props = $props();
+	let { count = 3, firstId = 1, manual = false, header = true, ...root }: Props = $props();
 
 	// Raw: a row that changes its place keeps its object, as in most tables.
-	let rows = $state.raw(Array.from({ length: (() => count)() }, (_, index) => ({ id: index + 1 })));
+	let rows = $state.raw(
+		Array.from({ length: (() => count)() }, (_, index) => ({ id: index + firstId }))
+	);
 	const columns = ['name', 'city', 'zip', 'phone', 'mail', 'note'];
 </script>
 
@@ -23,7 +25,7 @@
 	</DataGrid.Row>
 {/snippet}
 
-<DataGrid.Root aria-label="Many rows" selectionMode="multiple" {keyboardNavigation}>
+<DataGrid.Root aria-label="Many rows" selectionMode="multiple" {...root}>
 	{#if header}
 		<DataGrid.Header>
 			<DataGrid.Row>

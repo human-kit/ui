@@ -2108,7 +2108,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		const rowIds: TableSelectionKey[] = [];
 		for (const token of getOrderedRowTokens('body')) {
 			const row = rows.get(token);
-			if (!row?.id) continue;
+			if (row?.id === undefined) continue;
 			if (isRowSelectionDisabled(row.id, row.disabled)) continue;
 			rowIds.push(row.id);
 		}
@@ -2599,7 +2599,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 		const anchor =
 			anchorOverride ??
-			(selectionAnchorKey && orderedIds.includes(selectionAnchorKey) ? selectionAnchorKey : null) ??
+			(selectionAnchorKey !== null && orderedIds.includes(selectionAnchorKey)
+				? selectionAnchorKey
+				: null) ??
 			getFocusedRowId() ??
 			id;
 		const anchorIndex = orderedIds.indexOf(anchor);
