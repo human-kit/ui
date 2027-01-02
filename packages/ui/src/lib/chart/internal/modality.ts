@@ -55,5 +55,5 @@ export function isFocusVisible(element: Element | null | undefined): boolean {
 export function focusFromPointer(element: HTMLElement | SVGElement) {
 	install();
 	set('pointer');
-	element.focus({ focusVisible: false } as FocusOptions);
+	element.focus({ focusVisible: false, preventScroll: true } as FocusOptions);
 }

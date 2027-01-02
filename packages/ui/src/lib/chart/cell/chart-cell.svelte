@@ -218,7 +218,8 @@
 </script>
 
 <g class={className} data-mark="cell" fill="currentColor">
-	{#each rows as group, r (at(group[0].point as ChartPoint)[1])}
+	<!-- The category is the key of a row, not its place: a row that moves keeps its cells. -->
+	{#each rows as group, r (stackKey(category(group[0].point.y)))}
 		<g role="group" aria-label={ctx.formatY(at(group[0].point as ChartPoint)[1])} data-row="">
 			{#each group as cell, i (cell.point.key)}
 				{@render point(
