@@ -281,9 +281,9 @@
 			};
 
 			// Notify (and allow cancel) BEFORE blurring the focused descendant —
-			// a canceled close must leave the user's focus untouched.
+			// a refused close must leave the user's focus untouched.
 			onOpenChangeProp?.(false, details);
-			if (details.isCanceled) return;
+			if (details.isCanceled || isOpen) return;
 			closeHandledInternally = true;
 			releaseFocusedDescendant(popoverRef, triggerRef);
 			if (triggerRefProp) {
@@ -566,9 +566,14 @@
 					// selection) — suppressing it left the first click on an outside
 					// input closing the popover without ever focusing the input.
 					// `clickOutside` takes only the `click` of the press.
-					close('outside-press', event);
+					if (closesOnInteractOutside) close('outside-press', event);
+					if (!isOpen) return;
+					// The panel stays. The page of a modal one is inert, and the press would take the
+					// focus to the body.
+					if (holdsFocus) event.preventDefault();
+					return false;
 				},
-				enabled: isOpen && closesOnInteractOutside,
+				enabled: isOpen,
 				ignore: [triggerRef, getEnclosingLayer()],
 				// A non-modal popover lets the user operate the page, thus its press goes through.
 				// A select list closes like a native select and takes the press all the same.
