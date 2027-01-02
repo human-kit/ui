@@ -273,6 +273,13 @@ export class RadioItemState implements RadioGroupItemContext, ContentHost, RestO
 		const root = event.currentTarget as HTMLSpanElement;
 		switch (event.type) {
 			case 'click': {
+				if (root !== this.element) {
+					// The click of a `<label>` on the hidden input: the page must not see it. The browser
+					// took the check from the other radio for it, and a refused click gives it back.
+					event.stopPropagation();
+					if (this.#isBlocked()) event.preventDefault();
+					return;
+				}
 				trackInteractionModality(event, root);
 				if (!event.defaultPrevented) {
 					event.preventDefault();

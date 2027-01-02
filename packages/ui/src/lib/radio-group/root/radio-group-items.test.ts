@@ -41,6 +41,20 @@ it('keeps the selection when the component that binds it gets new props', async 
 	expect(checked()).toEqual(['b']);
 });
 
+it('keeps the value in the form after a press on a label of a read-only group', async () => {
+	await render(RadioGroupItemsTest, {
+		items: ['a', 'b'],
+		value: 'a',
+		name: 'item',
+		readonly: true
+	});
+	await userEvent.click(document.querySelector('[data-testid="label-b"]')!);
+
+	expect(checked()).toEqual(['a']);
+	const form = document.querySelector<HTMLFormElement>('[data-testid="form"]')!;
+	expect(new FormData(form).get('item')).toBe('a');
+});
+
 describe('a radio that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value and the keyboard: %s', async (kind) => {
 		const screen = await render(RadioGroupReplaceTest, { kind });
