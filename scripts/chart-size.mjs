@@ -33,7 +33,7 @@ async function measure(file, external) {
 			write: false,
 			minify: true,
 			target: 'es2022',
-			rollupOptions: {
+			rolldownOptions: {
 				input: entry,
 				external: external ? (id) => /^svelte(\/|$)/.test(id) : []
 			}

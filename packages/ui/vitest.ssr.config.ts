@@ -33,10 +33,10 @@ export default defineConfig({
 			thresholds: { lines: 37, statements: 35, functions: 44, branches: 29 }
 		},
 		alias: {
-			$lib: resolve(__dirname, './src/lib'),
-			'$app/environment': resolve(__dirname, './src/lib/test-mocks/app-environment.ts'),
-			'$app/navigation': resolve(__dirname, './src/lib/test-mocks/app-navigation.ts'),
-			'$app/stores': resolve(__dirname, './src/lib/test-mocks/app-stores.ts')
+			$lib: resolve(import.meta.dirname, './src/lib'),
+			'$app/environment': resolve(import.meta.dirname, './src/lib/test-mocks/app-environment.ts'),
+			'$app/navigation': resolve(import.meta.dirname, './src/lib/test-mocks/app-navigation.ts'),
+			'$app/stores': resolve(import.meta.dirname, './src/lib/test-mocks/app-stores.ts')
 		}
 	}
 });

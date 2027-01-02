@@ -46,7 +46,7 @@ async function measure(name, source) {
 			write: false,
 			minify: true,
 			target: 'es2022',
-			rollupOptions: { input: entry, external: (id) => /^(svelte|esm-env)(\/|$)/.test(id) }
+			rolldownOptions: { input: entry, external: (id) => /^(svelte|esm-env)(\/|$)/.test(id) }
 		}
 	});
 	const output = (Array.isArray(result) ? result[0] : result).output;
