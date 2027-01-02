@@ -71,7 +71,9 @@ export function isHeldByLeavingPanel(target: Element): boolean {
 			if (element.contains(target)) return true;
 		}
 	}
-	return false;
+	// The elements of a shadow root are in the page with its host.
+	const { host } = target.getRootNode() as ShadowRoot;
+	return !!host && isHeldByLeavingPanel(host);
 }
 
 /**
