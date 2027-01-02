@@ -1860,39 +1860,19 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		focusedRowTarget = null;
 	}
 
+	/** A row that becomes disabled takes no focus: it goes to the next one that does. */
 	function reconcileFocusAfterDisabledStateChange() {
-		if (focusedCellKey) {
-			const focusedCell = resolveCellTargetByKey(focusedCellKey);
-			if (
-				focusedCell &&
-				focusedCell.section === 'body' &&
-				isRowDisabled(rows.get(focusedCell.rowToken)?.id, rows.get(focusedCell.rowToken)?.disabled)
-			) {
-				moveFocus('down');
-				const nextFocusedCell = resolveCellTargetByKey(focusedCellKey);
-				if (
-					nextFocusedCell?.section === 'body' &&
-					isRowDisabled(
-						rows.get(nextFocusedCell.rowToken)?.id,
-						rows.get(nextFocusedCell.rowToken)?.disabled
-					)
-				) {
-					moveFocus('up');
-				}
-			}
-		}
-
-		if (focusedRowTarget) {
-			const focusedRow = rows.get(focusedRowTarget.rowToken);
-			if (focusedRow && isRowDisabled(focusedRow.id, focusedRow.disabled)) {
-				const nextToken = getFocusableBodyRowToken('start');
-				if (nextToken) {
-					setFocusedRow(nextToken, focusedRowTarget.edge);
-				} else {
-					setFocusedRow(null);
-				}
-			}
-		}
+		const cell = resolveCellTargetByKey(focusedCellKey);
+		const token = focusedRowTarget?.rowToken ?? cell?.rowToken;
+		const row = token ? rows.get(token) : undefined;
+		if (!token || row?.section !== 'body' || !isRowDisabled(row.id, row.disabled)) return;
+		// A control of the consumer in the row keeps the focus that it has.
+		// The browser can already have taken the focus from a row that lost its `tabindex`.
+		const active = focusedElement ?? (row.element && getActiveElement(row.element));
+		if (![row.element, cell?.element, cell?.focusDelegate?.()].includes(active || undefined))
+			return;
+		const place = getRowAriaIndex(token, row.id);
+		if (place !== undefined) focusPlace(place - 1, getFocusTarget());
 	}
 
 	function setHiddenColumns(columnIds?: Iterable<string>) {
@@ -2091,6 +2071,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		} else {
 			notifyBodyLayout();
 		}
+		if (row.disabled && existing && !existing.disabled) reconcileFocusAfterDisabledStateChange();
 	}
 
 	function hasSameLogicalBodyRows(nextIds: DataGridSelectionKey[] | null) {
@@ -2268,7 +2249,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 		const places: unknown[] = logicalBodyRowIds ?? getOrderedRowTokens('body');
 		const canFocus = (place: unknown) => {
-			const row = logicalBodyRowIds ? undefined : rows.get(place as string);
+			const token = logicalBodyRowIds ? findBodyRowTokenById(place as DataGridSelectionKey) : place;
+			const row = rows.get(token as string);
 			return row
 				? !isRowDisabled(row.id, row.disabled)
 				: !isRowDisabled(place as DataGridSelectionKey);
@@ -3208,6 +3190,14 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		return id === undefined || findBodyRowTokenById(id) ? undefined : id;
 	}
 
+	/** What the focus is on in its row, to keep it in a different row. */
+	function getFocusTarget(): DataGridFocusTarget {
+		if (focusedRowTarget) return { edge: focusedRowTarget.edge };
+		if (keyboardNavigation === 'row') return { edge: 'start' };
+		const cell = resolveCellTargetByKey(focusedCellKey);
+		return { col: cell ? getColumnIndex(cell) : -1 };
+	}
+
 	/** Moves the focus to a body row that can be out of the page, in the same column. */
 	function focusFarRow(
 		id: DataGridSelectionKey,
@@ -3215,12 +3205,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		interaction: DataGridSelectionInteraction
 	) {
 		const previousId = getFocusedRowId();
-		const target = focusedRowTarget
-			? { edge: focusedRowTarget.edge }
-			: keyboardNavigation === 'row'
-				? { edge: 'start' as const }
-				: { col: getFocusedCoord()?.col ?? -1 };
-		void focusBodyRowById(id, target).then((landed) => {
+		void focusBodyRowById(id, getFocusTarget()).then((landed) => {
 			if (landed) syncSelectionAfterFocusMove(direction, interaction, previousId);
 		});
 	}

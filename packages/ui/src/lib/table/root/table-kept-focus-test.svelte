@@ -2,8 +2,8 @@
 	import { Table } from '../index.js';
 	import type { TableRootProps } from '../types.js';
 
-	type Props = Omit<TableRootProps, 'children'> & { manual?: boolean };
-	let { manual = false, ...root }: Props = $props();
+	type Props = Omit<TableRootProps, 'children'> & { manual?: boolean; disabledRow?: string };
+	let { manual = false, disabledRow, ...root }: Props = $props();
 
 	type Row = { id: string };
 	// Raw: a row that changes its place keeps its object, as in most tables.
@@ -17,7 +17,7 @@
 </script>
 
 {#snippet row(item: Row)}
-	<Table.Row id={item.id}>
+	<Table.Row id={item.id} disabled={item.id === disabledRow}>
 		{#each columns as column (column)}
 			{#if column === 'zip'}
 				<Table.InteractiveCell data-testid="{item.id}-{column}">

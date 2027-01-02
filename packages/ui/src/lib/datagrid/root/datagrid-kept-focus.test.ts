@@ -85,6 +85,33 @@ describe.each([false, true])('DataGrid focus (rows of the consumer: %s)', (manua
 		await expect.poll(focused).toBe('row d-name');
 	});
 
+	it.each([
+		['grid', { disabledRow: 'b' }, 'c-city', 'd-city'],
+		['grid', { disabledKeys: ['b'] }, 'c-city', 'd-city'],
+		['row', { disabledRow: 'b' }, 'row c-name', 'row d-name'],
+		['row', { disabledKeys: ['b', 'c'] }, 'row d-name', 'row d-name']
+	] as const)('goes to the next row when its row becomes disabled (%s, %o)', async (...args) => {
+		const [keyboardNavigation, change, next, afterNext] = args;
+		const screen = await render(KeptFocusTest, { manual, keyboardNavigation, disabledKeys: [] });
+		await userEvent.click(get('b-city'));
+
+		await screen.rerender(change);
+		await expect.poll(focused).toBe(next);
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).toBe(afterNext);
+	});
+
+	it('stays on a button of a row that becomes disabled', async () => {
+		const screen = await render(KeptFocusTest, { manual });
+		await userEvent.click(get('b-city'));
+		await userEvent.keyboard('{Tab}');
+		expect(focused()).toBe('delete-b');
+
+		await screen.rerender({ disabledRow: 'b' });
+		await settled();
+		expect(focused()).toBe('delete-b');
+	});
+
 	it('stays where the application puts it, and comes back for no user that left', async () => {
 		await render(KeptFocusTest, { manual });
 		await userEvent.click(get('b-city'));
