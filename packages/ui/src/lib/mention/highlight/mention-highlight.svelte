@@ -168,7 +168,7 @@
 	style:overflow-wrap={matchesField ? 'break-word' : undefined}
 	style:white-space={matchesField ? (field?.multiline === false ? 'pre' : 'pre-wrap') : undefined}
 >
-	{#each parts as part (part.start)}{#if part.type === 'text'}{part.text}{:else if token}{@render token(
+	{#each parts as part, index (index)}{#if part.type === 'text'}{part.text}{:else if token}{@render token(
 				part.range,
 				part.text
 			)}{:else}<span data-mention-token="" data-trigger={part.range.token.trigger}>
