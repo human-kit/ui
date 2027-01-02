@@ -14,9 +14,3 @@ export function applyTriggerSelectionCloseState(
 		focusWhenPageReturns(triggerRef, modality);
 	});
 }
-
-export function computeDatePickerFocusWithin(rootId: string): boolean {
-	const root = document.getElementById(rootId);
-	const activeElement = document.activeElement;
-	return !!root && !!activeElement && root.contains(activeElement);
-}

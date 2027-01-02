@@ -23,10 +23,8 @@
 	} from './segment-state.js';
 	import { applyDraftToSegments, createDateSegmentEngine } from './segment-engine.js';
 	import { evaluateDatePickerDraft } from './draft-evaluation.js';
-	import {
-		applyTriggerSelectionCloseState,
-		computeDatePickerFocusWithin
-	} from './focus-controller.js';
+	import { applyTriggerSelectionCloseState } from './focus-controller.js';
+	import { hasFocusWithin } from '../../internal/focus-within.js';
 	import { getInteractionModality } from '../../primitives/input-modality.js';
 	import { resolveDatePickerOpenChangeDetails } from './open-controller.js';
 	import { normalizeBindableDatePickerValue, normalizeDatePickerValue } from './value-commit.js';
@@ -126,6 +124,7 @@
 	const disabled = $derived(disabledProp || !!field?.disabled);
 	const required = $derived(requiredProp || !!field?.required);
 
+	let rootRef: HTMLElement | null = null;
 	let triggerRef: HTMLElement | null = $state(null);
 	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
@@ -351,7 +350,7 @@
 	}
 
 	function syncFocusWithin() {
-		const nextWithin = computeDatePickerFocusWithin(instanceId);
+		const nextWithin = hasFocusWithin(rootRef);
 		if (!nextWithin && focusVisible) {
 			focusVisible = false;
 		}
@@ -533,6 +532,7 @@
 </script>
 
 <div
+	bind:this={rootRef}
 	use:onFormReset={reset}
 	id={instanceId}
 	class={className}

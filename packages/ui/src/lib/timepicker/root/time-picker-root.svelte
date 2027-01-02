@@ -20,6 +20,7 @@
 		type TimePickerSegmentType,
 		type TimePickerTimeValue
 	} from './time-utils.js';
+	import { hasFocusWithin } from '../../internal/focus-within.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type TimePickerRootProps = {
@@ -240,9 +241,7 @@
 	}
 
 	function syncFocusWithin() {
-		const root = document.getElementById(instanceId);
-		const activeElement = document.activeElement;
-		const nextWithin = !!root && !!activeElement && root.contains(activeElement);
+		const nextWithin = hasFocusWithin(rootRef);
 		if (!nextWithin && focusVisible) {
 			focusVisible = false;
 		}

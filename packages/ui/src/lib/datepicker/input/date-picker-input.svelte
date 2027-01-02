@@ -148,10 +148,7 @@
 	function handleFocusOut(event: FocusEvent) {
 		queueMicrotask(() => {
 			datePicker.syncFocusWithin();
-			const root = document.getElementById(datePicker.id);
-			const activeElement = document.activeElement;
-			if (root && activeElement && root.contains(activeElement)) return;
-			onblur?.(event);
+			if (!datePicker.focusWithin) onblur?.(event);
 		});
 	}
 
