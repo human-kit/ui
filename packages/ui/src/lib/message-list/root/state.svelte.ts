@@ -81,7 +81,7 @@ export class MessageListState implements MessageListContext {
 	firstUnreadKey = $state.raw<MessageKey>();
 	/** Written only when another message gets to the top edge. */
 	firstVisibleKey = $state.raw<MessageKey>();
-	/** `#loading`, for the page: `#sync` runs in a derived, and it can write no signal. */
+	/** Whether there is a `#load`, for the page: `#sync` runs in a derived, and it can write no signal. */
 	loading = $state(false);
 	/** Changes when `view` must run again for another reason than new messages. */
 	#version = $state(0);
@@ -161,8 +161,8 @@ export class MessageListState implements MessageListContext {
 	#target: Target | null = null;
 	/** A smooth scroll is on its way to the distance `to`. The timer ends one that stopped. */
 	#smooth: { to: number; timer: ReturnType<typeof setTimeout> } | null = null;
-	#loading = false;
-	#loads = 0;
+	/** The load of older messages that the list waits for. */
+	#load: object | null = null;
 	#frame = 0;
 
 	// --- The messages ---------------------------------------------------------
@@ -253,7 +253,7 @@ export class MessageListState implements MessageListContext {
 		const isLive = before.length ? !this.#isOther : this.#isLive && count <= 2;
 		this.#appended = isLive ? range(end, count) : [];
 		// A message that goes away while older ones load is not their arrival.
-		if (keys[0] !== before[0]) this.#loading = false;
+		if (keys[0] !== before[0]) this.#load = null;
 
 		const placeOf = (index: number) => places[index] ?? -1;
 		/** The place of the first message from `index` on that did not go away. */
@@ -282,29 +282,40 @@ export class MessageListState implements MessageListContext {
 		return this.#padding + this.#room + this.#sum(index, this.#keys.length);
 	}
 
+	/**
+	 * The last row that starts at `distance` from the end of the scroll or above, and its top edge.
+	 * The search goes up from the end, or from a row that an earlier search found.
+	 */
+	#rowAt(
+		distance: number,
+		[index, edge] = [this.#keys.length, this.#padding + this.#room]
+	): [index: number, edge: number] {
+		while (index > 0 && edge < distance) edge += this.#heights[--index];
+		return [index, edge];
+	}
+
 	/** The rows in the viewport and in `margin` around it. */
-	#range(margin: number): [number, number] {
-		let index = this.#keys.length - 1;
-		if (this.options.virtualized === false) return [0, index];
-		let edge = this.#padding + this.#room;
-		while (index > 0 && edge + this.#heights[index] <= this.#distance - margin) {
-			edge += this.#heights[index--];
-		}
-		const to = index;
-		while (index > 0 && edge + this.#heights[index] < this.#distance + this.#height + margin) {
-			edge += this.#heights[index--];
-		}
-		return [index, to];
+	#range(margin: number): [from: number, to: number] {
+		const last = this.#rowAt(this.#distance - margin);
+		const first = this.#rowAt(this.#distance + this.#height + margin, last);
+		const end = this.#keys.length - 1;
+		return [Math.min(end, first[0]), Math.min(end, last[0])];
+	}
+
+	/** The last message whose start is in the viewport or above, by half a pixel or more. */
+	#lastStarted() {
+		return this.#range(-0.5)[1];
 	}
 
 	/** Moves the window to the viewport. Returns whether it moved. */
 	#fit() {
 		if (!this.#keys.length) return false;
-		const overscan = this.options.overscan ?? DEFAULT_OVERSCAN;
-		const [from, to] = this.#range(overscan / 2);
+		const { virtualized, overscan = DEFAULT_OVERSCAN } = this.options;
+		const margin = virtualized === false ? Infinity : overscan;
+		const [from, to] = this.#range(margin / 2);
 		// The window stays while it holds half of the overscan: a scroll then renders in steps.
 		if (from >= this.#from && to <= this.#to) return false;
-		[this.#from, this.#to] = this.#range(overscan);
+		[this.#from, this.#to] = this.#range(margin);
 		return true;
 	}
 
@@ -564,15 +575,10 @@ export class MessageListState implements MessageListContext {
 
 	/** Finds the first visible row. */
 	#locate() {
-		const end = this.#distance + this.#height;
-		let index = this.#keys.length;
-		let edge = this.#padding + this.#room;
-		while (index > 0 && edge < end) edge += this.#heights[--index];
-		this.#top = index;
-		this.#topEdge = edge;
-		this.firstVisibleKey = this.#keys[index];
+		[this.#top, this.#topEdge] = this.#rowAt(this.#distance + this.#height);
+		this.firstVisibleKey = this.#keys[this.#top];
 		// While the list follows, the end stays in place: a stream then costs no read of the page.
-		this.#line = !this.atBottom || this.#held ? this.#findLine(index) : null;
+		this.#line = !this.atBottom || this.#held ? this.#findLine(this.#top) : null;
 	}
 
 	#findLine(index: number) {
@@ -632,7 +638,7 @@ export class MessageListState implements MessageListContext {
 		this.#released = up;
 		// After a new width, and before its measure, the line is the one of the old layout.
 		if (!this.#width || this.#width === viewport.clientWidth) this.#locate();
-		if (this.unread) this.#see(Math.max(this.#unseen, this.#keys.length - this.#countBelow()));
+		if (this.unread) this.#see(Math.max(this.#unseen, this.#lastStarted() + 1));
 		this.#refresh();
 		this.#checkStart();
 		if (this.#smooth && Math.abs(distance - this.#smooth.to) < 1) this.#arrive();
@@ -642,18 +648,6 @@ export class MessageListState implements MessageListContext {
 	#see(index: number) {
 		this.#unseen = index;
 		this.unread = this.#keys.length - index;
-	}
-
-	/** The number of messages whose start is below the viewport. */
-	#countBelow() {
-		let count = 0;
-		let edge = this.#padding + this.#room;
-		for (let i = this.#keys.length - 1; i >= 0; i--) {
-			edge += this.#heights[i];
-			if (edge > this.#distance) break;
-			count++;
-		}
-		return count;
 	}
 
 	/** Runs after each render of `view`: the new rows are in the page. */
@@ -701,7 +695,7 @@ export class MessageListState implements MessageListContext {
 		this.#announce(finished);
 		this.#wasStreaming = streaming;
 		this.#refresh();
-		this.loading = this.#loading;
+		this.loading = !!this.#load;
 		this.#checkStart();
 	}
 
@@ -726,19 +720,21 @@ export class MessageListState implements MessageListContext {
 	/** Asks for older messages when the start is less than a viewport away. */
 	#checkStart() {
 		const { onReachStart } = this.options;
-		if (!onReachStart || this.#loading || !this.#measured.size) return;
+		if (!onReachStart || this.#load || !this.#measured.size) return;
 		if (this.#distance + this.#height * 2 < this.#edge(0)) return;
-		this.loading = this.#loading = true;
-		const load = ++this.#loads;
+		const load = (this.#load = {});
+		this.loading = true;
 		// Not in the middle of a render or of a measure.
 		queueMicrotask(() => {
 			const result = onReachStart();
-			// Older messages set the flag back (see `#sync`). A promise with no new message does it
+			// Older messages end the load (see `#move`). A promise with no new message does it
 			// too, and the next scroll asks again. The messages of one load can start the next one
 			// before the promise of the first ends.
 			if (result) {
 				void Promise.resolve(result).finally(() => {
-					if (load === this.#loads) this.loading = this.#loading = false;
+					if (load !== this.#load) return;
+					this.#load = null;
+					this.loading = false;
 				});
 			}
 		});
@@ -938,7 +934,7 @@ export class MessageListState implements MessageListContext {
 				if (hidden > 1 && height > this.#height) return;
 				index = focused + step;
 			} else if (step < 0) {
-				index = Math.max(this.#top, last - this.#countBelow());
+				index = Math.max(this.#top, this.#lastStarted());
 			} else {
 				// The first message whose start is in the viewport.
 				index = Math.min(last, this.#topEdge > end + 1 ? this.#top + 1 : this.#top);
