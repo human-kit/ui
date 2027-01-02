@@ -42,6 +42,9 @@
 	const scale = $derived(flat ? ctx.yScale : ctx.xScale);
 	/** The value of a point on the axis of the rows. */
 	const keyOf = (point: ChartPoint) => (flat ? ctx.toY(point.y) : ctx.toX(point.x));
+	/** The text of the x or the y value of a point. */
+	const textOf = (point: ChartPoint, ofX: boolean) =>
+		ofX ? ctx.formatX(ctx.toX(point.x)) : ctx.formatY(ctx.toY(point.y));
 
 	/** The id of a point of the nearest row, at any distance: the nearest point in that row. */
 	function nearestInRow(px: number, py: number) {
@@ -85,8 +88,8 @@
 		// The point that has the keyboard focus has no pointer, thus its tooltip stays at the point.
 		const [left, y, texts] = anchor;
 		// A mark whose points hold other values gives their texts: the scales cannot write them.
-		const xText = texts?.key ?? ctx.formatX(ctx.toX(point.x));
-		const yText = texts?.values.flat().join(' ').trim() ?? ctx.formatY(ctx.toY(point.y));
+		const xText = texts?.key ?? textOf(point, true);
+		const yText = texts?.values.flat().join(' ').trim() ?? textOf(point, false);
 		// The category or the x value first, then the series and the value.
 		const pair = [
 			[ctx.xLabel, xText],
@@ -115,7 +118,7 @@
 			values: [...named, ...(part ? [['', part] as [string, string]] : []), ...notesOf(point)],
 			points: [...inRow.values()].map((p): ChartTooltipPoint => ({
 				point: p,
-				text: horizontal ? ctx.formatX(ctx.toX(p.x)) : ctx.formatY(ctx.toY(p.y)),
+				text: textOf(p, horizontal),
 				notes: notesOf(p),
 				active: p === point && !hoveredId
 			}))
@@ -166,6 +169,13 @@
 		dismissed = false;
 		if (untrack(() => ctx.focus.visible)) hoveredId = null;
 	});
+
+	/** Listens to the page of the plot. It returns the function that stops it. */
+	function onPage<E extends Event>(type: string, handler: (event: E) => void, capture = false) {
+		const page = ctx.plotElement!.ownerDocument;
+		page.addEventListener(type, handler as (event: Event) => void, capture);
+		return () => page.removeEventListener(type, handler as (event: Event) => void, capture);
+	}
 
 	// What the box under the pointer showed when Escape closed it. The box stays closed there: it
 	// opens at another point, or when the pointer comes back.
@@ -231,11 +241,9 @@
 	$effect(() => {
 		const plot = ctx.plotElement;
 		if (!hovered || !plot) return;
-		const onPress = (event: Event) => {
+		return onPage('pointerdown', (event) => {
 			if (!event.composedPath().includes(plot)) hoveredId = null;
-		};
-		plot.ownerDocument.addEventListener('pointerdown', onPress);
-		return () => plot.ownerDocument.removeEventListener('pointerdown', onPress);
+		});
 	});
 
 	// Two numbers, not an array: a tooltip that opens again with the same size then changes nothing.
@@ -287,11 +295,7 @@
 		const entered = () => node.removeAttribute('data-entering');
 		animate(node, 'data-entering', entered);
 		$effect(() => {
-			if (open) {
-				const page = node.ownerDocument;
-				page.addEventListener('keydown', onEscape, true);
-				return () => page.removeEventListener('keydown', onEscape, true);
-			}
+			if (open) return onPage('keydown', onEscape, true);
 			const point = last;
 			entered();
 			animate(node, 'data-exiting', () => (closed = point));
@@ -441,23 +445,24 @@
 					])
 				: shown.values}
 			<div data-tooltip-key="">{shown.key}</div>
-			{#each lines as [label, text, series, active], i (i)}
+			<!-- By index: Svelte has more code for an item that the block takes apart. -->
+			{#each lines as line, i (i)}
 				<div
 					data-tooltip-value=""
-					data-series={series || undefined}
-					data-active={active || undefined}
+					data-series={line[2] || undefined}
+					data-active={line[3] || undefined}
 					style={row
 						? 'display:flex;align-items:center;gap:.5em;font-variant-numeric:tabular-nums'
 						: undefined}
 				>
-					{#if series}<span data-swatch=""></span>{/if}
-					{#if label}<span
+					{#if line[2]}<span data-swatch=""></span>{/if}
+					{#if line[0]}<span
 							data-tooltip-series=""
 							style={row ? 'margin-inline-end:auto' : undefined}
 						>
-							{label}
+							{line[0]}
 						</span>{/if}
-					{text}
+					{line[1]}
 				</div>
 			{/each}
 		{/if}
