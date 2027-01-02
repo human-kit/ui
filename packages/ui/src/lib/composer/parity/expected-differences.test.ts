@@ -107,7 +107,8 @@ describe('the send of an empty message', () => {
 				await h.press('{Enter}');
 				return { sent, calls, blocks: h.composer.state.doc.childCount };
 			},
-			{ submitOn: 'enter', onSubmit: () => calls++ }
+			// On a phone, the Enter of the on-screen keyboard sends only when there is no send button.
+			{ submitOn: 'enter', hasSendButton: false, onSubmit: () => calls++ }
 		);
 		const count = value.content!.length;
 		expect(before).toEqual({ sent: true, calls: 2, blocks: count });
