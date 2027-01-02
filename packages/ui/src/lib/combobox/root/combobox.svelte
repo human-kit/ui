@@ -230,8 +230,9 @@
 	// Persistent label of the selected item (for restore on blur/escape)
 	let selectedLabel: string = $state('');
 
-	// Persistent labels for selected items in multiple mode (not cleared on unregister)
-	const selectedLabels = new VersionedMap<string | number, string>();
+	// The text of each option that was in the DOM: a closed or filtered list has no option to ask.
+	// `itemName` is what `items` called it then, thus a new name there replaces it.
+	const optionTexts = new VersionedMap<string | number, { text: string; itemName?: string }>();
 
 	// Virtual focus for tag navigation in multiple mode
 	let focusedTagId: string | number | null = $state(null);
@@ -384,6 +385,27 @@
 			: selectedInternal
 	);
 
+	/** The names that `items` gives the selected values. */
+	const itemNames = $derived.by(() => {
+		// A plain map: it is made here, and nothing changes it after.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const names = new Map<string | number, string>();
+		for (const item of items ?? []) {
+			if (names.size === currentSelection.size) break;
+			const id = getInternalItemValue(item);
+			if (id === undefined || !currentSelection.has(id) || names.has(id)) continue;
+			names.set(id, getInternalItemTextValue(item)!);
+		}
+		return names;
+	});
+
+	// The results of a server replace `items`, and then a selected value can have no item.
+	$effect(() => {
+		for (const [id, name] of itemNames) {
+			if (untrack(() => optionTexts.get(id)?.itemName) !== name) keepText(id, name);
+		}
+	});
+
 	// Input value used for filtering - empty when shouldFilter is false
 	const filterValue = $derived(shouldFilter ? currentInputValue : '');
 
@@ -509,13 +531,6 @@
 		}
 	}
 
-	function getSelectedItemLabel(selectedId: string | number) {
-		const registeredLabel = navigation.itemLabels.get(selectedId);
-		if (registeredLabel) return registeredLabel;
-
-		return getItemLabelByValue(selectedId);
-	}
-
 	$effect(() => {
 		if (selectionMode !== 'single') return;
 
@@ -535,8 +550,12 @@
 			return;
 		}
 
-		const label = getSelectedItemLabel(selectedId);
-		if (!label) return;
+		// A value of the parent can have no name here. The one of the last value is not its name.
+		const label =
+			navigation.itemLabels.get(selectedId) ||
+			itemNames.get(selectedId) ||
+			optionTexts.get(selectedId)?.text ||
+			'';
 
 		const previousSelectedLabel = selectedLabel;
 		const shouldSyncInput =
@@ -571,6 +590,7 @@
 			shouldFilter = false;
 			// Save the label persistently for restore on blur/escape
 			selectedLabel = label;
+			keepText(id, label);
 			// Keep the selected label visible in the input without re-triggering
 			// external filtering during the popover close animation.
 			syncInputValue(label, { notifyInputChange: false });
@@ -584,12 +604,9 @@
 				newSelection = new Set(
 					Array.from(currentSelection).filter((selectedId) => selectedId !== id)
 				);
-				// Remove from persistent labels
-				selectedLabels.delete(id);
 			} else {
 				newSelection = new Set([...currentSelection, id]);
-				// Save label persistently for tags display
-				selectedLabels.set(id, label);
+				keepText(id, label, getItemLabelByValue(id));
 			}
 			// Clear input after selection in multiple mode (to continue searching)
 			changeInputValue('', true);
@@ -601,9 +618,15 @@
 		commitSelection(newSelection);
 	}
 
-	/** The text of a tag. An item of a closed or filtered list is not there to ask. */
+	function keepText(id: string | number, text: string, itemName = itemNames.get(id)) {
+		optionTexts.set(id, { text, itemName });
+	}
+
+	/** The text of a tag. */
 	function tagLabel(id: string | number) {
-		return selectedLabels.get(id) ?? navigation.itemLabels.get(id) ?? String(id);
+		const kept = optionTexts.get(id);
+		const name = itemNames.get(id) ?? kept?.itemName;
+		return (kept?.itemName === name ? kept?.text : name) ?? String(id);
 	}
 
 	function removeItem(id: string | number) {
@@ -620,7 +643,6 @@
 		if (!currentSelection.has(id)) {
 			const tag = tagLabel(id);
 			announcePolite(localize($localeStore, TAG_REMOVED, { tag }), inputRef?.ownerDocument);
-			selectedLabels.delete(id);
 			statusQuiet = true;
 		}
 
@@ -1108,8 +1130,9 @@
 			navigation.unregister(id);
 			unregisterItemAction(id);
 		},
-		registerVisibleItem: (id) => {
+		registerVisibleItem: (id, label) => {
 			visibleItemIds.add(id);
+			if (label !== undefined) keepText(id, label);
 		},
 		unregisterVisibleItem: (id) => {
 			visibleItemIds.delete(id);

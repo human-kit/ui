@@ -131,8 +131,11 @@ export type ComboBoxContext<T extends object = object> = {
 	registerItem: (id: string | number, label: string) => void;
 	/** Unregister an item */
 	unregisterItem: (id: string | number) => void;
-	/** Register a visible item (independent of disabled state) for counting. */
-	registerVisibleItem: (id: string | number) => void;
+	/**
+	 * Register a visible item (independent of disabled state) for counting. Its label stays, for
+	 * the tag of the item after the list closes.
+	 */
+	registerVisibleItem: (id: string | number, label?: string) => void;
 	/** Unregister a visible item. */
 	unregisterVisibleItem: (id: string | number) => void;
 	/** Register an action item that should activate instead of selecting. */
