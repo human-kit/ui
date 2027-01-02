@@ -35,7 +35,10 @@
 	function handleClick(event: MouseEvent) {
 		if (consumerPrevents(restProps.onclick, event)) return;
 		if (isDisabled) return;
+		const hasFocus = (event.currentTarget as HTMLElement).matches(':focus');
 		calendar.goToPreviousPage();
+		// The first page disables the trigger, and a disabled button gives the focus to the page.
+		if (hasFocus && calendar.isPreviousPageDisabled) calendar.requestFocus();
 	}
 </script>
 
