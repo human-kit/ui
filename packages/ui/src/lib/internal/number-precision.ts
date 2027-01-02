@@ -19,10 +19,13 @@ export function decimalPlaces(value: number): number {
  * step: `0.1 + 0.2` at one digit is `0.3`.
  */
 export function roundToPrecision(value: number, precision: number): number {
-	const factor = 10 ** Math.min(precision, 12);
+	const factor = 10 ** precision;
 	// Round on the absolute value and reapply the sign so ties resolve
 	// away from zero symmetrically: 0.025 → 0.03 and -0.025 → -0.03
 	// (Math.round alone rounds -0.025 toward +Infinity, giving -0.02).
-	const rounded = Math.round((Math.abs(value) + Number.EPSILON) * factor) / factor;
+	const scaled = Math.abs(value) * (1 + Number.EPSILON) * factor;
+	// Past this, the number has no digit to remove, and the arithmetic adds an error.
+	if (!(scaled < Number.MAX_SAFE_INTEGER)) return value;
+	const rounded = Math.round(scaled) / factor;
 	return value < 0 ? -rounded : rounded;
 }

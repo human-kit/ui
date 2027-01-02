@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumberValue, parseNumberInput, roundNumberValueToFormat } from './number-utils.js';
+import {
+	formatNumberValue,
+	parseNumberInput,
+	roundNumberValueToFormat,
+	stepNumberValue
+} from './number-utils.js';
 
 describe('roundNumberValueToFormat', () => {
 	const formatOptions: Intl.NumberFormatOptions = { maximumFractionDigits: 2 };
@@ -14,6 +19,26 @@ describe('roundNumberValueToFormat', () => {
 		expect(roundNumberValueToFormat(-0.024, 'en-US', formatOptions)).toBe(-0.02);
 		expect(roundNumberValueToFormat(0.026, 'en-US', formatOptions)).toBe(0.03);
 		expect(roundNumberValueToFormat(-0.026, 'en-US', formatOptions)).toBe(-0.03);
+	});
+});
+
+describe('a number with many digits', () => {
+	const ether: Intl.NumberFormatOptions = { maximumFractionDigits: 18 };
+
+	it.each(['0.1234567890123456', '0.0000000000001', '1.005', '12345678901234.56'])(
+		'reads all of the digits of %s',
+		(text) => {
+			expect(parseNumberInput(text, 'en-US', ether)).toEqual({
+				kind: 'valid',
+				value: Number(text)
+			});
+		}
+	);
+
+	it('steps by a very small step', () => {
+		const range = { min: undefined, max: undefined };
+		expect(stepNumberValue(1e-13, 1, { ...range, step: 1e-13 })).toBe(2e-13);
+		expect(stepNumberValue(0.1, 1, { ...range, step: 0.2 })).toBe(0.3);
 	});
 });
 
