@@ -4,8 +4,7 @@
  * Prints every distinct description that reaches a reader through an API table,
  * with where it is written and how many places show it. Prop and part text lives
  * in the JSDoc under packages/ui/src/lib; data-attribute text is written by hand
- * in docs/src/content/<component>/api.json and hk-extract-api keeps it (it only
- * fills in an empty one).
+ * in docs/src/content/<component>/api.json and `pnpm run docs:api` keeps it.
  *
  * `node scripts/ste-api-dump.mjs [--json]`
  */

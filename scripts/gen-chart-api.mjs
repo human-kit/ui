@@ -1,28 +1,25 @@
 /**
- * Writes the `api.json` of each docs page from the code: the props and their JSDoc
- * from the `*Props` types, and the defaults from the `$props()` of each part.
+ * Writes the `api.json` of each docs page of the charts from the code: the props and
+ * their JSDoc from the `*Props` types, and the defaults from the `$props()` of each part.
  *
  * Run it with `pnpm docs:api` after a change to a prop. The files are committed,
- * and the docs read them through `<ApiReference>`.
+ * and the docs read them through `<ApiReference>`. CI runs it with `--check`.
  *
- * The generic `hk-extract-api` CLI does not fit the charts: it looks for one
- * folder per page with an `index.parts.ts` or a `types.ts`, and here all of the
- * prop types are in `chart/types.ts` and a mark gets its point attributes from
- * a spread. Thus the parts of each page, the part descriptions and the data
- * attributes are written below, and only the props come from the code.
+ * `gen-api.mjs` does not fit the charts: it makes one page for each folder of the
+ * library, and here the parts of one folder are on many pages, with types that a prop or
+ * a snippet gives. A mark also gets its point attributes from a spread. Thus the parts
+ * of each page, the part descriptions and the data attributes are written below, and
+ * only the props come from the code.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readdirSync } from 'node:fs';
 import { Node, Project } from 'ts-morph';
+import { apiFile, content, library, pathOf, read, saveApis } from './api-file.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const lib = resolve(root, 'packages/ui/src/lib/chart');
-const content = resolve(root, 'docs/src/content');
+const lib = pathOf(library, 'chart');
 
 const project = new Project({ skipAddingFilesFromTsConfig: true });
 const sources = ['types.ts', 'root/context.ts', 'scales/types.ts'].map((file) =>
-	project.addSourceFileAtPath(resolve(lib, file))
+	project.addSourceFileAtPath(pathOf(lib, file))
 );
 
 /** The attributes that each point of a mark gets from the root. */
@@ -815,7 +812,7 @@ const optional = new WeakSet();
 
 /** The members that a type declares, with the `Omit` of a local type resolved. */
 function members(typeNode, excluded = new Set()) {
-	if (!typeNode) return [];
+	if (Node.isParenthesizedTypeNode(typeNode)) return members(typeNode.getTypeNode(), excluded);
 	if (Node.isTypeLiteral(typeNode)) {
 		return typeNode.getMembers().filter((m) => !excluded.has(memberName(m)));
 	}
@@ -844,8 +841,9 @@ function members(typeNode, excluded = new Set()) {
 		const local = findType(name);
 		if (local && Node.isTypeAliasDeclaration(local)) return members(local.getTypeNode(), excluded);
 		if (local) return local.getMembers().filter((m) => !excluded.has(memberName(m)));
+		if (/^(HTML|SVG)\w*Attributes$/.test(name)) return [];
 	}
-	return [];
+	throw new Error(`cannot read the type ${typeNode.getText()}`);
 }
 
 function memberName(member) {
@@ -857,12 +855,14 @@ function memberName(member) {
 /** The default of each prop, from the destructure of `$props()` in the component. */
 function defaults(file) {
 	if (!file) return new Map();
-	const source = readFileSync(resolve(lib, file), 'utf8');
-	const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '';
+	const script = read(pathOf(lib, file)).match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '';
 	const virtual = project.createSourceFile('virtual.ts', script, { overwrite: true });
 	const out = new Map();
-	for (const declaration of virtual.getVariableDeclarations()) {
-		if (!declaration.getInitializer()?.getText().includes('$props()')) continue;
+	const declarations = virtual
+		.getVariableDeclarations()
+		.filter((declaration) => declaration.getInitializer()?.getText().includes('$props()'));
+	if (!declarations.length) throw new Error(`${file}: no $props()`);
+	for (const declaration of declarations) {
 		const binding = declaration.getNameNode();
 		if (!Node.isObjectBindingPattern(binding)) continue;
 		for (const element of binding.getElements()) {
@@ -906,7 +906,19 @@ function prop(member, defaultValues) {
 	};
 }
 
-for (const [slug, parts] of Object.entries(PAGES)) {
+// A part that is on no page, or a page that is not in the list, has no table.
+const files = new Set(Object.values(PAGES).flatMap((parts) => parts.map(({ file }) => file)));
+const index = project.addSourceFileAtPath(pathOf(lib, 'index.parts.ts'));
+for (const declaration of index.getExportDeclarations()) {
+	const file = declaration.getModuleSpecifierValue().replace('./', '');
+	if (!files.has(file)) throw new Error(`no page has the part of ${file}`);
+}
+for (const page of readdirSync(content)) {
+	if (/^charts?(-|$)/.test(page) && existsSync(apiFile(page)) && !PAGES[page])
+		throw new Error(`${page}: the page has an api.json, and it is not in the list`);
+}
+
+const apis = Object.entries(PAGES).map(([slug, parts]) => {
 	const api = {
 		component: slug,
 		parts: parts.map((part) => {
@@ -935,9 +947,6 @@ for (const [slug, parts] of Object.entries(PAGES)) {
 			};
 		})
 	};
-	const out = resolve(content, slug, 'api.json');
-	writeFileSync(out, JSON.stringify(api, null, '\t') + '\n');
-	console.log(
-		`${slug}: ${api.parts.length} part(s), ${api.parts.reduce((n, p) => n + p.props.length, 0)} props`
-	);
-}
+	return [slug, api];
+});
+saveApis(apis);
