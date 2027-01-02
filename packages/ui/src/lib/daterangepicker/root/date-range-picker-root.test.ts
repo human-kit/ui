@@ -200,7 +200,7 @@ describe('DateRangePicker.Root', () => {
 		await render(DateRangePickerTest, { defaultValue: null });
 
 		// 35 overflows the day maximum, so 5 starts a new entry instead of
-		// silently clamping to 31 (React Aria behavior).
+		// silently clamping to 31.
 		await typeSegment('start', 'day', '35');
 
 		await expect.poll(() => segmentText('start', 'day')).toBe('5');

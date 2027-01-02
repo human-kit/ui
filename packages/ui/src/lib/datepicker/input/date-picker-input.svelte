@@ -121,8 +121,8 @@
 		if (related && group && group.contains(related)) {
 			return;
 		}
-		// Keyboard entry (Tab) and programmatic focus land on the first segment, as in the
-		// RAC and Bits date fields. A click on the empty area goes through handleMouseDown.
+		// Keyboard entry (Tab) and programmatic focus land on the first segment.
+		// A click on the empty area goes through handleMouseDown.
 		datePicker.focusFirstSegment();
 	}
 

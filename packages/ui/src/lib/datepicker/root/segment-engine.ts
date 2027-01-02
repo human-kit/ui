@@ -88,7 +88,7 @@ export function createDateSegmentEngine(adapter: DateSegmentEngineAdapter): Date
 		let next = `${previous}${digit}`.slice(-maxLength);
 		// When appending the digit would overflow the segment's maximum (e.g.
 		// typing 5 after 3 in the day segment), the digit starts a new entry
-		// instead of being clamped, mirroring React Aria's date field behavior.
+		// instead of being clamped.
 		// The maximum is the one of the segment alone (31 for a day): the month and
 		// the year can still hold an earlier date while the user types the next one.
 		if (next.length > 1 && Number(next) > getSegmentBounds(type).max) {

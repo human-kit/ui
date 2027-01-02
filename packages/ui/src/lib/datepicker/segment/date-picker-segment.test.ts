@@ -357,7 +357,7 @@ describe('DatePicker.Segment', () => {
 		await userEvent.keyboard('5');
 
 		// 35 overflows the day maximum, so 5 starts a new entry instead of
-		// silently clamping to 31 (React Aria behavior).
+		// silently clamping to 31.
 		expect(daySegment.element()?.textContent).toBe('5');
 		expect(document.activeElement?.getAttribute('data-type')).toBe('month');
 	});
@@ -641,8 +641,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	// The modality can change while the element already holds focus, and no focus event fires
-	// to report it. A key that the component ignores must bring the ring back, the same as in
-	// React Aria and Base UI.
+	// to report it. A key that the component ignores must bring the ring back.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
 		await render(DatePickerTest);
 		const segment = getSegment('day').element();
