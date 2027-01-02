@@ -241,10 +241,7 @@
 		focusCell(target);
 		// The focus goes off after it moves: the move above would take it back.
 		if (blurOnComplete && next.length === length) {
-			cells
-				.get(target)
-				?.inputRef()
-				?.blur();
+			cells.get(target)?.inputRef()?.blur();
 		}
 	}
 
