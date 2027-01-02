@@ -11,6 +11,15 @@ type Tracked = {
 	submit: boolean;
 };
 
+/** The content of a value, to compare it with the one before. The JSON of each file is `{}`. */
+const contentOf = (value: unknown) =>
+	JSON.stringify(value, (_, entry) =>
+		// A server with an old Node.js has no `File`.
+		typeof File === 'function' && entry instanceof File
+			? [entry.name, entry.size, entry.lastModified]
+			: entry
+	);
+
 /**
  * `props` with the getters of `extra` over it.
  *
@@ -262,9 +271,9 @@ export class FieldState implements FormField {
 			},
 			track(getValue, submit = false) {
 				untrack(() => (field.#tracked = { value: getValue, submit }));
-				let last = JSON.stringify(untrack(getValue));
+				let last = contentOf(untrack(getValue));
 				$effect(() => {
-					const next = JSON.stringify(getValue());
+					const next = contentOf(getValue());
 					if (next === last) return;
 					last = next;
 					untrack(() => field.changed());

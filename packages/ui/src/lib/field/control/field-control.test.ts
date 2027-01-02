@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import FieldControlFileTest from './field-control-file-test.svelte';
 import FieldControlTest from './field-control-test.svelte';
 
 describe('Field.Control', () => {
@@ -15,6 +16,15 @@ describe('Field.Control', () => {
 		await userEvent.click(control);
 		await expect.poll(() => error.textContent?.trim()).toBe('');
 		expect(control.hasAttribute('aria-invalid')).toBe(false);
+	});
+
+	it('follows a value that is a file', async () => {
+		await render(FieldControlFileTest);
+		const error = page.getByTestId('error').element();
+		await userEvent.click(page.getByText('Choose a.exe'));
+		await expect.poll(() => error.textContent?.trim()).toBe('Not a picture');
+		await userEvent.click(page.getByText('Choose a.png'));
+		await expect.poll(() => error.textContent?.trim()).toBe('');
 	});
 
 	it('throws with no field around it', async () => {
