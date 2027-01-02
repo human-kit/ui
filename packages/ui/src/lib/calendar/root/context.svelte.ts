@@ -707,7 +707,9 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	}
 
 	function isUnavailable(date: CalendarDateValue): boolean {
-		if (unavailableCache.has(date)) {
+		// A command takes the answer that the cell of the day has. The cell always asks, so that it
+		// follows the state that the predicate reads.
+		if (!$effect.tracking() && unavailableCache.has(date)) {
 			return unavailableCache.get(date)!;
 		}
 

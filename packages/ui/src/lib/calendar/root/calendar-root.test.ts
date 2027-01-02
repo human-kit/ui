@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import CalendarPredicateTest from './calendar-predicate-test.svelte';
 import CalendarRootTest from './calendar-root-test.svelte';
 import CalendarRootBindValueTest from './calendar-root-bind-value-test.svelte';
 import CalendarRootRefuseTest from './calendar-root-refuse-test.svelte';
@@ -240,6 +241,27 @@ describe('Calendar', () => {
 		await day.click();
 
 		expect(isDateUnavailable.mock.calls.length).toBe(initialCalls);
+	});
+
+	it('marks a day when the state that isDateUnavailable reads changes', async () => {
+		const screen = await render(CalendarPredicateTest);
+		const day = document.querySelector('[role="button"][data-date="2026-02-12"]')!;
+		expect(day.getAttribute('aria-disabled')).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+		await expect.poll(() => day.getAttribute('aria-disabled')).toBe('true');
+
+		await userEvent.click(day, { force: true });
+		expect(day.hasAttribute('data-selected')).toBe(false);
+	});
+
+	it('stops a range at a day that becomes unavailable while the user selects the end', async () => {
+		const screen = await render(CalendarPredicateTest, { selectionMode: 'range' });
+		const day = (date: string) => document.querySelector(`[role="button"][data-date="${date}"]`)!;
+		await userEvent.click(day('2026-02-10'));
+		expect(day('2026-02-14').getAttribute('aria-disabled')).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+		await expect.poll(() => day('2026-02-14').getAttribute('aria-disabled')).toBe('true');
+		expect(day('2026-02-11').getAttribute('aria-disabled')).toBeNull();
 	});
 
 	it('moves focus with arrow keys across dates', async () => {
