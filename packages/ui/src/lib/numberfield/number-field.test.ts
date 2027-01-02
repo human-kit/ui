@@ -601,6 +601,22 @@ describe('NumberField', () => {
 		expect(document.activeElement).toBe(inputElement);
 	});
 
+	it('steps on a press of a screen reader after a mouse press that got no click', async () => {
+		const screen = await render(NumberFieldTest, { value: 9, max: 10 });
+		const input = screen.getByRole('spinbutton', { name: 'Amount' });
+		const increment = screen.getByRole('button', { name: 'Increment' });
+
+		// The button is disabled at the maximum, so the browser sends no click for this press.
+		await userEvent.click(increment);
+		await expect.element(input).toHaveValue('10');
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(input).toHaveValue('9');
+
+		// A screen reader sends only a click.
+		(increment.element() as HTMLButtonElement).click();
+		await expect.element(input).toHaveValue('10');
+	});
+
 	it('repeats stepping while a stepper is held', async () => {
 		const screen = await render(NumberFieldTest, { defaultValue: 0 });
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
