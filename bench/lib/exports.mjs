@@ -2,15 +2,9 @@
 // built package is plain ESM: index files that re-export.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { ROOT } from './paths.mjs';
-
-// The parser that the build uses.
-const require = createRequire(join(ROOT, 'package.json'));
-const parser = createRequire(require.resolve('vite')).resolve('rollup/parseAst');
-const { parseAst } = await import(pathToFileURL(parser).href);
+import { dirname, resolve } from 'node:path';
+// The parser of the bundler, whatever it is in this version of Vite.
+import { parseAst } from 'vite';
 
 const nameOf = (node) => node.name ?? node.value;
 

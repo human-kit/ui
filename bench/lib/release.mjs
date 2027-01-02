@@ -6,7 +6,16 @@ import { assess } from '../core/index.mjs';
  * The verdict of what a history file holds: `cells` are only the values that changed, and a
  * budget applies to every value of `components`.
  */
-export function judgeStored({ components, cells, metrics, budgets, accepted, version }) {
+export function judgeStored({
+	components,
+	cells,
+	metrics,
+	budgets,
+	budgetLine,
+	toolchain,
+	accepted,
+	version
+}) {
 	const verdict = assess({
 		cells: cells.filter((cell) => cell.status !== 'over-budget'),
 		metrics,
@@ -21,7 +30,8 @@ export function judgeStored({ components, cells, metrics, budgets, accepted, ver
 				return head == null ? [] : [{ component, metric: metric.id, head, status: 'info' }];
 			})
 	);
-	verdict.failures.push(...assess({ cells: measured, metrics, budgets, version }).failures);
+	const limited = assess({ cells: measured, metrics, budgets, budgetLine, toolchain, version });
+	verdict.failures.push(...limited.failures);
 	if (verdict.failures.length) verdict.status = 'fail';
 	return verdict;
 }
@@ -30,7 +40,15 @@ export function judgeStored({ components, cells, metrics, budgets, accepted, ver
  * Returns `{ ok, reasons, verdict }`. `history` is the file of the version, or null.
  * The verdict is judged again against the current budgets and accepted regressions.
  */
-export function releaseCheck({ history, version, sourceTree, metrics, budgets, accepted }) {
+export function releaseCheck({
+	history,
+	version,
+	sourceTree,
+	metrics,
+	budgets,
+	budgetLine,
+	accepted
+}) {
 	if (!history) {
 		return { ok: false, reasons: [`bench/history/${version}.json does not exist`], verdict: null };
 	}
@@ -54,11 +72,15 @@ export function releaseCheck({ history, version, sourceTree, metrics, budgets, a
 		cells: stored.cells,
 		metrics,
 		budgets,
+		budgetLine,
+		toolchain: history.toolchain,
 		accepted,
 		version
 	});
-	if (verdict.failures.length) {
-		reasons.push(`${verdict.failures.length} regression(s) that are not accepted`);
+	const stale = verdict.failures.filter((cell) => cell.status === 'stale-budgets').length;
+	if (stale) reasons.push('the budgets are of another toolchain');
+	if (verdict.failures.length > stale) {
+		reasons.push(`${verdict.failures.length - stale} regression(s) that are not accepted`);
 	}
 	return {
 		ok: reasons.length === 0,

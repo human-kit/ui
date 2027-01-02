@@ -120,6 +120,22 @@ has a column "best so far": the lowest value of each component in the history, i
 the distance of the latest version. `report.md` lists the components that are above it by more
 than the weight rule. Budgets are how the owner stops this growth.
 
+## A new toolchain
+
+A new major version of Vite or of Svelte changes the weight of every component with no change in
+the library.
+
+- The gate builds both sides in one run with one toolchain, thus the new toolchain changes both.
+- A history file keeps its toolchain. Across a break the report compares nothing: a dark line
+  marks it, and "best so far" starts again there. A history file never holds the values of two
+  toolchains.
+- Budgets are bytes of one toolchain (`$toolchain` in `budgets.json`). On another one every run
+  fails until the owner sets them again, from a result of the new toolchain, with `--raise`.
+
+To compare old versions on the new toolchain, measure them again into an empty folder
+(`backfill --history <folder>`), and replace the files of `history/` with the result. The files
+of releases lose their verdicts, which stay in git.
+
 ## History and releases
 
 `history/<version>.json` has one line for each component, and the verdict against the version

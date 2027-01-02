@@ -9,13 +9,17 @@ import { createRequire } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
-import { build } from 'vite';
+import { build, version as viteVersion } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { BENCH, DEMOS, PACKAGE_DIR, ROOT, slashes } from './paths.mjs';
 import { exportTarget } from './subject.mjs';
 import { isLibrary, stubPlugin } from './stub-plugin.mjs';
 
 const ENTRY = '\0bench-entry.js';
+
+// Vite 8 bundles with Rolldown, which has other names for two options.
+const ROLLDOWN = Number(viteVersion.split('.')[0]) >= 8;
+const oneChunk = ROLLDOWN ? { codeSplitting: false } : { inlineDynamicImports: true };
 
 // Old versions declare dependencies that the current one does not. They come from the
 // repository, so that every version is built with the same ones.
@@ -122,14 +126,15 @@ export async function bundle({ subject, code, stub = false, server = false }) {
 		ssr: server ? { noExternal: true } : {},
 		build: {
 			write: false,
-			minify: 'esbuild',
+			// The minifier of the bundler, which is what an application gets by default.
+			minify: true,
 			target: 'es2022',
 			modulePreload: false,
 			reportCompressedSize: false,
 			ssr: server ? true : false,
-			rollupOptions: {
+			[ROLLDOWN ? 'rolldownOptions' : 'rollupOptions']: {
 				input: ENTRY,
-				output: { inlineDynamicImports: true, format: 'es' }
+				output: { ...oneChunk, format: 'es' }
 			}
 		}
 	});

@@ -20,14 +20,17 @@ import {
 	isStable,
 	judge,
 	listHistory,
+	loadBudgetLine,
 	loadBudgets,
 	median,
 	mergeHistory,
 	parseSlack,
 	proposeBudgets,
 	readHistory,
+	sameLine,
 	serializeBudgets,
 	serializeHistory,
+	toolchainLine,
 	verdictMarkdown,
 	writeHistory
 } from './core/index.mjs';
@@ -157,7 +160,7 @@ async function compare() {
 		await session.close();
 	}
 
-	const verdict = assess({ cells, metrics, ...limits(), version });
+	const verdict = assess({ cells, metrics, ...limits(), version, toolchain: toolchain() });
 	const markdown = verdictMarkdown(
 		{ ...verdict, version, against: base.version },
 		metrics,
@@ -220,6 +223,7 @@ function merge() {
 		cells,
 		metrics,
 		...limits(),
+		toolchain: first.toolchain,
 		version: first.version
 	});
 	const history = {
@@ -293,6 +297,12 @@ function recomputeVerdicts(dir) {
 		const history = readHistory(dir, versions[i]);
 		if (history.verdict && !history.verdict.fromHistory) continue;
 		const previous = readHistory(dir, versions[i - 1]);
+		if (!sameLine(toolchainLine(previous.toolchain), toolchainLine(history.toolchain))) {
+			const against = previous.version;
+			history.verdict = { against, status: 'not compared', fromHistory: true, cells: [] };
+			writeHistory(dir, history);
+			continue;
+		}
 		const cells = [];
 		for (const [name, entry] of Object.entries(history.components)) {
 			const before = previous.components[name];
@@ -329,6 +339,13 @@ async function backfill() {
 			const history = readHistory(dir, version) ?? emptyHistory(version);
 			const todo = pending(history, names, groups);
 			if (!todo.length) continue;
+			// Said before the measurement, which takes long.
+			const [was, now] = [history.toolchain, toolchain()].map((t) => toolchainLine(t));
+			if (!options.force && Object.keys(history.components).length && !sameLine(was, now)) {
+				throw new Error(
+					`${version} was measured with ${was}, and this is ${now}: pass --force with all its groups, or an empty --history`
+				);
+			}
 			const started = Date.now();
 			const subject = resolveSubject(`npm:${version}`);
 			const result = await session.measure({
@@ -394,12 +411,15 @@ function budgets() {
 		: JSON.parse(readFileSync(options.from, 'utf8'));
 	if (!source?.components) throw new Error(`there is no result in ${options.from}`);
 	const file = join(BENCH, 'budgets.json');
+	const line = toolchainLine(source.toolchain);
 	const result = proposeBudgets({
 		components: source.components,
 		metrics,
 		budgets: loadBudgets(file),
 		slack: parseSlack(options.slack),
-		raise: options.raise
+		raise: options.raise,
+		line,
+		budgetLine: loadBudgetLine(file)
 	});
 
 	console.log(`Budgets of ${result.metric} in bytes, from ${options.from} plus ${options.slack}\n`);
@@ -422,7 +442,7 @@ function budgets() {
 		log('\nNothing was written. --write writes bench/budgets.json.');
 		return;
 	}
-	writeFileSync(file, serializeBudgets(result.budgets, './budgets.schema.json'));
+	writeFileSync(file, serializeBudgets(result.budgets, './budgets.schema.json', line));
 	log(`\n${relative(ROOT, file)} written`);
 }
 
