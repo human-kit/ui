@@ -76,15 +76,15 @@ const range = (from: number, to: number) =>
  */
 export class MessageListState implements MessageListContext {
 	/** The list follows the latest message. */
-	atBottom = $state(true);
-	unread = $state(0);
+	atBottom = $state.raw(true);
+	unread = $state.raw(0);
 	firstUnreadKey = $state.raw<MessageKey>();
 	/** Written only when another message gets to the top edge. */
 	firstVisibleKey = $state.raw<MessageKey>();
 	/** Whether there is a `#load`, for the page: `#sync` runs in a derived, and it can write no signal. */
-	loading = $state(false);
+	loading = $state.raw(false);
 	/** Changes when `view` must run again for another reason than new messages. */
-	#version = $state(0);
+	#version = $state.raw(0);
 
 	options!: MessageListOptions;
 	viewport: HTMLElement | null = null;
@@ -123,7 +123,8 @@ export class MessageListState implements MessageListContext {
 	#top = 0;
 	#topEdge = 0;
 	/** The line at the top edge, inside that row, while the list does not follow. */
-	#line: (ReadingLine & { edge: number }) | null = null;
+	#line: ReadingLine | null = null;
+	#lineEdge = 0;
 	/** The list is not displayed, as in a tab that is closed. */
 	#hidden = false;
 	/** The width of the viewport at its last measure. */
@@ -252,6 +253,7 @@ export class MessageListState implements MessageListContext {
 		// its history.
 		const isLive = before.length ? !this.#isOther : this.#isLive && count <= 2;
 		this.#appended = isLive ? range(end, count) : [];
+		for (const index of this.#appended) this.#arriving.add(keys[index]);
 		// A message that goes away while older ones load is not their arrival.
 		if (keys[0] !== before[0]) this.#load = null;
 
@@ -414,7 +416,7 @@ export class MessageListState implements MessageListContext {
 	 * would play the enter backwards first.
 	 */
 	arrives(index: number) {
-		return this.#appended.includes(index) || this.#arriving.has(this.#keys[index]);
+		return this.#arriving.has(this.#keys[index]);
 	}
 
 	/** Follows the enter of a new message, and ends its state. */
@@ -453,9 +455,9 @@ export class MessageListState implements MessageListContext {
 				this.#scrollPadding = [pixels(style.scrollPaddingTop), pixels(style.scrollPaddingBottom)];
 				continue;
 			}
-			const index = this.#rows.get(target)?.index;
-			const key = index === undefined ? undefined : this.#keys[index];
-			if (index === undefined || key === undefined || !target.isConnected) continue;
+			const index = this.#indexOf(target);
+			const key = this.#keys[index];
+			if (key === undefined || !target.isConnected) continue;
 			const height = borderBoxSize[0].blockSize;
 			const change = height - this.#heights[index];
 			this.#total += change;
@@ -547,16 +549,18 @@ export class MessageListState implements MessageListContext {
 		if (target && target.index >= 0 && performance.now() < target.until) {
 			return this.#jump(this.#place(target));
 		}
-		const line = this.#line && this.#edgeOfLine(this.#line);
-		const moved = line === null ? this.#edge(this.#top) - this.#topEdge : line - this.#line!.edge;
+		const edge = this.#edgeOfLine();
+		const moved =
+			(edge === null ? this.#edge(this.#top) - this.#topEdge : edge - this.#lineEdge) +
+			(turned ?? 0);
 		if (this.atBottom && !this.#held) {
 			// The end can be near and not in view. New content would push it away.
 			if (this.#distance && this.#distance <= this.#threshold) this.#jump(0);
 			else this.#locate();
-		} else if (Math.abs(moved + (turned ?? 0)) >= 0.5 && this.viewport) {
+		} else if (Math.abs(moved) >= 0.5 && this.viewport) {
 			// With a new width, the browser can have clamped the position already.
 			const from = turned === undefined ? this.#read(this.#distance) : this.#distance;
-			this.#jump(from + moved + (turned ?? 0));
+			this.#jump(from + moved);
 			// The end is not in view now, thus the list tells that there is more below.
 			if (
 				this.atBottom &&
@@ -578,31 +582,29 @@ export class MessageListState implements MessageListContext {
 		[this.#top, this.#topEdge] = this.#rowAt(this.#distance + this.#height);
 		this.firstVisibleKey = this.#keys[this.#top];
 		// While the list follows, the end stays in place: a stream then costs no read of the page.
-		this.#line = !this.atBottom || this.#held ? this.#findLine(this.#top) : null;
+		this.#line = !this.atBottom || this.#held ? this.#findLine() : null;
+		const edge = this.#edgeOfLine();
+		if (edge === null) this.#line = null;
+		else this.#lineEdge = edge;
 	}
 
-	#findLine(index: number) {
+	#findLine() {
 		const viewport = this.viewport;
+		const row = this.#rowElement(this.#top);
 		// A row above the joint has no place yet: the row at the joint can have lost the line with its
 		// date, and its height is the old one until the next measure. The top edge stays then. The
 		// rows can be in the page before that measure.
-		if (!viewport || index < this.#joint) return null;
+		if (!viewport || !row || this.#top < this.#joint) return null;
 		const top = viewport.getBoundingClientRect().top + viewport.clientTop;
-		for (const [element, row] of this.#rows) {
-			if (row.index !== index) continue;
-			const line = findReadingLine(element, top, this.#line);
-			const edge = line && this.#edgeOfLine(line);
-			return line && edge !== null ? { ...line, edge } : null;
-		}
-		return null;
+		return findReadingLine(row, top, this.#line);
 	}
 
-	/** The distance of a line from the end of the scroll, or `null` when it left the page. */
-	#edgeOfLine(line: ReadingLine): number | null {
-		const index = this.#rows.get(line.row)?.index;
-		const below = index === undefined ? null : heightBelow(line);
+	/** The distance of `#line` from the end of the scroll, or `null` when it left the page. */
+	#edgeOfLine(): number | null {
+		const index = this.#line ? this.#indexOf(this.#line.row) : -1;
+		const below = index < 0 ? null : heightBelow(this.#line!);
 		// The rows after this one come from their heights: a change in this row does not count.
-		return below === null ? null : this.#edge(index! + 1) + below;
+		return below === null ? null : this.#edge(index + 1) + below;
 	}
 
 	#follow(on: boolean) {
@@ -681,8 +683,6 @@ export class MessageListState implements MessageListContext {
 		}
 		this.#see(this.atBottom ? items.length : this.#unseen);
 		this.firstUnreadKey = this.#keys[this.#firstUnread];
-		for (const index of appended) this.#arriving.add(this.#keys[index]);
-		if (appended.length) for (const [element, row] of this.#rows) this.#enter(element, row);
 		// A smooth scroll to the end brings the last rows later. A message that is far from the view
 		// does not enter when the user scrolls to it.
 		if (!this.atBottom) this.#arriving.clear();
@@ -842,18 +842,23 @@ export class MessageListState implements MessageListContext {
 
 	// --- The user -------------------------------------------------------------
 
+	#indexOf(row: Element): number {
+		return this.#rows.get(row)?.index ?? -1;
+	}
+
+	#rowElement(index: number): Element | undefined {
+		for (const row of this.#rows.keys()) if (this.#indexOf(row) === index) return row;
+	}
+
 	/** The index of the row that holds a node of the page, or -1. */
 	#rowOf(node: Node | null): number {
 		const element = node instanceof Element ? node : node?.parentElement;
 		const row = element?.closest('[data-message-list-row]');
-		return (row && this.#rows.get(row)?.index) ?? -1;
+		return row ? this.#indexOf(row) : -1;
 	}
 
-	#itemElement(index: number): HTMLElement | null {
-		for (const [element, row] of this.#rows) {
-			if (row.index === index) return element.querySelector('[data-message-list-item]');
-		}
-		return null;
+	#itemElement(index: number) {
+		return this.#rowElement(index)?.querySelector<HTMLElement>('[data-message-list-item]');
 	}
 
 	/**

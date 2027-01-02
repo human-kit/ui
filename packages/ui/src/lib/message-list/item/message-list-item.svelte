@@ -20,8 +20,8 @@
 
 	const row = useMessageListRow('MessageList.Item');
 
-	let focused = $state(false);
-	let focusVisible = $state(false);
+	let focused = $state.raw(false);
+	let focusVisible = $state.raw(false);
 	let stopFocusVisible: (() => void) | undefined;
 </script>
 

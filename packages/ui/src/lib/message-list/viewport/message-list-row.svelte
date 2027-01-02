@@ -21,8 +21,8 @@
 
 	let element: HTMLElement;
 	const own = $derived(list.isOwn(item));
-	let starting = $state(untrack(() => list.arrives(index)));
-	let entering = $state(untrack(() => starting));
+	let starting = $state.raw(untrack(() => list.arrives(index)));
+	let entering = $state.raw(untrack(() => starting));
 	const row = {
 		get index() {
 			return index;

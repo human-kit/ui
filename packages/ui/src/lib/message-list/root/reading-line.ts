@@ -7,11 +7,12 @@
  */
 export type ReadingLine = { row: Element; node: Element | Text; offset: number };
 
-function rectOf(node: Element | Text, offset: number): DOMRect {
+/** The box of an element, or of the characters of a text from `offset` to `end`. */
+function rectOf(node: Element | Text, offset: number, end = offset + 1): DOMRect {
 	if (node instanceof Element) return node.getBoundingClientRect();
 	const range = node.ownerDocument.createRange();
 	range.setStart(node, Math.min(offset, node.length - 1));
-	range.setEnd(node, Math.min(offset + 1, node.length));
+	range.setEnd(node, Math.min(end, node.length));
 	return range.getBoundingClientRect();
 }
 
@@ -36,9 +37,7 @@ function search(row: Element, element: Element, top: number): ReadingLine | null
 	for (const node of element.childNodes) {
 		if (node instanceof Text) {
 			if (!node.data.trim()) continue;
-			const range = node.ownerDocument.createRange();
-			range.selectNodeContents(node);
-			if (range.getBoundingClientRect().bottom <= top + 1) continue;
+			if (rectOf(node, 0, node.length).bottom <= top + 1) continue;
 			return { row, node, offset: characterAt(node, top) };
 		}
 		if (!(node instanceof Element)) continue;
