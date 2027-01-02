@@ -126,7 +126,8 @@ export function mergeHistory(base, patch) {
 			if (!entry.errors?.[group]) delete errors[group];
 		}
 		merged.components[name] = {
-			values: sorted({ ...old.values, ...entry.values }),
+			// The old order stays: merging a file with itself must not rewrite its lines.
+			values: { ...old.values, ...entry.values },
 			...(Object.keys(errors).length ? { errors } : {})
 		};
 	}

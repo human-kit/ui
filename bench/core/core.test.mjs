@@ -26,6 +26,7 @@ import {
 	reportHtml,
 	reportMarkdown,
 	serializeBudgets,
+	serializeHistory,
 	verdictMarkdown,
 	writeHistory
 } from './index.mjs';
@@ -225,6 +226,11 @@ test('history is written, read, merged and listed by version', () => {
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+test('merging a history with itself changes no line', () => {
+	const history = release('1.0.0', { 'weight.gzip': 1, 'dom.elements': 2 });
+	assert.equal(serializeHistory(mergeHistory(history, history)), serializeHistory(history));
 });
 
 test('merge clears the error of a group that now has values', () => {
