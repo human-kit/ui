@@ -53,7 +53,16 @@ export function buildCells(names, groups, base, head) {
 				}
 			];
 		}
-		return groups.flatMap((group) => cellsOfGroup(name, group, base[name], head[name]));
+		const cells = groups.flatMap((group) => cellsOfGroup(name, group, base[name], head[name]));
+		// A component that is not on the base at all is new. One that only lacks a part of what
+		// its demo uses is not compared, and that must be visible.
+		const { absent } = base[name];
+		if (absent && !absent.startsWith('no export')) {
+			const metric = firstOf(groups[0]);
+			const error = `not compared: the base build has ${absent}`;
+			cells.push({ component: name, metric, status: 'missing', base: null, head: null, error });
+		}
+		return cells;
 	});
 }
 

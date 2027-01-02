@@ -123,6 +123,20 @@ test('cells: absent, new, broken and measured components', () => {
 	);
 });
 
+test('a demo that the base cannot run is a visible warning, not a new component', () => {
+	const cells = buildCells(
+		['a'],
+		['weight'],
+		{ a: { absent: 'no Thing.Part' } },
+		{ a: entry({ 'weight.gzip': 500 }) }
+	);
+	assert.deepEqual(
+		cells.map((cell) => cell.status),
+		['new', 'missing']
+	);
+	assert.match(notable(cells)[0].error, /no Thing\.Part/);
+});
+
 test('a slower timing fails only when a second measurement agrees', () => {
 	const timing = (ms) =>
 		entry({}, { samples: { 'cpu.mount': Array.from({ length: 7 }, (_, i) => ms + i / 10) } });
