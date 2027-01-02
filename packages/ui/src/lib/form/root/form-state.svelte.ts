@@ -63,6 +63,8 @@ export class FormState implements FormHost {
 	#blurred: FormField | null = null;
 	// The number of changes, and of answers of the schema: an old answer has an old number.
 	#changes = 0;
+	// The number of resets: a submit that waits for its validation ends with the values it had.
+	#resets = 0;
 	#schemaRun = 0;
 	#output: unknown;
 
@@ -302,10 +304,12 @@ export class FormState implements FormHost {
 		stop();
 		this.validating = true;
 		const changes = this.#changes;
+		const resets = this.#resets;
+		const isReset = () => resets !== this.#resets;
 		void result
-			.finally(() => (this.validating = false))
+			.finally(() => isReset() || (this.validating = false))
 			.then((valid) => {
-				if (!form.isConnected) return;
+				if (isReset() || !form.isConnected) return;
 				// A value that changed in the meantime is validated again.
 				const passed = changes === this.#changes;
 				if (passed && !this.#allow(valid)) return;
@@ -352,8 +356,9 @@ export class FormState implements FormHost {
 		// later can still stop it.
 		setTimeout(() => {
 			if (!event.defaultPrevented) {
-				this.#waiting = this.submitted = false;
+				this.#waiting = this.submitted = this.validating = false;
 				this.#schemaRun++;
+				this.#resets++;
 				this.#rest = NONE;
 				// The fields hear of the first values, which are no change of the user.
 				flushSync();

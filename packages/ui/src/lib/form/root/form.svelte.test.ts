@@ -366,6 +366,27 @@ describe('Form, reset', () => {
 		expect(document.querySelectorAll('[data-dirty],[data-touched],[data-invalid]')).toHaveLength(0);
 		expect(new FormData(form()).get('terms')).toBeNull();
 	});
+
+	it('ends a submit that waits for its validation', async () => {
+		const releases: ((issues: Issue[]) => void)[] = [];
+		const schema = schemaOf(() => new Promise((resolve) => releases.push(resolve)));
+		const { onSubmit } = await setup({ schema });
+		await fill();
+		await press('Save');
+		expect(text('state')).toBe('validating');
+		await press('Reset');
+		await expect.poll(() => text('state')).toBe('idle');
+
+		await fill();
+		await press('Save');
+		releases[0]([]);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(text('state')).toBe('validating');
+		expect(onSubmit).not.toHaveBeenCalled();
+		releases.at(-1)!([]);
+		await expect.poll(() => onSubmit.mock.calls.length).toBe(1);
+		expect(onSubmit.mock.calls[0][0].values).toMatchObject({ email: 'ada@example.com' });
+	});
 });
 
 describe('Form, rows', () => {
