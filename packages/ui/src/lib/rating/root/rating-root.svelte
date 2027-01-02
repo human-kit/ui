@@ -207,8 +207,13 @@
 		});
 	});
 
+	/** Whether the user cannot change the value. An item is no native control for a fieldset. */
+	function isLocked() {
+		return disabled || readonly || !!rootRef?.closest('fieldset:disabled');
+	}
+
 	function setValue(nextRaw: number, details: RatingChangeDetails): boolean {
-		if (disabled || readonly) return false;
+		if (isLocked()) return false;
 		const next = snapRatingValue(nextRaw, resolvedCount, resolvedPrecision);
 		if (next === currentValue) return false;
 		if (!controlledValue) {
@@ -332,7 +337,7 @@
 	}
 
 	function pressItem(itemValue: number, event: PointerEvent) {
-		if (disabled || readonly || event.button !== 0) return;
+		if (isLocked() || event.button !== 0) return;
 		const target = event.currentTarget;
 		if (!(target instanceof HTMLElement)) return;
 		// A press while a drag is open means its release never came.
@@ -481,7 +486,7 @@
 	});
 
 	function setHoverValue(next: number | null) {
-		if (disabled || readonly) return;
+		if (isLocked()) return;
 		hoverValue = next;
 	}
 
