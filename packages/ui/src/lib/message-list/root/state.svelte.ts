@@ -703,8 +703,9 @@ export class MessageListState implements MessageListContext {
 		for (const index of indexes) {
 			const item = items[index];
 			if (item === undefined || this.isOwn(item)) continue;
-			let text = getAnnouncement ? getAnnouncement(item) : this.#itemElement(index)?.innerText;
-			text = text?.replace(/\s+/g, ' ').trim();
+			let text = (getAnnouncement ? getAnnouncement(item) : this.#itemElement(index)?.innerText)
+				?.replace(/\s+/g, ' ')
+				.trim();
 			if (!text) continue;
 			if (text.length > MAX_ANNOUNCEMENT) {
 				text = `${text.slice(0, MAX_ANNOUNCEMENT).replace(/\s\S*$/, '')}…`;
