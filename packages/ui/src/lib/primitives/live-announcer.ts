@@ -19,24 +19,22 @@ const regions = new WeakMap<Document, HTMLElement>();
 // The last message of each document, which a clear can take back before its first write.
 const latest = new WeakMap<Document, string>();
 
-function regionOf(ownerDocument: Document): { region: HTMLElement; isNew: boolean } {
-	const existing = regions.get(ownerDocument);
-	if (existing?.isConnected) return { region: existing, isNew: false };
-
+function createRegion(ownerDocument: Document): HTMLElement {
 	const region = ownerDocument.createElement('div');
-	region.setAttribute(REGION_ATTRIBUTE, '');
-	region.setAttribute('role', 'status');
-	region.setAttribute('aria-live', 'polite');
-	region.setAttribute('aria-atomic', 'true');
-	// Fixed, not absolute: an absolute element inside a scroll container made Chrome promote the
-	// content around it to its own layer, which blurred its text (see `visuallyHiddenStyle`).
-	region.setAttribute(
-		'style',
-		'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;'
-	);
+	const attributes = {
+		[REGION_ATTRIBUTE]: '',
+		role: 'status',
+		'aria-live': 'polite',
+		'aria-atomic': 'true',
+		// Fixed, not absolute: an absolute element inside a scroll container made Chrome promote the
+		// content around it to its own layer, which blurred its text (see `visuallyHiddenStyle`).
+		style:
+			'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;'
+	};
+	for (const [name, value] of Object.entries(attributes)) region.setAttribute(name, value);
 	ownerDocument.body.append(region);
 	regions.set(ownerDocument, region);
-	return { region, isNew: true };
+	return region;
 }
 
 function write(region: HTMLElement, message: string) {
@@ -53,15 +51,13 @@ export function announcePolite(message: string, ownerDocument?: Document | null)
 	if (!doc?.body) return;
 
 	latest.set(doc, message);
-	const { region, isNew } = regionOf(doc);
-	if (isNew) {
-		setTimeout(() => {
-			const current = latest.get(doc);
-			if (current) write(region, current);
-		}, FIRST_MESSAGE_DELAY_MS);
-	} else {
-		write(region, message);
-	}
+	const existing = regions.get(doc);
+	if (existing?.isConnected) return write(existing, message);
+	const region = createRegion(doc);
+	setTimeout(() => {
+		const current = latest.get(doc);
+		if (current) write(region, current);
+	}, FIRST_MESSAGE_DELAY_MS);
 }
 
 /**
