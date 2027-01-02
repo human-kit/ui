@@ -128,7 +128,8 @@ select,input[type=search]{font:inherit;padding:4px 8px;border:1px solid #bbb;bor
 table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 th,td{padding:4px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;background:#fff}
 thead th{position:sticky;top:0;z-index:2;font-weight:600;border-bottom-color:#bbb}
-th.name{position:sticky;left:0;z-index:1;text-align:left;font-weight:500}
+th.name{position:sticky;left:0;z-index:1;text-align:left;font-weight:500;border-right:1px solid var(--line)}
+th.name div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 thead th.name{z-index:3}
 td.worse{background:var(--worse-bg)}td.better{background:var(--better-bg)}
 td small{display:block;font-size:11px;color:var(--ink-2)}
@@ -189,7 +190,7 @@ function client() {
 		const table = document.getElementById('grid');
 		table.replaceChildren();
 		const head = table.createTHead().insertRow();
-		head.append(el('th', 'component', 'name'), el('th', 'trend'));
+		head.append(el('th', 'component and trend', 'name'));
 		data.versions.forEach((v, i) =>
 			head.append(el('th', v, data.toolchainChanged[i] ? 'toolchain' : ''))
 		);
@@ -199,8 +200,12 @@ function client() {
 			if (query && !component.toLowerCase().includes(query)) continue;
 			if (only.checked && !cells.some((c) => c && c[3] === 'w')) continue;
 			const row = body.insertRow();
-			row.append(el('th', component, 'name'));
-			row.insertCell().append(spark(cells));
+			// The trend is in the column that stays in view: the versions scroll sideways.
+			const name = el('th', null, 'name');
+			const both = el('div');
+			both.append(el('span', component), spark(cells));
+			name.append(both);
+			row.append(name);
 			cells.forEach((c, i) => {
 				const td = row.insertCell();
 				if (data.toolchainChanged[i]) td.style.borderLeft = '2px solid #888';
@@ -293,7 +298,7 @@ export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
 </head>
 <body>
 <h1>${escapeHtml(title)}</h1>
-<p>Each cell is a version and its change against the previous version that has the value. Red with ▲ is worse, blue with ▼ is better. A dot means the version does not have the component. A double line marks a change of toolchain. The change of a timing is read relative to the calibration, and it is only indicative: the two versions did not run together.</p>
+<p>Each cell is a version and its change against the previous version that has the value. Red with ▲ is worse, blue with ▼ is better. A dot means the version does not have the component. A dark line marks a change of toolchain. The change of a timing is read relative to the calibration, and it is only indicative: the two versions did not run together.</p>
 <div class="filters">
 <label>Metric <select id="metric">${used.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`).join('')}</select></label>
 <label><input type="checkbox" id="only"> Only components with a regression</label>
