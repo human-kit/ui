@@ -136,6 +136,15 @@ test('a slower timing fails only when a second measurement agrees', () => {
 	assert.equal(confirm(first, measure(20))[0].status, 'warn');
 });
 
+test('a leak also needs a second measurement', () => {
+	const leak = (nodes) => entry({ 'leak.nodes': nodes });
+	const measure = (after) => buildCells(['a'], ['leak'], { a: leak(0) }, { a: leak(after) });
+	const first = measure(40);
+	assert.deepEqual([...suspects(first).keys()], ['leak']);
+	assert.equal(confirm(first, measure(40))[0].status, 'fail');
+	assert.equal(confirm(first, measure(0))[0].status, 'warn');
+});
+
 const historyWith = (verdict, values = {}) => ({
 	version: '2.0.0',
 	components: { button: { values } },

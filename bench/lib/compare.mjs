@@ -57,21 +57,30 @@ export function buildCells(names, groups, base, head) {
 	});
 }
 
-/** The components and groups with a timing that looks worse. */
+const groupOf = (cell) => cell.metric.split('.')[0];
+// A leak is read once from the heap and the counters of the page: it is measured again too.
+const doubtful = (cell) =>
+	cell.status === 'suspect' || (cell.status === 'fail' && groupOf(cell) === 'leak');
+
+/** The components and groups to measure a second time before they can fail. */
 export function suspects(cells) {
 	const found = new Map();
-	for (const cell of cells.filter((c) => c.status === 'suspect')) {
-		const group = cell.metric.split('.')[0];
+	for (const cell of cells.filter(doubtful)) {
+		const group = groupOf(cell);
 		if (!found.has(group)) found.set(group, new Set());
 		found.get(group).add(cell.component);
 	}
 	return found;
 }
 
-/** Replaces each suspect with the result of `second`, the cells of the second measurement. */
+/** Decides each doubtful cell with `second`, the cells of the second measurement. */
 export function confirm(cells, second) {
 	const again = new Map(second.map((cell) => [`${cell.component} ${cell.metric}`, cell]));
-	return cells.map((cell) => confirmSuspect(cell, again.get(`${cell.component} ${cell.metric}`)));
+	return cells.map((cell) => {
+		const rerun = again.get(`${cell.component} ${cell.metric}`);
+		if (cell.status !== 'fail' || !doubtful(cell)) return confirmSuspect(cell, rerun);
+		return rerun?.status === 'fail' ? rerun : { ...cell, status: 'warn' };
+	});
 }
 
 /** The cells worth keeping: the ones that say something changed or could not be measured. */
