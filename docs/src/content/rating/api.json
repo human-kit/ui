@@ -66,7 +66,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "true",
-					"description": "A press on the item of the current value puts the value back to 0. `Delete` and `Backspace`\ndo the same. The default is on."
+					"description": "A tap on the item of the current value puts the value back to 0, at the release. A drag\nfrom that item moves the value and does not clear it. `Delete` and `Backspace` clear the\nvalue too. The default is on."
 				},
 				{
 					"name": "disabled",
@@ -163,7 +163,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -225,7 +225,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the label."
 				}
 			],
@@ -299,14 +299,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the item."
 				},
 				{
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],

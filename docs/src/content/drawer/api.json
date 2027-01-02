@@ -114,7 +114,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The reference to the trigger element. Set it in your own code, or let Drawer.Trigger set it."
 				},
 				{
@@ -149,7 +149,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				},
 				{
@@ -495,7 +495,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],

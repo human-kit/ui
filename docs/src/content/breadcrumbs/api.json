@@ -51,7 +51,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The `<nav>` element. Use `bind:element` to read it."
 				}
 			],
@@ -88,7 +88,7 @@
 					"name": "element",
 					"type": "HTMLOListElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The `<ol>` element. Use `bind:element` to read it."
 				}
 			],
@@ -121,7 +121,7 @@
 					"name": "element",
 					"type": "HTMLLIElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The `<li>` element. Use `bind:element` to read it."
 				}
 			],
@@ -175,7 +175,7 @@
 					"name": "element",
 					"type": "HTMLAnchorElement | HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The `<a>` element, or the `<span>` without an `href`. Use `bind:element` to read it."
 				}
 			],
@@ -241,7 +241,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button element, while the trail is folded. Use `bind:element` to read it."
 				}
 			],
@@ -278,7 +278,7 @@
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The `<span>` element. Use `bind:element` to read it."
 				}
 			],

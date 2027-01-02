@@ -49,6 +49,8 @@ const KIND_WEIGHT: Record<SearchRecord['kind'], number> = {
  */
 const PROP_NAME = /^[a-z]+[A-Z]\w*$/;
 const PROP_NAME_API_WEIGHT = 4;
+/** `Button.Root` goes before the buttons of the other components, which take the same prop from it. */
+const PROP_NAME_BASE_WEIGHT = 5;
 
 const KIND_LABEL: Record<SearchRecord['kind'], string> = {
 	component: 'Components',
@@ -61,7 +63,7 @@ export function createIndex(records: SearchRecord[]): MiniSearch<SearchRecord> {
 	const index = new MiniSearch<SearchRecord>({
 		idField: 'id',
 		fields: ['page', 'heading', 'text'],
-		storeFields: ['slug', 'page', 'group', 'heading', 'hash', 'kind']
+		storeFields: ['slug', 'page', 'group', 'heading', 'hash', 'kind', 'base']
 	});
 	index.addAll(records);
 	return index;
@@ -86,7 +88,9 @@ export function searchIndex(index: MiniSearch<SearchRecord>, query: string): Sea
 			combineWith: 'AND',
 			boostDocument: (_id, _term, stored) =>
 				isPropName && stored?.kind === 'api'
-					? PROP_NAME_API_WEIGHT
+					? stored.base
+						? PROP_NAME_BASE_WEIGHT
+						: PROP_NAME_API_WEIGHT
 					: (KIND_WEIGHT[stored?.kind as SearchRecord['kind']] ?? 1)
 		})
 		.slice(0, RESULT_LIMIT)

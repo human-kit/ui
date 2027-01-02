@@ -118,6 +118,7 @@ function apiRecords(slug: string, page: string, group: string | null, api: Compo
 			// The id <ApiReference> gives each part's heading.
 			hash: `api-${part.name.toLowerCase()}`,
 			kind: 'api',
+			...(api.parts.length === 1 && { base: true }),
 			text
 		};
 	});

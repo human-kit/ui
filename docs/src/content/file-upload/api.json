@@ -14,14 +14,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[FileUploadContext]>",
 					"required": false,
 					"default": null,
 					"description": "The parts. The snippet receives the state."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLDivElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -179,10 +179,17 @@
 			"props": [
 				{
 					"name": "children",
-					"type": "Snippet<[DropzoneRenderState]>",
+					"type": "Snippet<[DropzoneRenderState]> | Snippet",
 					"required": false,
 					"default": null,
 					"description": "The content. The snippet receives `dragging`."
+				},
+				{
+					"name": "class",
+					"type": "ClassValue",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
 				},
 				{
 					"name": "disabled",
@@ -192,17 +199,10 @@
 					"description": "Disables the surface."
 				},
 				{
-					"name": "class",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The CSS class names of the element."
-				},
-				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				}
 			],
@@ -256,18 +256,11 @@
 					"description": "Opens the camera of a phone: `environment` for the back one, `user` for the front one."
 				},
 				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"default": "false",
-					"description": "Disables the button."
-				},
-				{
 					"name": "children",
-					"type": "Snippet",
+					"type": "Snippet<[ButtonRenderState]> | Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content."
+					"description": "The content. As a snippet with one argument, it receives the live render state: hovered,\npressed, focused, and pending."
 				},
 				{
 					"name": "class",
@@ -277,11 +270,39 @@
 					"description": "The CSS class names of the element."
 				},
 				{
+					"name": "pending",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the button focusable, but stops the activation. It announces the pending state politely."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
-					"description": "A bindable reference to the element."
+					"default": null,
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "pressed",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the pressed state that the component holds."
 				}
 			],
 			"dataAttributes": [
@@ -313,7 +334,7 @@
 					"name": "element",
 					"type": "HTMLUListElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				}
 			],
@@ -337,14 +358,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet",
 					"required": false,
 					"default": null,
 					"description": "The parts of the file."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLLIElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -425,14 +446,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[{ status: UploadStatus; progress: number | null; text: string }]>",
 					"required": false,
 					"default": null,
 					"description": "Draws the status."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLSpanElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -462,14 +483,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[number | null]>",
 					"required": false,
 					"default": null,
 					"description": "The bar. The progress is from 0 to 1, or `null` when nobody knows it."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLDivElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -492,7 +513,7 @@
 			"props": [
 				{
 					"name": "children",
-					"type": "Snippet",
+					"type": "Snippet<[ButtonRenderState]> | Snippet",
 					"required": false,
 					"default": null,
 					"description": "The content. The name comes from the component."
@@ -505,11 +526,39 @@
 					"description": "The CSS class names of the element."
 				},
 				{
+					"name": "pending",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the button focusable, but stops the activation. It announces the pending state politely."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
-					"description": "A bindable reference to the element."
+					"default": null,
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "pressed",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the pressed state that the component holds."
 				}
 			],
 			"dataAttributes": [
@@ -525,7 +574,7 @@
 			"props": [
 				{
 					"name": "children",
-					"type": "Snippet",
+					"type": "Snippet<[ButtonRenderState]> | Snippet",
 					"required": false,
 					"default": null,
 					"description": "The content. The name comes from the component."
@@ -538,11 +587,39 @@
 					"description": "The CSS class names of the element."
 				},
 				{
+					"name": "pending",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the button focusable, but stops the activation. It announces the pending state politely."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
-					"description": "A bindable reference to the element."
+					"default": null,
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "pressed",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the pressed state that the component holds."
 				}
 			],
 			"dataAttributes": [
@@ -557,15 +634,8 @@
 			"description": "Takes the file out of the list, and stops its upload.",
 			"props": [
 				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"default": "false",
-					"description": "Disables the button."
-				},
-				{
 					"name": "children",
-					"type": "Snippet",
+					"type": "Snippet<[ButtonRenderState]> | Snippet",
 					"required": false,
 					"default": null,
 					"description": "The content. The name comes from the component."
@@ -578,11 +648,39 @@
 					"description": "The CSS class names of the element."
 				},
 				{
+					"name": "pending",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the button focusable, but stops the activation. It announces the pending state politely."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
-					"description": "A bindable reference to the element."
+					"default": null,
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "pressed",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the pressed state that the component holds."
 				}
 			],
 			"dataAttributes": [
@@ -621,7 +719,7 @@
 					"name": "element",
 					"type": "HTMLUListElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				}
 			],

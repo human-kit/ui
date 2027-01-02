@@ -223,17 +223,18 @@
 					"description": "A bindable reference to the link or the button."
 				},
 				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables this control. At an end it is disabled without this prop."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content. By default it is the number, or an ellipsis for a gap."
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Disables this control. At an end it is disabled without this prop."
+					"description": "The content, for example an icon. The name comes from the component."
 				}
 			],
 			"dataAttributes": [
@@ -270,17 +271,18 @@
 					"description": "A bindable reference to the link or the button."
 				},
 				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables this control. At an end it is disabled without this prop."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content. By default it is the number, or an ellipsis for a gap."
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Disables this control. At an end it is disabled without this prop."
+					"description": "The content, for example an icon. The name comes from the component."
 				}
 			],
 			"dataAttributes": [
@@ -317,17 +319,18 @@
 					"description": "A bindable reference to the link or the button."
 				},
 				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables this control. At an end it is disabled without this prop."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content. By default it is the number, or an ellipsis for a gap."
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Disables this control. At an end it is disabled without this prop."
+					"description": "The content, for example an icon. The name comes from the component."
 				}
 			],
 			"dataAttributes": [
@@ -364,17 +367,18 @@
 					"description": "A bindable reference to the link or the button."
 				},
 				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables this control. At an end it is disabled without this prop."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content. By default it is the number, or an ellipsis for a gap."
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Disables this control. At an end it is disabled without this prop."
+					"description": "The content, for example an icon. The name comes from the component."
 				}
 			],
 			"dataAttributes": [

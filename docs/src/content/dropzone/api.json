@@ -31,7 +31,7 @@
 					"type": "string",
 					"required": false,
 					"default": null,
-					"description": "The types of file, as in the `accept` attribute of an input. It also applies to a drop and a paste. Put extensions in it too: some systems give no MIME type for a drop."
+					"description": "The types of file, as in the `accept` attribute of an input. It also applies to a drop and a\npaste. Put extensions in it too: some systems give no MIME type for a drop."
 				},
 				{
 					"name": "multiple",
@@ -45,7 +45,7 @@
 					"type": "(files: File[], data?: DataTransfer) => void",
 					"required": false,
 					"default": null,
-					"description": "Receives all of the files of one action, before `accept` and `multiple` apply. A drop also gives its data, which has the folders."
+					"description": "Receives all of the files of one action, before `accept` and `multiple` apply. A drop also\ngives its data, which has the folders."
 				},
 				{
 					"name": "onFilesPicked",

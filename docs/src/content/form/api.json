@@ -42,7 +42,7 @@
 				},
 				{
 					"name": "onSubmit",
-					"type": "( details: FormSubmitDetails<Output> ) => FormErrors | null | undefined | void | Promise<FormErrors | null | undefined | void>",
+					"type": "(details: FormSubmitDetails<Output>) => FormErrors | null | undefined | void | Promise<FormErrors | null | undefined | void>",
 					"required": false,
 					"default": null,
 					"description": "Gets the values when they are valid, and the browser does not send the form. Return a promise to\nkeep the submitting state. Return errors by field name to show them."

@@ -7,6 +7,27 @@
 			"element": null,
 			"props": [
 				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": false,
+					"default": null,
+					"description": "The rows of this mark, one for each value. Without it, the mark uses the data of the root."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. It needs `data`. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. It needs `data`. Without it, the mark uses the channel of the root."
+				},
+				{
 					"name": "size",
 					"type": "number",
 					"required": false,

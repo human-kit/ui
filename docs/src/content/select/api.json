@@ -198,7 +198,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -293,7 +293,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -458,6 +458,20 @@
 					"required": false,
 					"default": null,
 					"description": "Closes the popover when the focus goes out of it. The default is true for a non-modal popover."
+				},
+				{
+					"name": "positioning",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover. When the popover and\nthe `Dialog` or `Drawer` around it close together, the panel stays until that layer has left."
+				},
+				{
+					"name": "anchorRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
 				}
 			],
 			"dataAttributes": [
@@ -519,6 +533,13 @@
 					"required": false,
 					"default": "''",
 					"description": "The CSS class names of the listbox container."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Closes the menu around the list when the user picks an option. It applies only to a list in\na `Menu.Content`, where the list takes the place of the menu items. The default for a single\nselection is the `closeOnSelect` value of the menu, which is `true`. A multiple selection\nkeeps the menu open by default, so the user can pick more than one option."
 				},
 				{
 					"name": "virtualizer",

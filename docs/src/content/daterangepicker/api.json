@@ -437,32 +437,11 @@
 					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover. When the popover and\nthe `Dialog` or `Drawer` around it close together, the panel stays until that layer has left."
 				},
 				{
-					"name": "open",
-					"type": "boolean",
-					"required": false,
-					"default": null,
-					"description": "The open state, when you use the part alone."
-				},
-				{
 					"name": "anchorRef",
 					"type": "HTMLElement | null",
 					"required": false,
 					"default": "null",
 					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
-				},
-				{
-					"name": "triggerRef",
-					"type": "HTMLElement | null",
-					"required": false,
-					"default": "null",
-					"description": "The reference to the trigger element, when you use the part alone."
-				},
-				{
-					"name": "onOpenChange",
-					"type": "(open: boolean, details: PopoverOpenChangeDetails) => void",
-					"required": false,
-					"default": null,
-					"description": "The component calls it when the open state changes, when you use the part alone."
 				}
 			],
 			"dataAttributes": []
@@ -484,13 +463,6 @@
 					"required": false,
 					"default": null,
 					"description": "The parts of the calendar. The snippet gets `range` and `isPickingEnd`. `range` is the range\nthat the calendar shows, with the preview. `isPickingEnd` is true while the range waits for\nits last day."
-				},
-				{
-					"name": "selectionMode",
-					"type": "CalendarSelectionMode",
-					"required": false,
-					"default": "'single'",
-					"description": "The selection behavior: 'single' selects one YYYY-MM-DD date, and 'range' selects a { start, end } pair."
 				},
 				{
 					"name": "visibleMonths",
@@ -535,13 +507,6 @@
 					"description": "The last date that the user can select (`YYYY-MM-DD`). A date after it is unavailable, and the\ntriggers and the focus stop at this limit."
 				},
 				{
-					"name": "isDateUnavailable",
-					"type": "(date: string) => boolean",
-					"required": false,
-					"default": null,
-					"description": "Makes specified days unavailable. The user cannot select them. Those cells keep the focus, and they have aria-disabled."
-				},
-				{
 					"name": "view",
 					"type": "CalendarView",
 					"required": false,
@@ -554,20 +519,6 @@
 					"required": false,
 					"default": null,
 					"description": "Called when the user changes the view."
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"required": false,
-					"default": "false",
-					"description": "Disables the full calendar, with the triggers and the day selection."
-				},
-				{
-					"name": "readonly",
-					"type": "boolean",
-					"required": false,
-					"default": "false",
-					"description": "Keeps the keyboard operation of the calendar, but stops the changes of the selection."
 				},
 				{
 					"name": "id",
@@ -589,27 +540,6 @@
 					"required": false,
 					"default": null,
 					"description": "The accessible name of the calendar, for when the user sees no name."
-				},
-				{
-					"name": "value",
-					"type": "CalendarDateValue | null",
-					"required": false,
-					"default": null,
-					"description": "The selected date in the single mode, or the range in the range mode. You can bind it."
-				},
-				{
-					"name": "defaultValue",
-					"type": "CalendarDateValue",
-					"required": false,
-					"default": null,
-					"description": "The date or the range at the start, for when the component controls the state."
-				},
-				{
-					"name": "onChange",
-					"type": "(value: CalendarDateValue) => void",
-					"required": false,
-					"default": null,
-					"description": "The component calls it with the new date or the new range, after the user selects."
 				}
 			],
 			"dataAttributes": []
@@ -911,7 +841,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A reference to the element. Bind it with `bind:element`."
 				}
 			],
@@ -987,7 +917,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A reference to the element. Bind it with `bind:element`."
 				}
 			],

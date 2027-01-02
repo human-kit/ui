@@ -51,7 +51,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The link that the card is open for, or the last one. Use `bind:triggerRef`."
 				},
 				{
@@ -93,7 +93,7 @@
 					"name": "element",
 					"type": "HTMLAnchorElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the link element."
 				}
 			],
@@ -162,7 +162,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the card element."
 				}
 			],
@@ -231,7 +231,7 @@
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the arrow element."
 				}
 			],

@@ -73,7 +73,7 @@
 					"type": "number",
 					"required": false,
 					"default": null,
-					"description": "How long a finger must stay on a card or a column header, in milliseconds, before a drag\nstarts. A swipe before that time scrolls the board. The default is 250."
+					"description": "How long a finger must stay on a card or a column header, in milliseconds, before a drag\nstarts. A swipe before that time scrolls the board. The default is 250.\nOn a button or a link in a card, the drag also waits for a move, thus a slow tap clicks."
 				},
 				{
 					"name": "autoScroll",
@@ -128,7 +128,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -189,7 +189,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the board element."
 				}
 			],
@@ -237,7 +237,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Locks the column: its cards do not move, it takes no card, and the user cannot drag the column.\nOther columns can still move past it."
+					"description": "Locks the column: its cards do not move, it takes no card, and the user cannot drag the\ncolumn. Other columns can still move past it."
 				},
 				{
 					"name": "children",
@@ -257,7 +257,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the column element."
 				}
 			],
@@ -317,7 +317,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the header element."
 				}
 			],
@@ -344,6 +344,20 @@
 					"description": "The accessible name of the list. The default is the label of the column."
 				},
 				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the list, in place of `label`."
+				},
+				{
+					"name": "aria-labelledby",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element that gives the list its name."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
@@ -361,7 +375,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the list element."
 				}
 			],
@@ -422,7 +436,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the card element."
 				}
 			],
@@ -452,7 +466,7 @@
 					"name": "delayTouch",
 					"type": "boolean",
 					"required": false,
-					"default": "false",
+					"default": null,
 					"description": "Makes a finger wait for the `touchDelay` of the root on the handle, as on an item without a\nhandle. A swipe on the handle then scrolls the page. Use it for a large handle, for example\nthe header of a column. The default is off: a drag from a handle starts at once."
 				},
 				{
@@ -473,7 +487,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the handle element."
 				}
 			],
@@ -497,7 +511,7 @@
 					"type": "Snippet<[KanbanOverlayRenderState]>",
 					"required": false,
 					"default": null,
-					"description": "What the overlay shows. It receives `kind`, `id`, `columnId` and `canDrop`. Without it, the overlay holds a copy of the element of the card or of the column, with `data-sortable-copy` on the copy."
+					"description": "What the overlay shows. It receives `kind`, `id`, `columnId` and `canDrop`. Without it, the\noverlay holds a copy of the element of the card or of the column, with `data-sortable-copy`\non the copy."
 				},
 				{
 					"name": "class",

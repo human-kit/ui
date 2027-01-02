@@ -116,6 +116,13 @@
 					"required": false,
 					"default": null,
 					"description": "The id of the element that gives the autocomplete group its name."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the root element."
 				}
 			],
 			"dataAttributes": [
@@ -160,6 +167,13 @@
 					"required": false,
 					"default": null,
 					"description": "The CSS class names of the input element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLInputElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the input element."
 				}
 			],
 			"dataAttributes": [

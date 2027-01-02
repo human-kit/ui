@@ -44,7 +44,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the toolbar element."
 				}
 			],
@@ -92,7 +92,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the group element."
 				}
 			],
@@ -120,13 +120,20 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Makes the separator a visual line only. A screen reader then skips it."
+					"description": "Makes the separator a visual line only. A screen reader then skips it. Use it for a line\nthat repeats a break the content already makes, such as a border between two sections\nwith headings. Without it, the separator is a `role=\"separator\"` element, which a screen\nreader reads as a break between two groups of content. A separator with a `value` keeps\nits role."
+				},
+				{
+					"name": "aria-controls",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the pane the splitter sizes. A drag measures this pane to keep the line under\nthe pointer. Without it, a drag spreads the parent over the range."
 				},
 				{
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": null,
+					"default": "''",
 					"description": "The CSS class names of the element. The line has no size of its own."
 				},
 				{
@@ -134,7 +141,7 @@
 					"type": "HTMLDivElement | null",
 					"required": false,
 					"default": null,
-					"description": "A bindable reference to the separator element."
+					"description": "The separator element. Use `bind:element` to read it."
 				}
 			],
 			"dataAttributes": [

@@ -72,7 +72,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				}
 			],
@@ -113,7 +113,7 @@
 					"name": "element",
 					"type": "HTMLUListElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the list element."
 				}
 			],
@@ -157,7 +157,7 @@
 					"name": "element",
 					"type": "HTMLLIElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],
@@ -201,7 +201,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -284,7 +284,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the panel element."
 				}
 			],
@@ -367,7 +367,7 @@
 					"name": "element",
 					"type": "HTMLAnchorElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the link element."
 				}
 			],
@@ -436,7 +436,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the box element."
 				}
 			],
@@ -497,7 +497,7 @@
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the mark element."
 				}
 			],

@@ -158,6 +158,20 @@
 					"required": false,
 					"default": null,
 					"description": "Makes only the rows near the viewport, and not all of the rows.\n\nThe component obeys it only with `items`. The listbox must control the loop to cut it, thus a\nlist written as static children is never virtualized.\n\nAll of the rows must have the same height. This is what lets the component calculate the\nscrollbar without a measurement of each row. The component measures the height from the first\nrow, but `rowHeight` replaces that measurement. Thus a list with your own styles needs no\nfixed number.\n\nThe listbox element is the element that scrolls. Give it a maximum height and `overflow-y:\nauto`. A long list without a virtualizer needs the same."
+				},
+				{
+					"name": "context",
+					"type": "ListBoxContext",
+					"required": false,
+					"default": null,
+					"description": "A bindable object with the state of the list, for a complex composition."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the root element."
 				}
 			],
 			"dataAttributes": [
