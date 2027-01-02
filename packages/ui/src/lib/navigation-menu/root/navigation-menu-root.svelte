@@ -103,14 +103,22 @@
 	);
 
 	// The keys and the focus outside the menu matter only while a panel is open.
+	const isOpen = $derived(menu.value !== null);
 	$effect(() => {
-		if (menu.value === null) return;
+		if (!isOpen || !element) return;
+		menu.countLayers();
 		const isInside = (target: EventTarget | null) => element?.contains(target as Node);
 		const handleKeydown = (event: KeyboardEvent) => {
 			if (!isInside(event.target)) menu.handleEscape(event);
 		};
 		const stopFocusMoves = onFocusMove((target, event) => {
 			if (!isInside(target) && !isInExemptElement(target)) menu.handleFocusIn(target, event);
+		});
+		const press = clickOutside(element, {
+			// The first press closes only the overlay above the panel.
+			handler: (event) => !menu.isCovered && menu.set(null, 'outside-press', event),
+			// The user operates the page around a navigation menu: the press goes through.
+			consumePress: false
 		});
 		document.addEventListener('keydown', handleKeydown);
 		// The menu of a layout stays in the page when the user goes back, and its panel would cover
@@ -122,6 +130,7 @@
 		// A menu in a panel goes away with it.
 		if (!parent) navigation?.addEventListener('navigate', handleNavigate);
 		return () => {
+			press.destroy();
 			stopFocusMoves();
 			document.removeEventListener('keydown', handleKeydown);
 			navigation?.removeEventListener('navigate', handleNavigate);
@@ -139,12 +148,6 @@
 	data-navigation-menu-root="true"
 	data-orientation={orientation}
 	data-state={menu.value === null ? 'closed' : 'open'}
-	use:clickOutside={{
-		handler: (event) => void menu.set(null, 'outside-press', event),
-		enabled: menu.value !== null,
-		// The user operates the page around a navigation menu: the press goes through.
-		consumePress: false
-	}}
 	onkeydown={(event: KeyboardEvent & { currentTarget: EventTarget & HTMLElement }) => {
 		onKeydownExternal?.(event);
 		menu.handleKeydown(event);
