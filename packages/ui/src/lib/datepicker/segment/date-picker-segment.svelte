@@ -173,6 +173,17 @@
 		return true;
 	}
 
+	/** Takes the last character away. In an empty segment, `goesBack` moves the focus. */
+	function erase(goesBack = true) {
+		if (segment.type === 'literal') return;
+		const currentValue = datePicker.getSegmentValue(segment.type);
+		if (currentValue.length > 0) {
+			datePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
+		} else if (goesBack) {
+			datePicker.focusPreviousSegment(segment.type);
+		}
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (segment.type === 'literal') return;
 		if (datePicker.isDisabled) return;
@@ -246,14 +257,7 @@
 
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
-			const currentValue = datePicker.getSegmentValue(segment.type);
-			if (currentValue.length === 0) {
-				if (event.key === 'Backspace') {
-					datePicker.focusPreviousSegment(segment.type);
-				}
-				return;
-			}
-			datePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
+			erase(event.key === 'Backspace');
 			return;
 		}
 
@@ -289,7 +293,7 @@
 
 	function bindSegment(node: HTMLSpanElement | null) {
 		segmentRef = node;
-		if (node) segmentText(node, { text: () => segment.text, insert: insertText });
+		if (node) segmentText(node, { text: () => segment.text, insert: insertText, erase });
 	}
 </script>
 

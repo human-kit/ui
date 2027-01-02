@@ -184,6 +184,18 @@
 		return true;
 	}
 
+	/** Takes the last character away. In an empty segment, `goesBack` moves the focus. */
+	function erase(goesBack = true) {
+		if (segment.type === 'literal') return;
+		const currentValue = timePicker.getSegmentValue(segment.type);
+		if (currentValue.length > 0) {
+			// Erasing is on the way to typing: the limits do not hold it.
+			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
+		} else if (goesBack) {
+			timePicker.focusPreviousSegment(segment.type);
+		}
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (segment.type === 'literal') return;
 		if (timePicker.isDisabled) return;
@@ -274,15 +286,7 @@
 
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
-			const currentValue = timePicker.getSegmentValue(segment.type);
-			if (currentValue.length === 0) {
-				if (event.key === 'Backspace') {
-					timePicker.focusPreviousSegment(segment.type);
-				}
-				return;
-			}
-			// Erasing is on the way to typing: the limits do not hold it.
-			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
+			erase(event.key === 'Backspace');
 			return;
 		}
 
@@ -316,7 +320,7 @@
 
 	function bindSegment(node: HTMLSpanElement | null) {
 		segmentRef = node;
-		if (node) segmentText(node, { text: () => segment.text, insert: insertText });
+		if (node) segmentText(node, { text: () => segment.text, insert: insertText, erase });
 	}
 </script>
 

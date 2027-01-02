@@ -119,6 +119,40 @@ describe.each(PICKERS)('$name segments and the digits of a script', (picker) => 
 	});
 });
 
+describe.each(PICKERS)('$name segments and the Backspace of Android', (picker) => {
+	/** The key has no name there. Only the edit that the browser is about to make tells what it is. */
+	async function erase(segment: HTMLElement) {
+		if (server.browser === 'chromium') {
+			const key = { key: 'Unidentified', windowsVirtualKeyCode: 229, commands: ['deleteBackward'] };
+			await cdp().send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key } as never);
+			return;
+		}
+		const init = { bubbles: true, cancelable: true, inputType: 'deleteContentBackward' };
+		segment.dispatchEvent(new InputEvent('beforeinput', init));
+	}
+
+	it('erases one digit for each press, then goes to the segment before', async () => {
+		const { segment } = await setup(picker);
+		await userEvent.keyboard('{End}');
+		const shows = () => Number(segment.textContent);
+		const last = shows();
+		expect(last).toBeGreaterThan(9);
+		await erase(segment);
+		await expect.poll(shows).toBe(Math.floor(last / 10));
+		await erase(segment);
+		await expect.poll(() => segment.hasAttribute('data-placeholder')).toBe(true);
+		expect(document.activeElement).toBe(segment);
+
+		// The minute comes after the hour, and the day after the month.
+		const next = segment.parentElement!.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1];
+		next.focus();
+		await userEvent.keyboard('{Backspace}{Backspace}');
+		await expect.poll(() => next.hasAttribute('data-placeholder')).toBe(true);
+		await erase(next);
+		await expect.poll(() => document.activeElement).toBe(segment);
+	});
+});
+
 /**
  * One step of the keyboard of a phone: `data` is all of its composition. A browser without CDP
  * cannot compose, thus it writes what a composition writes.
