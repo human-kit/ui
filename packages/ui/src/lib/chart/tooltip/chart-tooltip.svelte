@@ -200,7 +200,7 @@
 		const on = <E extends Event>(type: string, handler: (event: E) => void) =>
 			plot.addEventListener(type, handler as (event: Event) => void, controller);
 		const onPointer = (event: PointerEvent) => {
-			const [left, top, size] = drawingOf(plot, ctx.width, ctx.height);
+			const [left, top, size] = drawingOf(ctx);
 			const x = (event.clientX - left) / size;
 			const next = row
 				? nearestInRow(x, (event.clientY - top) / size)
@@ -327,7 +327,7 @@
 				if (getComputedStyle(box).overflow !== 'visible') clips.push(box);
 			}
 		}
-		const [plotLeft, plotTop, size] = drawingOf(plot, ctx.width, ctx.height);
+		const [plotLeft, plotTop, size] = drawingOf(ctx);
 		/** How many pixels of the screen a pixel in a box has: CSS can scale the page. */
 		const zoomOf = (box: Element) => {
 			const [shown, own] = [box.getBoundingClientRect().width, (box as HTMLElement).offsetWidth];

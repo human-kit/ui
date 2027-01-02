@@ -298,16 +298,14 @@
 	};
 
 	/**
-	 * `spacing` is the space in pixels for one tick. The axis of the values starts at zero and ends
-	 * at a round value.
+	 * The axis of the values starts at zero and ends at a round value.
 	 */
-	function makeAxis(
-		field: 'x' | 'y',
-		getOptions: () => ScaleOptions | undefined,
-		getFormat: () => ValueFormat | undefined,
-		getRange: () => [number, number],
-		spacing: number
-	): AxisState {
+	function makeAxis(field: 'x' | 'y', getRange: () => [number, number]): AxisState {
+		const isX = field === 'x';
+		const getOptions = (): ScaleOptions | undefined => (isX ? xScaleOptions : yScaleOptions);
+		const getFormat = (): ValueFormat | undefined => (isX ? xFormat : yFormat);
+		// The space in pixels for one tick.
+		const spacing = isX ? 80 : 40;
 		// Without values from the marks, the values are the array of the root itself: a mark that
 		// starts after the axes, and adds no value, must not make the scales and the ticks again.
 		const raw = live(() => {
@@ -317,19 +315,20 @@
 		});
 		// The categories, in the order of their first appearance, and their indexes.
 		const categories = live(() => {
-			const names = [...new Set(raw().filter((v): v is string => typeof v === 'string'))];
-			return { names, index: new Map(names.map((name, i) => [name, i])) };
+			const names = new Set(raw().filter((v): v is string => typeof v === 'string'));
+			return new Map([...names].map((name, i) => [name, i]));
 		});
+		const names = () => [...categories().keys()];
 		// Only a category reads the categories: a mark calls this for each point, and a number must
 		// cost no signal read.
 		const toNumber = (value: ChartValue) =>
-			typeof value === 'string' ? (categories().index.get(value) ?? NaN) : +value;
+			typeof value === 'string' ? (categories().get(value) ?? NaN) : +value;
 		const countOf = ([from, to]: readonly [number, number], space: number) =>
 			Math.max(2, Math.round(Math.abs(to - from) / space));
 
 		const scale = live(() => {
 			// Categories on y put the values on x.
-			const ofValues = (field === 'x') === yAxis.categorical;
+			const ofValues = isX === yAxis.categorical;
 			const range = getRange();
 			const {
 				type = scaleLinear,
@@ -338,17 +337,15 @@
 				zero,
 				nice = ofValues
 			} = getOptions() ?? {};
-			// Without values there is no domain, thus the axis has no ticks: a scale has none from NaN.
-			let [low, high] = (given ?? [NaN, NaN]).map(Number);
-			if (!given && raw().length) {
-				[low, high] = [Infinity, -Infinity];
-				for (const value of raw()) {
-					const at = toNumber(value);
-					low = Math.min(low, at);
-					high = Math.max(high, at);
-				}
+			// Without values there is no domain, thus the axis has no ticks: the number of no value is
+			// NaN, and a scale has no ticks from it.
+			let [low, high] = (given ?? [raw()[0], raw()[0]]).map(toNumber);
+			for (const value of given ? [] : raw()) {
+				const at = toNumber(value);
+				low = Math.min(low, at);
+				high = Math.max(high, at);
 			}
-			const settings = { categories: categories().names, padding };
+			const settings = { categories: names(), padding };
 			let made = type([low, high], range, settings);
 			// The zero of a time scale is the year 1970: only a consumer can ask for it.
 			if (!given && (zero ?? (ofValues && made.kind !== 'time'))) {
@@ -356,7 +353,7 @@
 			}
 			// Along x, the round values of the domain of a chart without `width` do not depend on the
 			// width: a server, which does not know it, then draws the marks of the browser.
-			const unknown = field === 'x' && widthProp === undefined;
+			const unknown = isX && widthProp === undefined;
 			const rounding = unknown ? 5 : countOf(range, spacing);
 			return nice ? type(made.nice(rounding), range, settings) : made;
 		});
@@ -385,7 +382,7 @@
 			void [domain(), getOptions()?.type];
 			const made = untrack(scale);
 			const format = getFormat();
-			const { names } = categories();
+			const known = names();
 			if (typeof format !== 'function') {
 				return made.valueFormat(raw().map(toNumber), shownLocale, format) as AxisState['format'];
 			}
@@ -395,7 +392,7 @@
 						? new Date(value)
 						: typeof value === 'string'
 							? value
-							: (names[value] ?? value)
+							: (known[value] ?? value)
 				);
 		});
 
@@ -413,7 +410,7 @@
 
 		return {
 			get categorical() {
-				return categories().names.length > 0;
+				return categories().size > 0;
 			},
 			get scale() {
 				return scale();
@@ -429,23 +426,11 @@
 	// Categories on one axis make a bar chart likely, thus the other axis starts at zero. A vertical
 	// axis of categories goes from the top down, in the order of reading. About one tick for each 80
 	// pixels of a horizontal axis, and each 40 of a vertical one.
-	const xAxis: AxisState = makeAxis(
-		'x',
-		() => xScaleOptions,
-		() => xFormat,
-		() => [margin().left, width - margin().right],
-		80
-	);
-	const yAxis: AxisState = makeAxis(
-		'y',
-		() => yScaleOptions,
-		() => yFormat,
-		() =>
-			yAxis.categorical
-				? [margin().top, height - margin().bottom]
-				: [height - margin().bottom, margin().top],
-		40
-	);
+	const xAxis: AxisState = makeAxis('x', () => [margin().left, width - margin().right]);
+	const yAxis: AxisState = makeAxis('y', () => {
+		const [top, bottom] = [margin().top, height - margin().bottom];
+		return yAxis.categorical ? [top, bottom] : [bottom, top];
+	});
 	const toX = xAxis.toNumber;
 	const toY = yAxis.toNumber;
 	// The widths of the labels along x, from the axis. A band scale leaves out the labels that would
@@ -481,30 +466,18 @@
 			const space = spaces[side];
 			if (space === undefined) continue;
 			if (side === 'left' || side === 'right') {
-				const { ticks } = makeAxis(
-					'y',
-					() => yScaleOptions,
-					() => yFormat,
-					() => {
-						const range: [number, number] = [
-							Math.max(needs.top, MIN_MARGIN),
-							height - Math.max(needs.bottom, MIN_MARGIN)
-						];
-						return yAxis.categorical ? range : [range[1], range[0]];
-					},
-					40
-				);
+				const { ticks } = makeAxis('y', () => {
+					const range: [number, number] = [
+						Math.max(needs.top, MIN_MARGIN),
+						height - Math.max(needs.bottom, MIN_MARGIN)
+					];
+					return yAxis.categorical ? range : [range[1], range[0]];
+				});
 				// Without values, the axis has the space of a short label.
 				const size = ticks[0] ? Math.max(...ticks.map(widthOf)) : 31;
 				needs[side] = Math.max(needs[side], space + size);
 			} else {
-				const { ticks } = makeAxis(
-					'x',
-					() => xScaleOptions,
-					() => xFormat,
-					() => [start, end],
-					80
-				);
+				const { ticks } = makeAxis('x', () => [start, end]);
 				// A line of text is 12 px. The date of a time can have a second line.
 				needs[side] = space + 12 + (ticks.some(({ label }) => label.includes('\n')) ? 14 : 0);
 				// The middle of a label is at its tick, thus the last one can go out of the plot.
@@ -612,7 +585,7 @@
 	 */
 	function nearest(clientX: number, clientY: number): string | null {
 		if (!plotElement) return null;
-		const [left, top, size] = drawingOf(plotElement, width, height);
+		const [left, top, size] = drawingOf(ctx);
 		const [px, py] = [(clientX - left) / size, (clientY - top) / size];
 		let best: string | null = null;
 		let distance = 40 * 40;

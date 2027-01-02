@@ -24,25 +24,19 @@
 				? 'stretch'
 				: 'fit'
 	);
-	const pixels = (value: number) => (mode ? `${value}px` : undefined);
 	/** What only the parts know, as the rule of a style sheet. */
 	const measures = () => {
 		const { left, right, top, bottom } = ctx.margin;
 		const [across, down] = [ctx.width - left - right, ctx.height - top - bottom];
-		const values: Record<string, string | number> = { left: `${left}px`, right: `${right}px` };
-		const shape = ctx.shape;
-		if (!shape) values.inner = `${across}px`;
-		else {
-			const side = Math.min(across, down);
-			const [width, height] = shape === 'circle' ? [side, side] : shape;
-			values.across = `${width || 1}px`;
-			// How much larger the drawing can get before it has all of the height.
-			values.tallest = down / height || 1;
-			values.cx = `${left + across / 2}px`;
-			values.cy = `${top + down / 2}px`;
-		}
-		const all = Object.entries(values).map(([name, value]) => `--hk-chart-${name}:${value}`);
-		return `[data-chart-id='${ctx.instanceId}']{${all.join(';')}}`;
+		const side = Math.min(across, down);
+		const { shape } = ctx;
+		const [width, height] = shape === 'circle' ? [side, side] : (shape ?? []);
+		const own =
+			height === undefined
+				? `inner:${across}px`
+				: // `tallest` is how much larger the drawing can get before it has all of the height.
+					`across:${width || 1}px;--hk-chart-tallest:${down / height || 1};--hk-chart-cx:${left + across / 2}px;--hk-chart-cy:${top + down / 2}px`;
+		return `[data-chart-id='${ctx.instanceId}']{--hk-chart-left:${left}px;--hk-chart-right:${right}px;--hk-chart-${own}}`;
 	};
 	// Each handler of the chart runs after the one that the consumer gives to the plot.
 	const handlers = Object.fromEntries(
@@ -83,8 +77,8 @@
 	viewBox={mode ? undefined : `0 0 ${ctx.width} ${ctx.height}`}
 	data-fluid={mode}
 	data-chart-id={mode ? ctx.instanceId : undefined}
-	style:--hk-chart-width={pixels(ctx.width)}
-	style:--hk-chart-height={pixels(ctx.height)}
+	style:--hk-chart-width={mode && `${ctx.width}px`}
+	style:--hk-chart-height={mode && `${ctx.height}px`}
 	role="application"
 	aria-roledescription="chart"
 	{...ctx.labels}
