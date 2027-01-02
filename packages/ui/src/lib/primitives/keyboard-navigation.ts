@@ -240,6 +240,11 @@ export function createKeyboardNavigation(
 		return null;
 	}
 
+	/** What has the focus in the tree of the container, which can be a shadow root or an iframe. */
+	function getActiveElement() {
+		return (container?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+	}
+
 	function getItems(): HTMLElement[] {
 		if (!container) return [];
 		const scope = container;
@@ -309,7 +314,7 @@ export function createKeyboardNavigation(
 		// The live DOM focus wins: a native focus change (mouse click, script `.focus()`, focus
 		// restoration) can move focus without going through `focusItem`, leaving the internal
 		// store stale — navigating from the store would then jump from the wrong item.
-		const active = document.activeElement;
+		const active = getActiveElement();
 		if (active instanceof HTMLElement) {
 			const idx = items.indexOf(active);
 			if (idx !== -1) return idx;
@@ -396,7 +401,7 @@ export function createKeyboardNavigation(
 	/** The key the user is on: the focused item in the DOM, or the last one the store holds. */
 	function getCurrentKey(): string | number | null {
 		if (pendingKey !== null) return pendingKey;
-		const active = document.activeElement;
+		const active = getActiveElement();
 		if (active instanceof HTMLElement && items.includes(active)) {
 			return getItemId(active);
 		}
@@ -600,15 +605,10 @@ export function createKeyboardNavigation(
 			event.preventDefault();
 			if (event.repeat) return;
 
-			const active = document.activeElement as HTMLElement;
-			items = getItems();
-
-			if (active && items.includes(active)) {
-				const id = getItemId(active);
-				if (id !== null) {
-					onSelect?.(id, active);
-				}
-			}
+			// The element with the focus: the container itself, or one of the items.
+			const target = event.target as HTMLElement;
+			const id = target === container ? null : getItemId(target);
+			if (id !== null) onSelect?.(id, target);
 			return;
 		}
 

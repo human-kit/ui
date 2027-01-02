@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import {
 	createKeyboardNavigation,
 	rovingTabindex,
@@ -156,6 +157,44 @@ describe('createKeyboardNavigation', () => {
 			nav.typeahead('a');
 
 			expect(document.activeElement).toBe(items[1]);
+		});
+	});
+
+	describe('in a tree of its own', () => {
+		let frame: HTMLElement;
+		afterEach(() => frame.remove());
+
+		it.each([
+			[
+				'a shadow root',
+				() => {
+					frame = document.createElement('div');
+					document.body.append(frame);
+					return frame.attachShadow({ mode: 'open' });
+				}
+			],
+			[
+				'an iframe',
+				() => {
+					frame = document.createElement('iframe');
+					document.body.append(frame);
+					return (frame as HTMLIFrameElement).contentDocument!.body;
+				}
+			]
+		])('selects the item with the focus, and goes on from it, in %s', async (_, parent) => {
+			parent().append(container);
+			const onSelect = vi.fn();
+			const { nav, items } = setup(['One', 'Two', 'Three'], { onSelect });
+
+			nav.focusFirst();
+			await userEvent.keyboard('{ArrowDown}{Enter}');
+			expect(onSelect).toHaveBeenLastCalledWith('Two', items[1]);
+
+			// The page can move the focus without the controller.
+			items[0].focus();
+			await userEvent.keyboard(' {ArrowDown}');
+			expect(onSelect).toHaveBeenLastCalledWith('One', items[0]);
+			expect((container.getRootNode() as Document | ShadowRoot).activeElement).toBe(items[1]);
 		});
 	});
 
