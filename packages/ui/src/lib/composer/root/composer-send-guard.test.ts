@@ -152,18 +152,32 @@ describe('Composer: the send key while an attachment stops the send', () => {
 		}
 	);
 
-	it('still calls onSubmit for an empty composer', async () => {
-		const onSubmit = vi.fn();
-		const { composer, content } = await setupComposer(ComposerTest, {
-			onSubmit,
-			submitOn: 'enter'
-		});
-		await userEvent.click(content);
-		await userEvent.keyboard('{Enter}');
-		expect(onSubmit).toHaveBeenCalledTimes(1);
-		expect(onSubmit.mock.calls[0][0].isEmpty).toBe(true);
-		expect(composer.state.doc.childCount).toBe(1);
-	});
+	it.each([
+		['enter', '{Enter}', '{Shift>}{Enter}{/Shift}'],
+		['mod+enter', mod('{Enter}'), '{Enter}']
+	] as const)(
+		"takes the key of an empty message with '%s', and sends nothing",
+		async (submitOn, send, newBlock) => {
+			const onSubmit = vi.fn();
+			const { composer, content } = await setupComposer(ComposerTest, { onSubmit, submitOn });
+			await userEvent.click(content);
+			await userEvent.keyboard(send);
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(composer.state.doc.childCount).toBe(1);
+
+			// Spaces and line breaks only. The send key adds no line of its own.
+			await userEvent.keyboard(`  ${newBlock} `);
+			await userEvent.keyboard(send);
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(composer.text).toBe('  \n ');
+
+			await userEvent.keyboard('a');
+			await userEvent.keyboard(send);
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+			expect(onSubmit.mock.calls[0][0]).toMatchObject({ text: '  \n a', isEmpty: false });
+			expect(composer.state.doc.childCount).toBe(2);
+		}
+	);
 });
 
 describe('Composer: isEmpty', () => {
@@ -215,14 +229,37 @@ describe('Composer: isEmpty', () => {
 		expect(composer.isEmpty).toBe(true);
 	});
 
-	it('reports a blank message to onSubmit as empty, and clear() still removes the blanks', async () => {
+	it('sends a file, a chip and an image with no text', async () => {
+		const inline = (type: string, attrs: object) => ({
+			type: 'doc',
+			content: [{ type: 'paragraph', content: [{ type, attrs }] }]
+		});
+		const onSubmit = vi.fn();
+		const upload = async () => 'https://cdn.example.com/photo.png';
+		const withFile = await setupComposer(ComposerTest, { upload, onSubmit });
+		withFile.composer.uploadFiles([imageFile()]);
+		await expect.poll(() => withFile.composer.attachments[0].status).toBe('done');
+		expect(withFile.composer.submit()).toBe(true);
+
+		const chip = inline('mention', { trigger: '@', id: 'u:1', label: 'Ana', data: null });
+		const image = inline('image', { src: 'https://example.com/a.png', alt: '', title: null });
+		for (const defaultValue of [chip, image]) {
+			const schema = mentionSchema;
+			const { composer } = await setupComposer(ComposerTest, { schema, defaultValue, onSubmit });
+			expect(composer.submit()).toBe(true);
+		}
+		expect(onSubmit).toHaveBeenCalledTimes(3);
+		expect(onSubmit.mock.calls.map(([detail]) => detail.isEmpty)).toEqual([false, false, false]);
+	});
+
+	it('does not send a blank message, and clear() still removes the blanks', async () => {
 		const onSubmit = vi.fn();
 		const { composer } = await setupComposer(ComposerTest, {
 			defaultValue: textDoc('  '),
 			onSubmit
 		});
-		composer.submit();
-		expect(onSubmit.mock.calls[0][0].isEmpty).toBe(true);
+		expect(composer.submit()).toBe(false);
+		expect(onSubmit).not.toHaveBeenCalled();
 		composer.dispatch(composer.state.tr.setSelection(TextSelection.atStart(composer.state.doc)));
 		composer.clear();
 		expect(composer.text).toBe('');

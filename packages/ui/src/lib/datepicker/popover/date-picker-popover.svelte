@@ -6,6 +6,7 @@
 	import { composeEventHandlers, sanitizeDatePickerProps } from '../internal/strict-props.js';
 	import { DATE_PICKER_CALENDAR, localize } from '../../internal/localized-strings.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import { fieldAnchor } from '../../internal/field-anchor.js';
 
 	type ForbiddenPopoverProp = 'open' | 'triggerRef' | 'onOpenChange' | 'id';
 
@@ -23,6 +24,8 @@
 		children,
 		'aria-label': ariaLabel,
 		initialFocus,
+		placement = 'bottom-start',
+		anchorRef,
 		onmousedown: onMouseDownExternal,
 		onkeydowncapture: onKeydownCaptureExternal,
 		...unsafeRestProps
@@ -41,6 +44,7 @@
 				forbiddenPopoverProps
 			) as Omit<ComponentProps<typeof Popover.Content>, ForbiddenPopoverProp>
 	);
+	const anchor = $derived(anchorRef ?? fieldAnchor(datePicker.inputRef, datePicker.triggerRef));
 	const resolvedInitialFocus = $derived.by(() => {
 		if (typeof initialFocus === 'function') {
 			return () => initialFocus() ?? resolveInitialCalendarFocus();
@@ -79,8 +83,8 @@
 >
 	<Popover.Content
 		id={dialogId}
-		placement="bottom-start"
-		anchorRef={datePicker.inputRef}
+		{placement}
+		anchorRef={anchor}
 		class={className}
 		aria-label={resolvedAriaLabel}
 		onmousedown={composeEventHandlers(handlePointerDown, onMouseDownExternal ?? undefined)}

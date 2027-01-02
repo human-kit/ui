@@ -136,6 +136,7 @@
 
 	let triggerRef: HTMLElement | null = $state(null);
 	let inputRef: HTMLElement | null = $state(null);
+	let endInputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -497,9 +498,9 @@
 		setOpen(!openInternal, { reason, event });
 	}
 
-	function setInputRef(element: HTMLElement | null) {
-		if (untrack(() => inputRef) === element) return;
-		inputRef = element;
+	function setInputRef(element: HTMLElement | null, part: DateRangePickerRangePart = 'start') {
+		if (part === 'start') inputRef = element;
+		else endInputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -753,6 +754,9 @@
 		setTriggerRef,
 		get inputRef() {
 			return inputRef;
+		},
+		get endInputRef() {
+			return endInputRef;
 		},
 		setInputRef,
 		setFocusVisible,

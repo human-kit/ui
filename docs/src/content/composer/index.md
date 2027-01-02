@@ -96,6 +96,8 @@ The Markdown helper reads and writes the subset that the schema can hold. Other 
 
 The Enter that ends an input method composition never sends. `onSubmit` gets the value, the text, the attachments and the upload state. It does not clear the editor. Call `clear()` on the context after a send.
 
+The composer does not send an empty message, or a message of spaces and line breaks only. The send key then changes nothing. A message with a chip, an image or an attachment and no text is sent.
+
 The composer does not send while an attachment uploads or has failed, because the file would be lost. `submit()` returns `false`, and `composer.uploading` and `composer.failed` tell why: use them to disable a send button and to show the reason. A retry or a remove lets the message go. Use `isEmpty` to disable the send button for a message with no text, no chip, no image and no attachment.
 
 ### Enter on a phone

@@ -1019,9 +1019,10 @@ describe('the composer', () => {
 		run: async (h) => {
 			h.focus();
 			const c = h.composer;
-			h.snapshot('blank', [c.isEmpty, c.submit()]);
+			// The send of an empty message is different: see `expected-differences.test.ts`.
+			h.snapshot('blank', c.isEmpty);
 			c.clear();
-			h.snapshot('cleared', [c.isEmpty, c.submit()]);
+			h.snapshot('cleared', c.isEmpty);
 			c.replaceRange(1, 1, mention('Ada'));
 			h.snapshot('a chip is content', [c.isEmpty, c.submit()]);
 			c.insertText('docs');

@@ -80,7 +80,7 @@
 					"type": "(detail: ComposerSubmitDetail) => void",
 					"required": false,
 					"default": null,
-					"description": "The composer calls it when the user sends the message. It does not clear the editor."
+					"description": "The composer calls it when the user sends the message. It does not clear the editor. An empty\nmessage is not sent."
 				},
 				{
 					"name": "upload",

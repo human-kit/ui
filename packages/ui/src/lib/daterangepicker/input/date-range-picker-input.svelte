@@ -60,14 +60,15 @@
 
 	const dateRangePicker = useDateRangePickerContext();
 
-	// The popover hangs from the start of the field, so the start input is the anchor. It is not the
-	// small trigger button.
+	// The popover hangs from the start input, and the end input is a part of the width of the field.
 	$effect(() => {
 		const element = groupRef;
-		if (!element || part !== 'start') return;
-		dateRangePicker.setInputRef(element);
+		const own = part;
+		if (!element) return;
+		dateRangePicker.setInputRef(element, own);
 		return () => {
-			if (dateRangePicker.inputRef === element) dateRangePicker.setInputRef(null);
+			const current = own === 'start' ? dateRangePicker.inputRef : dateRangePicker.endInputRef;
+			if (current === element) dateRangePicker.setInputRef(null, own);
 		};
 	});
 	$effect(() => {

@@ -63,7 +63,10 @@ export type ComposerRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
 	 * @default true
 	 */
 	hasSendButton?: boolean;
-	/** The composer calls it when the user sends the message. It does not clear the editor. */
+	/**
+	 * The composer calls it when the user sends the message. It does not clear the editor. An empty
+	 * message is not sent.
+	 */
 	onSubmit?: (detail: ComposerSubmitDetail) => void;
 	/**
 	 * Uploads a pasted, dropped or picked file and returns its URL. Without it, the composer

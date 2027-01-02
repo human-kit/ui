@@ -61,7 +61,6 @@
 	let sent = $state<{ id: number; markdown: string }[]>([]);
 
 	function onSubmit(detail: ComposerSubmitDetail) {
-		if (detail.isEmpty) return;
 		sent = [...sent, { id: Date.now(), markdown: toMarkdown(detail.value) }];
 		composer?.clear();
 	}

@@ -75,7 +75,6 @@
 	}
 
 	function onSubmit(detail: ComposerSubmitDetail) {
-		if (detail.isEmpty) return;
 		sent = [
 			...sent,
 			{

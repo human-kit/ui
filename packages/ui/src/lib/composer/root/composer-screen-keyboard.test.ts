@@ -113,6 +113,14 @@ describe('Composer: Enter of an on-screen keyboard', () => {
 		expect(composer.state.doc.childCount).toBe(1);
 	});
 
+	it('adds no line for an empty message when the application has no send button', async () => {
+		const props = { hasSendButton: false, defaultValue: textDoc(' ') };
+		const { composer, content, onSubmit } = await setup(props);
+		screenEnter(content);
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(composer.state.doc.childCount).toBe(1);
+	});
+
 	it('still sends from a real keyboard on a phone or a tablet', async () => {
 		const { composer, content, onSubmit } = await setup();
 		await userEvent.keyboard('a');

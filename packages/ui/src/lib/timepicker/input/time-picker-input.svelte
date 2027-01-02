@@ -57,7 +57,7 @@
 
 	const timePicker = useTimePickerContext();
 
-	// The popover hangs from the whole input, not from the small trigger button.
+	// The popover hangs from the input, not from the small trigger button.
 	$effect(() => {
 		const element = groupRef;
 		if (!element) return;
