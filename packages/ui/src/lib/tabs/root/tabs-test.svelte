@@ -11,6 +11,8 @@
 		 * some tests here exercise the binding while others exercise the rejection.
 		 */
 		controlledValue?: boolean;
+		/** The parent hears each change and does not send it down. */
+		refuseChanges?: boolean;
 		value?: TabsValue | null;
 		defaultValue?: TabsValue | null;
 		keyboardActivation?: TabsKeyboardActivation;
@@ -26,6 +28,7 @@
 	let {
 		controlled = false,
 		controlledValue = false,
+		refuseChanges = false,
 		value,
 		defaultValue,
 		keyboardActivation = 'automatic',
@@ -47,7 +50,7 @@
 	let securityShown = $state(true);
 
 	function handleChange(nextValue: TabsValue | null) {
-		currentValue = nextValue;
+		if (!refuseChanges) currentValue = nextValue;
 		changeLog = [...changeLog, nextValue];
 	}
 
