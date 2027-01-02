@@ -188,6 +188,7 @@
 
 <div
 	bind:this={triggerRef}
+	id={generatedId}
 	class={className}
 	role="menuitem"
 	tabindex={isHighlighted ? 0 : -1}

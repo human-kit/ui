@@ -133,6 +133,12 @@
 		anchorPoint ? createPointAnchor(anchorPoint.x, anchorPoint.y, triggerRef) : triggerRef
 	);
 
+	// The name of the panel. The surface of a context menu can hold a full page.
+	const labelledby = $derived(
+		restProps['aria-labelledby'] ??
+			(restProps['aria-label'] || ctx.isContextMenu ? undefined : triggerRef?.id || undefined)
+	);
+
 	let menuRef: HTMLElement | undefined = $state();
 	let previousOpen = false;
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
@@ -519,6 +525,7 @@
 			use(ctx.keyboardNav.action);
 		})}
 		{...restProps}
+		aria-labelledby={labelledby}
 		onpointerenter={handlePointerEnter}
 		style={panelStyle}
 	>

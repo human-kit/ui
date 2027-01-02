@@ -18,8 +18,11 @@
 		currentTarget: EventTarget & HTMLButtonElement;
 	};
 
+	const generatedId = $props.id();
+
 	let {
 		children,
+		id,
 		class: className = '',
 		element = $bindable(),
 		onclick: onClickExternal,
@@ -75,6 +78,7 @@
 <ButtonRoot
 	{...restProps}
 	bind:element={buttonRef}
+	id={id ?? generatedId}
 	class={className}
 	type="button"
 	pressed={menuCtx.isOpen || undefined}
