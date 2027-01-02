@@ -312,7 +312,8 @@ export type TableContext = {
 	setHiddenColumns: (columnIds?: Iterable<string>) => void;
 	measureColumnContentWidth: (columnId: string) => number | undefined;
 	startColumnResize: (columnId: string) => void;
-	endColumnResize: () => void;
+	/** With `restore`, the widths go back to what they were before the resize. */
+	endColumnResize: (restore?: boolean) => void;
 	suppressHeaderClickOnce: () => void;
 	consumeHeaderClickSuppression: () => boolean;
 	hasResizableColumns: () => boolean;
@@ -491,6 +492,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		baselineAvailableTableWidth: number;
 		baselineTotalWidth: number;
 	} | null = null;
+	let widthsBeforeResize: Iterable<readonly [string, TableColumnWidth]> = [];
 	let suppressNextHeaderClick = false;
 
 	const columns = new SvelteMap<string, TableColumnMetadata>();
@@ -1795,12 +1797,23 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (!isColumnResizable(columnId) || resizingColumnId === columnId) return;
 		resizeSession = null;
 		preparedResizeColumnId = null;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a copy, not state
+		widthsBeforeResize = new Map(columnWidths);
 		resizingColumnId = columnId;
 		options.onColumnResizeStart?.(columnId);
 	}
 
-	function endColumnResize() {
+	function endColumnResize(restore = false) {
 		if (!resizingColumnId) return;
+		if (restore) {
+			// All of them: a resize also freezes the `fr` and `%` columns at their width in px, and they
+			// did not follow the width of the table any more.
+			columnWidths.clear();
+			for (const [columnId, width] of widthsBeforeResize) columnWidths.set(columnId, width);
+			columnWidthsCache = null;
+			resizeSession = null;
+			options.onColumnWidthsChange?.(getColumnWidths());
+		}
 		let restoredFlexibleTail = false;
 		if (
 			resizeSession?.flexibleTailColumnId !== undefined &&

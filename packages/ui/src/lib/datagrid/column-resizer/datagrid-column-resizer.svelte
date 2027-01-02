@@ -58,7 +58,6 @@
 	let isFocused = $state(false);
 	let isFocusVisible = $state(false);
 	let keyboardResizeActive = $state(false);
-	let keyboardResizeStartWidth = $state<number | null>(null);
 	let removeListeners: (() => void) | null = null;
 	let resizeAnnouncement = $state('');
 	let announceTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -127,10 +126,10 @@
 		return isRtl(target);
 	}
 
-	function cleanupPointerListeners() {
+	function cleanupPointerListeners(restoreWidths = false) {
 		removeListeners?.();
 		removeListeners = null;
-		table.endColumnResize();
+		table.endColumnResize(restoreWidths);
 	}
 
 	function cleanupAnnouncementTimeout() {
@@ -203,21 +202,15 @@
 	function startKeyboardResizeMode() {
 		if (keyboardResizeActive) return;
 		keyboardResizeActive = true;
-		keyboardResizeStartWidth = getResolvedWidth();
 		table.startColumnResize(column.id);
 	}
 
 	function stopKeyboardResizeMode(options?: { restoreWidth?: boolean; focusHeader?: boolean }) {
-		if (options?.restoreWidth && keyboardResizeStartWidth !== null) {
-			updateWidth(keyboardResizeStartWidth);
-		}
-
 		const wasActive = keyboardResizeActive;
 		keyboardResizeActive = false;
-		keyboardResizeStartWidth = null;
 
 		if (wasActive) {
-			table.endColumnResize();
+			table.endColumnResize(options?.restoreWidth);
 		}
 
 		if (options?.focusHeader) {
@@ -413,12 +406,9 @@
 				cancelAnimationFrame(animationFrameId);
 				animationFrameId = null;
 			}
-			// Treat system-initiated cancellation the same as Escape:
-			// restore the width the column had before the drag started.
-			if (didStartResize) {
-				updateWidth(startWidth);
-			}
-			cleanupPointerListeners();
+			// Treat system-initiated cancellation the same as Escape: the
+			// columns go back to the widths they had before the drag started.
+			cleanupPointerListeners(true);
 		}
 
 		const handleWindowKeyDown = (keyEvent: KeyboardEvent) => {
