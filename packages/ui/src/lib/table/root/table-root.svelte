@@ -118,8 +118,12 @@
 	// Plain, not state: the effect that reads it also writes it, and state would run it again.
 	let hasControlledColumnWidths = false;
 
+	// An id of the page, the same on the server and on hydration, so the ids of each table stay its
+	// own.
+	const instanceId = $props.id();
 	const ctx = setTableContext(
 		createTableContext({
+			instanceId,
 			selectionMode: (() => selectionMode)(),
 			keyboardNavigation: (() => keyboardNavigation)(),
 			selectionBehavior: (() => selectionBehavior)(),

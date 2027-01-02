@@ -120,8 +120,12 @@
 	// Plain, not state: the effect that reads it also writes it, and state would run it again.
 	let hasControlledColumnWidths = false;
 
+	// An id of the page, the same on the server and on hydration, so the rules and the ids of each
+	// table stay its own.
+	const instanceId = $props.id();
 	const ctx = setDataGridContext(
 		createDataGridContext({
+			instanceId,
 			selectionMode: (() => selectionMode)(),
 			keyboardNavigation: (() => keyboardNavigation)(),
 			selectionBehavior: (() => selectionBehavior)(),
@@ -236,8 +240,6 @@
 	// for a mouse. It beats the inline width of the grip, which the tests and the server markup read.
 	const RESIZER_TOUCH_RULE =
 		'@media (any-pointer:coarse){[data-datagrid-column-resizer]{touch-action:none;width:1.5rem!important}}';
-	// An id of the page, the same on the server and on hydration, so each table's rules stay its own.
-	const instanceId = $props.id();
 	ctx.setInstanceId(instanceId);
 	// The text follows the layout only: a width change would make the browser reparse the sheet and
 	// restyle the whole document on every drag frame, so the effect below edits the rules instead.

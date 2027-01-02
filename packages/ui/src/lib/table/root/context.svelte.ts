@@ -212,6 +212,8 @@ type TableCellRegistration = {
 };
 
 export type CreateTableContextOptions = {
+	/** An id of the page for this table. The ids that the table writes start with it. */
+	instanceId?: string;
 	selectionMode?: TableSelectionMode;
 	keyboardNavigation?: TableKeyboardNavigation;
 	selectionBehavior?: TableSelectionBehavior;
@@ -543,7 +545,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	// those costs a stack capture (`get_stack` was 58% of mount in the profile).
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see the note above: reactive here cost 58% of mount time.
 	const instanceCounters = new Map<string, number>();
-	const selectionUnavailableDescriptionId = createInstanceToken('selection-unavailable');
+	const selectionUnavailableDescriptionId = `${options.instanceId ?? createInstanceToken('root')}-selection-unavailable`;
 	setSelectedKeys(
 		new SvelteSet(initialSelectedKeys),
 		initialSelectedKeys.values().next().value ?? null
