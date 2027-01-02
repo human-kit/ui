@@ -51,6 +51,9 @@ const TARGET_TIME = 1000;
 const MAX_ANNOUNCEMENT = 500;
 
 const pixels = (value: string) => parseFloat(value) || 0;
+/** The indexes from `from` to the one before `to`. */
+const range = (from: number, to: number) =>
+	Array.from({ length: to - from }, (_, index) => from + index);
 
 /**
  * The geometry and the state of a message list.
@@ -104,7 +107,8 @@ export class MessageListState implements MessageListContext {
 	#tail = 0;
 	/** The space that lets the message of the user reach the top (`anchor="start"`). */
 	#room = 0;
-	#anchor: MessageKey | null = null;
+	/** The index of the message that the room is for, or -1. */
+	#anchor = -1;
 
 	/** The scroll distance from the end, and the sizes of the viewport. */
 	#distance = 0;
@@ -128,18 +132,22 @@ export class MessageListState implements MessageListContext {
 	#joint = -1;
 
 	#appended: number[] = [];
-	/** The messages before some of them went away, until `settle` counts the unread ones again. */
-	#before: MessageKey[] | null = null;
 	/** The messages that came live, until their rows are in the page. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #arriving = new Set<MessageKey>();
 	/** Another conversation came: it starts at its end. */
 	#isOther = false;
-	#settled: 'no' | 'empty' | 'yes' = 'no';
+	/** The list rendered one time: the next messages come live. */
+	#isLive = false;
 	#wasStreaming = false;
-	#focused: MessageKey | null = null;
-	/** The message that had the focus before the last render. */
-	#lost: MessageKey | null = null;
+	/** The index of the message that has the focus, or -1. */
+	#focused = -1;
+	/** The index of the message that gets the focus of one that went away. -1 is the last one. */
+	#heir: number | null = null;
+	/** The index of the first message that the user did not see. */
+	#unseen = 0;
+	/** The index of the message of `firstUnreadKey`. `Infinity` is none. */
+	#firstUnread = Infinity;
 	#selected: readonly [number, number] | null = null;
 	/** Only the text selection stopped the list: it follows again when the selection goes. */
 	#paused = false;
@@ -171,13 +179,6 @@ export class MessageListState implements MessageListContext {
 		return this.options.isOwn?.(item) ?? false;
 	}
 
-	#estimate() {
-		return (
-			this.options.estimatedHeight ??
-			(this.#measured.size ? this.#measuredTotal / this.#measured.size : DEFAULT_HEIGHT)
-		);
-	}
-
 	/**
 	 * Follows a change of `items`. It writes no signal: `view` calls it from a derived.
 	 *
@@ -187,87 +188,93 @@ export class MessageListState implements MessageListContext {
 	#sync(items: readonly unknown[]) {
 		const before = this.#keys.length;
 		const count = items.length;
-		const keyAt = (index: number) => this.keyOf(items[index]);
-
 		let added = 0;
 		if (before) {
-			while (added < count && keyAt(added) !== this.#keys[0]) added++;
-			const isSame = (index: number) =>
-				added + index < count && keyAt(added + index) === this.#keys[index];
+			const isAt = (index: number, old: number) =>
+				index < count && this.keyOf(items[index]) === this.#keys[old];
+			while (added < count && !isAt(added, 0)) added++;
 			let index = this.#from;
-			while (index <= this.#to && isSame(index)) index++;
-			if (index <= this.#to || !isSame(before - 1)) return this.#rebuild(items);
+			while (index <= this.#to && isAt(added + index, index)) index++;
+			if (index <= this.#to || !isAt(added + before - 1, before - 1)) return this.#move(items);
 		}
-
-		const estimate = this.#estimate();
-		const fill = (from: number, to: number) => {
-			this.#total += estimate * (to - from);
-			const keys: MessageKey[] = [];
-			for (let index = from; index < to; index++) keys.push(keyAt(index));
-			return [keys, new Array<number>(to - from).fill(estimate)] as const;
-		};
-		if (added) {
-			const [keys, heights] = fill(0, added);
-			this.#joint = added;
-			// The user went to the oldest message, and it is not at the start now.
-			if (this.#target?.key === this.#keys[0]) this.#target = null;
-			this.#keys = keys.concat(this.#keys);
-			this.#heights = heights.concat(this.#heights);
-			this.#top += added;
-			this.#from += added;
-			this.#to += added;
-			if (this.#selected) {
-				this.#selected = [this.#selected[0] + added, this.#selected[1] + added];
-			}
-			this.#loading = false;
-		}
-		const known = before + added;
-		if (count > known) {
-			const [keys, heights] = fill(known, count);
-			this.#keys = this.#keys.concat(keys);
-			this.#heights = this.#heights.concat(heights);
-			for (let index = known; before && index < count; index++) this.#appended.push(index);
-			this.#fit();
-		}
-	}
-
-	/** Messages went away, or moved: each one that stays keeps its height. */
-	#rebuild(items: readonly unknown[]) {
-		const before = this.#keys;
-		this.#before ??= before;
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const known = new Map(before.map((key, index) => [key, this.#heights[index]]));
-		const top = before[this.#top];
-		const estimate = this.#estimate();
-		const keys = (this.#keys = Array.from(items, (item) => this.keyOf(item)));
-		this.#heights = keys.map((key) => known.get(key) ?? estimate);
-		this.#total = this.#heights.reduce((sum, height) => sum + height, 0);
-		// The messages after the last one that stays are new. A key that changed (a message that got
-		// the id of the server) is not a new message.
-		let last = keys.length;
-		while (last > 0 && !known.has(keys[last - 1])) last--;
-		this.#isOther = !last;
-		const added = last ? Math.min(keys.length - last, keys.length - before.length) : 0;
-		this.#appended = [];
-		for (let index = keys.length - added; index < keys.length; index++) this.#appended.push(index);
-		if (this.#anchor !== null) this.#anchor = this.#keyNow(before, this.#anchor) ?? null;
-		const index = keys.indexOf(top);
-		this.#top = Math.max(0, index);
-		// The row that held the view went away: there is nothing to hold.
-		if (index < 0) this.#topEdge = this.#edge(0);
-		// A message that goes away while older ones load is not their arrival.
-		if (keys[0] !== before[0]) this.#loading = false;
-		this.#to = this.#joint = -1;
+		if (count > before) this.#move(items, added);
 	}
 
 	/**
-	 * The key that a message of `before` has now. A new key in its place is its own: the message got
-	 * the id of the server. The search starts at the end, where such a message is.
+	 * Takes the new messages. All that the list knows by index goes to the new place of its message.
+	 *
+	 * `added` is the number of older messages that came, when the others only moved down by it.
+	 * Without it, messages went away or changed their place, and the keys tell where each one is.
 	 */
-	#keyNow(before: MessageKey[], key: MessageKey): MessageKey | undefined {
-		if (this.#keys.lastIndexOf(key) >= 0) return key;
-		const took = this.#keys[before.lastIndexOf(key)];
-		return before.includes(took) ? undefined : took;
+	#move(items: readonly unknown[], added?: number) {
+		const before = this.#keys;
+		const count = items.length;
+		const keys = range(0, count).map(
+			(index) =>
+				(added === undefined ? undefined : before[index - added]) ?? this.keyOf(items[index])
+		);
+		/** The new index of each message of `before`, or -1 when it went away. */
+		let places: number[];
+		if (added === undefined) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const indexes = new Map(keys.map((key, index) => [key, index]));
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const known = new Set(before);
+			const isOther = (this.#isOther = !keys.some((key) => known.has(key)));
+			// A new key in the place of a message that went away is its own: the message got the id of
+			// the server.
+			const isRenamed = (index: number) => !isOther && index < count && !known.has(keys[index]);
+			places = before.map((key, index) => indexes.get(key) ?? (isRenamed(index) ? index : -1));
+			this.#to = this.#joint = -1;
+		} else {
+			places = before.map((_, index) => index + added);
+			this.#from += added;
+			this.#to += added;
+			if (added) {
+				this.#joint = added;
+				// The user went to the oldest message, and it is not at the start now.
+				if (this.#target?.key === before[0]) this.#target = null;
+			}
+		}
+
+		const heights = new Array<number>(count).fill(
+			this.options.estimatedHeight ??
+				(this.#measured.size ? this.#measuredTotal / this.#measured.size : DEFAULT_HEIGHT)
+		);
+		// The messages after the last one that stays are new, and only when there are more than before.
+		let end = before.length;
+		places.forEach((place, index) => {
+			if (place < 0) return;
+			heights[place] = this.#heights[index];
+			end = Math.max(end, place + 1);
+		});
+		this.#keys = keys;
+		this.#heights = heights;
+		this.#total = heights.reduce((sum, height) => sum + height, 0);
+		// The first message of an empty chat is a new one. A long list that comes to an empty chat is
+		// its history.
+		const isLive = before.length ? !this.#isOther : this.#isLive && count <= 2;
+		this.#appended = isLive ? range(end, count) : [];
+		// A message that goes away while older ones load is not their arrival.
+		if (keys[0] !== before[0]) this.#loading = false;
+
+		const placeOf = (index: number) => places[index] ?? -1;
+		/** The place of the first message from `index` on that did not go away. */
+		const nextOf = (index: number) => places.slice(index).find((place) => place >= 0);
+		const top = placeOf(this.#top);
+		this.#top = Math.max(0, top);
+		// The row that held the view went away: there is nothing to hold.
+		if (top < 0) this.#topEdge = this.#edge(0);
+		this.#anchor = placeOf(this.#anchor);
+		const focused = placeOf(this.#focused);
+		if (keys[focused] !== before[this.#focused]) this.#heir = nextOf(this.#focused) ?? -1;
+		this.#focused = focused;
+		this.#unseen = nextOf(this.#unseen) ?? Math.min(end, count);
+		this.#firstUnread = nextOf(this.#firstUnread) ?? Infinity;
+		if (this.#selected) {
+			const [first, last] = this.#selected;
+			this.#selected = [Math.max(0, placeOf(first)), Math.max(0, placeOf(last))];
+		}
 	}
 
 	// --- The window -----------------------------------------------------------
@@ -311,23 +318,21 @@ export class MessageListState implements MessageListContext {
 	/** The rows to render now. Called from a derived, which tracks `items` and `#version`. */
 	view(items: readonly unknown[]): MessageListView {
 		void this.#version;
-		this.#lost = this.#focused;
 		this.#sync(items);
 		const count = this.#keys.length;
-		const indexes: number[] = [];
 		const spaces: number[] = [];
-		if (this.#to < 0) this.#fit();
+		if (this.#to < 0 || this.#appended.length) this.#fit();
 		let from = this.#from;
-		let to = count ? this.#to : -1;
-		if (this.#selected && count) {
+		let to = this.#to;
+		if (this.#selected) {
 			// A copy reads the page: the rows between the ends of the selection stay in it.
 			const first = Math.min(from, this.#selected[0]);
 			const last = Math.min(count - 1, Math.max(to, this.#selected[1]));
 			if (last - first <= MAX_SELECTED) [from, to] = [first, last];
 		}
-		for (let index = from; index <= to; index++) indexes.push(index);
+		const indexes = range(from, to + 1);
 		// The row with the focus stays too, or the focus goes to the body.
-		const focused = this.#focused === null ? -1 : this.#keys.indexOf(this.#focused);
+		const focused = this.#focused;
 		if (focused >= 0 && focused < from) indexes.unshift(focused);
 		else if (focused > to) indexes.push(focused);
 
@@ -404,11 +409,7 @@ export class MessageListState implements MessageListContext {
 	 * would play the enter backwards first.
 	 */
 	arrives(index: number) {
-		if (this.#settled === 'empty') return this.#keys.length <= 2;
-		return (
-			this.#settled === 'yes' &&
-			(this.#appended.includes(index) || this.#arriving.has(this.#keys[index]))
-		);
+		return this.#appended.includes(index) || this.#arriving.has(this.#keys[index]);
 	}
 
 	/** Follows the enter of a new message, and ends its state. */
@@ -479,9 +480,8 @@ export class MessageListState implements MessageListContext {
 	/** Writes the space at the end: the rows that are not in the page, and the room. */
 	#layout() {
 		let room = 0;
-		const anchor = this.#anchor === null ? -1 : this.#keys.indexOf(this.#anchor);
-		if (anchor >= 0) {
-			const below = this.#sum(anchor, this.#keys.length) + this.#padding;
+		if (this.#anchor >= 0) {
+			const below = this.#sum(this.#anchor, this.#keys.length) + this.#padding;
 			room = Math.max(0, this.#height - this.#scrollPadding[0] - below);
 			// The answer is longer than the viewport now. Its start stays in place, and the user
 			// scrolls to follow it. A viewport that gets smaller, as for the keyboard of a phone,
@@ -608,7 +608,7 @@ export class MessageListState implements MessageListContext {
 
 	#follow(on: boolean) {
 		if (on) {
-			this.unread = 0;
+			this.#see(this.#keys.length);
 		} else {
 			this.#arriving.clear();
 			this.#stopEnding();
@@ -631,7 +631,7 @@ export class MessageListState implements MessageListContext {
 		// and WebKit can start it from an older place.
 		const up = moved > 0 && !this.#ending;
 		if (distance <= this.#threshold) {
-			if (!this.#room) this.#anchor = null;
+			if (!this.#room) this.#anchor = -1;
 			if (!distance) this.#stopEnding();
 			this.#follow(true);
 		} else if (up) {
@@ -640,10 +640,16 @@ export class MessageListState implements MessageListContext {
 		this.#released = up;
 		// After a new width, and before its measure, the line is the one of the old layout.
 		if (!this.#width || this.#width === viewport.clientWidth) this.#locate();
-		if (this.unread) this.unread = Math.min(this.unread, this.#countBelow());
+		if (this.unread) this.#see(Math.max(this.#unseen, this.#keys.length - this.#countBelow()));
 		this.#refresh();
 		this.#checkStart();
 		if (this.#seek && Math.abs(distance - this.#seek.to) < 1) this.#arrive();
+	}
+
+	/** The user saw the messages before `index`. */
+	#see(index: number) {
+		this.#unseen = index;
+		this.unread = this.#keys.length - index;
 	}
 
 	/** The number of messages whose start is below the viewport. */
@@ -661,56 +667,35 @@ export class MessageListState implements MessageListContext {
 	/** Runs after each render of `view`: the new rows are in the page. */
 	settle() {
 		const { items, streaming = false, anchor } = this.options;
-		const count = items.length;
-		// The first message of an empty chat is a new one. A long list that comes to an empty chat
-		// is its history.
-		if (this.#settled === 'empty' && count && count <= 2) {
-			this.#appended = Array.from({ length: count }, (_, index) => index);
-		} else if (this.#settled !== 'yes') {
-			this.#appended = [];
-		}
-		this.#settled = count ? 'yes' : 'empty';
 		const appended = this.#appended;
 		this.#appended = [];
-		const before = this.#before ?? [];
-		this.#before = null;
-		const lost = this.#lost;
-		this.#lost = null;
+		this.#isLive = true;
+		const own = appended.findLast((index) => this.isOwn(items[index]));
+		if (own !== undefined && anchor === 'start') this.#anchor = own;
 		const page = this.viewport?.ownerDocument;
 		// The focus of a message that went away is on the body now, unless the app moved it.
-		if (lost !== null && !this.#keys.includes(lost) && page?.activeElement === page?.body) {
-			const from = before.slice(before.indexOf(lost));
-			const next = from.find((key) => this.#keyNow(before, key) !== undefined);
+		if (this.#heir !== null && page?.activeElement === page?.body) {
 			if (this.#isOther) this.viewport?.focus({ preventScroll: true });
-			else this.#focus(this.#keys.indexOf(this.#keyNow(before, next!)!));
+			else this.#focus(this.#heir);
 		}
-		const first = before.indexOf(this.firstUnreadKey!);
-		if (first >= 0) {
-			const left = before.slice(first).map((key) => this.#keyNow(before, key));
-			const seen = left.length - this.unread;
-			this.unread = left.filter((key, i) => key !== undefined && i >= seen).length;
-			this.firstUnreadKey = left.find((key) => key !== undefined);
-		}
-
-		const own = appended.findLast((index) => this.isOwn(items[index]));
-		if (own !== undefined && anchor === 'start') this.#anchor = this.#keys[own];
+		this.#heir = null;
 		if (this.#isOther) {
 			this.#isOther = false;
-			this.#anchor = this.#target = null;
+			this.#target = null;
 			this.#stopSeek();
-			this.firstUnreadKey = undefined;
 			this.#follow(true);
 			this.#jump(0);
 		}
 		this.#layout();
 		this.#correct();
 		if (own !== undefined) {
-			this.firstUnreadKey = undefined;
+			this.#firstUnread = Infinity;
 			this.scrollToLatest();
-		} else if (!this.atBottom && appended.length) {
-			if (!this.unread) this.firstUnreadKey = this.#keys[appended[0]];
-			this.unread += appended.length;
+		} else if (!this.atBottom && appended[0] === this.#unseen) {
+			this.#firstUnread = this.#unseen;
 		}
+		this.#see(this.atBottom ? items.length : this.#unseen);
+		this.firstUnreadKey = this.#keys[this.#firstUnread];
 		for (const index of appended) this.#arriving.add(this.#keys[index]);
 		if (appended.length) for (const [element, row] of this.#rows) this.#enter(element, row);
 		// A smooth scroll to the end brings the last rows later. A message that is far from the view
@@ -720,7 +705,7 @@ export class MessageListState implements MessageListContext {
 		const finished = streaming ? [] : appended;
 		// The message that grew until now is complete.
 		if (this.#wasStreaming && (!streaming || appended.length)) {
-			finished.unshift((appended[0] ?? count) - 1);
+			finished.unshift((appended[0] ?? items.length) - 1);
 		}
 		this.#announce(finished);
 		this.#wasStreaming = streaming;
@@ -833,8 +818,8 @@ export class MessageListState implements MessageListContext {
 		let index = this.#keys.indexOf(key);
 		const { items } = this.options;
 		if (index < 0 && items.length === this.#keys.length) {
-			// A message that is not in the page can get another key with no `#rebuild`.
-			this.#rebuild(items);
+			// A message that is not in the page can get another key with no `#move`.
+			this.#move(items);
 			index = this.#keys.indexOf(key);
 		}
 		if (index < 0 || !this.viewport) return false;
@@ -903,8 +888,7 @@ export class MessageListState implements MessageListContext {
 
 	/** Follows the focus: the row that has it stays in the page. */
 	focusChanged(target: EventTarget | null) {
-		const index = this.#rowOf(target as Node | null);
-		this.#focused = index < 0 ? null : this.#keys[index];
+		this.#focused = this.#rowOf(target as Node | null);
 	}
 
 	/**
