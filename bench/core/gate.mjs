@@ -93,11 +93,29 @@ export function confirmSuspect(first, second) {
 	};
 }
 
-/** The accepted entry that covers a failed cell, or null. An entry covers one version. */
-export function acceptedFor(cell, accepted, version) {
+/**
+ * Whether an entry can name `group` in place of a metric: only a group made of weights. One loss
+ * moves all of them, and they have one unit. In another group, one number would mean bytes for
+ * one metric and a count for the next.
+ */
+export function isWeightGroup(metrics, group) {
+	const members = metrics.filter((m) => m.group === group);
+	return members.length > 0 && members.every((m) => m.kind === 'weight');
+}
+
+const names = (entry, cell, metrics) =>
+	entry.metric === cell.metric ||
+	(isWeightGroup(metrics, entry.metric) &&
+		metrics.some((m) => m.id === cell.metric && m.group === entry.metric));
+
+/**
+ * The accepted entry that covers a failed cell, or null. An entry covers one version. One that
+ * names a group applies its `upTo` to each metric of the group on its own.
+ */
+export function acceptedFor(cell, accepted, version, metrics = []) {
 	return (
 		accepted.find((entry) => {
-			if (entry.component !== cell.component || entry.metric !== cell.metric) return false;
+			if (entry.component !== cell.component || !names(entry, cell, metrics)) return false;
 			if (entry.version !== version || cell.base == null) return false;
 			const delta = cell.head - cell.base;
 			if (typeof entry.upTo === 'number') return delta <= entry.upTo + EPSILON;
@@ -132,7 +150,7 @@ export function assess({ cells, metrics, budgets = {}, accepted = [], version })
 		if (cell.status === 'over-budget') continue;
 		if (cell.status === 'broken') failures.push(cell);
 		else if (cell.status === 'fail') {
-			const entry = acceptedFor(cell, accepted, version);
+			const entry = acceptedFor(cell, accepted, version, metrics);
 			if (entry) {
 				const { reason, approvedBy, upTo } = entry;
 				covered.push({ ...cell, status: 'accepted', reason, approvedBy, upTo });

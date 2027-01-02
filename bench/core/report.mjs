@@ -96,7 +96,64 @@ export function regressions(histories, metrics, { metric, version, rules } = {})
 	return found.sort((a, b) => growth(b) - growth(a) || b.head - b.base - (a.head - a.base));
 }
 
-export function reportMarkdown({ title, histories, metrics, limit = 15, rules }) {
+// The gate compares with the version before, so a small growth in each release never fails.
+// The lowest value of the history says how much has added up.
+const distanceOf = (metric, row) => (metric.kind === 'leak' ? row.delta : row.percent);
+const finite = (value) => (Number.isFinite(value) ? value : Math.sign(value) * 1e9);
+
+/**
+ * For each component of the latest version: the lowest value of a metric in the history, the
+ * newest version that had it, and how far the latest is from it. Worst first. `above` says that
+ * the distance is more than the gate lets one release add.
+ */
+export function bestSoFar(histories, metrics, id, rules = DEFAULT_RULES) {
+	const metric = metrics.find((m) => m.id === id);
+	if (!metric) throw new Error(`unknown metric "${id}"`);
+	const ordered = [...histories].sort((a, b) => compareVersions(a.version, b.version));
+	const latest = ordered.at(-1);
+	const rows = [];
+	for (const [component, entry] of Object.entries(latest?.components ?? {})) {
+		const now = entry.values?.[id];
+		if (now == null) continue;
+		let best = now;
+		let bestVersion = latest.version;
+		for (const history of [...ordered].reverse()) {
+			const stored = history.components[component]?.values?.[id];
+			if (stored != null && comparable(stored) < comparable(best)) {
+				best = stored;
+				bestVersion = history.version;
+			}
+		}
+		const change = changeOf(metric, best, now, rules);
+		rows.push({
+			component,
+			best: raw(best),
+			bestVersion,
+			latest: raw(now),
+			latestVersion: latest.version,
+			// Two timings of two versions can be of two machines: only their ratio says something.
+			delta: metric.kind === 'timing' ? null : raw(now) - raw(best),
+			percent: change.percent,
+			above: change.status === 'worse'
+		});
+	}
+	return rows.sort(
+		(a, b) =>
+			finite(distanceOf(metric, b)) - finite(distanceOf(metric, a)) ||
+			(b.delta ?? 0) - (a.delta ?? 0) ||
+			(a.component < b.component ? -1 : 1)
+	);
+}
+
+function formatDistance(metric, row) {
+	if (metric.kind !== 'timing') {
+		return row.delta === 0 ? '' : formatChange(row.best, row.latest, metric.unit);
+	}
+	const sign = row.percent > 0 ? '+' : row.percent < 0 ? '−' : '';
+	return sign ? `${sign}${Math.abs(row.percent).toFixed(1)}%` : '';
+}
+
+export function reportMarkdown({ title, histories, metrics, limit = 15, rules, bestMetric }) {
 	const { versions } = buildTable(histories, metrics, rules);
 	const byId = new Map(metrics.map((m) => [m.id, m]));
 	const latest = versions.at(-1);
@@ -113,6 +170,23 @@ export function reportMarkdown({ title, histories, metrics, limit = 15, rules })
 		}
 		if (rows.length > limit) lines.push('', `And ${rows.length - limit} more.`);
 	} else lines.push('None.');
+
+	// The whole list: it is what the owner reads to set budgets.
+	const id =
+		bestMetric ?? (metrics.find((m) => m.budget) ?? metrics.find((m) => m.kind === 'weight'))?.id;
+	if (id) {
+		const metric = byId.get(id);
+		const above = bestSoFar(histories, metrics, id, rules).filter((row) => row.above);
+		lines.push('', `### Above the best so far: ${metric.label} (${above.length})`, '');
+		if (above.length) {
+			lines.push('| component | best | in | latest | distance |', '|---|---:|---|---:|---:|');
+			for (const row of above) {
+				lines.push(
+					`| ${row.component} | ${formatValue(row.best, metric.unit)} | ${row.bestVersion} | ${formatValue(row.latest, metric.unit)} | ${formatDistance(metric, row)} |`
+				);
+			}
+		} else lines.push('None.');
+	}
 	return `${lines.join('\n')}\n`;
 }
 
@@ -130,7 +204,9 @@ th,td{padding:4px 10px;border-bottom:1px solid var(--line);white-space:nowrap;te
 thead th{position:sticky;top:0;z-index:2;font-weight:600;border-bottom-color:#bbb}
 th.name{position:sticky;left:0;z-index:1;text-align:left;font-weight:500;border-right:1px solid var(--line)}
 th.name div{display:flex;align-items:center;justify-content:space-between;gap:12px}
-thead th.name{z-index:3}
+.best{position:sticky;z-index:1;border-right:1px solid var(--line)}
+thead th.name,thead th.best{z-index:3}
+thead button{font:inherit;font-weight:600;border:0;padding:0;background:none;color:inherit;cursor:pointer;text-decoration:underline dotted}
 td.worse{background:var(--worse-bg)}td.better{background:var(--better-bg)}
 td small{display:block;font-size:11px;color:var(--ink-2)}
 td.worse small{color:var(--worse)}td.better small{color:var(--better)}
@@ -185,18 +261,53 @@ function client() {
 		svg.append(label, line);
 		return svg;
 	}
+	let byDistance = false;
+	// The second column stays in view beside the first, whatever its width is.
+	function pin(table) {
+		const width = table.querySelector('th.name').offsetWidth;
+		for (const cell of table.querySelectorAll('.best')) cell.style.left = `${width}px`;
+	}
+	function bestCell(entry) {
+		const td = el('td', null, 'best');
+		if (!entry) {
+			td.textContent = '·';
+			td.title = 'not in the latest version';
+			return td;
+		}
+		const [value, version, distance, , above] = entry;
+		td.textContent = `${value} in ${version}`;
+		if (above) td.classList.add('worse');
+		td.append(el('small', distance ? (above ? '▲ ' : '') + distance : 'no distance'));
+		return td;
+	}
 	function draw() {
 		const rows = data.table[pick.value] || {};
 		const table = document.getElementById('grid');
 		table.replaceChildren();
 		const head = table.createTHead().insertRow();
 		head.append(el('th', 'component and trend', 'name'));
+		const order = el('th', null, 'best');
+		order.setAttribute('aria-sort', byDistance ? 'descending' : 'none');
+		const button = el('button', byDistance ? 'best so far ▼' : 'best so far');
+		button.type = 'button';
+		button.title = 'Sort by the distance of the latest version from the best';
+		button.addEventListener('click', () => {
+			byDistance = !byDistance;
+			draw();
+		});
+		order.append(button);
+		head.append(order);
 		data.versions.forEach((v, i) =>
 			head.append(el('th', v, data.toolchainChanged[i] ? 'toolchain' : ''))
 		);
 		const body = table.createTBody();
 		const query = find.value.trim().toLowerCase();
-		for (const [component, cells] of Object.entries(rows)) {
+		const best = data.best[pick.value] || {};
+		const names = Object.keys(rows);
+		const distance = (component) => (best[component] ? best[component][3] : -Infinity);
+		if (byDistance) names.sort((a, b) => distance(b) - distance(a) || a.localeCompare(b));
+		for (const component of names) {
+			const cells = rows[component];
 			if (query && !component.toLowerCase().includes(query)) continue;
 			if (only.checked && !cells.some((c) => c && c[3] === 'w')) continue;
 			const row = body.insertRow();
@@ -206,6 +317,7 @@ function client() {
 			both.append(el('span', component), spark(cells));
 			name.append(both);
 			row.append(name);
+			row.append(bestCell(best[component]));
 			cells.forEach((c, i) => {
 				const td = row.insertCell();
 				if (data.toolchainChanged[i]) td.style.borderLeft = '2px solid #888';
@@ -226,6 +338,7 @@ function client() {
 				}
 			});
 		}
+		pin(table);
 		const box = table.parentElement;
 		box.scrollLeft = box.scrollWidth;
 	}
@@ -263,10 +376,26 @@ export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
 			});
 		}
 	}
+	const best = {};
+	for (const metric of used) {
+		best[metric.id] = Object.fromEntries(
+			bestSoFar(histories, metrics, metric.id, rules).map((row) => [
+				row.component,
+				[
+					formatValue(row.best, metric.unit),
+					row.bestVersion,
+					formatDistance(metric, row),
+					finite(distanceOf(metric, row)),
+					row.above
+				]
+			])
+		);
+	}
 	const toolchains = ordered.map((h) => JSON.stringify(h.toolchain ?? null));
 	const data = {
 		versions,
 		table: compact,
+		best,
 		toolchainChanged: toolchains.map((t, i) => i > 0 && t !== toolchains[i - 1])
 	};
 	const all = regressions(histories, metrics, { rules });
@@ -298,7 +427,7 @@ export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
 </head>
 <body>
 <h1>${escapeHtml(title)}</h1>
-<p>Each cell is a version and its change against the previous version that has the value. Red with ▲ is worse, blue with ▼ is better. A dot means the version does not have the component. A dark line marks a change of toolchain. The change of a timing is read relative to the calibration, and it is only indicative: the two versions did not run together.</p>
+<p>Best so far is the lowest value of the history, and under it the distance of the latest version from it. Each other cell is a version and its change against the previous version that has the value. Red with ▲ is worse, blue with ▼ is better. A dot means the version does not have the component. A dark line marks a change of toolchain. The change of a timing is read relative to the calibration, and it is only indicative: the two versions did not run together.</p>
 <div class="filters">
 <label>Metric <select id="metric">${used.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`).join('')}</select></label>
 <label><input type="checkbox" id="only"> Only components with a regression</label>

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
 	acceptedFor,
 	assess,
+	bestSoFar,
 	bumpVersion,
 	compareVersions,
 	confirmSuspect,
@@ -18,10 +19,13 @@ import {
 	overBudget,
 	parseAccepted,
 	parseBudgets,
+	parseSlack,
+	proposeBudgets,
 	readHistory,
 	regressions,
 	reportHtml,
 	reportMarkdown,
+	serializeBudgets,
 	verdictMarkdown,
 	writeHistory
 } from './index.mjs';
@@ -261,4 +265,134 @@ test('the summary of a verdict names what failed', () => {
 	const text = verdictMarkdown(verdict, metrics);
 	assert.match(text, /fail/);
 	assert.match(text, /\| button \| gzip \| 1\.00 kB \| 1\.30 kB \|/);
+});
+
+const brotli = { ...weight, id: 'weight.brotli', label: 'brotli', budget: false };
+const own = { ...weight, id: 'weight.own', label: 'own code', budget: false };
+const withWeights = [weight, brotli, own, heap, elements, leak, bytes, mount];
+const weightCell = (id, head) => ({ ...failed, metric: id, head });
+
+test('an entry for the weight group covers each weight metric within its amount', () => {
+	const group = { ...entry, metric: 'weight' };
+	const cells = [
+		weightCell('weight.gzip', 1200),
+		weightCell('weight.brotli', 1300),
+		weightCell('weight.own', 1301)
+	];
+	const amount = assess({ cells, metrics: withWeights, accepted: [group], version: '1.1.0' });
+	assert.deepEqual(
+		amount.accepted.map((c) => c.metric),
+		['weight.gzip', 'weight.brotli']
+	);
+	assert.deepEqual(
+		amount.failures.map((c) => c.metric),
+		['weight.own']
+	);
+
+	const percent = { ...group, upTo: '30.1%' };
+	const all = assess({ cells, metrics: withWeights, accepted: [percent], version: '1.1.0' });
+	assert.equal(all.status, 'pass');
+	assert.equal(all.accepted.length, 3);
+
+	// It covers no other group, component or version.
+	const dom = { ...failed, metric: 'dom.elements', base: 1, head: 2 };
+	assert.equal(acceptedFor(dom, [group], '1.1.0', withWeights), null);
+	assert.equal(
+		acceptedFor({ ...cells[0], component: 'dialog' }, [group], '1.1.0', withWeights),
+		null
+	);
+	assert.equal(acceptedFor(cells[0], [group], '1.2.0', withWeights), null);
+	// An entry with the id of one metric still covers that metric alone.
+	assert.ok(acceptedFor(cells[0], [entry], '1.1.0', withWeights));
+	assert.equal(acceptedFor(weightCell('weight.own', 1100), [entry], '1.1.0', withWeights), null);
+});
+
+test('only a group made of weights can be named', () => {
+	assert.equal(
+		parseAccepted({ accepted: [{ ...entry, metric: 'weight' }] }, withWeights).length,
+		1
+	);
+	for (const metric of ['dom', 'leak', 'cpu', 'ssr', 'nothing']) {
+		assert.throws(
+			() => parseAccepted({ accepted: [{ ...entry, metric }] }, withWeights),
+			/unknown metric/
+		);
+	}
+});
+
+const grown = [
+	release('1.0.0', { 'weight.gzip': 10000 }),
+	release('1.1.0', { 'weight.gzip': 10190 }),
+	release('1.2.0', { 'weight.gzip': 10380 }),
+	release('1.3.0', { 'weight.gzip': 10570 })
+];
+
+test('growth that no release fails shows against the best so far', () => {
+	// Each step is under 2 %.
+	assert.equal(regressions(grown, metrics).length, 0);
+	const [row] = bestSoFar(grown, metrics, 'weight.gzip');
+	assert.deepEqual(
+		[row.component, row.best, row.bestVersion, row.latest, row.delta, row.above],
+		['button', 10000, '1.0.0', 10570, 570, true]
+	);
+	const text = reportMarkdown({ title: 'R', histories: grown, metrics });
+	assert.match(text, /Above the best so far: gzip \(1\)/);
+	assert.match(text, /\| button \| 10\.0 kB \| 1\.0\.0 \| 10\.6 kB \| \+570 B \(\+5\.7%\) \|/);
+	assert.match(reportHtml({ title: 'R', histories: grown, metrics }), /best so far/);
+});
+
+test('the best so far is the newest version with the lowest value, worst component first', () => {
+	const history = (version, a, b) => ({
+		...emptyHistory(version),
+		components: {
+			a: { values: { 'weight.gzip': a } },
+			b: b == null ? { absent: 'gone' } : { values: { 'weight.gzip': b } }
+		}
+	});
+	const histories = [
+		history('1.1.0', 900, 500),
+		history('1.0.0', 900, 400),
+		history('1.2.0', 990, 400)
+	];
+	const rows = bestSoFar(histories, metrics, 'weight.gzip');
+	assert.deepEqual(
+		rows.map((r) => [r.component, r.best, r.bestVersion, r.above]),
+		[
+			['a', 900, '1.1.0', false],
+			['b', 400, '1.2.0', false]
+		]
+	);
+	// A component that the latest version does not have has no distance.
+	const removed = bestSoFar([...histories, history('1.3.0', 990, null)], metrics, 'weight.gzip');
+	assert.deepEqual(
+		removed.map((r) => r.component),
+		['a']
+	);
+});
+
+test('budgets come from the measured values and go up only when asked', () => {
+	const components = {
+		a: { values: { 'weight.gzip': 1000 } },
+		b: { values: { 'weight.gzip': 2000 } },
+		c: { values: { 'weight.gzip': 3000 } },
+		d: { absent: 'not exported' }
+	};
+	const budgets = { b: 5000, c: 2500, d: 100, e: 200 };
+	const kept = proposeBudgets({ components, metrics, budgets, slack: parseSlack('2%') });
+	assert.deepEqual(kept.budgets, { a: 1020, b: 2040, c: 2500, d: 100, e: 200 });
+	assert.deepEqual(
+		kept.changes.map((c) => [c.component, c.status, c.over]),
+		[
+			['a', 'new', false],
+			['b', 'lowered', false],
+			['c', 'kept', true]
+		]
+	);
+	const raised = proposeBudgets({ components, metrics, budgets, slack: 0.02, raise: true });
+	assert.equal(raised.budgets.c, 3060);
+	assert.deepEqual(
+		parseBudgets(JSON.parse(serializeBudgets(raised.budgets, './s.json'))),
+		raised.budgets
+	);
+	assert.throws(() => parseSlack('2'), /percent/);
 });

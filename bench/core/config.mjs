@@ -2,6 +2,7 @@
 // A mistake in them must be loud: a silently ignored entry would hide a regression or a limit.
 
 import { existsSync, readFileSync } from 'node:fs';
+import { isWeightGroup } from './gate.mjs';
 import { isStable } from './semver.mjs';
 
 function read(file, fallback) {
@@ -31,9 +32,57 @@ export function parseBudgets(data, source = 'budgets') {
 
 export const loadBudgets = (file) => parseBudgets(read(file, {}), file);
 
+/** `"2%"` as a fraction. */
+export function parseSlack(text) {
+	const match = /^(\d+(\.\d+)?)%$/.exec(text);
+	if (!match) throw new Error(`the slack is a percent such as "2%", not "${text}"`);
+	return Number(match[1]) / 100;
+}
+
+const byName = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Budgets from what was measured: `components` is that of a history or of a result. A budget is
+ * the value plus `slack`. An existing budget can go down, and goes up only with `raise`: the
+ * command that writes budgets must not be a way to accept a loss by accident.
+ */
+export function proposeBudgets({ components, metrics, budgets = {}, slack = 0.02, raise = false }) {
+	const metric = metrics.find((m) => m.budget);
+	if (!metric) throw new Error('no metric takes budgets');
+	const next = { ...budgets };
+	const changes = [];
+	for (const [component, entry] of Object.entries(components).sort(byName)) {
+		const stored = entry.values?.[metric.id];
+		const value = typeof stored === 'number' ? stored : stored?.value;
+		// A component that was not measured keeps the budget that it has.
+		if (!(value > 0)) continue;
+		// The small number keeps 1000 * 1.02 from becoming 1021.
+		const proposed = Math.ceil(value * (1 + slack) - 1e-6);
+		const current = budgets[component] ?? null;
+		let status = 'new';
+		if (current != null) {
+			if (proposed === current) status = 'same';
+			else if (proposed < current) status = 'lowered';
+			else status = raise ? 'raised' : 'kept';
+		}
+		if (status !== 'kept') next[component] = proposed;
+		const budget = next[component];
+		changes.push({ component, value, current, proposed, budget, status, over: value > budget });
+	}
+	const sorted = Object.fromEntries(Object.entries(next).sort(byName));
+	return { metric: metric.id, budgets: sorted, changes };
+}
+
+/** The text of a budgets file. */
+export const serializeBudgets = (budgets, schema) =>
+	`${JSON.stringify({ ...(schema ? { $schema: schema } : {}), ...budgets }, null, '\t')}\n`;
+
 const FIELDS = ['component', 'metric', 'version', 'upTo', 'reason', 'approvedBy'];
 
-/** `{ "accepted": [{ component, metric, version, upTo, reason, approvedBy }] }`. */
+/**
+ * `{ "accepted": [{ component, metric, version, upTo, reason, approvedBy }] }`. `metric` is the
+ * id of a metric, or the name of a group of weights.
+ */
 export function parseAccepted(data, metrics = [], source = 'accepted') {
 	if (!isRecord(data) || !Array.isArray(data.accepted)) {
 		throw new Error(`${source}: must be an object with an "accepted" array`);
@@ -57,7 +106,11 @@ export function parseAccepted(data, metrics = [], source = 'accepted') {
 			throw new Error(`${where}: "upTo" must be a positive number or a percent such as "15%"`);
 		}
 		const metric = known.get(entry.metric);
-		if (known.size && !metric) throw new Error(`${where}: unknown metric "${entry.metric}"`);
+		if (known.size && !metric && !isWeightGroup(metrics, entry.metric)) {
+			throw new Error(
+				`${where}: unknown metric "${entry.metric}" (a group can be named only when all its metrics are weights)`
+			);
+		}
 		if (metric?.kind === 'timing' && !percent) {
 			throw new Error(`${where}: a timing depends on the machine, so "upTo" must be a percent`);
 		}
