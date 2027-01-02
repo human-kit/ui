@@ -211,6 +211,8 @@
 		toggleGroup.setLive(true);
 		return () => toggleGroup.setLive(false);
 	});
+	// A normal effect runs after the toggles left and came.
+	$effect(() => toggleGroup.settle());
 
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
 	// not reactive — re-checking `value !== undefined` would switch this on the moment our

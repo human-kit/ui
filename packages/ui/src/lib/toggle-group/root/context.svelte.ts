@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
 import { GroupOptions } from '../../primitives/group-options.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 import { createGroupedToggle } from './grouped-toggle.svelte.js';
@@ -27,8 +27,10 @@ export type ToggleGroupContext = {
 		value: ToggleGroupValue,
 		options: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) => void;
-	unregisterToggle: (value: ToggleGroupValue) => void;
+	unregisterToggle: (value: ToggleGroupValue, owner?: object) => void;
 	setLive: (live: boolean) => void;
+	/** Takes the values of the removed toggles out of the selection, at the end of an update. */
+	settle: () => void;
 	setSelectionMode: (mode: ToggleGroupSelectionMode) => void;
 	setDisabled: (disabled: boolean) => void;
 	setOrientation: (orientation: ToggleGroupOrientation) => void;
@@ -149,10 +151,11 @@ export function createToggleGroupContext(
 		return isDisabled ? null : toggles.next(current, direction);
 	}
 
-	function getFallbackValueAfter(value: ToggleGroupValue) {
+	// With no value, or with one that left the group, it is the first one.
+	function getFallbackValueAfter(value?: ToggleGroupValue) {
 		if (isDisabled) return null;
 		const ordered = toggles.sorted;
-		const next = ordered.findIndex((toggle) => valuesMatch(toggle.value, value)) + 1;
+		const next = ordered.findIndex((toggle) => Object.is(toggle.value, value)) + 1;
 		return (
 			[...ordered.slice(next), ...ordered.slice(0, next)].find((toggle) => !toggle.isDisabled)
 				?.value ?? null
@@ -189,36 +192,38 @@ export function createToggleGroupContext(
 		return true;
 	}
 
-	function reconcileSelection(
-		changedValue?: ToggleGroupValue,
-		changeOptions?: { notify?: boolean }
-	) {
+	// The values of the toggles that left in this update. Another toggle can have one of them at its
+	// end, thus they leave the selection only then.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const removedValues = new Set<ToggleGroupValue>();
+
+	function settle() {
+		void toggles.all;
+		untrack(reconcileSelection);
+		removedValues.clear();
+	}
+
+	function reconcileSelection(notify = true) {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy, replaced as a whole.
 		const nextValues = new Set(selectedValues);
 		let removedSelectedValue: ToggleGroupValue | undefined;
 
 		for (const selectedValue of selectedValues) {
-			const registeredToggle = toggles.all.get(selectedValue);
-			if (
-				registeredToggle?.isDisabled ||
-				(registeredToggle === undefined && changedValue === selectedValue)
-			) {
+			const toggle = toggles.all.get(selectedValue);
+			if (toggle ? toggle.isDisabled : removedValues.has(selectedValue)) {
 				nextValues.delete(selectedValue);
 				removedSelectedValue = selectedValue;
 			}
 		}
 
 		if (disallowEmptySelection && nextValues.size === 0) {
-			const fallbackValue =
-				removedSelectedValue === undefined
-					? getFirstEnabledValue()
-					: getFallbackValueAfter(removedSelectedValue);
+			const fallbackValue = getFallbackValueAfter(removedSelectedValue);
 			if (fallbackValue !== null) {
 				nextValues.add(fallbackValue);
 			}
 		}
 
-		setSelection(nextValues, changeOptions);
+		setSelection(nextValues, { notify });
 	}
 
 	function registerToggle(
@@ -229,7 +234,7 @@ export function createToggleGroupContext(
 		const isDisabledNext = Boolean(registerOptions.isDisabled);
 		if (!toggles.register({ ...registerOptions, value, isDisabled: isDisabledNext })) return;
 
-		if (focusedValue !== null && valuesMatch(focusedValue, value) && isToggleDisabled(value)) {
+		if (isFocused(value) && isToggleDisabled(value)) {
 			focusedValue = null;
 			focusVisible = false;
 		}
@@ -241,7 +246,7 @@ export function createToggleGroupContext(
 			(isDisabledNext && selectedValues.has(value)) ||
 			(disallowEmptySelection && selectedValues.size === 0)
 		) {
-			reconcileSelection(value, { notify: isExisting });
+			reconcileSelection(isExisting);
 		}
 	}
 
@@ -253,10 +258,10 @@ export function createToggleGroupContext(
 		isLive = live;
 	}
 
-	function unregisterToggle(value: ToggleGroupValue) {
-		if (!toggles.unregister(value)) return;
+	function unregisterToggle(value: ToggleGroupValue, owner?: object) {
+		if (!toggles.unregister(value, owner)) return;
 
-		if (focusedValue !== null && valuesMatch(focusedValue, value)) {
+		if (isFocused(value)) {
 			focusedValue = null;
 		}
 
@@ -265,9 +270,7 @@ export function createToggleGroupContext(
 		// markup closes — and picking a fallback would report a selection the user never made,
 		// to a consumer already on its way out. Bound to a URL, that fake change navigated
 		// straight back to the screen being left.
-		if (!isLive) return;
-
-		reconcileSelection(value);
+		if (isLive) removedValues.add(value);
 	}
 
 	function setSelectionMode(mode: ToggleGroupSelectionMode) {
@@ -299,7 +302,7 @@ export function createToggleGroupContext(
 
 	function setSelectedValues(value?: ToggleGroupValue[]) {
 		setSelection(normalizeValues(value, selectionMode, readOrder()), { notify: false });
-		reconcileSelection(undefined, { notify: false });
+		reconcileSelection(false);
 	}
 
 	function toggleValue(value: ToggleGroupValue): boolean | null {
@@ -397,6 +400,7 @@ export function createToggleGroupContext(
 		registerToggle: asCommand(registerToggle),
 		unregisterToggle: asCommand(unregisterToggle),
 		setLive: asCommand(setLive),
+		settle,
 		setSelectionMode: asCommand(setSelectionMode),
 		setDisabled: asCommand(setDisabled),
 		setOrientation: asCommand(setOrientation),
