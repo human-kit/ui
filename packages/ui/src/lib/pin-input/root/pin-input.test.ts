@@ -116,6 +116,16 @@ describe('PinInput', () => {
 		expect(document.activeElement).toBe(cell(1));
 	});
 
+	it.each(['٤٢', '４２', '४२'])('takes the digits %s of a different script', async (digits) => {
+		await render(PinInputTest);
+
+		await userEvent.click(cell(0));
+		await userEvent.keyboard(digits);
+
+		expect(boundValue()).toBe('42');
+		expect(cell(1).value).toBe('2');
+	});
+
 	it('reports the value one time when the last cell takes a character', async () => {
 		const onComplete = vi.fn();
 		await render(PinInputTest, { defaultValue: '123', onComplete });
