@@ -285,6 +285,50 @@ describe('Tabs', () => {
 		expect(document.querySelector('[data-testid="change-log"]')?.textContent).toBe('[]');
 	});
 
+	it('keeps the value of a controlled parent that refuses a click', async () => {
+		const screen = await render(TabsTest, {
+			controlled: true,
+			controlledValue: true,
+			refuseChanges: true,
+			value: 'billing'
+		});
+
+		await screen.getByRole('tab', { name: 'Security' }).click();
+
+		await expect.element(screen.getByTestId('change-log')).toHaveTextContent('["security"]');
+		expect(selectedTabValue()).toBe('billing');
+		await expect.element(screen.getByTestId('panel-billing')).toBeVisible();
+		expect(document.querySelector<HTMLElement>('[data-testid="panel-security"]')?.hidden).toBe(
+			true
+		);
+	});
+
+	it('keeps the value of a controlled parent that refuses an arrow key', async () => {
+		const screen = await render(TabsTest, {
+			controlled: true,
+			controlledValue: true,
+			refuseChanges: true,
+			value: 'billing'
+		});
+
+		await screen.getByRole('tab', { name: 'Billing' }).click();
+		await userEvent.keyboard('{ArrowRight}');
+
+		await expect.element(screen.getByRole('tab', { name: 'Security' })).toHaveFocus();
+		await expect.element(screen.getByTestId('change-log')).toHaveTextContent('["security"]');
+		expect(selectedTabValue()).toBe('billing');
+	});
+
+	it('follows a controlled parent that gives its first value after a change', async () => {
+		const screen = await render(TabsTest, { controlled: true, controlledValue: true });
+		await expect.poll(() => selectedTabValue()).toBe('overview');
+
+		await screen.getByRole('tab', { name: 'Security' }).click();
+
+		await expect.poll(() => selectedTabValue()).toBe('security');
+		await expect.element(screen.getByTestId('selected-value')).toHaveTextContent('security');
+	});
+
 	it('keeps forced panels mounted while hidden and inert', async () => {
 		await render(TabsTest, {
 			defaultValue: 'overview',

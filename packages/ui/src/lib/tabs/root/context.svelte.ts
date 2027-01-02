@@ -233,11 +233,10 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	}
 
 	function publishSelectedValue(nextValue: TabsValue | null) {
-		const previous = selectedValue;
-		setSelectedValue(nextValue);
-		if (!valuesMatch(previous, nextValue)) {
-			options.onValueChange?.(nextValue);
-		}
+		if (valuesMatch(selectedValue, nextValue)) return;
+		// Controlled: only ask. The selection moves when the parent sends the value down.
+		if (!isControlled) setSelectedValue(nextValue);
+		options.onValueChange?.(nextValue);
 	}
 
 	function reconcileSelection(changeOptions?: { notify?: boolean }) {
