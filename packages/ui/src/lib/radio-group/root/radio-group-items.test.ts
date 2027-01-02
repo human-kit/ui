@@ -55,6 +55,19 @@ it('keeps the value in the form after a press on a label of a read-only group', 
 	expect(new FormData(form).get('item')).toBe('a');
 });
 
+it('leaves a read-only group with one Tab, also from a radio that is not checked', async () => {
+	await render(RadioGroupItemsTest, { items: ['a', 'b', 'c'], value: 'c', readonly: true });
+	await userEvent.tab();
+	expect(focused()).toBe('c');
+	await userEvent.keyboard('{ArrowUp}');
+	expect(focused()).toBe('b');
+
+	await userEvent.tab();
+	expect(document.activeElement?.textContent).toBe('Save');
+	await userEvent.tab({ shift: true });
+	expect(focused()).toBe('c');
+});
+
 describe('a radio that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value and the keyboard: %s', async (kind) => {
 		const screen = await render(RadioGroupReplaceTest, { kind });

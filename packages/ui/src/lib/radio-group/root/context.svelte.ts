@@ -115,11 +115,13 @@ export function createRadioGroupContext(
 
 	// The single tab stop of the group. The APG puts it on the checked radio, and on the first
 	// enabled one while nothing is checked, so that Tab enters the group where the user left it.
+	// The radio with the focus comes first: it is not the checked one in a group that refuses the
+	// change, such as a read-only one, and Tab must leave the group from there too.
 	function getTabStopValue() {
+		if (focusedValue !== null && !isRadioDisabled(focusedValue)) return focusedValue;
 		if (selectedValue !== null && !isRadioDisabled(selectedValue) && !selectionDetached) {
 			return selectedValue;
 		}
-		if (focusedValue !== null && !isRadioDisabled(focusedValue)) return focusedValue;
 		return getFirstEnabledValue();
 	}
 
