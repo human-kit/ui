@@ -6,21 +6,21 @@ import ComboBoxTest from '../root/combobox-test.svelte';
 describe('ComboBox.Input', () => {
 	describe('Accessibility', () => {
 		it('has role="combobox"', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toBeInTheDocument();
 		});
 
 		it('renders through the shared Input primitive', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('data-input-root', 'true');
 		});
 
 		it('has aria-autocomplete="list"', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('aria-autocomplete', 'list');
@@ -30,7 +30,7 @@ describe('ComboBox.Input', () => {
 		// covered the option list with its saved addresses. "new-password" is the value it
 		// honours as never-autofill.
 		it('disables browser autofill', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('autocomplete', 'new-password');
@@ -38,7 +38,7 @@ describe('ComboBox.Input', () => {
 		});
 
 		it('has aria-expanded matching open state', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Initially closed
@@ -52,14 +52,14 @@ describe('ComboBox.Input', () => {
 		});
 
 		it('has aria-haspopup="listbox"', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await expect.element(input).toHaveAttribute('aria-haspopup', 'listbox');
 		});
 
 		it('has aria-controls pointing to listbox only while expanded', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Closed: the listbox is not in the DOM, so aria-controls must be absent.
@@ -74,7 +74,7 @@ describe('ComboBox.Input', () => {
 		});
 
 		it('updates aria-activedescendant when navigating', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate
@@ -90,7 +90,7 @@ describe('ComboBox.Input', () => {
 
 	describe('Typing behavior', () => {
 		it('opens popover when typing with trigger="focus"', async () => {
-			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const screen = await render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
 
 			// Click to focus and trigger open (trigger="focus")
@@ -100,7 +100,7 @@ describe('ComboBox.Input', () => {
 		});
 
 		it('updates input value when typing', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -112,7 +112,7 @@ describe('ComboBox.Input', () => {
 
 	describe('Keyboard navigation', () => {
 		it('opens on ArrowDown', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -122,7 +122,7 @@ describe('ComboBox.Input', () => {
 		});
 
 		it('opens on ArrowUp', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -132,7 +132,7 @@ describe('ComboBox.Input', () => {
 		});
 
 		it('closes on Escape', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open

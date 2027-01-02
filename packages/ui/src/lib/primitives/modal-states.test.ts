@@ -59,14 +59,14 @@ afterEach(() => {
 describe.each(KINDS)('%s', (kind) => {
 	describe.each(CONTAINERS)('in %s', (container) => {
 		it('has no axe violation with the list open', async () => {
-			render(States, { kind, container });
+			await render(States, { kind, container });
 			await openContainer(container);
 			await openSurface(kind);
 			expect(await axeViolations()).toBe('');
 		});
 
 		it('has no inert or aria-hidden ancestor on its options', async () => {
-			render(States, { kind, container });
+			await render(States, { kind, container });
 			await openContainer(container);
 			await openSurface(kind);
 			for (const option of options()) {
@@ -75,7 +75,7 @@ describe.each(KINDS)('%s', (kind) => {
 		});
 
 		it('does not open when it is disabled', async () => {
-			render(States, { kind, container, disabled: true });
+			await render(States, { kind, container, disabled: true });
 			await openContainer(container);
 			const trigger = page.getByTestId('floating-trigger').element() as HTMLElement;
 			if (kind === 'autocomplete') {
@@ -90,7 +90,7 @@ describe.each(KINDS)('%s', (kind) => {
 
 		it('shows an empty state and picks nothing when there are no options', async (ctx) => {
 			if (kind === 'select' || kind === 'autocomplete') return ctx.skip();
-			render(States, { kind, container, empty: true });
+			await render(States, { kind, container, empty: true });
 			await openContainer(container);
 			await page.getByTestId('floating-trigger').click();
 			await expect.element(page.getByText('No countries found')).toBeVisible();
@@ -105,7 +105,7 @@ describe.each(KINDS)('%s', (kind) => {
 		it.each(['dialog', 'dialogs-3'] as const)(
 			'closes the list on a click outside and not the %s',
 			async (container) => {
-				render(States, { kind, container });
+				await render(States, { kind, container });
 				await openContainer(container);
 				await openSurface(kind);
 				// The title of the modal is outside the list and inside the modal.
@@ -123,7 +123,7 @@ describe.each(KINDS)('%s', (kind) => {
 
 		it('closes only the top layer on Escape and gives the focus back to the control', async (ctx) => {
 			if (kind === 'autocomplete') return ctx.skip();
-			render(States, { kind, container: 'dialog' });
+			await render(States, { kind, container: 'dialog' });
 			await openContainer('dialog');
 			await openSurface(kind);
 			await userEvent.keyboard('{Escape}');
@@ -144,7 +144,7 @@ describe.each(FILTERABLE)('%s: typing to filter', (kind) => {
 	it.each(['dialog', 'dialogs-3', 'none'] as const)(
 		'narrows the options in %s',
 		async (container) => {
-			render(States, { kind, container, count: 5 });
+			await render(States, { kind, container, count: 5 });
 			await openContainer(container);
 			await openSurface(kind);
 			const input = (
@@ -162,7 +162,7 @@ describe.each(FILTERABLE)('%s: typing to filter', (kind) => {
 
 	it('keeps no option when nothing matches', async (ctx) => {
 		if (kind === 'autocomplete') return ctx.skip();
-		render(States, { kind, container: 'dialog', count: 5 });
+		await render(States, { kind, container: 'dialog', count: 5 });
 		await openContainer('dialog');
 		await openSurface(kind);
 		(page.getByRole('combobox').element() as HTMLInputElement).focus();
@@ -181,7 +181,7 @@ describe('readonly', () => {
 	it.each(['combobox', 'select'] as const)(
 		'%s does not change its value inside a dialog',
 		async (kind) => {
-			render(States, { kind, container: 'dialog', readonly: true });
+			await render(States, { kind, container: 'dialog', readonly: true });
 			await openContainer('dialog');
 			(page.getByTestId('floating-trigger').element() as HTMLElement).click();
 			await new Promise((resolve) => setTimeout(resolve, 250));
@@ -195,7 +195,7 @@ describe('controlled open', () => {
 	it.each(['combobox', 'select'] as const)(
 		'%s reports open and close to its owner in a dialog',
 		async (kind) => {
-			render(States, { kind, container: 'dialog', controlledOpen: true });
+			await render(States, { kind, container: 'dialog', controlledOpen: true });
 			await openContainer('dialog');
 			await page.getByTestId('floating-trigger').click();
 			await expect.poll(() => page.getByTestId('open').element().textContent).toBe('true');
@@ -211,7 +211,7 @@ describe('long lists', () => {
 	it.each(['dialog', 'dialogs-3'] as const)(
 		'combobox renders a window and scrolls to the end in %s',
 		async (container) => {
-			render(States, { kind: 'combobox', container, count: 500 });
+			await render(States, { kind: 'combobox', container, count: 500 });
 			await openContainer(container);
 			await page.getByTestId('floating-trigger').click();
 			await expect.poll(() => options().length).toBeGreaterThan(0);
@@ -235,7 +235,7 @@ describe('long lists', () => {
 
 describe('stacks of three dialogs', () => {
 	it.each(KINDS)('%s: only the top dialog and its list are reachable', async (kind) => {
-		render(States, { kind, container: 'dialogs-3' });
+		await render(States, { kind, container: 'dialogs-3' });
 		await openContainer('dialogs-3');
 		await openSurface(kind);
 		expect(query('[data-testid="container"]')!.closest('[inert]')).toBeNull();
@@ -247,7 +247,7 @@ describe('stacks of three dialogs', () => {
 	});
 
 	it('Escape closes the list, then the top dialog, and keeps the ones below', async () => {
-		render(States, { kind: 'select', container: 'dialogs-3' });
+		await render(States, { kind: 'select', container: 'dialogs-3' });
 		await openContainer('dialogs-3');
 		await openSurface('select');
 		await userEvent.keyboard('{Escape}');

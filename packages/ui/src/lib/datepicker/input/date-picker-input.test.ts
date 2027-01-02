@@ -23,7 +23,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('renders editable spinbutton segments (day, month, year)', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 
 		const day = document.querySelector('[role="spinbutton"][data-type="day"]');
 		const month = document.querySelector('[role="spinbutton"][data-type="month"]');
@@ -35,7 +35,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('does not open popover when segment is clicked', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		await daySegment.click();
@@ -43,7 +43,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('focuses a segment when clicking input container', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 
 		await inputGroup.click();
@@ -55,7 +55,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('focuses the next available segment when clicking input container', async () => {
-		const screen = render(DatePickerEmptyTest);
+		const screen = await render(DatePickerEmptyTest);
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 		const segments = Array.from(
 			document.querySelectorAll<HTMLElement>('[data-date-picker-segment="true"]')
@@ -73,7 +73,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('focuses the last segment when all segments are complete', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 
 		await inputGroup.click();
@@ -85,7 +85,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('moves focus to trigger with ArrowRight from last segment', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const yearSegment = getSegment('year');
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
@@ -101,14 +101,14 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('uses a group role with provided accessible label', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 
 		expect(inputGroup.element()?.getAttribute('id')).toContain('-input');
 	});
 
 	it('exposes a labelable proxy input and forwards invalid state and blur', async () => {
-		const screen = render(DatePickerTest, {
+		const screen = await render(DatePickerTest, {
 			inputId: 'request_date',
 			inputName: 'request_date',
 			inputLabel: 'Request date',
@@ -137,7 +137,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('does not render invalid state for an incomplete draft without external invalid state', async () => {
-		const screen = render(DatePickerEmptyTest);
+		const screen = await render(DatePickerEmptyTest);
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 
 		await inputGroup.click();
@@ -151,7 +151,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('does not move focus into segments when disabled', async () => {
-		const screen = render(DatePickerTest, { disabled: true });
+		const screen = await render(DatePickerTest, { disabled: true });
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 
 		await inputGroup.click();
@@ -162,7 +162,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('clears native focus if a disabled input receives focus programmatically', async () => {
-		const screen = render(DatePickerTest, { disabled: true });
+		const screen = await render(DatePickerTest, { disabled: true });
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 
 		inputGroup.element()?.focus();
@@ -180,7 +180,7 @@ describe('DatePicker.Input', () => {
 	}
 
 	it('moves focus to the first segment, not the last, on Tab into a filled field', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const group = screen.getByRole('group', { name: 'Date input' }).element();
 		const before = placeButtonBefore(group);
 		before.focus();
@@ -193,7 +193,7 @@ describe('DatePicker.Input', () => {
 	});
 
 	it('moves focus to the last segment on Shift+Tab from the element after the field', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' }).element();
 		trigger.focus();
 

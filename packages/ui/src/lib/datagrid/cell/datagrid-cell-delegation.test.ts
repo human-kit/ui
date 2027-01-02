@@ -15,18 +15,22 @@ function bodyCells() {
 	);
 }
 
-function countListeners(fn: () => void) {
+/** Counts the listeners that `fn` adds before it returns its promise, and not the ones after. */
+async function countListeners(fn: () => Promise<unknown>) {
 	const original = EventTarget.prototype.addEventListener;
 	let count = 0;
 	EventTarget.prototype.addEventListener = function (this: EventTarget, ...args) {
 		count += 1;
 		return original.apply(this, args as Parameters<typeof original>);
 	} as typeof original;
+	let mounted: Promise<unknown>;
 	try {
-		fn();
+		// `render` mounts the component at once, and only then waits.
+		mounted = fn();
 	} finally {
 		EventTarget.prototype.addEventListener = original;
 	}
+	await mounted;
 	return count;
 }
 
@@ -38,7 +42,7 @@ describe('DataGrid.Cell delegated events', () => {
 	it('runs the row action on a click, and selects once a selection exists', async () => {
 		const onSelectionChange = vi.fn();
 		const onRowAction = vi.fn();
-		render(DataGridTest, { onSelectionChange, onRowAction, initialSelectedKeys: ['zahra'] });
+		await render(DataGridTest, { onSelectionChange, onRowAction, initialSelectedKeys: ['zahra'] });
 
 		await userEvent.click(bodyCells()[0]);
 
@@ -48,7 +52,7 @@ describe('DataGrid.Cell delegated events', () => {
 	});
 
 	it('moves focus to the clicked cell, and only to that one', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const cells = bodyCells();
 
 		await userEvent.click(cells[3]);
@@ -59,7 +63,7 @@ describe('DataGrid.Cell delegated events', () => {
 	});
 
 	it('walks the grid with the arrow keys and hands the tab stop on', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const cells = bodyCells();
 
 		cells[0].focus();
@@ -75,7 +79,7 @@ describe('DataGrid.Cell delegated events', () => {
 	it('toggles the row with Space and runs the row action with Enter', async () => {
 		const onSelectionChange = vi.fn();
 		const onRowAction = vi.fn();
-		render(DataGridTest, { onSelectionChange, onRowAction });
+		await render(DataGridTest, { onSelectionChange, onRowAction });
 		const cells = bodyCells();
 
 		cells[0].focus();
@@ -88,7 +92,7 @@ describe('DataGrid.Cell delegated events', () => {
 
 	it('leaves a disabled row alone', async () => {
 		const onSelectionChange = vi.fn();
-		render(DataGridTest, { onSelectionChange, disabledKeys: ['danilo'] });
+		await render(DataGridTest, { onSelectionChange, disabledKeys: ['danilo'] });
 		const cell = bodyCells()[0];
 
 		await userEvent.click(cell, { force: true });
@@ -99,7 +103,7 @@ describe('DataGrid.Cell delegated events', () => {
 	});
 
 	it('shows the row state on its cells', async () => {
-		render(DataGridTest, { initialSelectedKeys: ['zahra'] });
+		await render(DataGridTest, { initialSelectedKeys: ['zahra'] });
 
 		await expect
 			.poll(
@@ -108,10 +112,10 @@ describe('DataGrid.Cell delegated events', () => {
 			.toBe(2);
 	});
 
-	it('does not give each cell listeners of its own', () => {
-		const small = countListeners(() => render(DataGridTest, { rows: manyRows(3) }));
+	it('does not give each cell listeners of its own', async () => {
+		const small = await countListeners(() => render(DataGridTest, { rows: manyRows(3) }));
 		document.body.innerHTML = '';
-		const large = countListeners(() => render(DataGridTest, { rows: manyRows(23) }));
+		const large = await countListeners(() => render(DataGridTest, { rows: manyRows(23) }));
 
 		// Twenty more rows of two cells: a row listens for its own focus, a cell for nothing.
 		expect(large - small).toBeLessThanOrEqual(20 * 2);
@@ -120,7 +124,7 @@ describe('DataGrid.Cell delegated events', () => {
 
 describe('DataGrid.InteractiveCell delegated events', () => {
 	it('answers a press on the cell but not on the controls inside it', async () => {
-		render(DataGridInteractiveCellTest);
+		await render(DataGridInteractiveCellTest);
 		const input = document.querySelector<HTMLElement>('[data-testid="group-input-danilo"]')!;
 		const cell = document.querySelector<HTMLElement>('[data-testid="interactive-cell-danilo"]')!;
 

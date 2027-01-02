@@ -4,7 +4,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.Row', () => {
 	it('reflects selection state through data attributes', async () => {
-		render(DataGridTest, { initialSelectedKeys: ['danilo'] });
+		await render(DataGridTest, { initialSelectedKeys: ['danilo'] });
 		expect(
 			document.querySelector('[data-datagrid-body] [role="row"]')?.getAttribute('data-selected')
 		).toBe('true');

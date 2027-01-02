@@ -20,6 +20,13 @@
 					"description": "Stops all of the user interaction."
 				},
 				{
+					"name": "pending",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The state while you get data. With `filter={null}`, a row of an older text is not active\nwhile it is `true`: the keys do not use it. Set it in `onInputChange`, before a pause of\nyour own."
+				},
+				{
 					"name": "readonly",
 					"type": "boolean",
 					"required": false,
@@ -45,7 +52,7 @@
 					"type": "AutocompleteFilter | null",
 					"required": false,
 					"default": "defaultAutocompleteFilter",
-					"description": "The local filter function. The default compares the text and ignores the letter case. Set it\nto `null` to stop the local filter, for example when a server sends the filtered results."
+					"description": "The local filter function. The default ignores the letter case and the accents. Set it\nto `null` to stop the local filter, for example when a server sends the filtered results."
 				},
 				{
 					"name": "autoHighlight",
@@ -115,6 +122,10 @@
 				{
 					"name": "data-disabled",
 					"description": "Present when the autocomplete is disabled."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while the autocomplete is in a pending (busy) state."
 				}
 			]
 		},

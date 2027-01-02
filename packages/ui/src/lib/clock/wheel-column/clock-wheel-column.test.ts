@@ -15,14 +15,14 @@ function getClockColumns(): HTMLElement[] {
 
 describe('Clock.WheelColumn', () => {
 	it('renders spinbutton columns', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 
 		const spinbuttons = getClockColumns();
 		expect(spinbuttons.length).toBe(2);
 	});
 
 	it('applies default h-55 when no explicit height class is provided', async () => {
-		render(ClockWheelColumnDefaultHeightTest);
+		await render(ClockWheelColumnDefaultHeightTest);
 
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
@@ -30,7 +30,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('preserves explicit height class without adding default height', async () => {
-		render(ClockWheelColumnCustomSnippetTest);
+		await render(ClockWheelColumnCustomSnippetTest);
 
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
@@ -41,7 +41,7 @@ describe('Clock.WheelColumn', () => {
 	it('keeps a scroll that reaches the end of a wheel from moving the page behind it', async () => {
 		// A build of an engine without the property has no chain to cut.
 		if (!CSS.supports('overscroll-behavior-y', 'contain')) return;
-		render(ClockRootTest);
+		await render(ClockRootTest);
 
 		// A finger or a wheel that flicks past the first or the last value must not chain to the
 		// page: the page would then jump while the user spins the wheel.
@@ -51,7 +51,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('exposes aria values for selected option', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
@@ -60,7 +60,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('moves focus across columns with ArrowRight and ArrowLeft', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 
 		const columns = getClockColumns();
 		expect(columns.length).toBe(2);
@@ -78,7 +78,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('renders top and bottom spacers', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 
 		const firstColumn = getClockColumns().at(0);
 		const topSpacer = firstColumn?.querySelector('[data-wheel-spacer="top"]');
@@ -89,7 +89,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('updates value with ArrowDown keyboard navigation', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
 
@@ -102,7 +102,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('sets focus data attributes on keyboard focus', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
 
@@ -114,7 +114,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('marks out-of-range options as disabled with min/max', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '09:30',
 			minValue: '09:00',
 			maxValue: '17:00'
@@ -127,7 +127,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('does not snap when clicking a disabled option', async () => {
-		render(ClockRootTest, {
+		await render(ClockRootTest, {
 			defaultValue: '09:30',
 			minValue: '09:00',
 			maxValue: '17:00'
@@ -151,7 +151,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('syncs wheel position when value changes externally', async () => {
-		render(ClockWheelColumnBindableTest);
+		await render(ClockWheelColumnBindableTest);
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
 
@@ -166,7 +166,7 @@ describe('Clock.WheelColumn', () => {
 	});
 
 	it('supports custom snippet items without data-wheel-item attribute', async () => {
-		render(ClockWheelColumnUntaggedSnippetTest);
+		await render(ClockWheelColumnUntaggedSnippetTest);
 
 		const firstColumn = getClockColumns().at(0);
 		expect(firstColumn).toBeTruthy();
@@ -183,7 +183,7 @@ describe('Clock.WheelColumn', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(ClockRootTest);
+		await render(ClockRootTest);
 		const column = getClockColumns()[0]!;
 
 		await userEvent.click(column);
@@ -198,7 +198,7 @@ describe('Clock.WheelColumn', () => {
 		const value = () => document.querySelector('[data-testid="clock-value"]')?.textContent;
 		/** A wheel of 177 px with items of 32 px, at rest on its value. */
 		const restingWheel = async () => {
-			render(ClockRootTest);
+			await render(ClockRootTest);
 			const column = getClockColumns()[0]!;
 			column.style.height = '176px';
 			for (const item of column.querySelectorAll<HTMLElement>('[data-wheel-item]')) {
@@ -253,7 +253,7 @@ describe('Clock.WheelColumn', () => {
 		};
 
 		it('does not grow without end when no style limits its height', async () => {
-			render(ClockRootTest);
+			await render(ClockRootTest);
 			const column = getClockColumns()[0]!;
 			await frames(10);
 			const height = column.clientHeight;
@@ -264,7 +264,7 @@ describe('Clock.WheelColumn', () => {
 		it('observes its size one time, not again for each new spacer', async () => {
 			const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
 			try {
-				render(ClockRootTest);
+				await render(ClockRootTest);
 				const column = getClockColumns()[0]!;
 				const calls = () => observe.mock.calls.filter(([element]) => element === column).length;
 				column.style.height = '120px';
@@ -282,7 +282,7 @@ describe('Clock.WheelColumn', () => {
 		});
 
 		it('stops when the limit of its height goes away, and centers when it comes back', async () => {
-			render(ClockRootTest);
+			await render(ClockRootTest);
 			const column = getClockColumns()[0]!;
 			column.style.height = '120px';
 			await frames(10);

@@ -5,10 +5,15 @@
  * also closes its ancestors, across component kinds.
  */
 
-import { pushLayer, removeLayer, isTopmostLayer } from '../../primitives/layer-stack.js';
+import {
+	pushLayer,
+	removeLayer,
+	isTopmostLayer,
+	type CloseRequest
+} from '../../primitives/layer-stack.js';
 
-export function pushPopoverLayer(): symbol {
-	return pushLayer('popover');
+export function pushPopoverLayer(closeRequest?: CloseRequest): symbol {
+	return pushLayer('popover', undefined, closeRequest);
 }
 
 export function removePopoverLayer(id: symbol): void {

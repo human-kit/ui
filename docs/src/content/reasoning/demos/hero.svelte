@@ -213,8 +213,10 @@
 												{#each sources as source (source.url)}
 													<span
 														class="grid size-4 place-items-center rounded-full border border-white bg-neutral-200 text-[9px] font-medium dark:border-neutral-900 dark:bg-neutral-700"
-														aria-hidden="true">{source.title[0]}</span
+														aria-hidden="true"
 													>
+														{source.title[0]}
+													</span>
 												{/each}
 											</span>
 											{count} sources
@@ -228,8 +230,9 @@
 														<a
 															href={source.url}
 															class="text-neutral-600 underline underline-offset-2 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
-															>{source.title}</a
 														>
+															{source.title}
+														</a>
 													</li>
 												{/each}
 											</ul>

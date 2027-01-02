@@ -37,7 +37,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('renders literal separators as non-interactive elements', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const literal = document.querySelector('[data-type="literal"]');
 
 		expect(literal).toBeTruthy();
@@ -45,7 +45,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('exposes spinbutton ARIA contract', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 
 		expect(monthSegment.element()?.getAttribute('aria-valuemin')).toBe('1');
@@ -57,7 +57,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('announces a localized "Empty" for placeholder segments instead of the raw placeholder', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
 		const yearSegment = getSegment('year');
@@ -69,7 +69,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('derives day aria-valuemax from the draft month and year', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
 
@@ -83,7 +83,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('sets focused state when a segment receives focus', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 
 		monthSegment.element()?.focus();
@@ -95,7 +95,7 @@ describe('DatePicker.Segment', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			render(DatePickerTest);
+			await render(DatePickerTest);
 			// The digits of a date keep their order from left to right in a right-to-left page.
 			const [left, right] = [
 				...document.querySelectorAll<HTMLElement>('[data-date-picker-segment]')
@@ -112,7 +112,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('sets data-focus-visible on keyboard interaction', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 
 		monthSegment.element()?.focus();
@@ -124,7 +124,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('toggles root data-focus-within when focus enters and leaves date picker', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 		const outsideButton = screen.getByTestId('outside-button');
 
@@ -136,7 +136,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('marks segment as readonly in readOnly mode', async () => {
-		render(DatePickerTest, { readonly: true });
+		await render(DatePickerTest, { readonly: true });
 		const monthSegment = getSegment('month');
 
 		expect(monthSegment.element()?.getAttribute('aria-readonly')).toBe('true');
@@ -144,7 +144,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('disables segment interaction in disabled mode', async () => {
-		render(DatePickerTest, { disabled: true });
+		await render(DatePickerTest, { disabled: true });
 		const monthSegment = getSegment('month');
 
 		expect(monthSegment.element()?.getAttribute('aria-disabled')).toBe('true');
@@ -152,7 +152,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('does not set focus states when clicking a disabled segment', async () => {
-		render(DatePickerTest, { disabled: true });
+		await render(DatePickerTest, { disabled: true });
 		const monthSegment = getSegment('month');
 
 		monthSegment
@@ -167,7 +167,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('clears native focus if a disabled segment receives focus programmatically', async () => {
-		render(DatePickerTest, { disabled: true });
+		await render(DatePickerTest, { disabled: true });
 		const monthSegment = getSegment('month');
 
 		monthSegment.element()?.focus();
@@ -179,7 +179,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('focuses segment immediately on click', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 
 		await monthSegment.click();
@@ -187,7 +187,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('increments segment value with ArrowUp', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -199,7 +199,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('increments year segment value with ArrowUp', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const yearSegment = getSegment('year');
 
 		yearSegment.element()?.focus();
@@ -211,7 +211,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('supports Home and End keys for boundaries', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 
 		monthSegment.element()?.focus();
@@ -227,7 +227,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('clears committed value when draft becomes incomplete', async () => {
-		render(DatePickerBindableTest);
+		await render(DatePickerBindableTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -240,7 +240,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('supports PageUp and PageDown steps', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const yearSegment = getSegment('year');
 
 		yearSegment.element()?.focus();
@@ -256,7 +256,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('clears segment with Delete', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -265,7 +265,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('removes one character with Backspace', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -274,7 +274,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('does not commit full date when only one segment is edited', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -287,7 +287,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('auto-advances focus when a segment is completed', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -298,7 +298,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('auto-advances when entering 01 in day segment', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -310,7 +310,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('auto-advances day on first digit when second digit cannot be valid', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -321,7 +321,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('auto-advances month on first digit when second digit cannot be valid', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -332,7 +332,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('prevents impossible two-digit month/day typing by auto-completing first digit', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
 
@@ -348,7 +348,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('starts a new day entry when the appended digit would overflow the maximum', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -362,7 +362,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('starts a new month entry when the appended digit would overflow the maximum', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const monthSegment = getSegment('month');
 
 		monthSegment.element()?.focus();
@@ -375,20 +375,20 @@ describe('DatePicker.Segment', () => {
 		expect(document.activeElement?.getAttribute('data-type')).toBe('year');
 	});
 
-	it('uses the month-aware day maximum when deciding typing overflow', async () => {
-		render(DatePickerTest);
+	it('takes both digits of a day the month in the field does not have', async () => {
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
 		await userEvent.keyboard('2');
 		await userEvent.keyboard('9');
 
-		// February 2026 has 28 days, so 29 overflows and 9 starts a new entry.
-		expect(daySegment.element()?.textContent).toBe('9');
+		// The field holds February 2026, but the user can be about to type another month.
+		expect(daySegment.element()?.textContent).toBe('29');
 	});
 
-	it('auto-adjusts day to leap-year max when month or year changes', async () => {
-		render(DatePickerEmptyTest);
+	it('keeps the typed day when a typed month does not have it', async () => {
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
 		const yearSegment = getSegment('year');
@@ -404,19 +404,24 @@ describe('DatePicker.Segment', () => {
 		await userEvent.keyboard('0');
 		await userEvent.keyboard('0');
 
+		await expect
+			.poll(() => document.querySelector('[data-testid="date-picker-value"]')?.textContent)
+			.toBe('2000-01-31');
+
 		monthSegment.element()?.focus();
 		await userEvent.keyboard('2');
 
+		// 31/02 does not exist: the value goes, and the day stays as the user wrote it.
 		await expect
 			.poll(() => document.querySelector('[data-testid="date-picker-value"]')?.textContent)
-			.toBe('2000-02-29');
-		expect(daySegment.element()?.textContent).toBe('29');
+			.toBe('');
+		expect(daySegment.element()?.textContent).toBe('31');
 		expect(monthSegment.element()?.textContent).toBe('2');
 		expect(yearSegment.element()?.textContent).toBe('2000');
 	});
 
 	it('commits value when all segments become valid', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
 		const yearSegment = getSegment('year');
@@ -441,7 +446,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('commits 20/01/2000 when typing in day-first locale', async () => {
-		render(DatePickerLocaleTypingTest);
+		await render(DatePickerLocaleTypingTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -461,7 +466,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('keeps focus on year after completion and loops typing instead of focusing trigger', async () => {
-		render(DatePickerLocaleTypingTest);
+		await render(DatePickerLocaleTypingTest);
 		const daySegment = getSegment('day');
 		const yearSegment = getSegment('year');
 
@@ -483,7 +488,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('commits 2/1/2 as 0002-01-02 in day-first locale', async () => {
-		render(DatePickerLocaleTypingTest);
+		await render(DatePickerLocaleTypingTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -499,7 +504,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('shows segments with minimal digits after committing a valid date', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
 		const yearSegment = getSegment('year');
@@ -526,7 +531,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('moves focus to previous segment on backspace when current segment is empty', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const yearSegment = getSegment('year');
 		const segmentOrder = getEditableSegmentOrder();
 		const yearIndex = segmentOrder.indexOf('year');
@@ -543,7 +548,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('cancels selectstart on placeholder segment', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const event = new Event('selectstart', { cancelable: true });
 
@@ -553,7 +558,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('does not prevent default for browser shortcuts like Ctrl+C', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -569,7 +574,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('does not prevent default for Escape so an enclosing popover can close', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -584,7 +589,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('ignores digits typed while a modifier key is held', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -601,7 +606,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('routes beforeinput insertText digits to segment typing', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -618,7 +623,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	it('blocks non-insertText beforeinput without mutating the segment', async () => {
-		render(DatePickerEmptyTest);
+		await render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -638,7 +643,7 @@ describe('DatePicker.Segment', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const segment = getSegment('day').element();
 
 		await userEvent.click(segment);

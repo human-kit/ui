@@ -13,6 +13,7 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'button',
 		'toggle',
 		'dialog',
+		'command-trigger',
 		'drawer',
 		'popover',
 		'menu',
@@ -22,8 +23,11 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'accordion',
 		'tab',
 		'link',
+		'wizard-step',
+		'wizard-next',
 		'nav-trigger',
 		'nav-link',
+		'preview-link',
 		'dropzone',
 		'reasoning',
 		'step-retry',
@@ -39,6 +43,8 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'search-clear',
 		'select',
 		'combobox',
+		'tag-remove-two',
+		'tags-clear',
 		'time-trigger',
 		'swatch',
 		'eye-dropper',
@@ -46,6 +52,8 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 	],
 	collections: [
 		'option',
+		'command-new',
+		'command-home',
 		'[data-tree-item]',
 		'calendar-next',
 		'[data-cell="2026-03-11"] > div',
@@ -59,16 +67,31 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 
 // A long press opens the menu of a link and selects the content of a row. The user drops files on
 // a Dropzone, and presses it one time. Sortable stops the selection in its item itself.
-const KEEPS_LONG_PRESS = ['link', 'nav-link', 'section', 'dropzone', 'sortable-item'];
+const KEEPS_LONG_PRESS = [
+	'link',
+	'nav-link',
+	'preview-link',
+	'section',
+	'dropzone',
+	'sortable-item',
+	'command-home'
+];
 // A key does not reach these: the input has the focus, or the row takes no focus from the test.
-const NO_KEYS = ['increment', 'section', 'submenu', '[data-cell="2026-03-11"] > div'];
+const NO_KEYS = [
+	'increment',
+	'section',
+	'submenu',
+	'[data-cell="2026-03-11"] > div',
+	'command-new',
+	'command-home'
+];
 
 const query = (name: string) =>
 	document.querySelector<HTMLElement>(name.startsWith('[') ? name : `[data-testid="${name}"]`);
 const isPressed = (name: string) => query(name)?.getAttribute('data-pressed') === 'true';
 
 async function open(group: Group, name: string, props = {}) {
-	render(PressPartsTest, { group, ...props });
+	await render(PressPartsTest, { group, ...props });
 	if (group === 'menu') await userEvent.click(document.querySelector('button')!);
 	await expect.poll(() => query(name)).not.toBeNull();
 	query(name)!.scrollIntoView({ block: 'center' });
@@ -266,9 +289,12 @@ describe.skipIf(server.browser !== 'chromium')('Text in a part that a person pre
 		await finger.up();
 	}
 
-	it('leaves the long press of a link to the browser', async () => {
-		await longPressLink(await open('buttons', 'link'));
-	});
+	it.each(['link', 'preview-link'])(
+		'leaves the long press of a %s to the browser',
+		async (name) => {
+			await longPressLink(await open('buttons', name));
+		}
+	);
 
 	it('leaves the long press of a link in a control to the browser', async () => {
 		const option = await open('collections', 'option');

@@ -16,7 +16,7 @@ const addYears = (years: number, month = 6, day = 15) =>
 
 describe('Calendar range with unavailable days', () => {
 	it('does nothing when Enter is pressed on an unavailable day', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-02', end: '2026-02-03' },
 			isDateUnavailable: isWeekend,
@@ -40,7 +40,7 @@ describe('Calendar range with unavailable days', () => {
 	});
 
 	it('does nothing when Space is pressed on an unavailable day', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-02', end: '2026-02-03' },
 			isDateUnavailable: isWeekend,
@@ -55,7 +55,7 @@ describe('Calendar range with unavailable days', () => {
 	});
 
 	it('still completes the range with Enter on an available day that the arrows reached', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-02', end: '2026-02-03' },
 			isDateUnavailable: isWeekend,
@@ -73,7 +73,7 @@ describe('Calendar range with unavailable days', () => {
 describe('Calendar opening month', () => {
 	it('opens on the first allowed month when today is before minValue', async () => {
 		const minValue = addYears(2);
-		render(CalendarRootTest, { minValue, maxValue: addYears(3) });
+		await render(CalendarRootTest, { minValue, maxValue: addYears(3) });
 		expect(cell(minValue)).not.toBeNull();
 		expect(cell(minValue).getAttribute('aria-disabled')).toBeNull();
 		expect(cell(minValue).getAttribute('tabindex')).toBe('0');
@@ -81,7 +81,7 @@ describe('Calendar opening month', () => {
 
 	it('opens on the last allowed month when today is after maxValue', async () => {
 		const maxValue = addYears(-3);
-		render(CalendarRootTest, { minValue: addYears(-4), maxValue });
+		await render(CalendarRootTest, { minValue: addYears(-4), maxValue });
 		expect(cell(maxValue)).not.toBeNull();
 		expect(cell(maxValue).getAttribute('aria-disabled')).toBeNull();
 		expect(cell(maxValue).getAttribute('tabindex')).toBe('0');
@@ -89,12 +89,12 @@ describe('Calendar opening month', () => {
 
 	it('opens on today when today is inside the bounds', async () => {
 		const today = new Date().toLocaleDateString('sv-SE');
-		render(CalendarRootTest, { minValue: addYears(-1), maxValue: addYears(1) });
+		await render(CalendarRootTest, { minValue: addYears(-1), maxValue: addYears(1) });
 		expect(cell(today).getAttribute('tabindex')).toBe('0');
 	});
 
 	it('keeps the month of a value that is outside the bounds', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2020-03-10',
 			minValue: addYears(1),
 			maxValue: addYears(2)

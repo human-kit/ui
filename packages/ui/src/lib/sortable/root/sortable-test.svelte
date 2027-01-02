@@ -22,8 +22,20 @@
 		secondOrientation?: SortableOrientation;
 		withHandle?: boolean;
 		withOverlay?: boolean;
+		/** An overlay without `children`, which holds a copy of the item. */
+		plainOverlay?: boolean;
+		/** When the overlay is in the markup: all the time, or only for a part of the drag. */
+		overlayWhen?: 'always' | 'pointer-drag' | 'target';
+		/** The `style` of the overlay. */
+		overlayStyle?: string;
+		/** A new value puts a new overlay in place of the old one. */
+		overlayKey?: number;
+		/** Takes the second list out while it has no item. */
+		hideEmptySecond?: boolean;
 		withIndicator?: boolean;
 		withButton?: boolean;
+		/** Puts a link in each item of the first list. */
+		withLink?: boolean;
 		controlledItems?: boolean;
 		disabled?: boolean;
 		secondDisabled?: boolean;
@@ -71,8 +83,14 @@
 		secondOrientation,
 		withHandle = false,
 		withOverlay = false,
+		plainOverlay = false,
+		overlayWhen = 'always',
+		overlayKey = 0,
+		overlayStyle,
+		hideEmptySecond = false,
 		withIndicator = true,
 		withButton = false,
+		withLink = false,
 		controlledItems = false,
 		disabled = false,
 		secondDisabled = false,
@@ -171,6 +189,9 @@
 							/>
 						{/if}
 						<span>{entry.label}</span>
+						{#if withLink}
+							<a data-testid={`link-${entry.id}`} href={`#open-${entry.id}`}>Open</a>
+						{/if}
 						{#if withButton}
 							<button type="button" data-testid={`button-${entry.id}`}>Edit</button>
 							<input aria-label={`Note for ${entry.label}`} data-testid={`input-${entry.id}`} />
@@ -185,7 +206,7 @@
 				{/if}
 			</Sortable.List>
 		</div>
-		{#if withSecond}
+		{#if withSecond && (!hideEmptySecond || second.length > 0)}
 			<div style={horizontal ? 'width: max-content;' : 'width: 220px;'}>
 				<h2 id="second-heading">Basket</h2>
 				<Sortable.List
@@ -228,19 +249,25 @@
 				</Sortable.List>
 			</div>
 		{/if}
-		{#if withOverlay}
+		{#if withOverlay && (overlayWhen === 'always' || (overlayWhen === 'pointer-drag' ? context?.isPointerDrag : context?.drag?.target))}
 			{#snippet overlay()}
-				<Sortable.Overlay data-testid="overlay">
-					{#snippet children({ itemId, canDrop })}
-						<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
-					{/snippet}
-				</Sortable.Overlay>
+				{#if plainOverlay}
+					<Sortable.Overlay data-testid="overlay" style={overlayStyle} />
+				{:else}
+					<Sortable.Overlay data-testid="overlay" style={overlayStyle}>
+						{#snippet children({ itemId, canDrop })}
+							<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
+						{/snippet}
+					</Sortable.Overlay>
+				{/if}
 			{/snippet}
-			{#if overlayPortal}
-				<Portal>{@render overlay()}</Portal>
-			{:else}
-				{@render overlay()}
-			{/if}
+			{#key overlayKey}
+				{#if overlayPortal}
+					<Portal>{@render overlay()}</Portal>
+				{:else}
+					{@render overlay()}
+				{/if}
+			{/key}
 		{/if}
 	</Sortable.Root>
 	{#if probe && context}
@@ -248,10 +275,10 @@
 	{/if}
 	<!-- Far enough from the lists that an item dragged onto it covers none of them. -->
 	<button type="button" data-testid="outside" style="margin-top: 48px;">Outside</button>
-	<output data-testid="order"
-		>{JSON.stringify({
+	<output data-testid="order">
+		{JSON.stringify({
 			first: first.map((entry) => entry.id),
 			second: second.map((entry) => entry.id)
-		})}</output
-	>
+		})}
+	</output>
 </div>

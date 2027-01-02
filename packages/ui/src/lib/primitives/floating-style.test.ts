@@ -8,6 +8,7 @@ const PARTS = [
 	'Popover',
 	'Menu',
 	'Tooltip',
+	'PreviewCard',
 	'Select',
 	'ComboBox',
 	'DatePicker',
@@ -37,7 +38,7 @@ async function place() {
 
 async function open(part: string, props: { style?: string } = {}) {
 	const toasts = part === 'Toast' ? createToastManager() : undefined;
-	const screen = render(FloatingStyleTest, { part, toasts, ...props });
+	const screen = await render(FloatingStyleTest, { part, toasts, ...props });
 	if (part === 'ComboBox') await userEvent.click(page.getByRole('combobox'));
 	if (part === 'Mention') {
 		await userEvent.click(page.getByRole('textbox'));

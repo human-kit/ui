@@ -17,10 +17,14 @@ const harnesses = import.meta.glob('/src/lib/**/*-test.svelte', { eager: true })
 
 /** Harness path (after `/src/lib/`) -> why it cannot render on the server. */
 const SKIPPED: Record<string, string> = {
+	'chart/internal/custom-mark-only-test.svelte':
+		'A mark without its chart: `custom-mark-test.svelte` renders it in one.',
 	'checkbox-group/label/checkbox-group-label-orphan-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'checkbox-group/root/checkbox-group-duplicate-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
+	'primitives/older-rows-probe-test.svelte':
+		'A part of the harnesses with server results: it throws outside their root.',
 	'progress/label/progress-label-orphan-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'radio-group/label/radio-group-label-orphan-test.svelte':

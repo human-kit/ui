@@ -337,14 +337,16 @@ decides. In a slider the context gives no tabindex at all. -->
 		onpointermove={handleItemEvent}
 		onkeydown={handleItemEvent}
 		onfocusin={handleItemEvent}
-		onfocusout={handleItemEvent}>{@render syncedContent(part)}</span
+		onfocusout={handleItemEvent}
 	>
+		{@render syncedContent(part)}
+	</span>
 {/snippet}
 
 {#snippet serverItem(part: ItemPart)}
-	<span {...serverAttributes(part)}
-		>{@render (serverContent as unknown as Snippet<[ItemPart]>)(part)}</span
-	>
+	<span {...serverAttributes(part)}>
+		{@render (serverContent as unknown as Snippet<[ItemPart]>)(part)}
+	</span>
 {/snippet}
 
 {@render render(part)}

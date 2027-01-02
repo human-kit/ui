@@ -17,8 +17,8 @@ function getToggle(testId: string) {
 }
 
 describe('ToggleGroup.Root', () => {
-	it('renders group semantics and data attributes', () => {
-		const screen = render(ToggleGroupTest, {
+	it('renders group semantics and data attributes', async () => {
+		const screen = await render(ToggleGroupTest, {
 			selectionMode: 'multiple',
 			orientation: 'vertical',
 			disabled: true
@@ -34,8 +34,8 @@ describe('ToggleGroup.Root', () => {
 		expect(bold.hasAttribute('disabled')).toBe(true);
 	});
 
-	it('supports defaultValue in uncontrolled mode', () => {
-		render(ToggleGroupTest, {
+	it('supports defaultValue in uncontrolled mode', async () => {
+		await render(ToggleGroupTest, {
 			selectionMode: 'multiple',
 			defaultValue: ['bold', 'underline']
 		});
@@ -51,7 +51,7 @@ describe('ToggleGroup.Root', () => {
 	it('replaces selection in single mode', async () => {
 		const changes: unknown[] = [];
 		const itemChanges: string[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			defaultValue: ['bold'],
 			onChange: (value) => changes.push(value),
 			onItemChange: (value, selected) => itemChanges.push(`${value}:${selected}`)
@@ -69,7 +69,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('toggles values independently in multiple mode and emits registration order', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			selectionMode: 'multiple',
 			onChange: (value) => changes.push(value)
 		});
@@ -86,7 +86,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('prevents clearing the final selected value when disallowEmptySelection is true', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			defaultValue: ['bold'],
 			disallowEmptySelection: true,
 			onChange: (value) => changes.push(value)
@@ -99,8 +99,8 @@ describe('ToggleGroup.Root', () => {
 		expect(changes).toEqual([]);
 	});
 
-	it('selects the first enabled toggle when uncontrolled and disallowEmptySelection has no value', () => {
-		render(ToggleGroupTest, {
+	it('selects the first enabled toggle when uncontrolled and disallowEmptySelection has no value', async () => {
+		await render(ToggleGroupTest, {
 			disallowEmptySelection: true,
 			boldDisabled: true
 		});
@@ -111,9 +111,9 @@ describe('ToggleGroup.Root', () => {
 		expect(italic.getAttribute('aria-pressed')).toBe('true');
 	});
 
-	it('does not fire onChange while reconciling initial uncontrolled state', () => {
+	it('does not fire onChange while reconciling initial uncontrolled state', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			defaultValue: ['bold'],
 			disallowEmptySelection: true,
 			boldDisabled: true,
@@ -127,7 +127,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('honours disallowEmptySelection over an empty supplied value', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			value: [],
 			disallowEmptySelection: true,
 			onChange: (value) => changes.push(value)
@@ -142,7 +142,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('applies and reports a press when value is supplied', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			value: [],
 			onChange: (value) => changes.push(value)
 		});
@@ -156,7 +156,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('takes the selection back when a parent that rejected a change renders again', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupRejectingParentTest, { onChange: (value) => changes.push(value) });
+		await render(ToggleGroupRejectingParentTest, { onChange: (value) => changes.push(value) });
 		const bold = getToggle('toggle-bold');
 		const italic = getToggle('toggle-italic');
 		const rerenderParent = document.querySelector<HTMLButtonElement>('[data-rerender-parent]');
@@ -178,7 +178,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('does not fire onChange for external controlled value updates', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			value: ['bold'],
 			onChange: (value) => changes.push(value)
 		});
@@ -192,7 +192,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('supports bindable value and external updates', async () => {
-		render(ToggleGroupTest, { value: ['bold'] });
+		await render(ToggleGroupTest, { value: ['bold'] });
 		const bold = getToggle('toggle-bold');
 		const underline = getToggle('toggle-underline');
 		const setUnderline = document.querySelector<HTMLButtonElement>('[data-set-underline]');
@@ -209,7 +209,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('falls back when a selected toggle becomes disabled with disallowEmptySelection', async () => {
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			defaultValue: ['bold'],
 			disallowEmptySelection: true
 		});
@@ -226,7 +226,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('reports the fallback when a supplied selection becomes disabled', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			value: ['bold'],
 			disallowEmptySelection: true,
 			onChange: (value) => changes.push(value)
@@ -246,7 +246,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('falls back when a selected toggle is removed with disallowEmptySelection', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			defaultValue: ['bold'],
 			disallowEmptySelection: true,
 			onChange: (value) => changes.push(value)
@@ -264,7 +264,9 @@ describe('ToggleGroup.Root', () => {
 
 	it('tears the root down before its toggles, which is what makes the two tellable apart', async () => {
 		const steps: string[] = [];
-		const screen = render(ToggleGroupTeardownOrderTest, { record: (step) => steps.push(step) });
+		const screen = await render(ToggleGroupTeardownOrderTest, {
+			record: (step) => steps.push(step)
+		});
 
 		await screen.unmount();
 
@@ -273,7 +275,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('reports nothing when the whole group unmounts', async () => {
 		const changes: unknown[] = [];
-		const screen = render(ToggleGroupUnmountTest, {
+		const screen = await render(ToggleGroupUnmountTest, {
 			value: ['underline'],
 			onChange: (value) => changes.push(value)
 		});
@@ -287,7 +289,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('reports nothing when the group is removed while the page stays', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupUnmountTest, {
+		await render(ToggleGroupUnmountTest, {
 			value: ['underline'],
 			onChange: (value) => changes.push(value)
 		});
@@ -302,7 +304,7 @@ describe('ToggleGroup.Root', () => {
 
 	it('falls back and reports when one toggle is removed from a mounted group', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupUnmountTest, {
+		await render(ToggleGroupUnmountTest, {
 			value: ['underline'],
 			onChange: (value) => changes.push(value)
 		});
@@ -316,7 +318,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('moves focus horizontally with arrow keys, Home, and End', async () => {
-		render(ToggleGroupTest);
+		await render(ToggleGroupTest);
 		const bold = getToggle('toggle-bold');
 		const italic = getToggle('toggle-italic');
 		const underline = getToggle('toggle-underline');
@@ -341,7 +343,7 @@ describe('ToggleGroup.Root', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			render(ToggleGroupTest);
+			await render(ToggleGroupTest);
 			const bold = getToggle('toggle-bold');
 			const italic = getToggle('toggle-italic');
 
@@ -359,7 +361,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('moves focus vertically and skips disabled toggles', async () => {
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			orientation: 'vertical',
 			italicDisabled: true
 		});
@@ -375,7 +377,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('activates the focused toggle with Enter and Space', async () => {
-		render(ToggleGroupTest, { selectionMode: 'multiple' });
+		await render(ToggleGroupTest, { selectionMode: 'multiple' });
 		const bold = getToggle('toggle-bold');
 		const italic = getToggle('toggle-italic');
 
@@ -389,7 +391,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('lets external keydown handlers cancel roving focus', async () => {
-		render(ToggleGroupTest, { cancelKeyDown: true });
+		await render(ToggleGroupTest, { cancelKeyDown: true });
 		const bold = getToggle('toggle-bold');
 
 		bold.focus();
@@ -399,7 +401,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('keeps the first selected value by registration order when switching to single mode', async () => {
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			selectionMode: 'multiple',
 			defaultValue: ['underline', 'bold']
 		});
@@ -413,7 +415,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('does not intercept arrow keys from non-toggle descendants', async () => {
-		const screen = render(ToggleGroupTest, { showNestedInput: true });
+		const screen = await render(ToggleGroupTest, { showNestedInput: true });
 		const bold = getToggle('toggle-bold');
 		const input = screen.getByRole('textbox', { name: 'Nested input' });
 
@@ -425,7 +427,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('follows DOM order for keyboard navigation after toggles are reordered', async () => {
-		render(ToggleGroupOrderTest);
+		await render(ToggleGroupOrderTest);
 		const reverse = document.querySelector<HTMLButtonElement>('[data-reverse]');
 
 		await userEvent.click(reverse as HTMLButtonElement);
@@ -446,7 +448,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('keeps focus-visible on the focused toggle when another toggle becomes disabled', async () => {
-		render(ToggleGroupTest, {
+		await render(ToggleGroupTest, {
 			selectionMode: 'multiple',
 			disableBoldOnItalicChange: true
 		});
@@ -464,7 +466,7 @@ describe('ToggleGroup.Root', () => {
 	});
 
 	it('clears grouped focus state when the focused toggle becomes disabled', async () => {
-		render(ToggleGroupTest);
+		await render(ToggleGroupTest);
 		const bold = getToggle('toggle-bold');
 		const disableBold = document.querySelector<HTMLButtonElement>('[data-disable-bold]');
 
@@ -478,14 +480,14 @@ describe('ToggleGroup.Root', () => {
 		expect(bold.getAttribute('data-focus-visible')).toBeNull();
 	});
 
-	it('throws when grouped toggles register duplicate values', () => {
-		expect(() => render(ToggleGroupDuplicateTest)).toThrow(
+	it('throws when grouped toggles register duplicate values', async () => {
+		await expect(render(ToggleGroupDuplicateTest)).rejects.toThrow(
 			'Toggle.Root values must be unique within a ToggleGroup.Root.'
 		);
 	});
 
 	it('keeps numeric and string values distinct', async () => {
-		const screen = render(ToggleGroupNumericStringTest);
+		const screen = await render(ToggleGroupNumericStringTest);
 		const number = screen.getByRole('button', { name: 'Number' });
 		const string = screen.getByRole('button', { name: 'String' });
 
@@ -500,7 +502,7 @@ describe('ToggleGroup.Root', () => {
 	// file writes `Toggle.Root`, so this is the one that proves both names reach the same component.
 	it('accepts a toggle written as ToggleGroup.Item', async () => {
 		const changes: unknown[] = [];
-		render(ToggleGroupItemTest, {
+		await render(ToggleGroupItemTest, {
 			defaultValue: ['bold'],
 			onChange: (value) => changes.push(value)
 		});

@@ -21,7 +21,7 @@
 		/>
 		<Drawer.Content
 			class="flex h-[85vh] flex-col border-t border-neutral-200 bg-white transition-[translate] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:data-[state=closed]:[--drawer-closed:100%] motion-safe:data-[starting-style]:[--drawer-closed:100%] data-[swiping]:transition-none motion-reduce:transition-opacity motion-reduce:data-[state=closed]:opacity-0 motion-reduce:data-[starting-style]:opacity-0 dark:border-neutral-800 dark:bg-neutral-900"
-			style="translate: 0 calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px));"
+			style="translate: 0 var(--drawer-closed, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));"
 		>
 			<div class="shrink-0 pt-3 pb-4">
 				<div class="mx-auto h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700"></div>

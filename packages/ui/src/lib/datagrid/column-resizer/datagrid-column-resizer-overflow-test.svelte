@@ -59,6 +59,6 @@
 	</DataGrid.Root>
 </div>
 
-<output data-testid="overflow-column-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}</output
->
+<output data-testid="overflow-column-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}
+</output>

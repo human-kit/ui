@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fitList } from '../../internal/fit-list.svelte.js';
 	import { Popover } from '../../popover/index.js';
 	import {
 		setOutsidePressConsumption,
@@ -33,6 +34,10 @@
 	}: SelectPopoverProps = $props();
 
 	const ctx = useSelectContext('Select.Popover');
+	const panelStyle = fitList(
+		() => (ctx.isOpen ? ctx.listboxRef : null),
+		() => contentProps.style
+	);
 	setOutsidePressConsumption();
 
 	const POPOVER_TO_SELECT_REASON: Record<string, SelectCloseReason> = {
@@ -76,6 +81,7 @@
 		data-select-popover="true"
 		onwheel={handleWheel}
 		{...contentProps}
+		style={panelStyle()}
 	>
 		{#if children}
 			{@render children()}

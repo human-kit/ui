@@ -37,14 +37,18 @@
 	type="button"
 	data-testid="underneath"
 	onclick={onUnderneathClick}
-	style="position: fixed; right: 8px; bottom: 8px; width: 120px; height: 40px;">Underneath</button
+	style="position: fixed; right: 8px; bottom: 8px; width: 120px; height: 40px;"
 >
+	Underneath
+</button>
 <a
 	href="#underneath-link"
 	data-testid="underneath-link"
 	onclick={onUnderneathClick}
-	style="position: fixed; right: 8px; bottom: 64px; width: 120px; height: 40px;">Card link</a
+	style="position: fixed; right: 8px; bottom: 64px; width: 120px; height: 40px;"
 >
+	Card link
+</a>
 
 {#if kind === 'menu'}
 	<Menu.Root onOpenChange={report}>
@@ -64,9 +68,9 @@
 {:else if kind === 'context-menu'}
 	<Menu.Root onOpenChange={report}>
 		<Menu.ContextTrigger style="width: 200px; height: 120px; margin: 24px;">
-			<button type="button" data-testid="surface-button" onclick={onSurfaceClick}
-				>On the surface</button
-			>
+			<button type="button" data-testid="surface-button" onclick={onSurfaceClick}>
+				On the surface
+			</button>
 		</Menu.ContextTrigger>
 		<Menu.Content>
 			<Menu.Item value="edit">Edit</Menu.Item>

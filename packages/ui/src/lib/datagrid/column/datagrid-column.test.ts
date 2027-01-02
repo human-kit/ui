@@ -4,7 +4,7 @@ import DataGridTest from '../root/datagrid-test.svelte';
 
 describe('DataGrid.Column', () => {
 	it('registers column metadata without rendering an extra wrapper element', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		expect(document.querySelectorAll('[data-datagrid-header] [role="columnheader"]').length).toBe(
 			2
 		);

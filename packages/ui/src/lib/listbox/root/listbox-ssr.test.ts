@@ -43,4 +43,11 @@ describe('ListBox.Root SSR', () => {
 
 		expect(body).toContain('Sin coincidencias static');
 	});
+
+	it('shows no empty state in a list that has items', () => {
+		const { body } = render(ListBoxSsrTest);
+
+		// Only the two empty lists of the page.
+		expect(body.match(/data-empty-placeholder/g)).toHaveLength(2);
+	});
 });

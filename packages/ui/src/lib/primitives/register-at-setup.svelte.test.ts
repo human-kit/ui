@@ -14,14 +14,14 @@ const idOf = (testId: string) => document.querySelector(`[data-testid="${testId}
 
 describe('registerAtSetup with Drawer.Title', () => {
 	it('names the drawer after a title that replaces another one while the page mounts', async () => {
-		render(RegisterSwapDrawerTest, { swapAtMount: true });
+		await render(RegisterSwapDrawerTest, { swapAtMount: true });
 		await expect.poll(() => idOf('own')).toBeTruthy();
 		await expect.poll(labelledBy).toBe(idOf('own'));
 	});
 
 	it('names the drawer after a swap later', async () => {
 		const api: Record<string, () => void> = {};
-		render(RegisterSwapDrawerTest, { api });
+		await render(RegisterSwapDrawerTest, { api });
 		await expect.poll(labelledBy).toBe(idOf('title-0'));
 		api.swap();
 		await expect.poll(() => idOf('own')).toBeTruthy();
@@ -30,7 +30,7 @@ describe('registerAtSetup with Drawer.Title', () => {
 
 	it('names the drawer after a swap with the same id on the two titles', async () => {
 		const api: Record<string, () => void> = {};
-		render(RegisterSwapDrawerTest, { api, ids: ['same'], ownId: 'same' });
+		await render(RegisterSwapDrawerTest, { api, ids: ['same'], ownId: 'same' });
 		await expect.poll(labelledBy).toBe('same');
 		api.swap();
 		await expect.poll(() => idOf('own')).toBe('same');
@@ -38,14 +38,14 @@ describe('registerAtSetup with Drawer.Title', () => {
 	});
 
 	it('names the drawer after a swap with the same id at the mount', async () => {
-		render(RegisterSwapDrawerTest, { swapAtMount: true, ids: ['same'], ownId: 'same' });
+		await render(RegisterSwapDrawerTest, { swapAtMount: true, ids: ['same'], ownId: 'same' });
 		await expect.poll(() => idOf('own')).toBe('same');
 		await expect.poll(labelledBy).toBe('same');
 	});
 
 	it('leaves no name when the only title is removed', async () => {
 		const api: Record<string, (...args: never[]) => void> = {};
-		render(RegisterSwapDrawerTest, { api });
+		await render(RegisterSwapDrawerTest, { api });
 		await expect.poll(labelledBy).toBeTruthy();
 		(api.remove as (index: number) => void)(0);
 		await expect.poll(labelledBy).toBeNull();
@@ -53,7 +53,7 @@ describe('registerAtSetup with Drawer.Title', () => {
 
 	it.each([0, 1])('keeps the other title when title %i of two is removed', async (removed) => {
 		const api: Record<string, (...args: never[]) => void> = {};
-		render(RegisterSwapDrawerTest, { api, ids: [undefined, undefined] });
+		await render(RegisterSwapDrawerTest, { api, ids: [undefined, undefined] });
 		const ids = [idOf('title-0'), idOf('title-1')];
 		await expect.poll(labelledBy).toBe(ids.join(' '));
 		(api.remove as (index: number) => void)(removed);
@@ -62,7 +62,7 @@ describe('registerAtSetup with Drawer.Title', () => {
 
 	it('follows a change of id', async () => {
 		const api: Record<string, (...args: never[]) => void> = {};
-		render(RegisterSwapDrawerTest, { api });
+		await render(RegisterSwapDrawerTest, { api });
 		await expect.poll(labelledBy).toBeTruthy();
 		flushSync();
 		(api.setId as (id: string) => void)('renamed');
@@ -123,14 +123,14 @@ describe('registerAtSetup with CheckboxGroup.Label', () => {
 	const idOf = (testId: string) => document.querySelector(`[data-testid="${testId}"]`)?.id;
 
 	it('names the group after a label that replaces another one while the page mounts', async () => {
-		render(RegisterSwapGroupTest, { swapAtMount: true });
+		await render(RegisterSwapGroupTest, { swapAtMount: true });
 		await expect.poll(() => idOf('own')).toBeTruthy();
 		await expect.poll(labelledBy).toBe(idOf('own'));
 	});
 
 	it('names the group after a swap later, and with the same id on the two labels', async () => {
 		const api: { swap?: () => void } = {};
-		render(RegisterSwapGroupTest, { api, ids: ['same'], ownId: 'same' });
+		await render(RegisterSwapGroupTest, { api, ids: ['same'], ownId: 'same' });
 		await expect.poll(labelledBy).toBe('same');
 		api.swap?.();
 		await expect.poll(() => idOf('own')).toBe('same');
@@ -139,7 +139,7 @@ describe('registerAtSetup with CheckboxGroup.Label', () => {
 
 	it.each([0, 1])('keeps the other label when label %i of two is removed', async (removed) => {
 		const api: { remove?: (index: number) => void } = {};
-		render(RegisterSwapGroupTest, { api, ids: [undefined, undefined] });
+		await render(RegisterSwapGroupTest, { api, ids: [undefined, undefined] });
 		const ids = [idOf('label-0'), idOf('label-1')];
 		await expect.poll(labelledBy).toBe(ids.join(' '));
 		api.remove?.(removed);
@@ -148,7 +148,7 @@ describe('registerAtSetup with CheckboxGroup.Label', () => {
 
 	it('leaves no name when the only label is removed', async () => {
 		const api: { remove?: (index: number) => void } = {};
-		render(RegisterSwapGroupTest, { api });
+		await render(RegisterSwapGroupTest, { api });
 		await expect.poll(labelledBy).toBeTruthy();
 		api.remove?.(0);
 		await expect.poll(labelledBy).toBeNull();
@@ -171,7 +171,7 @@ describe('registerAtSetup with Sortable.List', () => {
 	] as [string, string][])(
 		'moves an item in a list that replaces another one while the page mounts (ids %s)',
 		async (...listIds) => {
-			render(RegisterSwapSortableTest, { swapAtMount: true, listIds });
+			await render(RegisterSwapSortableTest, { swapAtMount: true, listIds });
 			await expect.poll(() => document.querySelector('[data-testid="own-list"]')).not.toBeNull();
 			expect(document.querySelector('[data-testid="default-list"]')).toBeNull();
 			await moveFirstItemDown();
@@ -180,7 +180,7 @@ describe('registerAtSetup with Sortable.List', () => {
 
 	it('moves an item in a list that replaces another one later', async () => {
 		const api: { swap?: () => void } = {};
-		render(RegisterSwapSortableTest, { api });
+		await render(RegisterSwapSortableTest, { api });
 		await expect.poll(() => document.querySelector('[data-testid="default-list"]')).not.toBeNull();
 		api.swap?.();
 		await expect.poll(() => document.querySelector('[data-testid="own-list"]')).not.toBeNull();
@@ -195,14 +195,14 @@ describe.each(['Progress', 'RadioGroup', 'Slider'] as const)('labels of %s', (pa
 	const idOf = (testId: string) => document.querySelector(`[data-testid="${testId}"]`)?.id;
 
 	it('names the root after a label that replaces another one while the page mounts', async () => {
-		render(RegisterSwapPartsTest, { part, swapAtMount: true });
+		await render(RegisterSwapPartsTest, { part, swapAtMount: true });
 		await expect.poll(() => idOf('own')).toBeTruthy();
 		await expect.poll(labelledBy).toBe(idOf('own'));
 	});
 
 	it('names the root after a swap later, also with the same id on the two labels', async () => {
 		const api: { swap?: () => void } = {};
-		render(RegisterSwapPartsTest, { part, api, ids: ['same'], ownId: 'same' });
+		await render(RegisterSwapPartsTest, { part, api, ids: ['same'], ownId: 'same' });
 		await expect.poll(labelledBy).toBe('same');
 		api.swap?.();
 		await expect.poll(() => idOf('own')).toBe('same');
@@ -210,14 +210,14 @@ describe.each(['Progress', 'RadioGroup', 'Slider'] as const)('labels of %s', (pa
 	});
 
 	it('names the root after a swap at the mount with the same id on the two labels', async () => {
-		render(RegisterSwapPartsTest, { part, swapAtMount: true, ids: ['same'], ownId: 'same' });
+		await render(RegisterSwapPartsTest, { part, swapAtMount: true, ids: ['same'], ownId: 'same' });
 		await expect.poll(() => idOf('own')).toBe('same');
 		await expect.poll(labelledBy).toBe('same');
 	});
 
 	it('leaves no name when the only label is removed', async () => {
 		const api: { remove?: (index: number) => void } = {};
-		render(RegisterSwapPartsTest, { part, api });
+		await render(RegisterSwapPartsTest, { part, api });
 		await expect.poll(labelledBy).toBeTruthy();
 		api.remove?.(0);
 		await expect.poll(labelledBy).toBeNull();

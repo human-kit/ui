@@ -20,7 +20,7 @@ restCursor();
 
 describe('Menubar semantics', () => {
 	it('is a menubar of menu items that name their panels', async () => {
-		render(MenubarTest);
+		await render(MenubarTest);
 		expect(bar().getAttribute('aria-orientation')).toBe('horizontal');
 		expect(bar().getAttribute('data-state')).toBe('closed');
 		const file = trigger('File');
@@ -41,7 +41,7 @@ describe('Menubar semantics', () => {
 
 	it('runs the handlers of the consumer on a trigger', async () => {
 		const onTriggerEvent = vi.fn();
-		render(MenubarTest, { onTriggerEvent });
+		await render(MenubarTest, { onTriggerEvent });
 		await userEvent.click(trigger('File'));
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => document.activeElement).toBe(trigger('File'));
@@ -56,7 +56,7 @@ describe('Menubar state', () => {
 		['no value', {}],
 		['a value with no binding', { value: null }]
 	])('keeps the menu open when a spread changes, from %s', async (_name, given) => {
-		const { rerender } = render(MenubarSpreadTest, { ...given, 'data-n': 1 });
+		const { rerender } = await render(MenubarSpreadTest, { ...given, 'data-n': 1 });
 		await userEvent.click(trigger('File'));
 		await expect.poll(openNames).toEqual(['File']);
 		await rerender({ 'data-n': 2 });
@@ -66,13 +66,13 @@ describe('Menubar state', () => {
 	});
 
 	it('opens the menu of defaultValue', async () => {
-		render(MenubarTest, { defaultValue: 'edit' });
+		await render(MenubarTest, { defaultValue: 'edit' });
 		await expect.poll(() => panels().length).toBe(1);
 		expect(openNames()).toEqual(['Edit']);
 	});
 
 	it('follows a value from outside', async () => {
-		const screen = render(MenubarTest, { value: null });
+		const screen = await render(MenubarTest, { value: null });
 		await screen.rerender({ value: 'view' });
 		await expect.poll(openNames).toEqual(['View']);
 		await screen.rerender({ value: 'file' });
@@ -86,7 +86,7 @@ describe('Menubar state', () => {
 		const onChange = vi.fn();
 		history.pushState({}, '', '#next');
 		try {
-			render(MenubarTest, { onChange });
+			await render(MenubarTest, { onChange });
 			trigger('File').focus();
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(focusedText).toBe('New');
@@ -109,7 +109,7 @@ describe('Menubar state', () => {
 	it('stays open when the consumer refuses the close of a move back', async () => {
 		history.pushState({}, '', '#next');
 		try {
-			render(MenubarTest, {
+			await render(MenubarTest, {
 				onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => {
 					if (value === null) details.cancel();
 				}
@@ -126,7 +126,7 @@ describe('Menubar state', () => {
 	});
 
 	it('disables all of the menus', async () => {
-		render(MenubarTest, { disabled: true });
+		await render(MenubarTest, { disabled: true });
 		expect(bar().getAttribute('data-disabled')).toBe('true');
 		expect(tabStops()).toEqual([]);
 		for (const name of ['File', 'Edit', 'View']) {
@@ -135,7 +135,7 @@ describe('Menubar state', () => {
 	});
 
 	it('moves the tab stop when its menu becomes disabled or goes away', async () => {
-		const screen = render(MenubarTest, { withLogo: true });
+		const screen = await render(MenubarTest, { withLogo: true });
 		trigger('Edit').focus();
 		await expect.poll(tabStops).toEqual(['Edit']);
 		await screen.rerender({ editDisabled: true });
@@ -146,7 +146,7 @@ describe('Menubar state', () => {
 	});
 
 	it('orders the menus as the page does', async () => {
-		const screen = render(MenubarTest);
+		const screen = await render(MenubarTest);
 		await screen.rerender({ withLogo: true });
 		trigger('Logo').focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -156,7 +156,7 @@ describe('Menubar state', () => {
 	});
 
 	it('keeps the checkbox and radio items of Menu', async () => {
-		render(MenubarTest, { defaultValue: 'view' });
+		await render(MenubarTest, { defaultValue: 'view' });
 		await expect.poll(() => panels().length).toBe(1);
 		const wrap = panels()[0].querySelector('[role="menuitemcheckbox"]')!;
 		await userEvent.click(wrap);
@@ -167,7 +167,7 @@ describe('Menubar state', () => {
 	});
 
 	it('leaves nothing in the page after it unmounts with a menu open', async () => {
-		const screen = render(MenubarTest, { defaultValue: 'file' });
+		const screen = await render(MenubarTest, { defaultValue: 'file' });
 		await expect.poll(() => panels().length).toBe(1);
 		screen.unmount();
 		expect(document.querySelectorAll('[role="menu"]').length).toBe(0);

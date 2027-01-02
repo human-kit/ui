@@ -10,7 +10,7 @@ function getByTestId(testId: string) {
 
 describe('Table column pinning', () => {
 	it('sticks pinned header cells with offsets accumulated from preceding same-side pins', async () => {
-		render(TablePinnedTest);
+		await render(TablePinnedTest);
 		await vi.waitFor(() => {
 			expect(getByTestId('header-b').style.insetInlineStart).toBe('60px');
 		});
@@ -39,7 +39,7 @@ describe('Table column pinning', () => {
 	});
 
 	it('sticks pinned body cells with the same offsets', async () => {
-		render(TablePinnedTest);
+		await render(TablePinnedTest);
 		await vi.waitFor(() => {
 			expect(getByTestId('cell-b-r1').style.insetInlineStart).toBe('60px');
 		});

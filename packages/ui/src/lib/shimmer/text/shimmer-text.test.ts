@@ -8,7 +8,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Shimmer.Text', () => {
 	it('copies its text to data-text, and follows a change', async () => {
-		const screen = render(ShimmerTest, { text: 'Thinking' });
+		const screen = await render(ShimmerTest, { text: 'Thinking' });
 		const text = byTestId('text');
 		expect(text?.tagName).toBe('SPAN');
 		expect(text?.getAttribute('data-shimmer-text')).toBe('true');

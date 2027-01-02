@@ -34,7 +34,7 @@ function tap(element: Element, clientX: number, clientY: number) {
 
 describe('Table.Root', () => {
 	it('renders a grid with header, body and footer groups', async () => {
-		const screen = render(TableTest);
+		const screen = await render(TableTest);
 		const grid = screen.getByRole('grid');
 
 		await expect.element(grid).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('Table.Root', () => {
 	});
 
 	it('exposes aria row and column counts on the grid', async () => {
-		const screen = render(TableTest);
+		const screen = await render(TableTest);
 		const grid = screen.getByRole('grid');
 
 		await expect.element(grid).toHaveAttribute('aria-colcount', '2');
@@ -52,7 +52,7 @@ describe('Table.Root', () => {
 	});
 
 	it('hides configured columns across header, body, and footer while keeping visible column counts accurate', async () => {
-		const screen = render(TableTest, {
+		const screen = await render(TableTest, {
 			defaultHiddenColumns: ['group']
 		});
 		const grid = screen.getByRole('grid').element() as HTMLElement;
@@ -73,7 +73,7 @@ describe('Table.Root', () => {
 	});
 
 	it('updates hidden columns reactively through binding controls', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			showHiddenColumnsToggle: true
 		});
 
@@ -100,7 +100,7 @@ describe('Table.Root', () => {
 
 	it('applies hidden columns through the public context API and reports the change', async () => {
 		const onHiddenColumnsChange = vi.fn();
-		render(TableTest, {
+		await render(TableTest, {
 			showContextHiddenColumnsButton: true,
 			onHiddenColumnsChange
 		});
@@ -120,7 +120,7 @@ describe('Table.Root', () => {
 	});
 
 	it('skips hidden columns during horizontal keyboard navigation', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			defaultHiddenColumns: ['group']
 		});
 		const firstHeaderCell = document.querySelector<HTMLElement>('thead [role="columnheader"]');
@@ -132,7 +132,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves focus to nearest visible cell when the focused column is hidden', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			showHiddenColumnsToggle: true
 		});
 
@@ -155,7 +155,7 @@ describe('Table.Root', () => {
 	});
 
 	it('exposes aria-colindex on visible cells (1-indexed)', async () => {
-		render(TableTest);
+		await render(TableTest);
 
 		await expect
 			.poll(() => document.querySelector('[role="columnheader"]')?.getAttribute('aria-colindex'))
@@ -173,7 +173,7 @@ describe('Table.Root', () => {
 	});
 
 	it('excludes footer cells from grid semantics', async () => {
-		render(TableTest);
+		await render(TableTest);
 
 		expect(document.querySelector('tfoot')?.getAttribute('role')).toBe('none');
 		for (const cell of document.querySelectorAll('tfoot td, tfoot th')) {
@@ -185,7 +185,7 @@ describe('Table.Root', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			render(TableTest, {
+			await render(TableTest, {
 				ariaLabel: '',
 				ariaLabelledby: undefined
 			});
@@ -201,14 +201,14 @@ describe('Table.Root', () => {
 	});
 
 	it('makes the first header cell the initial tab stop', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstHeaderCell = document.querySelector<HTMLElement>('thead [role="columnheader"]');
 		expect(firstHeaderCell?.getAttribute('tabindex')).toBe('0');
 		expect(firstHeaderCell?.getAttribute('data-focused')).toBeNull();
 	});
 
 	it('moves focus horizontally with arrow keys', async () => {
-		const screen = render(TableTest);
+		const screen = await render(TableTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -224,7 +224,7 @@ describe('Table.Root', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			const screen = render(TableTest);
+			const screen = await render(TableTest);
 			const grid = screen.getByRole('grid').element() as HTMLElement;
 			const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -242,7 +242,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves focus vertically from header to body cells', async () => {
-		const screen = render(TableTest);
+		const screen = await render(TableTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader] = getHeaderCells(grid);
 
@@ -253,7 +253,7 @@ describe('Table.Root', () => {
 	});
 
 	it('updates header and body column indices when keyed columns reorder', async () => {
-		render(TableReorderTest);
+		await render(TableReorderTest);
 
 		expect(
 			document.querySelector('[data-testid="email-header"]')?.getAttribute('data-column-index')
@@ -308,7 +308,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves to row boundaries with Home and End', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 
 		firstBodyCell.focus();
@@ -323,7 +323,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves focus to the body row when navigating past the last cell and back into the row', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 		const firstRow = document.querySelector<HTMLElement>('tbody tr')!;
 
@@ -341,7 +341,7 @@ describe('Table.Root', () => {
 	});
 
 	it('loops horizontally from a focused body row edge back to the first or last cell', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 
 		firstBodyCell.focus();
@@ -363,7 +363,7 @@ describe('Table.Root', () => {
 	});
 
 	it('preserves row-edge focus while moving vertically between body rows', async () => {
-		render(TableTest, { selectionMode: 'multiple' });
+		await render(TableTest, { selectionMode: 'multiple' });
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 		const rows = Array.from(document.querySelectorAll<HTMLElement>('tbody tr'));
 
@@ -382,7 +382,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves to the first and last body rows with Home and End while a body row is focused', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 		const rows = Array.from(document.querySelectorAll<HTMLElement>('tbody tr'));
 
@@ -398,7 +398,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves to grid boundaries with Ctrl+Home and Ctrl+End', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = getBodyFirstColumnCells(document.body)[0];
 
 		firstBodyCell.focus();
@@ -410,7 +410,7 @@ describe('Table.Root', () => {
 	});
 
 	it('selects a body row with keyboard', async () => {
-		render(TableTest, { selectionMode: 'multiple' });
+		await render(TableTest, { selectionMode: 'multiple' });
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]');
 		firstBodyCell?.focus();
 
@@ -423,7 +423,7 @@ describe('Table.Root', () => {
 	});
 
 	it('runs onRowAction on click when selectionMode is none', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'none',
 			onRowAction: vi.fn()
 		});
@@ -439,7 +439,7 @@ describe('Table.Root', () => {
 	});
 
 	it('runs onRowAction on click in toggle mode when selection is empty', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			onRowAction: vi.fn()
@@ -457,7 +457,7 @@ describe('Table.Root', () => {
 	});
 
 	it('switches row click to selection in toggle mode once an active selection exists', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			initialSelectedKeys: ['danilo'],
@@ -475,7 +475,7 @@ describe('Table.Root', () => {
 	});
 
 	it('keeps running onRowAction on click in checkbox mode while a selection exists', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'checkbox',
 			initialSelectedKeys: ['danilo'],
@@ -492,7 +492,7 @@ describe('Table.Root', () => {
 	});
 
 	it('leaves the selection alone on click in checkbox mode without a row action', async () => {
-		render(TableTest, { selectionMode: 'multiple', selectionBehavior: 'checkbox' });
+		await render(TableTest, { selectionMode: 'multiple', selectionBehavior: 'checkbox' });
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 
 		await userEvent.click(firstBodyCell);
@@ -503,7 +503,7 @@ describe('Table.Root', () => {
 	});
 
 	it('still selects with Space in checkbox mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'checkbox',
 			onRowAction: vi.fn()
@@ -520,7 +520,7 @@ describe('Table.Root', () => {
 	});
 
 	it('uses Enter for action and Space for selection when onRowAction is provided', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			onRowAction: vi.fn()
@@ -546,7 +546,7 @@ describe('Table.Root', () => {
 	});
 
 	it('does not run the row action when the two taps of a double click landed on different rows', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onRowAction: vi.fn()
@@ -564,7 +564,7 @@ describe('Table.Root', () => {
 	});
 
 	it('runs the row action when both taps of a double click landed on the same row', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onRowAction: vi.fn()
@@ -581,7 +581,7 @@ describe('Table.Root', () => {
 	});
 
 	it('selects on click and runs action on double click in replace mode with callback ordering', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			onRowAction: vi.fn()
@@ -599,7 +599,7 @@ describe('Table.Root', () => {
 	});
 
 	it('toggles off an already selected row when selectionBehavior is toggle', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			initialSelectedKeys: ['danilo']
@@ -615,7 +615,7 @@ describe('Table.Root', () => {
 	});
 
 	it('clears selection when selectionMode changes to none', async () => {
-		const screen = render(TableTest, {
+		const screen = await render(TableTest, {
 			selectionMode: 'multiple',
 			initialSelectedKeys: ['danilo', 'zahra'],
 			showSelectionModeToggle: true
@@ -634,7 +634,7 @@ describe('Table.Root', () => {
 	});
 
 	it('collapses selection to one row when selectionMode changes to single', async () => {
-		const screen = render(TableTest, {
+		const screen = await render(TableTest, {
 			selectionMode: 'multiple',
 			initialSelectedKeys: ['danilo', 'zahra'],
 			showSingleSelectionModeToggle: true
@@ -648,8 +648,8 @@ describe('Table.Root', () => {
 		expect(document.querySelectorAll('tbody tr[data-selected="true"]')).toHaveLength(1);
 	});
 
-	it('normalizes the initial selected keys for single selection before hydration sync runs', () => {
-		render(TableTest, {
+	it('normalizes the initial selected keys for single selection before hydration sync runs', async () => {
+		await render(TableTest, {
 			selectionMode: 'single',
 			initialSelectedKeys: ['danilo', 'zahra']
 		});
@@ -660,7 +660,7 @@ describe('Table.Root', () => {
 	});
 
 	it('keeps an already selected row selected when selectionBehavior is replace', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			initialSelectedKeys: ['danilo']
@@ -676,7 +676,7 @@ describe('Table.Root', () => {
 	});
 
 	it('replaces selection on click when selectionBehavior is replace', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -695,7 +695,7 @@ describe('Table.Root', () => {
 	});
 
 	it('adds a non-contiguous row with Ctrl+Space when selectionBehavior is replace', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -715,7 +715,7 @@ describe('Table.Root', () => {
 	});
 
 	it('moves focus and selection together with vertical arrows in replace mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -731,7 +731,7 @@ describe('Table.Root', () => {
 	});
 
 	it('extends selection with Shift+ArrowDown in replace mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -750,7 +750,7 @@ describe('Table.Root', () => {
 	});
 
 	it('extends selection with Shift+Space in replace mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -767,7 +767,7 @@ describe('Table.Root', () => {
 	});
 
 	it('preserves the bottom anchor when extending upward with Shift+ArrowUp in replace mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace'
 		});
@@ -790,7 +790,7 @@ describe('Table.Root', () => {
 	});
 
 	it('extends selection with Shift+ArrowDown in toggle multiple mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle'
 		});
@@ -809,7 +809,7 @@ describe('Table.Root', () => {
 	});
 
 	it('ignores repeated Space keydown when toggling row selection', async () => {
-		render(TableTest, { selectionMode: 'multiple', selectionBehavior: 'toggle' });
+		await render(TableTest, { selectionMode: 'multiple', selectionBehavior: 'toggle' });
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 
 		firstBodyCell.focus();
@@ -824,7 +824,7 @@ describe('Table.Root', () => {
 	});
 
 	it('allows Space to deselect the current row in replace mode when empty selection is allowed', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			initialSelectedKeys: ['danilo']
@@ -840,7 +840,7 @@ describe('Table.Root', () => {
 	});
 
 	it('keeps one row selected in replace mode when disallowEmptySelection is true', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			disallowEmptySelection: true,
@@ -857,7 +857,7 @@ describe('Table.Root', () => {
 	});
 
 	it('ignores repeated Space keydown when toggling sorting', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -882,7 +882,7 @@ describe('Table.Root', () => {
 	});
 
 	it('toggles sorting from a sortable header cell', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -899,7 +899,7 @@ describe('Table.Root', () => {
 	});
 
 	it('does not announce the initial sort state on mount', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' }
 		});
 
@@ -915,7 +915,7 @@ describe('Table.Root', () => {
 
 	it('does not fire onSortChange on mount for a controlled sort descriptor', async () => {
 		const onSortChange = vi.fn();
-		render(TableTest, {
+		await render(TableTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' },
 			onSortChange
 		});
@@ -931,7 +931,7 @@ describe('Table.Root', () => {
 
 	it('fires onSortChange exactly once per sort trigger activation', async () => {
 		const onSortChange = vi.fn();
-		render(TableTest, { onSortChange });
+		await render(TableTest, { onSortChange });
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -952,7 +952,7 @@ describe('Table.Root', () => {
 	});
 
 	it('renders visually hidden accessibility nodes with fixed positioning', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			disabledBehavior: 'selection',
 			disabledKeys: ['zahra']
@@ -976,7 +976,7 @@ describe('Table.Root', () => {
 	});
 
 	it('announces sort changes through a polite live region', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -1003,7 +1003,7 @@ describe('Table.Root', () => {
 	});
 
 	it('clears controlled sorting when sortDescriptor becomes undefined', async () => {
-		const screen = render(TableTest, {
+		const screen = await render(TableTest, {
 			initialSortDescriptor: { column: 'group', direction: 'ascending' },
 			showSortClearButton: true
 		});
@@ -1032,7 +1032,7 @@ describe('Table.Root', () => {
 	});
 
 	it('cycles keyboard sorting between ascending and descending without a clear state', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
 			'[data-testid="group-sort-trigger"]'
 		)!;
@@ -1055,7 +1055,7 @@ describe('Table.Root', () => {
 	});
 
 	it('keeps vertical navigation aligned with DOM order after sorting', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const grid = document.querySelector<HTMLElement>('[role="grid"]')!;
 		const [, groupHeader] = getHeaderCells(grid);
 		const groupSortTrigger = document.querySelector<HTMLElement>(
@@ -1080,7 +1080,7 @@ describe('Table.Root', () => {
 	});
 
 	it('keeps sortable header cells reachable with arrow-key grid navigation', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const grid = document.querySelector<HTMLElement>('[role="grid"]')!;
 		const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -1091,19 +1091,19 @@ describe('Table.Root', () => {
 	});
 
 	it('renders the empty state when there are no body rows', async () => {
-		render(TableTest, { rows: [] });
+		await render(TableTest, { rows: [] });
 		const emptyCell = document.querySelector<HTMLElement>('tbody td[aria-disabled="true"]');
 		expect(emptyCell?.textContent).toContain('No users found.');
 		expect(document.querySelector('tbody tr[data-empty]')?.getAttribute('role')).toBe('row');
 	});
 
 	it('does not render the empty state alongside body rows', async () => {
-		render(TableTest);
+		await render(TableTest);
 		expect(document.querySelector('tbody [data-empty]')).toBeNull();
 	});
 
 	it('prevents selection on disabled rows', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			disabledKeys: ['zahra']
 		});
@@ -1117,7 +1117,7 @@ describe('Table.Root', () => {
 	});
 
 	it('allows actions but blocks selection for disabled rows when disabledBehavior is selection', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'toggle',
 			disabledBehavior: 'selection',
@@ -1147,7 +1147,7 @@ describe('Table.Root', () => {
 	});
 
 	it('allows Enter row actions on selection-disabled rows', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			disabledBehavior: 'selection',
 			disabledKeys: ['zahra'],
@@ -1165,7 +1165,7 @@ describe('Table.Root', () => {
 	});
 
 	it('blocks focus, selection, and actions for disabled rows when disabledBehavior is all', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			disabledBehavior: 'all',
 			disabledKeys: ['zahra'],
@@ -1183,7 +1183,7 @@ describe('Table.Root', () => {
 	});
 
 	it('does not make disabled body cells focusable', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			disabledKeys: ['zahra']
 		});
 
@@ -1196,7 +1196,7 @@ describe('Table.Root', () => {
 	});
 
 	it('marks disabled body cells with aria-disabled', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			disabledKeys: ['zahra']
 		});
 
@@ -1211,7 +1211,7 @@ describe('Table.Root', () => {
 	});
 
 	it('skips disabled rows when arrow-navigating in replace mode', async () => {
-		render(TableTest, {
+		await render(TableTest, {
 			selectionMode: 'multiple',
 			selectionBehavior: 'replace',
 			disabledKeys: ['zahra']
@@ -1231,7 +1231,7 @@ describe('Table.Root', () => {
 	});
 
 	it('does not serialize false focus attributes during keyboard navigation', async () => {
-		const screen = render(TableTest);
+		const screen = await render(TableTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader] = getHeaderCells(grid);
 
@@ -1243,7 +1243,7 @@ describe('Table.Root', () => {
 	});
 
 	it('does not inject inline outline styles into cells or header cells', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const headerCell = document.querySelector<HTMLElement>('thead [role="columnheader"]')!;
 		const bodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 
@@ -1257,7 +1257,7 @@ describe('Table.Root', () => {
 	});
 
 	it('shows focus-visible only for keyboard navigation, not pointer clicks', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 
 		await userEvent.click(firstBodyCell);
@@ -1272,7 +1272,7 @@ describe('Table.Root', () => {
 	});
 
 	it('clears header focus-visible when a pointer click takes over from keyboard navigation', async () => {
-		const screen = render(TableTest);
+		const screen = await render(TableTest);
 		const grid = screen.getByRole('grid').element() as HTMLElement;
 		const [emailHeader, groupHeader] = getHeaderCells(grid);
 
@@ -1286,7 +1286,7 @@ describe('Table.Root', () => {
 	});
 
 	it('marks focused rows with focus-within semantics instead of row-focused semantics', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 		const firstRow = document.querySelector<HTMLElement>('tbody tr')!;
 
@@ -1301,7 +1301,7 @@ describe('Table.Root', () => {
 	});
 
 	it('clears focused cell state when focus leaves the table', async () => {
-		render(TableTest);
+		await render(TableTest);
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]')!;
 		const firstRow = document.querySelector<HTMLElement>('tbody tr')!;
 		const outsideButton = document.createElement('button');
@@ -1323,7 +1323,7 @@ describe('Table.Root', () => {
 	});
 
 	it('supports Ctrl+A for multiple row selection', async () => {
-		render(TableTest, { selectionMode: 'multiple' });
+		await render(TableTest, { selectionMode: 'multiple' });
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]');
 		firstBodyCell?.focus();
 
@@ -1336,7 +1336,7 @@ describe('Table.Root', () => {
 
 	it('does not emit a selection change when Ctrl+A repeats with all rows already selected', async () => {
 		const onSelectionChange = vi.fn();
-		render(TableTest, { selectionMode: 'multiple', onSelectionChange });
+		await render(TableTest, { selectionMode: 'multiple', onSelectionChange });
 		const firstBodyCell = document.querySelector<HTMLElement>('tbody [role="rowheader"]');
 		firstBodyCell?.focus();
 
@@ -1356,7 +1356,7 @@ describe('Table.Root', () => {
 	});
 
 	it('renders body value cells as gridcells', async () => {
-		render(TableTest);
+		await render(TableTest);
 		expect(
 			getBodySecondColumnCells(document.body).map((cell) => cell.textContent?.trim())
 		).toContain('Admin');
@@ -1365,7 +1365,7 @@ describe('Table.Root', () => {
 	// A row keeps the order of its cells in plain arrays, announced by an epoch: a cell that
 	// leaves from the middle has to move the ones after it down, in the header and the body.
 	it('moves the cells after a removed one down a column', async () => {
-		render(TableDropColumnTest);
+		await render(TableDropColumnTest);
 		const index = (testId: string) =>
 			document.querySelector(`[data-testid="${testId}"]`)?.getAttribute('data-column-index');
 

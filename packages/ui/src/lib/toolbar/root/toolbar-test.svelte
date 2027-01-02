@@ -50,8 +50,10 @@
 				focusableWhenDisabled={undoFocusable}
 				style={hideUndo ? 'display:none' : undefined}
 				onclick={() => onPress?.('undo')}
-				data-testid="undo">Undo</Button.Root
+				data-testid="undo"
 			>
+				Undo
+			</Button.Root>
 			{#if withExtra}
 				<Button.Root data-testid="extra">Extra</Button.Root>
 			{/if}

@@ -6,7 +6,7 @@ const ALL = ['apple', 'banana', 'cherry', 'date', 'elderberry'];
 
 describe('OverflowRow', () => {
 	it('renders nothing when there are no items', async () => {
-		const screen = render(OverflowRowTest, { items: [], width: 1000 });
+		const screen = await render(OverflowRowTest, { items: [], width: 1000 });
 		expect(
 			screen.container.querySelector('[role="list"][aria-label="Selected values"]')
 		).toBeNull();
@@ -14,7 +14,7 @@ describe('OverflowRow', () => {
 
 	describe('without an overflow snippet', () => {
 		it('renders every item and no mirror/indicator', async () => {
-			const screen = render(OverflowRowTest, { width: 90, withOverflow: false });
+			const screen = await render(OverflowRowTest, { width: 90, withOverflow: false });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			expect(list.querySelectorAll('[data-tag-id]').length).toBe(ALL.length);
@@ -24,7 +24,7 @@ describe('OverflowRow', () => {
 
 	describe('overflow (single-line) mode', () => {
 		it('renders every item and no indicator when they all fit', async () => {
-			const screen = render(OverflowRowTest, { width: 1000 });
+			const screen = await render(OverflowRowTest, { width: 1000 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -34,7 +34,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('hides items that do not fit and shows the hidden count', async () => {
-			const screen = render(OverflowRowTest, { width: 90 });
+			const screen = await render(OverflowRowTest, { width: 90 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -49,7 +49,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('shows a summary instead of a lonely indicator when nothing fits', async () => {
-			const screen = render(OverflowRowTest, { width: 24 });
+			const screen = await render(OverflowRowTest, { width: 24 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -61,7 +61,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('reveals more items as the row grows', async () => {
-			const { container, rerender } = render(OverflowRowTest, { width: 90 });
+			const { container, rerender } = await render(OverflowRowTest, { width: 90 });
 			const list = () =>
 				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
 
@@ -83,7 +83,7 @@ describe('OverflowRow', () => {
 				id: `item-${index}`,
 				label: `A very long chip label number ${index} that keeps going`
 			}));
-			const screen = render(OverflowRowTest, { items, width: 90 });
+			const screen = await render(OverflowRowTest, { items, width: 90 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -94,7 +94,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('strips duplicate ids from the measurement mirror', async () => {
-			const screen = render(OverflowRowTest, { width: 90 });
+			const screen = await render(OverflowRowTest, { width: 90 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -107,7 +107,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('re-measures when the items resize after mount', async () => {
-			const screen = render(OverflowRowTest, { width: 1000 });
+			const screen = await render(OverflowRowTest, { width: 1000 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -131,7 +131,7 @@ describe('OverflowRow', () => {
 
 		it('keeps free space for a sibling via `reserve`', async () => {
 			// At width 1000 everything fits; reserving almost the whole width forces overflow.
-			const screen = render(OverflowRowTest, { width: 1000, reserve: 960 });
+			const screen = await render(OverflowRowTest, { width: 1000, reserve: 960 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -142,7 +142,7 @@ describe('OverflowRow', () => {
 
 		it('does not subtract the parent gap when nothing is reserved', async () => {
 			// Wide first render: measure the row's natural total width with a gapped parent.
-			const { container, rerender } = render(OverflowRowTest, { width: 2000, parentGap: 40 });
+			const { container, rerender } = await render(OverflowRowTest, { width: 2000, parentGap: 40 });
 			const list = () =>
 				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
 
@@ -162,7 +162,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('keeps the same indicator node when the items change', async () => {
-			const { container, rerender } = render(OverflowRowTest, { width: 120 });
+			const { container, rerender } = await render(OverflowRowTest, { width: 120 });
 			const list = () =>
 				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
 
@@ -205,7 +205,7 @@ describe('OverflowRow', () => {
 		});
 
 		it('hides an item until the mirror has measured it', async () => {
-			const { container, rerender } = render(OverflowRowTest, { width: 1000 });
+			const { container, rerender } = await render(OverflowRowTest, { width: 1000 });
 			const list = () =>
 				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
 
@@ -226,7 +226,7 @@ describe('OverflowRow', () => {
 			// A huge inline gap makes the real row overflow at width 1000. The mirror
 			// only sees that gap if the consumer's inline style is copied onto it —
 			// with class-only replication everything would appear to fit.
-			const screen = render(OverflowRowTest, { width: 1000, rowStyle: 'gap: 400px' });
+			const screen = await render(OverflowRowTest, { width: 1000, rowStyle: 'gap: 400px' });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {

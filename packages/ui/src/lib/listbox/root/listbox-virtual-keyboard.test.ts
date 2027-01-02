@@ -21,7 +21,7 @@ async function parkPointer() {
 async function setup(
 	props: { count?: number; typeahead?: boolean; searchByNumber?: boolean } = {}
 ) {
-	render(ListBoxVirtualRangeTest, { count: 2000, ...props });
+	await render(ListBoxVirtualRangeTest, { count: 2000, ...props });
 	await expect.poll(() => option('Row 0')).toBeTruthy();
 	await parkPointer();
 	listbox().focus();

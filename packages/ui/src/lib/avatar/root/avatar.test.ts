@@ -14,7 +14,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 describe('Avatar', () => {
 	it('shows the image once it loads, and no fallback after', async () => {
 		const onStatusChange = vi.fn();
-		render(AvatarTest, { src: PIXEL, onStatusChange });
+		await render(AvatarTest, { src: PIXEL, onStatusChange });
 
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('loaded');
 		const image = byTestId<HTMLImageElement>('image');
@@ -30,7 +30,7 @@ describe('Avatar', () => {
 
 	it('shows the fallback, and no image, when the image fails', async () => {
 		const onStatusChange = vi.fn();
-		render(AvatarTest, { src: BROKEN, onStatusChange });
+		await render(AvatarTest, { src: BROKEN, onStatusChange });
 
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');
 		expect(byTestId('image')).toBeNull();
@@ -39,8 +39,17 @@ describe('Avatar', () => {
 		expect(onStatusChange).toHaveBeenLastCalledWith('error');
 	});
 
+	it('keeps the element of the fallback when the image then fails', async () => {
+		await render(AvatarTest, { src: '/no-such-image.png' });
+		const fallback = byTestId('fallback');
+		expect(fallback?.getAttribute('data-status')).toBe('loading');
+
+		await expect.poll(() => fallback?.getAttribute('data-status')).toBe('error');
+		expect(byTestId('fallback')).toBe(fallback);
+	});
+
 	it('gives the fallback the name of the image, and hides it for an empty alt', async () => {
-		render(AvatarTest, { src: BROKEN });
+		await render(AvatarTest, { src: BROKEN });
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');
 		const fallback = byTestId('fallback');
 		expect(fallback?.getAttribute('role')).toBe('img');
@@ -48,7 +57,7 @@ describe('Avatar', () => {
 		expect(fallback?.hasAttribute('aria-hidden')).toBe(false);
 
 		document.body.innerHTML = '';
-		render(AvatarTest, { src: BROKEN, alt: '' });
+		await render(AvatarTest, { src: BROKEN, alt: '' });
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');
 		const decorative = byTestId('fallback');
 		expect(decorative?.hasAttribute('role')).toBe(false);
@@ -57,7 +66,7 @@ describe('Avatar', () => {
 	});
 
 	it('gives the fallback a new alt of the image', async () => {
-		const screen = render(AvatarTest, { src: BROKEN, alt: 'Ada Lovelace' });
+		const screen = await render(AvatarTest, { src: BROKEN, alt: 'Ada Lovelace' });
 		await expect.poll(() => byTestId('fallback')?.getAttribute('aria-label')).toBe('Ada Lovelace');
 
 		await screen.rerender({ src: BROKEN, alt: 'Grace Hopper' });
@@ -65,7 +74,7 @@ describe('Avatar', () => {
 	});
 
 	it('updates the alt of a loaded image', async () => {
-		const screen = render(AvatarTest, { src: PIXEL, alt: 'Ada Lovelace' });
+		const screen = await render(AvatarTest, { src: PIXEL, alt: 'Ada Lovelace' });
 		await expect.poll(() => byTestId('image')?.getAttribute('alt')).toBe('Ada Lovelace');
 
 		await screen.rerender({ src: PIXEL, alt: 'Grace Hopper' });
@@ -73,7 +82,7 @@ describe('Avatar', () => {
 	});
 
 	it('removes the image, and lets go of its element, when the image part leaves', async () => {
-		const screen = render(AvatarTest, { src: PIXEL });
+		const screen = await render(AvatarTest, { src: PIXEL });
 		await expect.poll(() => byTestId('image-tag')?.textContent).toBe('IMG');
 
 		await screen.rerender({ src: PIXEL, showImage: false });
@@ -82,7 +91,7 @@ describe('Avatar', () => {
 	});
 
 	it('shows the fallback at once without a source', async () => {
-		render(AvatarTest, { src: null });
+		await render(AvatarTest, { src: null });
 
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');
 		expect(byTestId('image')).toBeNull();
@@ -93,7 +102,7 @@ describe('Avatar', () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		try {
 			// A source that never answers: the load stays pending.
-			render(AvatarTest, { src: 'http://127.0.0.1:9/never.png', delay: 500 });
+			await render(AvatarTest, { src: 'http://127.0.0.1:9/never.png', delay: 500 });
 			expect(byTestId('root')?.getAttribute('data-status')).toBe('loading');
 			expect(byTestId('fallback')).toBeNull();
 
@@ -107,13 +116,13 @@ describe('Avatar', () => {
 	});
 
 	it('shows the fallback at once on a failure, delay or not', async () => {
-		render(AvatarTest, { src: BROKEN, delay: 10000 });
+		await render(AvatarTest, { src: BROKEN, delay: 10000 });
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');
 		expect(byTestId('fallback')).not.toBeNull();
 	});
 
 	it('loads again when the source changes', async () => {
-		const screen = render(AvatarTest, { src: BROKEN });
+		const screen = await render(AvatarTest, { src: BROKEN });
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('error');
 
 		await screen.rerender({ src: PIXEL });
@@ -123,7 +132,7 @@ describe('Avatar', () => {
 	});
 
 	it('waits for the avatar to come into view with loading lazy', async () => {
-		render(AvatarTest, { src: PIXEL, lazy: true });
+		await render(AvatarTest, { src: PIXEL, lazy: true });
 		// The avatar is below a tall block: out of view until a scroll.
 		expect(byTestId('root')?.getAttribute('data-status')).toBe('loading');
 		await new Promise((done) => setTimeout(done, 150));
@@ -145,8 +154,8 @@ describe('Avatar', () => {
 			}
 		};
 		try {
-			render(AvatarTest, { src: PIXEL });
-			render(AvatarTest, { src: PIXEL });
+			await render(AvatarTest, { src: PIXEL });
+			await render(AvatarTest, { src: PIXEL });
 			const statuses = () =>
 				[...document.querySelectorAll('[data-testid="root"]')].map((root) =>
 					root.getAttribute('data-status')
@@ -159,8 +168,8 @@ describe('Avatar', () => {
 		}
 	});
 
-	it('is not in the tab order', () => {
-		render(AvatarTest, { src: null });
+	it('is not in the tab order', async () => {
+		await render(AvatarTest, { src: null });
 		const root = byTestId('root');
 		expect(root?.hasAttribute('tabindex')).toBe(false);
 		expect(root?.hasAttribute('role')).toBe(false);

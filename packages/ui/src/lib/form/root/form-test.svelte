@@ -51,9 +51,9 @@
 			<Field.Root name="plan" required data-testid="plan">
 				<Field.Label>Plan</Field.Label>
 				<Select.Root items={plans}>
-					<Select.Trigger data-testid="plan-trigger"
-						><Select.Value placeholder="Choose" /></Select.Trigger
-					>
+					<Select.Trigger data-testid="plan-trigger">
+						<Select.Value placeholder="Choose" />
+					</Select.Trigger>
 					<Select.Popover>
 						<Select.List>
 							{#each plans as plan (plan.id)}

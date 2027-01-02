@@ -10,18 +10,18 @@
 
 <LocaleProvider {locale}>
 	<DatePicker.Root>
-		<DatePicker.Trigger data-testid="date" aria-label={label}
-			><svg aria-hidden="true" /></DatePicker.Trigger
-		>
+		<DatePicker.Trigger data-testid="date" aria-label={label}>
+			<svg aria-hidden="true" />
+		</DatePicker.Trigger>
 	</DatePicker.Root>
 	<DateRangePicker.Root>
-		<DateRangePicker.Trigger data-testid="range" aria-label={label}
-			><svg aria-hidden="true" /></DateRangePicker.Trigger
-		>
+		<DateRangePicker.Trigger data-testid="range" aria-label={label}>
+			<svg aria-hidden="true" />
+		</DateRangePicker.Trigger>
 	</DateRangePicker.Root>
 	<TimePicker.Root>
-		<TimePicker.Trigger data-testid="time" aria-label={label}
-			><svg aria-hidden="true" /></TimePicker.Trigger
-		>
+		<TimePicker.Trigger data-testid="time" aria-label={label}>
+			<svg aria-hidden="true" />
+		</TimePicker.Trigger>
 	</TimePicker.Root>
 </LocaleProvider>

@@ -1,6 +1,6 @@
 /**
  * Markdown in and out for the composer, as `@human-kit/ui/composer/markdown`. It works on the
- * JSON value with no ProseMirror and no Markdown library, thus it is small, and it runs on the
+ * JSON value with no editor code and no Markdown library, thus it is small, and it runs on the
  * server too. It reads and writes the subset that the default schema can hold: paragraphs,
  * hard breaks, bold, italic, strikethrough, inline code, links, images, bullet and numbered
  * lists, quotes and fenced code blocks. Other Markdown (a heading, a table) stays as text.
@@ -10,7 +10,7 @@
 import { readMentionToken, serializeMentionToken } from '../mention/core/markup.js';
 import { sanitizeImageUrl, sanitizeLinkUrl } from './core/url.js';
 
-/** A node of the composer value (ProseMirror JSON). */
+/** A node of the composer value (JSON in the format of ProseMirror). */
 export type MarkdownNode = {
 	type: string;
 	content?: MarkdownNode[];

@@ -18,6 +18,8 @@ import {
 	type MentionToken
 } from './markup.js';
 import { applyTextEdit, diffText } from './ranges.js';
+import { MentionHistory, type MentionFieldState } from './history.js';
+import { readMentionClipboard, writeMentionClipboard } from './clipboard.js';
 import { caretRectInViewport, measureCaret, type CaretCoordinates } from './caret.js';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -39,15 +41,22 @@ export type MentionTextFieldOptions = {
 	parse: ((value: string) => MentionSegment[]) | undefined;
 	getTokenText: ((token: MentionToken) => string) | undefined;
 	atomicDelete: boolean;
+	/** Whether the field is a textarea. It does not change. */
+	multiline: boolean;
 	onValueChange: ((value: string, details: MentionValueDetails) => void) | undefined;
 };
 
-type Pending = { start: number; text: string; token: MentionToken };
+/**
+ * Tokens that the next `input` brings, with `text` at `start`: a pick, or a paste or a drop of
+ * mentions. The ranges are relative to `text`. The start of a drop is known only after it.
+ */
+type Pending = MentionFieldState & { start: number; inputType?: string };
 
 export class MentionTextField implements MentionHostAdapter {
 	text = $state('');
 	ranges = $state.raw<MentionRange[]>([]);
 	element = $state.raw<TextField | null>(null);
+	readonly multiline: boolean;
 
 	#ctx: MentionContext;
 	#options: () => MentionTextFieldOptions;
@@ -56,6 +65,11 @@ export class MentionTextField implements MentionHostAdapter {
 	#emitted: string | undefined;
 	readonly #initial: string;
 	#pending: Pending | null = null;
+	/** The text that the last `input` of the element gave. Null after a value from outside. */
+	#read: string | null = null;
+	/** Where the delete of a late cut was: the caret is where the app put it, and says nothing. */
+	#cutAt: number | null = null;
+	#history = new MentionHistory();
 	#caretCache: {
 		value: string;
 		offset: number;
@@ -71,6 +85,7 @@ export class MentionTextField implements MentionHostAdapter {
 		this.#ctx = ctx;
 		this.#options = options;
 		this.#writeValue = writeValue;
+		this.multiline = untrack(() => options().multiline);
 		this.#initial = untrack(() => {
 			const { value, defaultValue } = options();
 			return value ?? defaultValue ?? '';
@@ -102,9 +117,21 @@ export class MentionTextField implements MentionHostAdapter {
 		const { text, ranges } = mentionSegmentsToText(this.#parse(value), (token) =>
 			this.#tokenText(token)
 		);
+		// An undo can bring back the text that this value replaces.
+		this.#history.record({ text, ranges });
+		this.#read = null;
 		this.text = text;
 		this.ranges = ranges;
 		this.#emitted = value;
+	}
+
+	/**
+	 * The text for the binding of the element. A text that came from the element is there
+	 * already, so the binding must not write it: what the app wrote after it, with no event, stays.
+	 */
+	get shownText(): string {
+		const { element, text } = this;
+		return element && text === this.#read ? element.value : text;
 	}
 
 	/** The serialized value of the current text. */
@@ -191,13 +218,13 @@ export class MentionTextField implements MentionHostAdapter {
 		const spaceAfter = suffix !== '' && /^[^\S\r\n]/.test(element.value.slice(caret, caret + 1));
 		const insert = text + (spaceAfter ? '' : suffix);
 
-		this.#pending = { start: from, text, token };
-		if (document.activeElement !== element) element.focus();
+		this.#pending = { start: from, text, ranges: [{ start: 0, end: text.length, token }] };
+		if (element.ownerDocument.activeElement !== element) element.focus();
 		element.setSelectionRange(from, caret);
 		// `insertText` keeps the native undo stack, and fires `input` like typing does.
 		let inserted = false;
 		try {
-			inserted = document.execCommand('insertText', false, insert);
+			inserted = element.ownerDocument.execCommand('insertText', false, insert);
 		} catch {
 			inserted = false;
 		}
@@ -224,25 +251,52 @@ export class MentionTextField implements MentionHostAdapter {
 		const element = this.element;
 		if (!element) return;
 		const next = element.value;
+		const { inputType } = event as InputEvent;
+		const dropped = inputType === 'insertFromDrop';
+		const collapsed = element.selectionStart === element.selectionEnd;
+		// A browser selects the text of a drop: the edit ends where the selection ends.
 		const caret =
-			element.selectionStart !== null && element.selectionStart === element.selectionEnd
-				? (element.selectionEnd ?? undefined)
-				: undefined;
+			this.#cutAt ?? (collapsed || dropped ? (element.selectionEnd ?? undefined) : undefined);
+		this.#cutAt = null;
 		let ranges = this.ranges;
 		const edit = diffText(this.text, next, caret);
 		if (edit) ranges = applyTextEdit(ranges, edit);
 		const pending = this.#pending;
-		if (pending && next.startsWith(pending.text, pending.start)) {
-			const range = {
-				start: pending.start,
-				end: pending.start + pending.text.length,
-				token: pending.token
-			};
-			ranges = [...ranges.filter((existing) => existing.end <= range.start), range].concat(
-				ranges.filter((existing) => existing.start >= range.end)
-			);
-			this.#pending = null;
+		// A drag inside the field deletes the text first, and inserts it then.
+		if (inputType !== 'deleteByDrag') this.#pending = null;
+		if (pending && (!pending.inputType || pending.inputType === inputType)) {
+			const { text } = pending;
+			const start = !dropped
+				? pending.start
+				: collapsed
+					? caret! - text.length
+					: element.selectionStart!;
+			// A field can cut a paste (`maxlength`) or change its line breaks: the mentions that
+			// went in whole stay.
+			const end = pending.inputType && caret !== undefined ? caret : start + text.length;
+			const added = pending.ranges
+				.map((range) => ({ ...range, start: range.start + start, end: range.end + start }))
+				.filter(
+					(range) =>
+						range.end <= end &&
+						next.slice(range.start, range.end) ===
+							text.slice(range.start - start, range.end - start)
+				);
+			if (added.length) {
+				ranges = [
+					...ranges.filter((existing) => existing.end <= start),
+					...added,
+					...ranges.filter((existing) => existing.start >= end)
+				];
+			}
 		}
+		const after = { text: next, ranges };
+		if (inputType === 'historyUndo' || inputType === 'historyRedo') {
+			ranges = this.#history.travel(inputType === 'historyRedo', after);
+		} else {
+			this.#history.record(after);
+		}
+		this.#read = next;
 		this.text = next;
 		this.ranges = ranges;
 		this.#emit();
@@ -273,6 +327,82 @@ export class MentionTextField implements MentionHostAdapter {
 		element.setSelectionRange(range.start, range.end, backward ? 'backward' : 'forward');
 		this.#controller.close();
 	};
+
+	/**
+	 * `copy`, `cut`, `paste`, `dragstart` and `drop`. A handler of the app runs first, and can
+	 * prevent ours.
+	 */
+	handleClipboard = (event: ClipboardEvent | DragEvent) => {
+		// The listener is on the field, and a text field always has a selection.
+		const start = this.element!.selectionStart!;
+		const end = this.element!.selectionEnd!;
+		const data = 'dataTransfer' in event ? event.dataTransfer : event.clipboardData;
+		if (!data || event.defaultPrevented) return;
+		if (event.type === 'paste' || event.type === 'drop') {
+			const triggers = this.#ctx.triggerChars;
+			const copied = readMentionClipboard(data, (token) =>
+				triggers.includes(token.trigger) ? this.#tokenText(token) : null
+			);
+			const inputType = event.type === 'paste' ? 'insertFromPaste' : 'insertFromDrop';
+			this.#pending = copied && { ...copied, start, inputType };
+		} else if (writeMentionClipboard(data, this, start, end) && event.type !== 'dragstart') {
+			event.preventDefault();
+			const element = this.#editable();
+			// The browser does not cut after a `preventDefault`: this delete keeps the native undo.
+			if (event.type === 'cut' && element && !this.#deleteSelection(element)) {
+				// Inside an `execCommand('cut')` of the app, it can run only after that command.
+				const { value } = element;
+				queueMicrotask(() => this.#deleteLate(element, value, start, end));
+			}
+		}
+	};
+
+	/** Deletes the selection of the focused field, as a step of its undo. */
+	#deleteSelection(element: TextField): boolean {
+		if (!element.ownerDocument.execCommand('delete')) return false;
+		// The next edit would join the delete in one undo step, and a native cut is a step
+		// of its own. A new direction of the caret closes the step.
+		element.setSelectionRange(element.selectionStart, element.selectionStart, 'backward');
+		return true;
+	}
+
+	/**
+	 * The delete of a cut that the app ran itself. It comes after that command, and the app can
+	 * have moved by then: it takes only the text of the cut, and leaves the focus and the
+	 * selection where the app put them.
+	 */
+	#deleteLate(element: TextField, value: string, start: number, end: number) {
+		// The app changed the text up to the end of the cut: the range says nothing now.
+		if (element !== this.element || element.value.slice(0, end) !== value.slice(0, end)) return;
+		const root = element.getRootNode() as Document | ShadowRoot;
+		const focused = root.activeElement === element;
+		const { selectionStart, selectionEnd, selectionDirection } = element;
+		const { length } = element.value;
+		if (focused) {
+			element.setSelectionRange(start, end);
+			this.#deleteSelection(element);
+		}
+		if (element.value.length === length) {
+			// No focus, thus no `execCommand`: the text goes, with no step of the undo.
+			// Only in a field with the focus: WebKit can give the focus to the field of a selection.
+			if (focused) {
+				element.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? 'none');
+			}
+			element.setRangeText('', start, end, 'preserve');
+			this.#cutAt = start;
+			element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteByCut' }));
+			// When no handler heard the event, the edit is read here.
+			if (this.#cutAt !== null) this.handleInput(new Event('input'));
+			if (!focused) this.#controller.close();
+		} else if (selectionStart !== start || selectionEnd !== end) {
+			const move = (at: number) => at - Math.max(0, Math.min(at, end) - start);
+			element.setSelectionRange(
+				move(selectionStart!),
+				move(selectionEnd!),
+				selectionDirection ?? 'none'
+			);
+		}
+	}
 
 	handleKeydown = (event: KeyboardEvent) => {
 		if (this.#controller.handleKeydown(event)) {

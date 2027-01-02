@@ -57,12 +57,11 @@
 
 	const ctx = useComboBoxContext();
 
-	// Get selected items with their labels from persistent selectedLabels map
+	// The selected items, with the text of each tag
 	const selectedItems = $derived(
 		Array.from(ctx.selectedValue).map((id) => ({
 			id,
-			// Use selectedLabels (persistent) first, fallback to itemLabels (may be cleared on filter)
-			label: ctx.selectedLabels.get(id) ?? ctx.itemLabels.get(id) ?? String(id),
+			label: ctx.tagLabel(id),
 			remove: () => ctx.removeItem(id)
 		}))
 	);
@@ -84,6 +83,7 @@
 				label={selected.label}
 				remove={selected.remove}
 				disabled={ctx.isDisabled}
+				readonly={ctx.isReadOnly}
 			>
 				{@render renderTag({ item: { value: selected.id, label: selected.label } })}
 			</TagContextProvider>

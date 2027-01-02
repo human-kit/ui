@@ -25,7 +25,7 @@ afterEach(() => (document.activeElement as HTMLElement | null)?.blur());
 
 // The first test of the page: no part has used the input modality yet, so nothing listens to it.
 it('records the finger, so the panel shows no focus ring', async () => {
-	render(OpenOnTouchTest, { kind: 'date', openOnTouch: true });
+	await render(OpenOnTouchTest, { kind: 'date', openOnTouch: true });
 	expect(getInteractionModality()).toBe('virtual');
 	press(segments()[0], finger);
 	expect(getInteractionModality()).toBe('pointer');
@@ -36,7 +36,7 @@ it('records the finger, so the panel shows no focus ring', async () => {
 describe.each(['date', 'range', 'time'] as const)('openOnTouch of the %s picker', (kind) => {
 	it('opens the panel for a finger, and no segment gets the focus', async () => {
 		const onOpenChange = vi.fn();
-		render(OpenOnTouchTest, { kind, openOnTouch: true, onOpenChange });
+		await render(OpenOnTouchTest, { kind, openOnTouch: true, onOpenChange });
 		const focused: EventTarget[] = [];
 		const listen = (event: FocusEvent) => focused.push(event.target!);
 		document.addEventListener('focusin', listen);
@@ -50,7 +50,7 @@ describe.each(['date', 'range', 'time'] as const)('openOnTouch of the %s picker'
 	});
 
 	it('leaves the segment to a mouse, to a screen reader and to the keyboard', async () => {
-		render(OpenOnTouchTest, { kind, openOnTouch: true });
+		await render(OpenOnTouchTest, { kind, openOnTouch: true });
 		for (const init of [
 			{ pointerType: 'mouse', width: 1, height: 1 },
 			{ pointerType: 'touch', width: 0, height: 0 }
@@ -65,8 +65,8 @@ describe.each(['date', 'range', 'time'] as const)('openOnTouch of the %s picker'
 		expect(dialog()).toBeNull();
 	});
 
-	it('does nothing after a finger that became a scroll', () => {
-		render(OpenOnTouchTest, { kind, openOnTouch: true });
+	it('does nothing after a finger that became a scroll', async () => {
+		await render(OpenOnTouchTest, { kind, openOnTouch: true });
 		const target = segments()[0];
 		const options = { bubbles: true, cancelable: true, ...finger };
 		target.dispatchEvent(new PointerEvent('pointerdown', options));
@@ -78,7 +78,7 @@ describe.each(['date', 'range', 'time'] as const)('openOnTouch of the %s picker'
 	it.each([{ disabled: true }, { readonly: true }, { openOnTouch: false }])(
 		'does not open with %o',
 		async (props) => {
-			render(OpenOnTouchTest, { kind, openOnTouch: true, ...props });
+			await render(OpenOnTouchTest, { kind, openOnTouch: true, ...props });
 			press(segments()[0], finger);
 			await new Promise((resolve) => setTimeout(resolve, 50));
 			expect(dialog()).toBeNull();
@@ -95,7 +95,7 @@ describe.each(['date', 'range', 'time'] as const)('the %s picker in a sheet', (k
 	};
 
 	it.each(['Done', 'Escape', 'overlay'])('gives the focus back to the trigger: %s', async (how) => {
-		render(PickerInSheetTest, { kind });
+		await render(PickerInSheetTest, { kind });
 		await open();
 		// One dialog: the panel is a group in the sheet.
 		expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
@@ -113,7 +113,7 @@ describe.each(['date', 'range', 'time'] as const)('the %s picker in a sheet', (k
 });
 
 it('gives the range in progress to the calendar snippet, and Done keeps the range', async () => {
-	render(PickerInSheetTest, { kind: 'range' });
+	await render(PickerInSheetTest, { kind: 'range' });
 	press(segments()[0], finger);
 	await expect.poll(() => !!dialog()?.contains(document.activeElement)).toBe(true);
 	const state = () => document.querySelector('[data-testid="state"]')!.textContent;
@@ -131,7 +131,7 @@ it('gives the range in progress to the calendar snippet, and Done keeps the rang
 });
 
 it('keeps the sheet open when a finger drags a wheel past its first item', async () => {
-	render(PickerInSheetTest, { kind: 'time' });
+	await render(PickerInSheetTest, { kind: 'time' });
 	press(segments()[0], finger);
 	await expect.poll(() => !!dialog()?.contains(document.activeElement)).toBe(true);
 	const wheel = dialog()!.querySelector<HTMLElement>('[role="spinbutton"]')!;
@@ -163,7 +163,7 @@ it('keeps the sheet open when a finger drags a wheel past its first item', async
 it.each([null, { start: '2026-06-03', end: '2026-06-05' }])(
 	'keeps the value before it when the range has only its start: %o',
 	async (initialRange) => {
-		render(PickerInSheetTest, { kind: 'range', initialRange });
+		await render(PickerInSheetTest, { kind: 'range', initialRange });
 		const before = document.querySelector('output')!.textContent;
 		const field = segments().map((segment) => segment.textContent);
 		const open = async () => {
@@ -207,7 +207,7 @@ describe('an empty time picker with a placeholder time', () => {
 			})?.dataset.value;
 		});
 	const open = async (props: { minValue?: string; onTimeChange?: () => void } = {}) => {
-		render(PickerInSheetTest, { kind: 'time', placeholderValue: '12:00', ...props });
+		await render(PickerInSheetTest, { kind: 'time', placeholderValue: '12:00', ...props });
 		press(segments()[0], finger);
 		await expect.poll(() => !!dialog()?.contains(document.activeElement)).toBe(true);
 		await settle();

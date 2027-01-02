@@ -8,8 +8,8 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 }
 
 describe('Reasoning.StepRetry', () => {
-	it('is in the page only for a step with the error status', () => {
-		render(ReasoningTest, {
+	it('is in the page only for a step with the error status', async () => {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [
 				{ id: 'a', status: 'done', label: 'Search' },
@@ -25,7 +25,7 @@ describe('Reasoning.StepRetry', () => {
 
 	it('calls onRetry of its step, and keeps the focus when it goes', async () => {
 		const onRetry = vi.fn();
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			onRetry,
 			steps: [
@@ -50,7 +50,7 @@ describe('Reasoning.StepRetry', () => {
 	});
 
 	it('gives the focus to the content when the step has no trigger', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [{ id: 'a', status: 'error', label: 'Fetch' }]
 		});

@@ -21,7 +21,7 @@ describe('tabs', () => {
 		['the whole strip disabled', { disabled: true }],
 		['manual activation', { keyboardActivation: 'manual' }]
 	] as const)('has no axe violation: %s', async (_name, props) => {
-		render(TabsHarness, { defaultValue: 'overview', ...props });
+		await render(TabsHarness, { defaultValue: 'overview', ...props });
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -29,7 +29,7 @@ describe('tabs', () => {
 		['horizontal', 'horizontal', '{ArrowRight}', '{ArrowLeft}'],
 		['vertical', 'vertical', '{ArrowDown}', '{ArrowUp}']
 	] as const)('moves with the arrow keys when %s', async (_name, orientation, next, previous) => {
-		render(TabsHarness, { defaultValue: 'overview', orientation });
+		await render(TabsHarness, { defaultValue: 'overview', orientation });
 		byId('tab-overview').focus();
 		await userEvent.keyboard(next);
 		await expect.poll(() => text('change-log')).toContain('billing');
@@ -41,7 +41,7 @@ describe('tabs', () => {
 		['Home', '{Home}', 'overview'],
 		['End', '{End}', 'security']
 	])('goes to the first and the last tab with %s', async (_name, keys, expected) => {
-		render(TabsHarness, { defaultValue: 'billing' });
+		await render(TabsHarness, { defaultValue: 'billing' });
 		byId('tab-billing').focus();
 		await userEvent.keyboard(keys);
 		await expect
@@ -50,7 +50,7 @@ describe('tabs', () => {
 	});
 
 	it('skips a disabled tab with the arrow keys', async () => {
-		render(TabsHarness, { defaultValue: 'overview', billingDisabled: true });
+		await render(TabsHarness, { defaultValue: 'overview', billingDisabled: true });
 		byId('tab-overview').focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect
@@ -59,7 +59,7 @@ describe('tabs', () => {
 	});
 
 	it('does not select a disabled tab with a click', async () => {
-		render(TabsHarness, { defaultValue: 'overview', billingDisabled: true });
+		await render(TabsHarness, { defaultValue: 'overview', billingDisabled: true });
 		byId('tab-billing').click();
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(byId('tab-overview').getAttribute('aria-selected')).toBe('true');
@@ -67,7 +67,7 @@ describe('tabs', () => {
 	});
 
 	it('moves the focus first and selects on Enter with manual activation', async () => {
-		render(TabsHarness, { defaultValue: 'overview', keyboardActivation: 'manual' });
+		await render(TabsHarness, { defaultValue: 'overview', keyboardActivation: 'manual' });
 		byId('tab-overview').focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(byId('tab-billing').getAttribute('aria-selected')).toBe('false');
@@ -76,7 +76,7 @@ describe('tabs', () => {
 	});
 
 	it('links each tab to its panel', async () => {
-		render(TabsHarness, { defaultValue: 'billing' });
+		await render(TabsHarness, { defaultValue: 'billing' });
 		const tab = byId('tab-billing');
 		const panel = byId('panel-billing');
 		expect(tab.getAttribute('aria-controls')).toBe(panel.id);
@@ -85,7 +85,7 @@ describe('tabs', () => {
 	});
 
 	it('keeps the value of the owner when it refuses a change', async () => {
-		render(TabsHarness, { controlled: true, controlledValue: true, value: 'overview' });
+		await render(TabsHarness, { controlled: true, controlledValue: true, value: 'overview' });
 		byId('tab-billing').click();
 		await expect.poll(() => text('change-log')).toContain('billing');
 		expect(byId('tab-billing').getAttribute('aria-selected')).toBe('true');
@@ -101,7 +101,7 @@ describe('accordion', () => {
 		['everything disabled', { disabled: true }],
 		['force mounted panel', { securityForceMount: true }]
 	] as const)('has no axe violation: %s', async (_name, props) => {
-		render(AccordionHarness, { defaultValue: ['overview'], ...props });
+		await render(AccordionHarness, { defaultValue: ['overview'], ...props });
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -109,7 +109,7 @@ describe('accordion', () => {
 		['single', 'single', ['overview'], 'trigger-billing', ['billing']],
 		['multiple', 'multiple', ['overview'], 'trigger-billing', ['overview', 'billing']]
 	] as const)('opens in %s mode', async (_name, selectionMode, start, trigger, expected) => {
-		render(AccordionHarness, { selectionMode, defaultValue: [...start] });
+		await render(AccordionHarness, { selectionMode, defaultValue: [...start] });
 		byId(trigger).click();
 		await expect.poll(() => text('change-log')).toContain(JSON.stringify(expected));
 	});
@@ -118,7 +118,7 @@ describe('accordion', () => {
 		['can close the last open item', false, '[]'],
 		['cannot close the last open item', true, null]
 	])('%s', async (_name, disallowEmptySelection, expected) => {
-		render(AccordionHarness, { defaultValue: ['overview'], disallowEmptySelection });
+		await render(AccordionHarness, { defaultValue: ['overview'], disallowEmptySelection });
 		byId('trigger-overview').click();
 		if (expected) await expect.poll(() => text('change-log')).toContain(expected);
 		else {
@@ -131,7 +131,7 @@ describe('accordion', () => {
 		['vertical', 'vertical', '{ArrowDown}', '{ArrowUp}'],
 		['horizontal', 'horizontal', '{ArrowRight}', '{ArrowLeft}']
 	] as const)('moves with the arrow keys when %s', async (_name, orientation, next, previous) => {
-		render(AccordionHarness, { orientation });
+		await render(AccordionHarness, { orientation });
 		byId('trigger-overview').focus();
 		await userEvent.keyboard(next);
 		expect(document.activeElement).toBe(byId('trigger-billing'));
@@ -143,7 +143,7 @@ describe('accordion', () => {
 		['wraps when it loops', true, 'trigger-security'],
 		['stops at the first when it does not loop', false, 'trigger-overview']
 	])('%s', async (_name, loop, expected) => {
-		render(AccordionHarness, { loop });
+		await render(AccordionHarness, { loop });
 		byId('trigger-overview').focus();
 		await userEvent.keyboard('{ArrowUp}');
 		expect(document.activeElement).toBe(byId(expected));
@@ -153,28 +153,28 @@ describe('accordion', () => {
 		['Home', '{Home}', 'trigger-overview'],
 		['End', '{End}', 'trigger-security']
 	])('goes to the end with %s', async (_name, keys, expected) => {
-		render(AccordionHarness, {});
+		await render(AccordionHarness, {});
 		byId('trigger-billing').focus();
 		await userEvent.keyboard(keys);
 		expect(document.activeElement).toBe(byId(expected));
 	});
 
 	it('does not open a disabled item', async () => {
-		render(AccordionHarness, { billingDisabled: true });
+		await render(AccordionHarness, { billingDisabled: true });
 		byId('trigger-billing').click();
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(byId('trigger-billing').getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('keeps the value of the owner when it refuses a change', async () => {
-		render(AccordionHarness, { controlled: true, applyChanges: false, value: ['overview'] });
+		await render(AccordionHarness, { controlled: true, applyChanges: false, value: ['overview'] });
 		byId('trigger-billing').click();
 		await expect.poll(() => text('change-log')).toContain('billing');
 		expect(byId('trigger-billing').getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('links each trigger to its panel', async () => {
-		render(AccordionHarness, { defaultValue: ['overview'] });
+		await render(AccordionHarness, { defaultValue: ['overview'] });
 		const trigger = byId('trigger-overview');
 		const panel = byId('panel-overview');
 		expect(trigger.getAttribute('aria-controls')).toBe(panel.id);
@@ -190,7 +190,7 @@ describe('listbox', () => {
 		['multiple', { selectionMode: 'multiple' }],
 		['a disabled key', { disabledKeys: ['banana'] }]
 	] as const)('has no axe violation: %s', async (_name, props) => {
-		render(ListBoxHarness, props);
+		await render(ListBoxHarness, props);
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -198,7 +198,7 @@ describe('listbox', () => {
 		['single', 'single', 1],
 		['multiple', 'multiple', 2]
 	] as const)('keeps %s selected after two clicks', async (_name, selectionMode, expected) => {
-		render(ListBoxHarness, { selectionMode });
+		await render(ListBoxHarness, { selectionMode });
 		options()[0].click();
 		options()[1].click();
 		await expect
@@ -214,7 +214,7 @@ describe('listbox', () => {
 	] as const)(
 		'%s behavior on a second click of the same item',
 		async (_name, selectionBehavior, expected) => {
-			render(ListBoxHarness, { selectionMode: 'multiple', selectionBehavior });
+			await render(ListBoxHarness, { selectionMode: 'multiple', selectionBehavior });
 			options()[0].click();
 			options()[0].click();
 			await expect
@@ -226,7 +226,7 @@ describe('listbox', () => {
 	);
 
 	it('does not select a disabled item', async () => {
-		render(ListBoxHarness, { disabledKeys: ['banana'] });
+		await render(ListBoxHarness, { disabledKeys: ['banana'] });
 		options()[1].click();
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(options()[1].getAttribute('aria-selected')).not.toBe('true');
@@ -237,7 +237,7 @@ describe('listbox', () => {
 		['wraps at the end when it loops', true, 'Apple'],
 		['stays on the last item when it does not loop', false, 'Orange']
 	])('%s', async (_name, loop, expected) => {
-		render(ListBoxHarness, { loop });
+		await render(ListBoxHarness, { loop });
 		options()[0].focus();
 		await userEvent.keyboard('{End}');
 		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Orange');
@@ -253,14 +253,14 @@ describe('listbox', () => {
 		// A pointer that an earlier test left over the page hovers an option as the list renders
 		// under it, and the hover moves the focus. Move the pointer to the corner of the page first.
 		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
-		render(ListBoxHarness, { typeahead });
+		await render(ListBoxHarness, { typeahead });
 		options()[0].focus();
 		await userEvent.keyboard('c');
 		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe(expected);
 	});
 
 	it('exposes the multiselectable state', async () => {
-		render(ListBoxHarness, { selectionMode: 'multiple' });
+		await render(ListBoxHarness, { selectionMode: 'multiple' });
 		expect(page.getByRole('listbox').element().getAttribute('aria-multiselectable')).toBe('true');
 	});
 });

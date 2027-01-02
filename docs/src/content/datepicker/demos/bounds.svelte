@@ -6,6 +6,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import PickerSheet from '../../picker-sheet.svelte';
+	import { calendarDay } from '../../demo-classes.js';
 
 	let value = $state<string | null>(null);
 	// The bounds follow today, so that the demo has days to select on every date.
@@ -35,7 +36,7 @@
 	>
 		<div class="flex items-center justify-between gap-2 p-2">
 			<DatePicker.TriggerPrevious
-				class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
 			>
 				<ChevronLeft class="size-4" />
 			</DatePicker.TriggerPrevious>
@@ -43,7 +44,7 @@
 				class="text-center text-sm font-medium text-neutral-900 dark:text-white"
 			/>
 			<DatePicker.TriggerNext
-				class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
 			>
 				<ChevronRight class="size-4" />
 			</DatePicker.TriggerNext>
@@ -64,7 +65,7 @@
 				{#snippet children(date: string)}
 					<DatePicker.BodyCell
 						{date}
-						class="flex h-8 w-full pointer-coarse:h-11 items-center justify-center text-sm data-today:font-semibold data-today:underline data-today:underline-offset-4 text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[unavailable=true]:opacity-40 dark:text-white dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900"
+						class="flex h-8 w-full pointer-coarse:h-11 text-neutral-900 dark:text-white {calendarDay.look} {calendarDay.selected}"
 					/>
 				{/snippet}
 			</DatePicker.GridBody>
@@ -80,7 +81,7 @@
 			>
 				<DatePicker.Input
 					aria-label="Date input"
-					class="flex min-w-0 flex-1 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+					class="flex min-w-0 flex-1 items-center gap-0.5 text-sm text-neutral-900 pointer-coarse:text-[16px] dark:text-white"
 				>
 					{#snippet children(segment)}
 						<DatePicker.Segment
@@ -91,15 +92,16 @@
 				</DatePicker.Input>
 				<DatePicker.Trigger
 					bind:element={trigger}
-					class="touch-target inline-flex size-5 shrink-0 items-center justify-center text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 pointer-coarse:-me-1.5 pointer-coarse:size-10 dark:text-neutral-300 dark:hover:bg-neutral-800"
+					class="touch-target inline-flex size-5 shrink-0 items-center justify-center text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 pointer-coarse:-me-1.5 pointer-coarse:size-10 dark:text-neutral-300 dark:hover:bg-neutral-800"
 				>
 					<CalendarIcon class="size-3.5 pointer-coarse:size-4" />
 				</DatePicker.Trigger>
 			</div>
 			{#if phone.current}
 				<PickerSheet bind:open {trigger} title="Date">
-					<DatePicker.Popover positioning={false} role="group">{@render panel()}</DatePicker.Popover
-					>
+					<DatePicker.Popover positioning={false} role="group">
+						{@render panel()}
+					</DatePicker.Popover>
 				</PickerSheet>
 			{:else}
 				<DatePicker.Popover

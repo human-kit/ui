@@ -72,7 +72,6 @@
 
 	const ctx = useMentionContext('Mention.Textarea');
 	let inputRef = $state<HTMLTextAreaElement | null>(null);
-	const typed = new TypedBeforeHydration(() => inputRef);
 
 	const host = useMentionTextField(
 		ctx,
@@ -83,11 +82,14 @@
 			parse,
 			getTokenText,
 			atomicDelete,
+			multiline: true,
 			onValueChange
 		}),
 		(next) => (keptValue.value = next),
 		() => inputRef
 	);
+	// After `host`: the field must be connected when the typed text is replayed.
+	const typed = new TypedBeforeHydration(() => inputRef);
 
 	$effect(() => {
 		element = inputRef;
@@ -109,7 +111,7 @@
 	data-mention-field=""
 	data-open={open || undefined}
 	data-trigger={controller.match?.trigger}
-	bind:value={() => typed.read(host.text), typed.adopt}
+	bind:value={() => typed.read(host.shownText), typed.adopt}
 	oninput={composeEventHandlers(host.handleInput, oninput ?? undefined)}
 	onbeforeinput={composeEventHandlers(host.handleBeforeInput, onbeforeinput ?? undefined)}
 	onkeydown={composeEventHandlers(host.handleKeydown, onkeydown ?? undefined)}
@@ -123,8 +125,7 @@
 	)}
 	oncompositionend={composeEventHandlers(host.handleCompositionEnd, oncompositionend ?? undefined)}
 	onscroll={composeEventHandlers(host.handleScroll, onscroll ?? undefined)}
-	{...restProps}
-></textarea>
+	{...restProps}></textarea>
 {#if name}
 	<input type="hidden" {name} value={host.value} />
 {/if}

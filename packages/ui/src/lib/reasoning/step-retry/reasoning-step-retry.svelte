@@ -53,11 +53,12 @@
 {#if visible}
 	<button
 		{...restProps}
-		bind:this={() => element, (node) => (elementProp = element = node)}
-		use:pressable={followPress}
+		bind:this={() => element, (node) => (elementProp = element = pressable(node, followPress))}
 		type="button"
 		onclick={handleClick}
 		data-reasoning-step-retry="true"
-		data-status={step.status}>{@render children?.()}</button
+		data-status={step.status}
 	>
+		{@render children?.()}
+	</button>
 {/if}

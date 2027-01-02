@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { renderDocument } from '../core/render-html.js';
 	import { getComposerContext } from '../root/context.svelte.js';
+	import { getMentionContext } from '../../mention/root/context.js';
 	import type { ComposerContentProps } from '../types.js';
 
 	let {
@@ -27,6 +28,10 @@
 	const html = browser
 		? ''
 		: renderDocument(composer.state.doc, { editor: true, placeholder: composer.placeholder });
+
+	// `Composer.Mention` sets the attribute in the browser. The server writes this element before it
+	// comes to that part, and the root of the mentions and the node in the schema tell of it.
+	const hasMentions = !browser && !!getMentionContext() && !!composer.schema.nodes.mention;
 
 	$effect(() => {
 		const target = element;
@@ -70,6 +75,7 @@
 		translate="no"
 		role="textbox"
 		aria-multiline="true"
+		aria-autocomplete={hasMentions ? 'list' : undefined}
 		enterkeyhint={rest.enterkeyhint ?? composer.enterKeyHint}
 		aria-placeholder={composer.placeholder}
 		aria-disabled={composer.disabled || undefined}

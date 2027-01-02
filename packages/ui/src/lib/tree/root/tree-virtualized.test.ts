@@ -24,7 +24,7 @@ async function focusFirstRow() {
 
 describe('Tree.Root virtualizer', () => {
 	it('renders only a window of rows and a spacer the height of every visible node', async () => {
-		render(TreeVirtualizedTest);
+		await render(TreeVirtualizedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		expect(rows().length).toBeLessThan(25);
 		const spacer = document.querySelector<HTMLElement>('[data-tree-spacer]');
@@ -32,7 +32,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('keeps the full-collection position and level on every rendered row', async () => {
-		render(TreeVirtualizedTest, { defaultExpandedKeys: ['cycle-001'] });
+		await render(TreeVirtualizedTest, { defaultExpandedKeys: ['cycle-001'] });
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		const embryo = rows().find((row) => row.textContent?.trim() === 'Embryo 001-3');
 		expect(embryo?.getAttribute('aria-level')).toBe('2');
@@ -42,7 +42,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('reaches the last row with End and comes back with Home', async () => {
-		render(TreeVirtualizedTest);
+		await render(TreeVirtualizedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		await focusFirstRow();
 
@@ -55,7 +55,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('steps past the rendered window with the arrows', async () => {
-		render(TreeVirtualizedTest);
+		await render(TreeVirtualizedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		await focusFirstRow();
 
@@ -66,7 +66,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('finds an unrendered row by typeahead', async () => {
-		render(TreeVirtualizedTest);
+		await render(TreeVirtualizedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		await focusFirstRow();
 
@@ -75,7 +75,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('expands and collapses a row far from the start and keeps the focus on it', async () => {
-		render(TreeVirtualizedTest);
+		await render(TreeVirtualizedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		await focusFirstRow();
 
@@ -100,7 +100,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('walks into the children of an expanded branch at the bottom of the list', async () => {
-		render(TreeVirtualizedTest, { defaultExpandedKeys: ['cycle-300'] });
+		await render(TreeVirtualizedTest, { defaultExpandedKeys: ['cycle-300'] });
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		await focusFirstRow();
 
@@ -109,7 +109,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('selects the whole collection with Ctrl+A, rendered or not', async () => {
-		render(TreeVirtualizedTest, { selectionMode: 'multiple' });
+		await render(TreeVirtualizedTest, { selectionMode: 'multiple' });
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		await focusFirstRow();
 
@@ -122,7 +122,7 @@ describe('Tree.Root virtualizer', () => {
 	});
 
 	it('keeps the rendered rows in step with a fast scroll', async () => {
-		render(TreeVirtualizedTest);
+		await render(TreeVirtualizedTest);
 		await expect.poll(() => rows().length).toBeGreaterThan(0);
 		const tree = document.querySelector<HTMLElement>('[data-testid="tree"]')!;
 

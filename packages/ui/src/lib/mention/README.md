@@ -55,6 +55,10 @@ In a native field, a token is plain text: `@Ana Gómez`. The component keeps the
 - Give the field an accessible name with `aria-label` or `aria-labelledby`.
 - Use `bind:value` on the field to read the value with the markup. Use `serialize` and `parse` together for a different markup.
 - Put `Mention.Highlight` behind a field with a transparent background to show the tokens.
+- While a function of `items` loads, the options of the query before stay on screen but are not active. `Enter`, `Tab` and the arrow keys do not use them, and a press still picks one. `Enter` does not reach the field, thus it sends no message, and `Tab` does not leave the field. `Escape` closes the list, and then `Enter` and `Tab` work as usual. After a failed request, `Enter` works as usual.
+- In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste keep them between mention fields, and so does a drag, but not in WebKit. Other apps get the plain text.
+- The history of a field has a limit. After very many edits, an undo gives back the text of an old token, but not its id.
+- The clipboard can hold data from a different page, and the component cannot check an id there. Check the ids on your server.
 - On a server, give `Mention.Root` a stable `id`. Thus the ARIA ids stay the same.
 
 ## Trigger rules
@@ -81,6 +85,7 @@ The host calls `controller.connect(adapter)`. It calls `controller.update()` aft
 - `ArrowDown` and `ArrowUp` move the active option. At the end of the list, they go to the other end.
 - `PageDown` and `PageUp` move to the last option and to the first option.
 - `Enter` and `Tab` insert the token of the active option.
+- `Shift+Enter` adds a new line in a textarea and in `Composer`, and inserts no token. An input has no new line, thus `Shift+Enter` does the same as `Enter` there.
 - `Escape` closes the suggestions and keeps the text.
 - `Home` and `End` move the caret in the field, as in an editable combobox.
 

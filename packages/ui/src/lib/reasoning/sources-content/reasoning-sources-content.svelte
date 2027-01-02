@@ -24,5 +24,7 @@
 	bind:element
 	{forceMount}
 	data-reasoning-sources-content="true"
-	data-expanded={sources.open || undefined}>{@render children?.(sources)}</CollapsiblePanel
+	data-expanded={sources.open || undefined}
 >
+	{@render children?.(sources)}
+</CollapsiblePanel>

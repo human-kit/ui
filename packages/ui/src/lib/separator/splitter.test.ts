@@ -29,8 +29,8 @@ function pointer(target: Element, type: string, x: number, y: number) {
 }
 
 describe('Separator as a window splitter', () => {
-	it('is a focusable separator with a value, a range and a name', () => {
-		render(SplitterTest);
+	it('is a focusable separator with a value, a range and a name', async () => {
+		await render(SplitterTest);
 		const element = splitter();
 
 		expect(element.getAttribute('role')).toBe('separator');
@@ -47,7 +47,7 @@ describe('Separator as a window splitter', () => {
 
 	it('moves with the arrow keys of its axis, by step and by largeStep with Shift', async () => {
 		const onValueChange = vi.fn();
-		render(SplitterTest, { onValueChange });
+		await render(SplitterTest, { onValueChange });
 		splitter().focus();
 
 		await userEvent.keyboard('{ArrowRight}');
@@ -65,7 +65,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('uses the vertical arrows for a horizontal line', async () => {
-		render(SplitterTest, { orientation: 'horizontal' });
+		await render(SplitterTest, { orientation: 'horizontal' });
 		splitter().focus();
 
 		await userEvent.keyboard('{ArrowDown}');
@@ -75,7 +75,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('goes to the ends with Home and End, and folds and unfolds with Enter', async () => {
-		render(SplitterTest);
+		await render(SplitterTest);
 		splitter().focus();
 
 		await userEvent.keyboard('{End}');
@@ -91,7 +91,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('stays in the range', async () => {
-		render(SplitterTest, { min: 20, max: 60 });
+		await render(SplitterTest, { min: 20, max: 60 });
 		splitter().focus();
 
 		await userEvent.keyboard('{End}{ArrowRight}');
@@ -101,7 +101,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('flips the horizontal arrows on a right-to-left page', async () => {
-		render(SplitterTest, { dir: 'rtl' });
+		await render(SplitterTest, { dir: 'rtl' });
 		splitter().focus();
 
 		await userEvent.keyboard('{ArrowLeft}');
@@ -111,7 +111,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('follows a drag along its parent', async () => {
-		render(SplitterTest);
+		await render(SplitterTest);
 		const element = splitter();
 		const rect = element.getBoundingClientRect();
 		const x = rect.left + 4;
@@ -135,7 +135,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('goes back to where it was at the press when the drag is cancelled', async () => {
-		render(SplitterTest);
+		await render(SplitterTest);
 		const element = splitter();
 		const rect = element.getBoundingClientRect();
 		const x = rect.left + 4;
@@ -157,7 +157,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('follows the pointer one to one with a range narrower than the parent', async () => {
-		render(SplitterTest, { min: 20, max: 80 });
+		await render(SplitterTest, { min: 20, max: 80 });
 		const element = splitter();
 		const rect = element.getBoundingClientRect();
 		const x = rect.left + 4;
@@ -177,7 +177,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('measures the controlled pane to turn pixels into value', async () => {
-		render(SplitterTest, { min: 20, max: 80 });
+		await render(SplitterTest, { min: 20, max: 80 });
 		const element = splitter();
 		const pane = document.getElementById('pane')!;
 		// A pane of 320 px at 40 makes one pixel an eighth of a unit.
@@ -195,7 +195,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('clamps a drag at min and max', async () => {
-		render(SplitterTest, { min: 20, max: 80 });
+		await render(SplitterTest, { min: 20, max: 80 });
 		const element = splitter();
 		const rect = element.getBoundingClientRect();
 		const x = rect.left + 4;
@@ -212,7 +212,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('spreads the parent over the range without a controlled pane', async () => {
-		render(SplitterTest, { min: 20, max: 80, controls: null });
+		await render(SplitterTest, { min: 20, max: 80, controls: null });
 		const element = splitter();
 		expect(element.hasAttribute('aria-controls')).toBe(false);
 		const rect = element.getBoundingClientRect();
@@ -226,7 +226,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('falls back to the parent when the controlled pane measures zero', async () => {
-		render(SplitterTest, { min: 20, max: 80 });
+		await render(SplitterTest, { min: 20, max: 80 });
 		const element = splitter();
 		const pane = document.getElementById('pane')!;
 		const spy = vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(new DOMRect());
@@ -241,7 +241,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('follows a vertical drag one to one on a horizontal line', async () => {
-		render(SplitterTest, { orientation: 'horizontal', min: 20, max: 80 });
+		await render(SplitterTest, { orientation: 'horizontal', min: 20, max: 80 });
 		const element = splitter();
 		const rect = element.getBoundingClientRect();
 		const x = rect.left + 100;
@@ -259,7 +259,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('follows the pointer one to one on a right-to-left page', async () => {
-		render(SplitterTest, { dir: 'rtl', min: 20, max: 80 });
+		await render(SplitterTest, { dir: 'rtl', min: 20, max: 80 });
 		const element = splitter();
 		const rect = element.getBoundingClientRect();
 		const x = rect.left + 4;
@@ -275,7 +275,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('holds still when disabled, and says so', async () => {
-		render(SplitterTest, { disabled: true });
+		await render(SplitterTest, { disabled: true });
 		const element = splitter();
 		expect(element.getAttribute('aria-disabled')).toBe('true');
 		expect(element.getAttribute('tabindex')).toBe('0');
@@ -291,7 +291,7 @@ describe('Separator as a window splitter', () => {
 	});
 
 	it('is a tab stop after the button before it', async () => {
-		render(SplitterTest);
+		await render(SplitterTest);
 		document.querySelector<HTMLElement>('[data-testid="before"]')?.focus();
 		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement).toBe(splitter());

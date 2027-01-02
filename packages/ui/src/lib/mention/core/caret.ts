@@ -49,6 +49,29 @@ export type CaretCoordinates = { top: number; left: number; height: number };
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
+/**
+ * Adds to the padding of a mirror the room that a scrollbar, or its gutter, takes from the text of
+ * a textarea. Some right-to-left fields have it on the left. An input has none, and Chrome and
+ * Firefox leave its padding out of `clientWidth`: the same sum would count the padding as a
+ * scrollbar.
+ */
+export function padForScrollbar(
+	field: TextField,
+	computed: CSSStyleDeclaration,
+	style: CSSStyleDeclaration
+): void {
+	if (field.nodeName === 'INPUT') return;
+	const borderLeft = parseFloat(computed.borderLeftWidth) || 0;
+	const borderRight = parseFloat(computed.borderRightWidth) || 0;
+	const room = field.offsetWidth - field.clientWidth - borderLeft - borderRight;
+	// `offsetWidth` and `clientWidth` are whole pixels: less than one pixel is their rounding.
+	if (room < 1) return;
+	const beforeText = field.clientLeft - borderLeft;
+	const left = beforeText < 1 ? 0 : Math.min(beforeText, room);
+	style.paddingLeft = `${(parseFloat(computed.paddingLeft) || 0) + left}px`;
+	style.paddingRight = `${(parseFloat(computed.paddingRight) || 0) + room - left}px`;
+}
+
 /** Measures where `offset` is in the field. Gives null on a server. */
 export function measureCaret(field: TextField, offset: number): CaretCoordinates | null {
 	if (typeof document === 'undefined') return null;
@@ -65,17 +88,7 @@ export function measureCaret(field: TextField, offset: number): CaretCoordinates
 	style.top = '0';
 	style.left = '-9999px';
 	style.overflow = 'hidden';
-	// A field with a scrollbar has less room for the text than its width.
-	if (!isInput && field.scrollHeight > field.clientHeight) {
-		const scrollbar =
-			field.offsetWidth -
-			field.clientWidth -
-			parseFloat(computed.borderLeftWidth) -
-			parseFloat(computed.borderRightWidth);
-		if (scrollbar > 0) {
-			style.paddingRight = `${parseFloat(computed.paddingRight) + scrollbar}px`;
-		}
-	}
+	padForScrollbar(field, computed, style);
 	style.whiteSpace = isInput ? 'pre' : 'pre-wrap';
 	if (!isInput)
 		style.overflowWrap = computed.overflowWrap === 'normal' ? 'break-word' : computed.overflowWrap;

@@ -56,7 +56,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('FileUpload', () => {
 	it('lists the files that the user picks, and takes the same file two times', async () => {
-		render(FileUploadTest);
+		await render(FileUploadTest);
 		expect(document.querySelector('[data-file-upload-root]')?.hasAttribute('data-empty')).toBe(
 			true
 		);
@@ -72,7 +72,7 @@ describe('FileUpload', () => {
 	it('uploads, tells the progress and keeps the answer', async () => {
 		const { calls, upload } = server();
 		const onUploadEnd = vi.fn();
-		render(FileUploadTest, { upload, name: 'doc', onUploadEnd });
+		await render(FileUploadTest, { upload, name: 'doc', onUploadEnd });
 		await pick(file('a.txt'));
 		await tick();
 		const bar = page.getByRole('progressbar', { name: /a\.txt/ });
@@ -98,7 +98,7 @@ describe('FileUpload', () => {
 
 	it('uploads some files at the same time, and the others wait', async () => {
 		const { calls, upload } = server();
-		render(FileUploadTest, { upload, concurrency: 2 });
+		await render(FileUploadTest, { upload, concurrency: 2 });
 		await pick(file('a'), file('b'), file('c'));
 		expect(statuses()).toEqual(['uploading', 'uploading', 'queued']);
 		await calls[1].answer();
@@ -108,7 +108,7 @@ describe('FileUpload', () => {
 	it('waits for start with autoUpload={false}', async () => {
 		const { upload } = server();
 		let context: FileUploadContext | undefined;
-		render(FileUploadTest, {
+		await render(FileUploadTest, {
 			upload,
 			autoUpload: false,
 			get current() {
@@ -128,7 +128,7 @@ describe('FileUpload', () => {
 
 	it('shows an error, and sends the file again with the focus in its row', async () => {
 		const { calls, upload } = server();
-		render(FileUploadTest, { upload });
+		await render(FileUploadTest, { upload });
 		await pick(file('a.txt'));
 		await calls[0].fail();
 		expect(statuses()).toEqual(['error']);
@@ -143,7 +143,7 @@ describe('FileUpload', () => {
 
 	it('stops an upload, drops its late answer, and starts the next one', async () => {
 		const { calls, upload } = server();
-		render(FileUploadTest, { upload, concurrency: 1 });
+		await render(FileUploadTest, { upload, concurrency: 1 });
 		await pick(file('a.txt'), file('b.txt'));
 		await userEvent.click(button('Cancel a.txt'));
 		expect(calls[0].signal.aborted).toBe(true);
@@ -156,7 +156,7 @@ describe('FileUpload', () => {
 
 	it('stops the uploads when it goes away', async () => {
 		const { calls, upload } = server();
-		const view = render(FileUploadTest, { upload });
+		const view = await render(FileUploadTest, { upload });
 		await pick(file('a.txt'));
 		await view.unmount();
 		expect(calls[0].signal.aborted).toBe(true);
@@ -165,7 +165,7 @@ describe('FileUpload', () => {
 	describe('limits', () => {
 		it('gives a reason for each file that it does not take, and announces them', async () => {
 			const onReject = vi.fn();
-			render(FileUploadTest, {
+			await render(FileUploadTest, {
 				accept: '.txt,image/*',
 				maxSize: 1000,
 				maxFiles: 2,
@@ -205,7 +205,7 @@ describe('FileUpload', () => {
 
 		it('replaces the file when there can be only one', async () => {
 			const { calls, upload } = server();
-			render(FileUploadTest, { maxFiles: 1, upload });
+			await render(FileUploadTest, { maxFiles: 1, upload });
 			await pick(file('a.txt'));
 			await pick(file('b.txt'));
 			expect(names()).toEqual(['b.txt']);
@@ -216,7 +216,7 @@ describe('FileUpload', () => {
 		});
 
 		it('is in the language of the page', async () => {
-			render(FileUploadTest, { locale: 'es', accept: 'image/*' });
+			await render(FileUploadTest, { locale: 'es', accept: 'image/*' });
 			await pick(file('a.txt'));
 			expect(document.querySelector('[data-reason="type"]')?.textContent).toMatch(/a\.txt.*tipo/);
 		});
@@ -224,7 +224,7 @@ describe('FileUpload', () => {
 
 	it('moves the focus to the next file, the one before, and then the picker', async () => {
 		const onRemove = vi.fn();
-		render(FileUploadTest, { onRemove });
+		await render(FileUploadTest, { onRemove });
 		await pick(file('a'), file('b'), file('c'));
 		await userEvent.click(button('Remove b'));
 		await vi.waitFor(() => expect(document.activeElement).toBe(button('Remove c').element()));
@@ -243,7 +243,7 @@ describe('FileUpload', () => {
 		const pixel = await (
 			await fetch('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7')
 		).blob();
-		const view = render(FileUploadTest, { previews: true });
+		const view = await render(FileUploadTest, { previews: true });
 		await pick(new File([pixel], 'a.gif', { type: 'image/gif' }), file('b.txt'));
 		await tick();
 		expect(rows()[0].querySelector('img')?.src).toBe(made.mock.results[0].value);
@@ -258,7 +258,7 @@ describe('FileUpload', () => {
 	});
 
 	it('shows other content for an image that the browser cannot draw', async () => {
-		render(FileUploadTest, { previews: true });
+		await render(FileUploadTest, { previews: true });
 		await pick(file('a.heic', { type: 'image/heic' }));
 		await vi.waitFor(() => expect(rows()[0].textContent).toContain('no picture'));
 	});
@@ -270,7 +270,7 @@ describe('FileUpload', () => {
 			{ id: 'x2', name: 'photo.png', type: 'image/png', url: '/photo.png' }
 		];
 		const onFilesChange = vi.fn();
-		render(FileUploadTest, {
+		await render(FileUploadTest, {
 			defaultFiles: files,
 			upload,
 			name: 'doc',
@@ -288,7 +288,7 @@ describe('FileUpload', () => {
 	});
 
 	it('sends the files with the form when there is no upload, and follows a reset', async () => {
-		render(FileUploadTest, { name: 'doc' });
+		await render(FileUploadTest, { name: 'doc' });
 		await pick(file('a.txt'), file('b.txt'));
 		expect(form().getAll('doc')).toMatchObject([{ name: 'a.txt' }, { name: 'b.txt' }]);
 		await userEvent.click(button('Reset'));
@@ -300,7 +300,7 @@ describe('FileUpload', () => {
 		['no files', undefined, []],
 		['files with no binding', [{ id: '1', name: 'old.pdf', url: '/old.pdf' }], ['old.pdf']]
 	])('keeps the files when a spread changes, from %s', async (_name, files, first) => {
-		const { rerender } = render(FileUploadSpreadTest, { files, 'data-n': 1 });
+		const { rerender } = await render(FileUploadSpreadTest, { files, 'data-n': 1 });
 		await pick(file('a.txt'));
 		expect(names()).toEqual([...first, 'a.txt']);
 		await rerender({ 'data-n': 2 });
@@ -311,7 +311,7 @@ describe('FileUpload', () => {
 
 	it('goes back to the first files on a reset', async () => {
 		const defaultFiles = [{ id: '1', name: 'old.pdf', url: '/old.pdf' }];
-		render(FileUploadTest, { name: 'doc', defaultFiles });
+		await render(FileUploadTest, { name: 'doc', defaultFiles });
 		await pick(file('a.txt'));
 		await userEvent.click(button('Reset'));
 		await expect.poll(names).toEqual(['old.pdf']);
@@ -319,7 +319,10 @@ describe('FileUpload', () => {
 	});
 
 	it('keeps the files when a handler stops the reset', async () => {
-		render(FileUploadTest, { name: 'doc', onreset: (event: Event) => event.preventDefault() });
+		await render(FileUploadTest, {
+			name: 'doc',
+			onreset: (event: Event) => event.preventDefault()
+		});
 		await pick(file('a.txt'));
 		await userEvent.click(button('Reset'));
 		await new Promise((resolve) => setTimeout(resolve, 50));
@@ -343,7 +346,7 @@ describe('FileUpload', () => {
 		};
 
 		it('takes the files in the component, and with pasteAnywhere on all of the page', async () => {
-			const view = render(FileUploadTest);
+			const view = await render(FileUploadTest);
 			// Firefox makes an empty clipboard for a synthetic event.
 			const probe = new DataTransfer();
 			probe.items.add(file('a'));
@@ -366,7 +369,7 @@ describe('FileUpload', () => {
 	});
 
 	it('takes the files in a folder that the user drops, with their paths', async () => {
-		render(FileUploadTest, { accept: '.txt' });
+		await render(FileUploadTest, { accept: '.txt' });
 		const entry = (one: File, fullPath: string) => ({
 			isFile: true,
 			isDirectory: false,
@@ -403,7 +406,7 @@ describe('FileUpload', () => {
 	});
 
 	it('does nothing while it is disabled', async () => {
-		render(FileUploadTest, { disabled: true, defaultFiles: [{ id: '1', name: 'a' }] });
+		await render(FileUploadTest, { disabled: true, defaultFiles: [{ id: '1', name: 'a' }] });
 		expect((button('Choose files').element() as HTMLButtonElement).disabled).toBe(true);
 		expect((button('Remove a').element() as HTMLButtonElement).disabled).toBe(true);
 		await pick(file('b'));

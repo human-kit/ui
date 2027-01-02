@@ -44,8 +44,8 @@ afterEach(() => {
 });
 
 describe('Shimmer.Root', () => {
-	it('is a polite status region with the state of the run', () => {
-		render(ShimmerTest);
+	it('is a polite status region with the state of the run', async () => {
+		await render(ShimmerTest);
 		const root = byTestId('root');
 		expect(root?.tagName).toBe('SPAN');
 		expect(root?.getAttribute('role')).toBe('status');
@@ -62,7 +62,7 @@ describe('Shimmer.Root', () => {
 	});
 
 	it('sets the duration of a pass as a CSS variable, and keeps a style of your own', async () => {
-		const screen = render(ShimmerTest);
+		const screen = await render(ShimmerTest);
 		const root = byTestId('root') as HTMLElement;
 		expect(root.style.getPropertyValue('--shimmer-duration')).toBe('2000ms');
 
@@ -72,7 +72,7 @@ describe('Shimmer.Root', () => {
 	});
 
 	it('gives the state to each part', async () => {
-		const screen = render(ShimmerTest, { labels: ['Searching'], elapsed: true });
+		const screen = await render(ShimmerTest, { labels: ['Searching'], elapsed: true });
 		for (const id of ['text', 'status', 'elapsed']) {
 			expect(byTestId(id)?.getAttribute('data-active')).toBe('true');
 		}
@@ -85,7 +85,7 @@ describe('Shimmer.Root', () => {
 	});
 
 	it('settles at once without a running sweep, and starts again', async () => {
-		const screen = render(ShimmerTest);
+		const screen = await render(ShimmerTest);
 		const root = byTestId('root');
 
 		await screen.rerender({ active: false });
@@ -100,7 +100,7 @@ describe('Shimmer.Root', () => {
 	it('lets the pass of a running sweep end before it settles', async () => {
 		const style = addSweepStyle(300);
 		try {
-			const screen = render(ShimmerTest);
+			const screen = await render(ShimmerTest);
 			const root = byTestId('root');
 			await expect.poll(() => byTestId('text')?.getAnimations().length ?? 0).toBeGreaterThan(0);
 
@@ -117,7 +117,7 @@ describe('Shimmer.Root', () => {
 	it('does not wait for the pass when a new run starts first', async () => {
 		const style = addSweepStyle(300);
 		try {
-			const screen = render(ShimmerTest);
+			const screen = await render(ShimmerTest);
 			const root = byTestId('root');
 			await expect.poll(() => byTestId('text')?.getAnimations().length ?? 0).toBeGreaterThan(0);
 
@@ -135,7 +135,7 @@ describe('Shimmer.Root', () => {
 		const media = mockReducedMotion(true);
 		const style = addSweepStyle(300);
 		try {
-			const screen = render(ShimmerTest);
+			const screen = await render(ShimmerTest);
 			await screen.rerender({ active: false });
 			expect(byTestId('root')?.getAttribute('data-settled')).toBe('true');
 		} finally {
@@ -147,7 +147,7 @@ describe('Shimmer.Root', () => {
 	it('follows prefers-reduced-motion, and stops to listen when it goes', async () => {
 		const media = mockReducedMotion(true);
 		try {
-			const screen = render(ShimmerTest);
+			const screen = await render(ShimmerTest);
 			const root = byTestId('root');
 			expect(root?.getAttribute('data-reduced-motion')).toBe('true');
 			expect(byTestId('text')?.getAttribute('data-reduced-motion')).toBe('true');
@@ -168,7 +168,7 @@ describe('Shimmer.Root', () => {
 	it('changes nothing in the live region while the sweep moves', async () => {
 		const style = addSweepStyle(100);
 		try {
-			render(ShimmerTest);
+			await render(ShimmerTest);
 			const root = byTestId('root') as HTMLElement;
 			await expect.poll(() => byTestId('text')?.getAnimations().length ?? 0).toBeGreaterThan(0);
 			const records: MutationRecord[] = [];

@@ -23,7 +23,10 @@
 		defaultValue?: string;
 		atomicDelete?: boolean;
 		insertSpace?: boolean;
+		autoHighlight?: boolean;
 		highlight?: boolean;
+		/** More styles for the field, after the ones of the harness. */
+		fieldStyle?: string;
 		disabledId?: string;
 		name?: string;
 		onSelect?: (details: MentionSelectDetails<any>) => void;
@@ -42,7 +45,9 @@
 		defaultValue,
 		atomicDelete = false,
 		insertSpace = true,
+		autoHighlight = true,
 		highlight = false,
+		fieldStyle = '',
 		disabledId,
 		name,
 		onSelect,
@@ -54,7 +59,15 @@
 	let value = $state<string | undefined>(undefined);
 </script>
 
-<Mention.Root {id} {triggers} {insertSpace} {onSelect} {onOpenChange} {onQueryChange}>
+<Mention.Root
+	{id}
+	{triggers}
+	{insertSpace}
+	{autoHighlight}
+	{onSelect}
+	{onOpenChange}
+	{onQueryChange}
+>
 	<div style="position: relative; width: 320px;">
 		{#if field === 'input'}
 			<Mention.Input
@@ -64,7 +77,7 @@
 				{atomicDelete}
 				{name}
 				{onValueChange}
-				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid;"
+				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid; {fieldStyle}"
 			/>
 		{:else}
 			<Mention.Textarea
@@ -75,7 +88,7 @@
 				{name}
 				{onValueChange}
 				rows={3}
-				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid;"
+				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid; {fieldStyle}"
 			/>
 		{/if}
 		{#if highlight}

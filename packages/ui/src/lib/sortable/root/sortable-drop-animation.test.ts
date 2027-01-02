@@ -33,14 +33,14 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('Sortable dropAnimation', () => {
 	it('does nothing by default', async () => {
-		render(SortableTest, { withOverlay: true });
+		await render(SortableTest, { withOverlay: true });
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 		expect(order().first).toEqual(['b', 'c', 'a', 'd']);
 		expect(motions()).toEqual([]);
 	});
 
 	it('slides the item from its drop place to its slot, and the items that jumped', async () => {
-		render(SortableTest, { dropAnimation: true, follow: true });
+		await render(SortableTest, { dropAnimation: true, follow: true });
 		const item = byTestId('item-a');
 		const point = below(byTestId('item-c'));
 		await startDrag(item, point);
@@ -64,7 +64,7 @@ describe('Sortable dropAnimation', () => {
 	});
 
 	it('slides the item of the drop over the items that move with it', async () => {
-		render(SortableTest, { dropAnimation: true, follow: true });
+		await render(SortableTest, { dropAnimation: true, follow: true });
 		const item = byTestId('item-a');
 		const point = below(byTestId('item-c'));
 		await startDrag(item, point);
@@ -83,7 +83,7 @@ describe('Sortable dropAnimation', () => {
 	});
 
 	it('takes the duration and the easing of the options', async () => {
-		render(SortableTest, { dropAnimation: { duration: 90, easing: 'linear' } });
+		await render(SortableTest, { dropAnimation: { duration: 90, easing: 'linear' } });
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 		const timing = (motions()[0].animation.effect as KeyframeEffect).getTiming();
 		expect(timing.duration).toBe(90);
@@ -91,7 +91,7 @@ describe('Sortable dropAnimation', () => {
 	});
 
 	it('slides the items back after a cancel', async () => {
-		render(SortableTest, { dropAnimation: true, follow: true });
+		await render(SortableTest, { dropAnimation: true, follow: true });
 		const item = byTestId('item-a');
 		const point = below(byTestId('item-c'));
 		await startDrag(item, point);
@@ -109,14 +109,14 @@ describe('Sortable dropAnimation', () => {
 				? ({ ...original(query), matches: true } as MediaQueryList)
 				: original(query)
 		);
-		render(SortableTest, { dropAnimation: true });
+		await render(SortableTest, { dropAnimation: true });
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 		expect(order().first).toEqual(['b', 'c', 'a', 'd']);
 		expect(motions()).toEqual([]);
 	});
 
 	it('stops at once when a new drag starts', async () => {
-		render(SortableTest, { dropAnimation: { duration: 2000 } });
+		await render(SortableTest, { dropAnimation: { duration: 2000 } });
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 		expect(motions().length).toBeGreaterThan(0);
 		const item = byTestId('item-d');
@@ -128,7 +128,7 @@ describe('Sortable dropAnimation', () => {
 
 	it('starts a move from where the item shows, and stops the old slide', async () => {
 		let ctx: SortableRootContext | undefined;
-		render(SortableTest, {
+		await render(SortableTest, {
 			dropAnimation: { duration: 2000 },
 			onContext: (context: SortableRootContext) => (ctx = context)
 		});
@@ -151,7 +151,7 @@ describe('Sortable dropAnimation', () => {
 			id: `i${index}`,
 			label: `Item ${index}`
 		}));
-		render(SortableTest, { first: many, withSecond: false, dropAnimation: true });
+		await render(SortableTest, { first: many, withSecond: false, dropAnimation: true });
 		const item = byTestId('item-i0');
 		const point = below(byTestId('item-i3'));
 		await startDrag(item, point);
@@ -169,7 +169,7 @@ describe('Sortable dropAnimation', () => {
 	});
 
 	it('keeps the item under the pointer when a drag takes it in the middle of a slide', async () => {
-		render(SortableTest, { dropAnimation: { duration: 4000 }, follow: true });
+		await render(SortableTest, { dropAnimation: { duration: 4000 }, follow: true });
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
 		await wait(60);
 		const item = byTestId('item-a');
@@ -193,7 +193,7 @@ describe('Sortable dropAnimation', () => {
 			id: `i${index}`,
 			label: `Item ${index}`
 		}));
-		render(SortableTest, {
+		await render(SortableTest, {
 			first: many,
 			withSecond: false,
 			dropAnimation: { duration: 4000 },

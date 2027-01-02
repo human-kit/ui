@@ -14,7 +14,7 @@ describe('Dialog.Portal', () => {
 
 	describe('Visibility', () => {
 		it('does not render children when dialog is closed', async () => {
-			render(DialogTest);
+			await render(DialogTest);
 
 			// No portal content should be present
 			const dialog = document.querySelector('[role="dialog"]');
@@ -25,7 +25,7 @@ describe('Dialog.Portal', () => {
 		});
 
 		it('renders children when dialog is open', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -36,7 +36,7 @@ describe('Dialog.Portal', () => {
 		});
 
 		it('removes children when dialog is closed', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			// Open
@@ -55,7 +55,7 @@ describe('Dialog.Portal', () => {
 
 	describe('Portal Behavior', () => {
 		it('renders content outside of the component tree', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -70,7 +70,7 @@ describe('Dialog.Portal', () => {
 		});
 
 		it('renders content at body level', async () => {
-			const screen = render(DialogTest);
+			const screen = await render(DialogTest);
 			const trigger = screen.getByRole('button', { name: 'Open Dialog' });
 
 			await trigger.click();
@@ -92,7 +92,7 @@ describe('Dialog.Portal', () => {
 
 	describe('Presence without a motion target', () => {
 		it('unmounts an overlay-only portal after close', async () => {
-			const screen = render(DialogOverlayOnlyTest);
+			const screen = await render(DialogOverlayOnlyTest);
 
 			await screen.getByRole('button', { name: 'Open Dialog' }).click();
 			await expect.poll(() => document.querySelector('[data-testid="overlay-only"]')).toBeTruthy();
@@ -109,7 +109,7 @@ describe('Dialog.Portal', () => {
 
 	describe('Controlled Mode', () => {
 		it('responds to controlled open prop', async () => {
-			render(DialogTest, { open: true });
+			await render(DialogTest, { open: true });
 
 			// Portal should render content immediately
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -117,7 +117,7 @@ describe('Dialog.Portal', () => {
 		});
 
 		it('responds to defaultOpen prop', async () => {
-			render(DialogTest, { defaultOpen: true });
+			await render(DialogTest, { defaultOpen: true });
 
 			// Portal should render content immediately
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();

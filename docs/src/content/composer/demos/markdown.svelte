@@ -30,7 +30,7 @@
 		'relative flex min-w-0 flex-col border border-neutral-300 bg-white transition-colors focus-within:z-1 focus-within:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:focus-within:border-neutral-400';
 	const title = 'px-3 pt-2 text-xs text-neutral-500 dark:text-neutral-400';
 	const field =
-		'min-h-44 grow px-3 pt-2 pb-3 text-base text-neutral-900 outline-none dark:text-neutral-100';
+		'min-h-44 grow px-3 pt-2 pb-3 text-base pointer-coarse:text-[16px] text-neutral-900 outline-none dark:text-neutral-100';
 </script>
 
 <div class="grid w-full max-w-3xl lg:grid-cols-2">
@@ -39,7 +39,8 @@
 		<Composer.Content aria-label="Rich text" class="markdown-prose {field} sm:text-sm" />
 	</Composer.Root>
 	<div class="{pane} -mt-px lg:-ms-px lg:mt-0">
-		<!-- `field-sizing-content` gives the server render its height, before `autoResize` runs. -->
+		<!-- The server cannot see where a line wraps. `field-sizing-content` gives it the height; in a
+		     browser without it, the 8 rows hold the wrapped text on a phone. -->
 		<label for="composer-markdown" class={title}>Markdown</label>
 		<TextArea
 			id="composer-markdown"
@@ -47,6 +48,7 @@
 			oninput={fromText}
 			spellcheck={false}
 			autoResize
+			rows={8}
 			class="{field} field-sizing-content resize-none bg-transparent font-mono sm:text-xs/5"
 		/>
 	</div>

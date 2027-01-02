@@ -50,9 +50,9 @@
 					class="z-10 w-44 border border-neutral-200 bg-white p-1 shadow-md transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 data-switching:transition-none dark:border-neutral-800 dark:bg-neutral-900"
 				>
 					{#each links as link (link.href)}
-						<NavigationMenu.Link href={link.href} class={linkClass}
-							>{link.title}</NavigationMenu.Link
-						>
+						<NavigationMenu.Link href={link.href} class={linkClass}>
+							{link.title}
+						</NavigationMenu.Link>
 					{/each}
 				</NavigationMenu.Content>
 			</NavigationMenu.Item>

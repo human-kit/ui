@@ -10,7 +10,7 @@ beforeEach(async () => {
 
 describe('Kanban.ColumnHeader', () => {
 	it('is the handle of its column, with one tab stop for the board', async () => {
-		const screen = render(KanbanTest);
+		const screen = await render(KanbanTest);
 
 		const header = screen.getByRole('button', { name: 'Move Doing' }).element() as HTMLElement;
 		expect(header).toBe(byTestId('header-doing'));

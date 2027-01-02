@@ -23,7 +23,7 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('renders editable spinbutton segments (hour, minute)', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 
 		const hour = document.querySelector('[role="spinbutton"][data-type="hour"]');
 		const minute = document.querySelector('[role="spinbutton"][data-type="minute"]');
@@ -33,7 +33,7 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('does not open popover when segment is clicked', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const hourSegment = getSegment('hour');
 
 		await hourSegment.click();
@@ -41,7 +41,7 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('focuses a segment when clicking input container', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const inputGroup = screen.getByRole('group', { name: 'Time input' });
 
 		await inputGroup.click();
@@ -53,14 +53,14 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('uses group role with provided accessible label', async () => {
-		const screen = render(TimePickerTest);
+		const screen = await render(TimePickerTest);
 		const inputGroup = screen.getByRole('group', { name: 'Time input' });
 
 		expect(inputGroup.element()?.getAttribute('id')).toContain('-input');
 	});
 
 	it('does not move focus into segments when disabled', async () => {
-		const screen = render(TimePickerTest, { disabled: true });
+		const screen = await render(TimePickerTest, { disabled: true });
 		const inputGroup = screen.getByRole('group', { name: 'Time input' });
 
 		await inputGroup.click();
@@ -69,7 +69,7 @@ describe('TimePicker.Input', () => {
 
 	it('puts aria-required on the segments, not on the group, when root required is true', async () => {
 		// `aria-required` is not allowed on `role="group"` (axe aria-allowed-attr); a spinbutton has it.
-		const screen = render(TimePickerTest, { required: true });
+		const screen = await render(TimePickerTest, { required: true });
 		const inputGroup = screen.getByRole('group', { name: 'Time input' });
 
 		expect(inputGroup.element()?.hasAttribute('aria-required')).toBe(false);
@@ -79,7 +79,7 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('exposes a labelable proxy input and forwards invalid state', async () => {
-		const screen = render(TimePickerTest, {
+		const screen = await render(TimePickerTest, {
 			inputId: 'time_performed',
 			inputName: 'time_performed',
 			inputLabel: 'Performed at',
@@ -100,7 +100,7 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('hands focus from the label to the first segment', async () => {
-		const screen = render(TimePickerTest, {
+		const screen = await render(TimePickerTest, {
 			inputId: 'time_performed',
 			inputName: 'time_performed',
 			inputLabel: 'Performed at'
@@ -114,13 +114,13 @@ describe('TimePicker.Input', () => {
 	});
 
 	it('renders no proxy input when neither id nor name is given', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 
 		expect(document.querySelector('input[autocomplete="off"]')).toBeNull();
 	});
 
 	it('composes external input event handlers', async () => {
-		const screen = render(TimePickerInputForwardingTest);
+		const screen = await render(TimePickerInputForwardingTest);
 		const inputGroup = screen.getByRole('group', { name: 'Forwarding input' });
 		const inputGroupEl = inputGroup.element();
 
@@ -151,7 +151,7 @@ describe('TimePicker.Input', () => {
 	}
 
 	it('moves focus to the hour segment, not the minute, on Tab into a filled field', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const group = document.querySelector<HTMLElement>('[aria-label="Time input"]');
 		if (!group) throw new Error('The time group was not rendered.');
 		const before = placeButtonBefore(group);

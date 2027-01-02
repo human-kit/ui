@@ -31,22 +31,22 @@
 			<Composer.Toolbar aria-label={toolbarLabel} data-testid="toolbar">
 				<Composer.Toggle mark="bold" aria-label="Bold" data-testid="bold">B</Composer.Toggle>
 				<Composer.Toggle mark="italic" aria-label="Italic" data-testid="italic">I</Composer.Toggle>
-				<Composer.Toggle mark="strike" aria-label="Strikethrough" data-testid="strike"
-					>S</Composer.Toggle
-				>
+				<Composer.Toggle mark="strike" aria-label="Strikethrough" data-testid="strike">
+					S
+				</Composer.Toggle>
 				<Composer.Toggle mark="code" aria-label="Code" data-testid="code">C</Composer.Toggle>
-				<Composer.Button command="bulletList" aria-label="Bulleted list" data-testid="bulletList"
-					>•</Composer.Button
-				>
-				<Composer.Toggle node="orderedList" aria-label="Numbered list" data-testid="orderedList"
-					>1.</Composer.Toggle
-				>
-				<Composer.Toggle node="blockquote" aria-label="Quote" data-testid="blockquote"
-					>“</Composer.Toggle
-				>
-				<Composer.Toggle node="codeBlock" aria-label="Code block" data-testid="codeBlock"
-					>{'{}'}</Composer.Toggle
-				>
+				<Composer.Button command="bulletList" aria-label="Bulleted list" data-testid="bulletList">
+					•
+				</Composer.Button>
+				<Composer.Toggle node="orderedList" aria-label="Numbered list" data-testid="orderedList">
+					1.
+				</Composer.Toggle>
+				<Composer.Toggle node="blockquote" aria-label="Quote" data-testid="blockquote">
+					“
+				</Composer.Toggle>
+				<Composer.Toggle node="codeBlock" aria-label="Code block" data-testid="codeBlock">
+					{'{}'}
+				</Composer.Toggle>
 				<Composer.Button command="undo" aria-label="Undo" data-testid="undo">↶</Composer.Button>
 				<Composer.Button command="redo" aria-label="Redo" data-testid="redo">↷</Composer.Button>
 				<Composer.UploadTrigger aria-label="Attach" data-testid="attach">+</Composer.UploadTrigger>

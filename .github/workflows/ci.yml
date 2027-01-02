@@ -22,13 +22,13 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -37,17 +37,20 @@ jobs:
 
       - run: pnpm run lint
 
+      # The release runs this script on main, where a failure leaves no release branch.
+      - run: node scripts/gen-releases.mjs
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -56,21 +59,30 @@ jobs:
 
       - run: pnpm run typecheck
 
-  test:
-    name: Test
+  # The browser tests of the package, with coverage, in eight parts: one file runs at a time, thus
+  # one machine needs more than 40 minutes. `Test` and `Coverage` read the results.
+  test-part:
+    name: Test (${{ matrix.part }}/8)
+    # A part takes 4 to 8 minutes, and a browser or its download can hang.
+    timeout-minutes: 20
     # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began
     # to lose their iframe in the middle of a run ("Cannot connect to the iframe",
     # "Failed to fetch dynamically imported module") or to hang, with the same code that
     # passed on 24.04.
     runs-on: ubuntu-24.04
+    strategy:
+      # All the failures of a run, not only the ones of the first part that fails.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -88,7 +100,7 @@ jobs:
           echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -100,25 +112,66 @@ jobs:
 
       - name: Install Playwright deps (cached)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
+        # apt on a runner can hang, and nothing else stops it.
+        timeout-minutes: 5
         run: cd packages/ui && pnpm exec playwright install-deps chromium
 
-      - run: pnpm run test -- --run
+      - name: Run the tests
+        working-directory: packages/ui
+        run: pnpm exec vitest run --coverage --shard=${{ matrix.part }}/8 --reporter=default --reporter=blob
+        env:
+          TEST_PART: ${{ matrix.part }}
+
+      - name: Keep the results for the Coverage job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-part-${{ matrix.part }}
+          path: packages/ui/.vitest/blob
+          include-hidden-files: true
+          retention-days: 1
+
+  test:
+    name: Test
+    needs: test-part
+    # A skipped job counts as passed for the rules of `main`, thus it runs after a failure too.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
 
       # The MCP server has its own tests on `node:test`. They need no browser.
       - run: pnpm --filter @human-kit/mcp test
 
+      - name: Check that each part of the browser tests passed
+        if: always()
+        run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.test-part.result }}
+
   docs-test:
     name: Docs tests
+    timeout-minutes: 20
     # Pinned for the same reason as the Test job.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -134,7 +187,7 @@ jobs:
           echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -146,22 +199,26 @@ jobs:
 
       - name: Install Playwright deps (cached)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
+        # apt on a runner can hang, and nothing else stops it.
+        timeout-minutes: 5
         run: cd packages/ui && pnpm exec playwright install-deps chromium
 
       - run: pnpm --filter docs exec vitest run
 
   # The positioning code reads the geometry that each engine reports, so its parity tests (the
   # old library against the new code, on the same DOM) run in WebKit and in Firefox too, as do the
-  # tests of the margins of a chart, which come from the size of its labels, and the date pickers:
-  # the focus ring of a day follows the input modality, and Firefox and WebKit do not match
-  # `:focus-visible` as Chromium does. The clock and the time picker run here too, because each
-  # engine writes the day period and lays out a wheel in its own way, and so do the contracts of
-  # `test-utils`, which cover the keyboard of many parts. The navigation menu, the alert dialog and
-  # the surfaces in a modal run here because Safari does not focus a link or a button on a press.
-  # The Gantt and the Scheduler run here because they read scroll and sticky boxes, and they take
-  # touch and pointer drags. The other tests run in Chromium only, in the job above.
+  # tests of the margins of a chart, which come from the size of its labels, the tests of the place
+  # of the chart tooltip and of the space between the axis labels, and the date pickers: the focus
+  # ring of a day follows the input modality, and Firefox and WebKit do not match `:focus-visible`
+  # as Chromium does. The clock and the time picker run here too, because each engine writes the day
+  # period and lays out a wheel in its own way, and so do the contracts of `test-utils`, which cover
+  # the keyboard of many parts. The navigation menu, the alert dialog and the surfaces in a modal run
+  # here because Safari does not focus a link or a button on a press. The Gantt and the Scheduler run
+  # here because they read scroll and sticky boxes, and they take touch and pointer drags. The other
+  # tests run in Chromium only, in the job above.
   positioning:
     name: Positioning (${{ matrix.browser }})
+    timeout-minutes: 20
     # Pinned for the same reason as the Test job.
     runs-on: ubuntu-24.04
     strategy:
@@ -169,13 +226,13 @@ jobs:
       matrix:
         browser: [webkit, firefox]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -186,7 +243,7 @@ jobs:
         run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
 
       - name: Run the positioning tests
-        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating src/lib/chart/root/widths src/lib/chart/root/reserve
+        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating src/lib/chart/tooltip/placement src/lib/chart/axis/band-labels src/lib/chart/root/widths src/lib/chart/root/reserve
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 
@@ -206,66 +263,94 @@ jobs:
           TEST_BROWSER: ${{ matrix.browser }}
 
       - name: Run the Gantt and the Scheduler tests
-        run: cd packages/ui && pnpm exec vitest run src/lib/gantt src/lib/scheduler src/lib/internal/timeline
+        run: cd packages/ui && pnpm exec vitest run src/lib/gantt src/lib/scheduler src/lib/internal/timeline src/lib/internal/drag
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 
-  coverage:
-    name: Coverage
-    # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began
-    # to lose their iframe in the middle of a run ("Cannot connect to the iframe",
-    # "Failed to fetch dynamically imported module") or to hang, with the same code that
-    # passed on 24.04.
+  # The editor of the composer depends on how each browser edits the DOM and moves the selection,
+  # so all the tests of the composer and of the mentions run in WebKit and in Firefox too. The
+  # parity tests (the old packages against the new code, with the same input) also run with the
+  # user agent of a phone.
+  editor:
+    name: Editor (${{ matrix.device || matrix.browser }})
+    # The download of a browser can hang.
+    timeout-minutes: 25
+    # Pinned for the same reason as the Test job.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: webkit
+            tests: src/lib/composer src/lib/mention
+          - browser: firefox
+            tests: src/lib/composer src/lib/mention
+          # Not real phones: the browser has their user agent, which turns on the code for them.
+          - browser: chromium
+            device: android
+          - browser: webkit
+            device: iphone
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
 
-      # The key is the installed Playwright version. `hashFiles` on the package in
-      # `node_modules` gave an empty hash (pnpm links it from outside the workspace),
-      # so the key never changed and the browsers were downloaded on every run.
-      - name: Read the Playwright version
-        id: playwright-version
-        # `ImageOS` is a variable of the runner, not of the `env` context, so it is read here.
-        run: |
-          echo "version=$(cd packages/ui && pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+      - name: Install Playwright ${{ matrix.browser }}
+        run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        id: playwright-cache
+      - name: Run the editor tests
+        run: cd packages/ui && pnpm exec vitest run ${{ matrix.tests || 'src/lib/composer/parity' }}
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+          TEST_DEVICE: ${{ matrix.device }}
+
+  coverage:
+    name: Coverage
+    needs: test-part
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+          persist-credentials: false
 
-      - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: cd packages/ui && pnpm exec playwright install chromium --with-deps
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - name: Install Playwright deps (cached)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: cd packages/ui && pnpm exec playwright install-deps chromium
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Get the results of the parts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-part-*
+          path: packages/ui/.vitest/blob
+          merge-multiple: true
 
       # Lines, branches, functions and statements of `src/lib`. The summary of the run shows
       # them, so a pull request that drops the coverage shows it.
-      - name: Run the tests with coverage
+      - name: Join the coverage of the parts
         working-directory: packages/ui
-        run: pnpm run test:coverage
+        run: |
+          test "$(ls .vitest/blob | wc -l)" = 8
+          pnpm exec vitest run --merge-reports --coverage
 
       # The report, to see which files have the branches that no test reaches.
       - name: Keep the coverage report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: packages/ui/coverage
@@ -286,13 +371,13 @@ jobs:
     name: SSR
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -316,17 +401,94 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The server tests with the lowest Svelte of the peer range. An old compiler computes some values
+  # before a new one does, thus the server HTML can lack parts, with no error. Some browser tests
+  # too: the ones of faults that only an old Svelte shows, mostly at hydration.
+  ssr-lowest:
+    name: SSR (lowest Svelte)
+    # Pinned for the browser tests, as `Test` is.
+    runs-on: ubuntu-24.04
+    # It takes some 3 minutes. The install of the Playwright libraries can hang.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set the lowest Svelte of the range
+        run: node scripts/use-lowest-svelte.mjs
+
+      - run: pnpm install --no-frozen-lockfile --ignore-scripts
+
+      - name: Check the installed Svelte
+        run: node scripts/use-lowest-svelte.mjs --check
+
+      - name: Run the SSR tests
+        working-directory: packages/ui
+        run: |
+          pnpm exec svelte-kit sync
+          pnpm exec vitest run --config vitest.ssr.config.ts
+
+      # The Test job tells why the key is the installed version. The jobs share the cache.
+      - name: Read the Playwright version
+        id: playwright-version
+        # `ImageOS` is a variable of the runner, not of the `env` context, so it is read here.
+        run: |
+          echo "version=$(cd packages/ui && pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: cd packages/ui && pnpm exec playwright install chromium --with-deps
+
+      - name: Install Playwright deps (cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        # apt on a runner can hang, and nothing else stops it.
+        timeout-minutes: 5
+        run: cd packages/ui && pnpm exec playwright install-deps chromium
+
+      # Add the test of a new fault of this kind here.
+      - name: Run the browser tests
+        working-directory: packages/ui
+        run: >-
+          pnpm exec vitest run
+          src/lib/primitives/typed-before-hydration.svelte.test.ts
+          src/lib/accordion/root/accordion-hydration.svelte.test.ts
+          src/lib/collapsible/root/collapsible-hydration.svelte.test.ts
+          src/lib/avatar/root/avatar-hydration.svelte.test.ts
+          src/lib/test-utils/server-label-hydration.svelte.test.ts
+          src/lib/tags-input/root/tags-input-hydration.svelte.test.ts
+          src/lib/tags-input/root/tags-input-suggestions.test.ts
+          src/lib/message-list/root/message-list.test.ts
+          src/lib/table/body/table-body-virtual-keyboard.test.ts
+          src/lib/datagrid/body/datagrid-body-virtual-keyboard.test.ts
+          src/lib/chart/internal/points.test.ts
+
   build:
     name: Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -352,13 +514,13 @@ jobs:
     name: Chart size
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -383,15 +545,25 @@ jobs:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
 
       - name: Check for changeset
         run: |
-          # Skip check if PR doesn't touch library source
-          CHANGED=$(git diff --name-only origin/main...HEAD -- 'packages/ui/src/**' || true)
+          # Skip check if PR doesn't touch library source that a user gets. The tests and
+          # their helpers are left out. Keep this list the same as the one in
+          # scripts/changeset-auto.mjs.
+          CHANGED=$(git diff --name-only origin/main...HEAD -- \
+            'packages/ui/src/**' \
+            ':(exclude,glob)packages/ui/src/**/*.test.*' \
+            ':(exclude,glob)packages/ui/src/**/*.spec.*' \
+            ':(exclude,glob)packages/ui/src/**/*-test.svelte' \
+            ':(exclude)packages/ui/src/lib/test-utils' \
+            ':(exclude)packages/ui/src/lib/test-mocks' \
+            ':(exclude)packages/ui/src/lib/composer/parity' \
+            ':(exclude)packages/ui/src/lib/internal/floating/parity' || true)
           if [ -z "$CHANGED" ]; then
             echo "No library source changes detected, skipping changeset check."
             exit 0

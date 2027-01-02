@@ -29,7 +29,7 @@ function reasons(spy: ReturnType<typeof vi.fn>) {
 
 describe('NavigationMenu semantics', () => {
 	it('is a nav with a list, and not a menu', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		const nav = document.querySelector('nav')!;
 		expect(nav.getAttribute('aria-label')).toBe('Main');
 		expect(nav.getAttribute('data-state')).toBe('closed');
@@ -48,7 +48,7 @@ describe('NavigationMenu semantics', () => {
 	});
 
 	it('holds a default value, and follows a bound value', async () => {
-		const screen = render(NavigationMenuTest, { defaultValue: 'company' });
+		const screen = await render(NavigationMenuTest, { defaultValue: 'company' });
 		await expect.poll(openNames).toEqual(['Company']);
 		await screen.rerender({ value: 'products' });
 		await expect.poll(openNames).toEqual(['Products']);
@@ -58,7 +58,7 @@ describe('NavigationMenu semantics', () => {
 
 	it('gives the value and the cause, and lets the consumer stop the change', async () => {
 		const onChange = vi.fn();
-		const screen = render(NavigationMenuTest, { onChange });
+		const screen = await render(NavigationMenuTest, { onChange });
 		await userEvent.click(trigger('Products'));
 		await userEvent.keyboard('{Escape}');
 		expect(onChange.mock.calls.map(([value]) => value)).toEqual(['products', null]);
@@ -73,7 +73,7 @@ describe('NavigationMenu semantics', () => {
 
 	it('closes on a press outside, and the press does its own work', async () => {
 		const onChange = vi.fn();
-		render(NavigationMenuTest, { onChange, defaultValue: 'products' });
+		await render(NavigationMenuTest, { onChange, defaultValue: 'products' });
 		await expect.poll(openNames).toEqual(['Products']);
 		const pressed = vi.fn();
 		const before = Array.from(document.querySelectorAll('button')).find(
@@ -87,7 +87,7 @@ describe('NavigationMenu semantics', () => {
 	});
 
 	it('works with items that come and go', async () => {
-		const screen = render(NavigationMenuTest, { defaultValue: 'company' });
+		const screen = await render(NavigationMenuTest, { defaultValue: 'company' });
 		await expect.poll(openNames).toEqual(['Company']);
 		await screen.rerender({ showCompany: false });
 		await expect.poll(() => link('About')).toBeUndefined();
@@ -100,7 +100,7 @@ describe('NavigationMenu semantics', () => {
 	});
 
 	it('leaves nothing in the page after an unmount', async () => {
-		const screen = render(NavigationMenuTest, { indicator: true });
+		const screen = await render(NavigationMenuTest, { indicator: true });
 		await userEvent.hover(trigger('Products'));
 		await expect.poll(openNames).toEqual(['Products']);
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
@@ -116,7 +116,7 @@ describe('NavigationMenu semantics', () => {
 describe('NavigationMenu hover', () => {
 	it('opens after the delay and closes after the other one', async () => {
 		const onChange = vi.fn();
-		render(NavigationMenuTest, { onChange, delay: 150, closeDelay: 150 });
+		await render(NavigationMenuTest, { onChange, delay: 150, closeDelay: 150 });
 		await userEvent.hover(trigger('Products'));
 		expect(openNames()).toEqual([]);
 		await expect.poll(openNames).toEqual(['Products']);
@@ -128,7 +128,7 @@ describe('NavigationMenu hover', () => {
 
 	it('does not open for a pointer that only goes over a trigger', async () => {
 		const onChange = vi.fn();
-		render(NavigationMenuTest, { onChange, delay: 200 });
+		await render(NavigationMenuTest, { onChange, delay: 200 });
 		const at = middleOf(trigger('Products'));
 		point(trigger('Products'), 'pointerenter', at);
 		await wait(40);
@@ -138,7 +138,7 @@ describe('NavigationMenu hover', () => {
 	});
 
 	it('stays open while the pointer is on the panel', async () => {
-		render(NavigationMenuTest, { delay: 0, closeDelay: 50 });
+		await render(NavigationMenuTest, { delay: 0, closeDelay: 50 });
 		await userEvent.hover(trigger('Products'));
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
 		await userEvent.hover(link('Phones'));
@@ -149,7 +149,7 @@ describe('NavigationMenu hover', () => {
 	});
 
 	it('changes the panel at once when the pointer goes to a different trigger', async () => {
-		render(NavigationMenuTest, { delay: 0 });
+		await render(NavigationMenuTest, { delay: 0 });
 		const products = trigger('Products');
 		const company = trigger('Company');
 		point(products, 'pointerenter', middleOf(products));
@@ -164,7 +164,7 @@ describe('NavigationMenu hover', () => {
 
 	it('keeps the panel when the pointer goes over a different trigger on its way to it', async () => {
 		const onChange = vi.fn();
-		render(NavigationMenuTest, { delay: 0, onChange, defaultValue: null });
+		await render(NavigationMenuTest, { delay: 0, onChange, defaultValue: null });
 		const company = trigger('Company');
 		const products = trigger('Products');
 		point(company, 'pointerenter', middleOf(company));
@@ -184,7 +184,7 @@ describe('NavigationMenu hover', () => {
 	});
 
 	it('opens the trigger under the pointer when it stops there', async () => {
-		render(NavigationMenuTest, { delay: 0 });
+		await render(NavigationMenuTest, { delay: 0 });
 		const company = trigger('Company');
 		const products = trigger('Products');
 		point(company, 'pointerenter', middleOf(company));
@@ -199,7 +199,7 @@ describe('NavigationMenu hover', () => {
 	});
 
 	it('keeps a panel that a press opened when the pointer leaves', async () => {
-		render(NavigationMenuTest, { delay: 0, closeDelay: 20 });
+		await render(NavigationMenuTest, { delay: 0, closeDelay: 20 });
 		await userEvent.click(trigger('Products'));
 		await expect.poll(openNames).toEqual(['Products']);
 		await userEvent.hover(rest());
@@ -208,7 +208,7 @@ describe('NavigationMenu hover', () => {
 	});
 
 	it('has no hover with openOnHover={false}, nor for a touch', async () => {
-		const screen = render(NavigationMenuTest, { delay: 0, openOnHover: false });
+		const screen = await render(NavigationMenuTest, { delay: 0, openOnHover: false });
 		const products = trigger('Products');
 		point(products, 'pointerenter', middleOf(products));
 		await wait(50);
@@ -227,7 +227,7 @@ describe('NavigationMenu hover', () => {
 
 describe('NavigationMenu keyboard', () => {
 	it('moves in the list with the arrow keys, Home and End', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		trigger('Products').focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(focusedText()).toBe('Company');
@@ -243,7 +243,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('goes into the panel with ArrowDown, and back with ArrowUp', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		trigger('Products').focus();
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(focusedText).toBe('Phones');
@@ -255,7 +255,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('gives the focus back to the trigger on Escape', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		trigger('Company').focus();
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(focusedText).toBe('About');
@@ -266,7 +266,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('reads the panel after its trigger with Tab', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		trigger('Products').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
@@ -284,7 +284,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('goes on from the trigger that the user clicked, also when the browser does not focus it', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		// Safari does not focus a button on a click. This does the same in the other browsers.
 		trigger('Products').addEventListener('mousedown', (event) => event.preventDefault());
 		await userEvent.click(trigger('Products'));
@@ -296,7 +296,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('reads the panel with Option and Tab, the keys for the links in Safari', async () => {
-		render(NavigationMenuTest);
+		await render(NavigationMenuTest);
 		trigger('Products').focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
@@ -310,7 +310,7 @@ describe('NavigationMenu keyboard', () => {
 
 	it('closes when the focus leaves the menu', async () => {
 		const onChange = vi.fn();
-		render(NavigationMenuTest, { onChange });
+		await render(NavigationMenuTest, { onChange });
 		link('Pricing').focus();
 		trigger('Products').focus();
 		await userEvent.keyboard('{Enter}');
@@ -324,7 +324,7 @@ describe('NavigationMenu keyboard', () => {
 	describe('in a page part that can take the focus, such as a dialog', () => {
 		/** Opens the panel, with a parent that takes the focus of a press on what cannot take it. */
 		async function openInParent(props = {}) {
-			const screen = render(NavigationMenuTest, props);
+			const screen = await render(NavigationMenuTest, props);
 			screen.container.tabIndex = -1;
 			await userEvent.click(trigger('Products'));
 			await expect.poll(() => isShown(link('Phones'))).toBe(true);
@@ -372,7 +372,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('keeps the keys of a field in a panel', async () => {
-		render(NavigationMenuTest, { defaultValue: 'products' });
+		await render(NavigationMenuTest, { defaultValue: 'products' });
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
 		const field = document.querySelector<HTMLInputElement>('input')!;
 		await userEvent.fill(field, 'ab');
@@ -382,7 +382,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('changes the left and right keys in a right-to-left page', async () => {
-		render(NavigationMenuTest, { dir: 'rtl' });
+		await render(NavigationMenuTest, { dir: 'rtl' });
 		trigger('Products').focus();
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(focusedText()).toBe('Company');
@@ -391,7 +391,7 @@ describe('NavigationMenu keyboard', () => {
 	});
 
 	it('uses the other axis in a vertical menu', async () => {
-		render(NavigationMenuTest, { orientation: 'vertical' });
+		await render(NavigationMenuTest, { orientation: 'vertical' });
 		trigger('Products').focus();
 		await userEvent.keyboard('{ArrowDown}');
 		expect(focusedText()).toBe('Company');
@@ -404,7 +404,7 @@ describe('NavigationMenu keyboard', () => {
 
 describe('NavigationMenu in a panel of a NavigationMenu', () => {
 	it('is not a second landmark, and it keeps its own panel', async () => {
-		render(NavigationMenuTest, { nested: true, defaultValue: 'company' });
+		await render(NavigationMenuTest, { nested: true, defaultValue: 'company' });
 		await expect.poll(() => isShown(link('Team'))).toBe(true);
 		expect(document.querySelectorAll('nav').length).toBe(1);
 		await userEvent.click(trigger('Places'));
@@ -415,7 +415,7 @@ describe('NavigationMenu in a panel of a NavigationMenu', () => {
 	});
 
 	it('closes one menu for each Escape, and all of them after a link', async () => {
-		render(NavigationMenuTest, { nested: true, defaultValue: 'company' });
+		await render(NavigationMenuTest, { nested: true, defaultValue: 'company' });
 		await expect.poll(() => isShown(link('Team'))).toBe(true);
 		link('Team').focus();
 		// The nested menu of this page refuses to close, thus the outer one closes.
@@ -437,7 +437,7 @@ describe('NavigationMenu in an application', () => {
 		)!;
 
 	it.each([undefined, null])('writes to a bound value that starts as %s', async (value) => {
-		render(NavigationMenuBindTest, { value });
+		await render(NavigationMenuBindTest, { value });
 		await userEvent.hover(trigger('Products'));
 		await expect.poll(bound).toBe('Products');
 		await userEvent.hover(link('All Products'));
@@ -451,7 +451,7 @@ describe('NavigationMenu in an application', () => {
 	});
 
 	it('follows the application, also from a press outside the open menu', async () => {
-		render(NavigationMenuBindTest, { value: 'Products' });
+		await render(NavigationMenuBindTest, { value: 'Products' });
 		await expect.poll(() => isShown(link('All Products'))).toBe(true);
 		await userEvent.click(button('Open company'));
 		await expect.poll(openNames).toEqual(['Company']);
@@ -467,7 +467,7 @@ describe('NavigationMenu in an application', () => {
 	});
 
 	it('waits for the delay only for the first panel, and follows a new delay', async () => {
-		const screen = render(NavigationMenuBindTest, { delay: 5000 });
+		const screen = await render(NavigationMenuBindTest, { delay: 5000 });
 		await userEvent.hover(trigger('Products'));
 		await wait(300);
 		expect(openNames()).toEqual([]);
@@ -490,7 +490,7 @@ describe('NavigationMenu in an application', () => {
 			Array.from(document.querySelectorAll('[data-navigation-menu-content]')).map((panel) =>
 				panel.textContent?.trim()
 			);
-		render(NavigationMenuBindTest, { forceMount: false });
+		await render(NavigationMenuBindTest, { forceMount: false });
 		expect(names()).toEqual([]);
 		trigger('Products').focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -511,7 +511,7 @@ describe('NavigationMenu in an application', () => {
 		const onChange = vi.fn();
 		history.pushState({}, '', '#next');
 		try {
-			render(NavigationMenuTest, { onChange });
+			await render(NavigationMenuTest, { onChange });
 			await userEvent.click(trigger('Products'));
 			await expect.poll(openNames).toEqual(['Products']);
 			history.back();
@@ -524,7 +524,7 @@ describe('NavigationMenu in an application', () => {
 	});
 
 	it('stays open for a link to a place in the page with closeOnClick={false}', async () => {
-		render(NavigationMenuTest, { closeOnClick: false, follow: true });
+		await render(NavigationMenuTest, { closeOnClick: false, follow: true });
 		await userEvent.click(trigger('Products'));
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
 		try {

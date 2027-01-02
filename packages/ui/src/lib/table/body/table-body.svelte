@@ -285,8 +285,11 @@
 		};
 
 		// Scrolls and resizes flush at once so the window of rows moves in the same frame.
+		// Not `flushSync(setMetrics)`: before Svelte 5.33.19, a `flushSync` whose function changes
+		// nothing stops all later updates of the page. A horizontal scroll changes nothing here.
 		const updateMetrics = () => {
-			flushSync(setMetrics);
+			setMetrics();
+			flushSync();
 		};
 
 		// The first measure is a plain write: `flushSync` is forbidden inside an effect, and

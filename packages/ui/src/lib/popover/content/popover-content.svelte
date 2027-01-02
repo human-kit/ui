@@ -23,6 +23,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
@@ -35,8 +36,11 @@
 	} from '../../primitives/click-outside.js';
 	// The modal behaviors come with `Popover.Content` (see `./modal.ts`).
 	import { modalActions } from './modal.js';
+	import { restingRectOf } from '../../internal/resting-rect.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
+	import { keepsPage } from '../../primitives/page-release.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { trackLeavingLayer } from '../../primitives/leaving-layer.js';
 	import { Portal } from '../../portal/index.js';
 	import {
 		getPopoverContext,
@@ -53,6 +57,7 @@
 		focusFellToBody
 	} from '../root/focus-state.js';
 	import { getInteractionModality } from '../../primitives/input-modality.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Popover.Content - The floating content panel.
@@ -112,7 +117,8 @@
 		 * Positions the panel against the trigger, in a portal. Set `false` to render the panel in
 		 * place, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position
 		 * style and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay
-		 * around it does that. A press in that overlay does not close the popover.
+		 * around it does that. A press in that overlay does not close the popover. When the popover and
+		 * the `Dialog` or `Drawer` around it close together, the panel stays until that layer has left.
 		 * @default true
 		 */
 		positioning?: boolean;
@@ -297,13 +303,18 @@
 		// Another layer (or a widget like a range-selection calendar) already consumed
 		// this Escape — a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
-		if (event.key === 'Escape' && isOpen && (shouldCloseOnEscape ?? true)) {
+		if (isDismissKey(event) && isOpen && (shouldCloseOnEscape ?? true)) {
 			// Only the topmost layer dismisses, so a nested popover (e.g. a
 			// calendar inside a filter popover) closes without its ancestors.
 			if (!ownsKeys(layerId)) return;
 			event.preventDefault();
 			close('escape-key', event);
 		}
+	}
+
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (shouldCloseOnEscape ?? true) close('escape-key', event);
 	}
 
 	function handleDocumentFocusIn(event: FocusEvent) {
@@ -335,7 +346,7 @@
 	let restingPlace: { x: number; y: number } | undefined;
 
 	function triggerPlace() {
-		const rect = triggerRef?.getBoundingClientRect();
+		const rect = triggerRef ? restingRectOf(triggerRef) : undefined;
 		// A page with a zoom can move only the visual viewport.
 		const viewport = window.visualViewport;
 		return (
@@ -480,6 +491,10 @@
 		}
 	});
 
+	// A panel in place is part of the dialog or the drawer around it: without this it goes at once
+	// when both close, and that layer shrinks while it leaves.
+	const isLayerLeaving = trackLeavingLayer();
+
 	// Presence: mounted through the exit animation, phases timed from the panel's own CSS motion.
 	// The layer is pushed (and the z-index resolved above the topmost dialog) as soon as the
 	// popover opens, and popped as soon as it starts closing — while the exit still plays.
@@ -489,14 +504,15 @@
 		{
 			onOpen: () => {
 				if (layerId === null) {
-					layerId = pushPopoverLayer();
+					layerId = pushPopoverLayer(() => closeOnRequest);
 					// Capture the dialog depth at open time so the panel clears the topmost dialog.
 					zIndex = getFloatingLayerZIndex();
 				}
 			},
 			onClose: () => {
 				removeLayer();
-			}
+			},
+			isHeld: () => !positioning && isLayerLeaving()
 		}
 	);
 
@@ -521,50 +537,52 @@
 		role={attr('role', 'dialog')}
 		data-top-layer={attr('data-top-layer', '')}
 		aria-modal={attr('aria-modal', isOpen ? holdsFocus : undefined)}
-		aria-hidden={attr('aria-hidden', isOpen ? undefined : 'true')}
-		inert={attr('inert', !isOpen)}
+		aria-hidden={attr('aria-hidden', isOpen || keepsPage(popoverRef) ? undefined : 'true')}
+		inert={attr('inert', !isOpen && !keepsPage(popoverRef))}
 		data-state={attr('data-state', isOpen ? 'open' : 'closed')}
 		data-entering={attr('data-entering', presence.isEntering || undefined)}
 		data-exiting={attr('data-exiting', presence.isExiting || undefined)}
 		data-starting-style={attr('data-starting-style', presence.isStarting || undefined)}
 		data-ending-style={attr('data-ending-style', presence.isExiting || undefined)}
 		data-placement={attr('data-placement', positioning ? resolvedPlacement : undefined)}
-		use:floating={{
-			// Without an anchor the action computes nothing and writes no style.
-			anchor: positioning ? (anchorRef ?? triggerRef) : null,
-			offset: offset ?? 4,
-			placement,
-			shouldFlip,
-			boundaryElement,
-			style: positioning ? panelStyle : undefined,
-			onPositionUpdate: (_, __, finalPlacement) => {
-				resolvedPlacement = resolvePlacementSide(finalPlacement);
-			}
-		}}
-		use:clickOutside={{
-			handler: (event) => {
-				if (!isTopmost()) return false;
-				// No preventDefault: the outside press must keep its native behavior
-				// (focusing the clicked element, placing the caret, starting a text
-				// selection) — suppressing it left the first click on an outside
-				// input closing the popover without ever focusing the input.
-				// `clickOutside` takes only the `click` of the press.
-				close('outside-press', event);
-			},
-			enabled: isOpen && closesOnInteractOutside,
-			ignore: [triggerRef, getEnclosingLayer()],
-			// A non-modal popover lets the user operate the page, thus its press goes through.
-			// A select list closes like a native select and takes the press all the same.
-			consumePress: isModal || consumesPress
-		}}
-		use:modalActions.focusTrap={{
-			enabled: isOpen && holdsFocus,
-			restoreFocus: false,
-			initialFocus
-		}}
-		use:modalActions.scrollLock={(isOpen || presence.isExiting) && holdsFocus}
-		use:allowScrollWithin={isOpen && !isModal && positioning}
-		use:modalActions.ariaHideOutside={isOpen && holdsFocus}
+		{@attach attachActions((use) => {
+			use(floating, () => ({
+				// Without an anchor the action computes nothing and writes no style.
+				anchor: positioning ? (anchorRef ?? triggerRef) : null,
+				offset: offset ?? 4,
+				placement,
+				shouldFlip,
+				boundaryElement,
+				style: positioning ? panelStyle : undefined,
+				onPositionUpdate: (_, __, finalPlacement) => {
+					resolvedPlacement = resolvePlacementSide(finalPlacement);
+				}
+			}));
+			use(clickOutside, () => ({
+				handler: (event) => {
+					if (!isTopmost()) return false;
+					// No preventDefault: the outside press must keep its native behavior
+					// (focusing the clicked element, placing the caret, starting a text
+					// selection) — suppressing it left the first click on an outside
+					// input closing the popover without ever focusing the input.
+					// `clickOutside` takes only the `click` of the press.
+					close('outside-press', event);
+				},
+				enabled: isOpen && closesOnInteractOutside,
+				ignore: [triggerRef, getEnclosingLayer()],
+				// A non-modal popover lets the user operate the page, thus its press goes through.
+				// A select list closes like a native select and takes the press all the same.
+				consumePress: isModal || consumesPress
+			}));
+			use(modalActions.focusTrap, () => ({
+				enabled: isOpen && holdsFocus,
+				restoreFocus: false,
+				initialFocus
+			}));
+			use(modalActions.scrollLock, () => (isOpen || presence.isExiting) && holdsFocus);
+			use(allowScrollWithin, () => isOpen && !isModal && positioning);
+			use(modalActions.ariaHideOutside, () => isOpen && holdsFocus);
+		})}
 		style={panelStyle}
 	>
 		{@render children?.()}

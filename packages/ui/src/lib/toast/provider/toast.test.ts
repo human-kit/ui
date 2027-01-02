@@ -54,7 +54,7 @@ function pointer(target: Element, type: string, pointerType: 'mouse' | 'touch' =
 let manager: ToastManager | undefined;
 
 async function setup(props: Record<string, unknown> = {}) {
-	const screen = render(ToastTest, {
+	const screen = await render(ToastTest, {
 		...props,
 		onManager: (value: ToastManager) => {
 			manager = value;
@@ -341,7 +341,7 @@ describe('Toast', () => {
 
 	describe('manager', () => {
 		it('reaches a component under the provider, and a second provider shares it', async () => {
-			render(ToastSharedTest);
+			await render(ToastSharedTest);
 			await tick();
 			const buttons = document.querySelectorAll<HTMLButtonElement>(
 				'[data-testid="add-from-child"]'
@@ -458,7 +458,7 @@ describe('Toast', () => {
 
 	describe('behind a modal', () => {
 		it('stays reachable while a modal dialog is open', async () => {
-			render(ToastModalTest);
+			await render(ToastModalTest);
 			await tick();
 			await expect.poll(() => byTestId('dialog').getAttribute('aria-modal')).toBe('true');
 			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -475,7 +475,7 @@ describe('Toast', () => {
 		});
 
 		it('F6 reaches the toast from the modal, and F6 goes back to it', async () => {
-			render(ToastModalTest);
+			await render(ToastModalTest);
 			await tick();
 			await expect.poll(() => byTestId('dialog').getAttribute('aria-modal')).toBe('true');
 			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));

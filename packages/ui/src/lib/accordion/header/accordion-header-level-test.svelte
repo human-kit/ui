@@ -16,9 +16,9 @@
 	<Accordion.Root defaultValue={['one']} bind:element={root} bind:context>
 		<Accordion.Item value="one" bind:element={item}>
 			{#if shown}
-				<Accordion.Header {level} bind:element={header}
-					><Accordion.Trigger bind:element={trigger}>One</Accordion.Trigger></Accordion.Header
-				>
+				<Accordion.Header {level} bind:element={header}>
+					<Accordion.Trigger bind:element={trigger}>One</Accordion.Trigger>
+				</Accordion.Header>
 				<span data-after>After</span>
 			{/if}
 			<Accordion.Panel bind:element={panel}>One panel</Accordion.Panel>
@@ -26,7 +26,7 @@
 	</Accordion.Root>
 </div>
 
-<output data-testid="bound"
-	>{[root, item, header, trigger, panel].map((node) => node?.tagName ?? 'none').join(',')}</output
->
+<output data-testid="bound">
+	{[root, item, header, trigger, panel].map((node) => node?.tagName ?? 'none').join(',')}
+</output>
 <output data-testid="context">{context ? context.instanceId : 'none'}</output>

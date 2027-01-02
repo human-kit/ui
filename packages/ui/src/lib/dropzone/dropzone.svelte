@@ -262,8 +262,7 @@
 
 <button
 	{...restProps}
-	bind:this={buttonRef}
-	use:pressable={trackPress}
+	bind:this={() => buttonRef, (node) => (buttonRef = pressable(node, trackPress))}
 	id={resolvedId}
 	type="button"
 	{disabled}
@@ -310,6 +309,6 @@
 	onchange={handleInputChange}
 />
 
-<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}
-	>{announcement}</span
->
+<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>
+	{announcement}
+</span>

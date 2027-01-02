@@ -31,7 +31,7 @@ describe.each(TABLE)('%s, %s, in a field of a form', (control, style) => {
 
 	async function changeAll(onreset?: (event: Event) => void) {
 		const props = { control, style, first, inField: true, onreset };
-		const screen = render(FormResetTest, props);
+		const screen = await render(FormResetTest, props);
 		await settle();
 		const before = readField();
 		expect(before).toMatchObject({ dirty: false, touched: false, invalid: false, error: '' });

@@ -182,9 +182,9 @@
 </script>
 
 {#snippet clientRoot(state: ShimmerState)}
-	<span role="status" aria-live="polite" aria-atomic="true" data-shimmer-root="true"
-		>{@render syncedContent(state)}</span
-	>
+	<span role="status" aria-live="polite" aria-atomic="true" data-shimmer-root="true">
+		{@render syncedContent(state)}
+	</span>
 {/snippet}
 
 {@render render(shimmer)}

@@ -18,7 +18,7 @@ describe('MobileNav', () => {
 	// first group fell down the panel during the slide.
 	it('slides the drawer in with its nav groups already open, on every open', async () => {
 		await browserPage.viewport(375, 812);
-		const screen = render(MobileNav, { nav });
+		const screen = await render(MobileNav, { nav });
 
 		for (let open = 0; open < 2; open++) {
 			// Without the header around it, the trigger sits under the edge swipe area.

@@ -29,7 +29,7 @@ function addStyles(css: string) {
 }
 
 it('has the size of the open panel, and goes from one to the next', async () => {
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	expect(isShown(viewport())).toBe(false);
 	await userEvent.click(trigger('Products'));
 	await expect.poll(inner).toEqual([200, 160]);
@@ -43,7 +43,7 @@ it('has the size of the open panel, and goes from one to the next', async () => 
 });
 
 it('goes under the trigger, in the page', async () => {
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	await userEvent.click(trigger('Products'));
 	await expect
 		.poll(() => Math.abs(box(viewport()).top - box(trigger('Products')).bottom - 8))
@@ -55,7 +55,7 @@ it('goes under the trigger, in the page', async () => {
 });
 
 it.each(['ltr', 'rtl'] as const)('stays in a box that clips it, in %s', async (dir) => {
-	render(NavigationMenuTest, { dir });
+	await render(NavigationMenuTest, { dir });
 	const clip = trigger('Products').closest<HTMLElement>('div[dir]')!;
 	clip.style.cssText += 'overflow:hidden;width:320px;height:300px;margin:0 140px;padding:40px 0';
 	await userEvent.click(trigger('Products'));
@@ -66,7 +66,7 @@ it.each(['ltr', 'rtl'] as const)('stays in a box that clips it, in %s', async (d
 });
 
 it('stays in one place with anchor="list"', async () => {
-	render(NavigationMenuTest, { props: { anchor: 'list', orientation: 'vertical' } });
+	await render(NavigationMenuTest, { props: { anchor: 'list', orientation: 'vertical' } });
 	await userEvent.click(trigger('Products'));
 	await expect.poll(inner).toEqual([200, 160]);
 	await expect.poll(() => box(viewport()).left).toBeGreaterThan(100);
@@ -80,7 +80,7 @@ it('puts its padding and its border around the panel', async () => {
 	addStyles(
 		'[data-navigation-menu-viewport] { padding: 10px 20px 30px 40px; border-width: 1px 2px 3px 4px !important; }'
 	);
-	render(NavigationMenuTest, { props: { anchor: 'list', orientation: 'vertical' } });
+	await render(NavigationMenuTest, { props: { anchor: 'list', orientation: 'vertical' } });
 	await userEvent.click(trigger('Products'));
 	const size = () => [box(viewport()).width, box(viewport()).height];
 	await expect.poll(size).toEqual([200 + 60 + 6, 160 + 40 + 4]);
@@ -94,7 +94,7 @@ it('counts its padding for its position', async () => {
 	// The box must have room beside the trigger, or it stops at the edge of the page. The width of
 	// the trigger comes from the font of the machine, thus the padding leaves room to spare.
 	addStyles('[data-navigation-menu-viewport] { padding: 0 20px; }');
-	render(NavigationMenuTest, { props: { orientation: 'vertical', dir: 'rtl' } });
+	await render(NavigationMenuTest, { props: { orientation: 'vertical', dir: 'rtl' } });
 	await userEvent.click(trigger('Products'));
 	await expect
 		.poll(() => Math.abs(box(trigger('Products')).left - box(viewport()).right - 8))
@@ -102,7 +102,7 @@ it('counts its padding for its position', async () => {
 });
 
 it('gives the panels back when it goes away', async () => {
-	const screen = render(NavigationMenuTest, { defaultValue: 'products' });
+	const screen = await render(NavigationMenuTest, { defaultValue: 'products' });
 	await expect.poll(inner).toEqual([200, 160]);
 	await screen.rerender({ viewport: false });
 	await expect.poll(() => link('Phones').closest('li')).toBe(trigger('Products').closest('li'));
@@ -113,7 +113,7 @@ it('gives the panels back when it goes away', async () => {
 });
 
 it('follows a panel that changes its size', async () => {
-	render(NavigationMenuTest, { defaultValue: 'products' });
+	await render(NavigationMenuTest, { defaultValue: 'products' });
 	await expect.poll(inner).toEqual([200, 160]);
 	link('Phones').parentElement!.style.height = '220px';
 	await expect.poll(inner).toEqual([200, 220]);
@@ -121,7 +121,7 @@ it('follows a panel that changes its size', async () => {
 
 it('runs a transition between two panels, and none when it opens', async () => {
 	addStyles('[data-navigation-menu-viewport] { transition: width 400ms linear; }');
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	await userEvent.click(trigger('Products'));
 	await expect.poll(() => isShown(link('Phones'))).toBe(true);
 	expect(viewport().clientWidth).toBe(200);
@@ -137,7 +137,7 @@ it('keeps its content through the exit animation', async () => {
 		'@keyframes nm-out { to { opacity: 0 } } ' +
 			'[data-navigation-menu-viewport][data-exiting] { animation: nm-out 300ms; }'
 	);
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	await userEvent.click(trigger('Products'));
 	await expect.poll(inner).toEqual([200, 160]);
 	await userEvent.keyboard('{Escape}');
@@ -149,7 +149,7 @@ it('keeps its content through the exit animation', async () => {
 });
 
 it('opens next to a different trigger with no move from the old place', async () => {
-	render(NavigationMenuTest, { orientation: 'vertical' });
+	await render(NavigationMenuTest, { orientation: 'vertical' });
 	await userEvent.click(trigger('Products'));
 	await expect.poll(inner).toEqual([200, 160]);
 	await userEvent.keyboard('{Escape}');
@@ -164,7 +164,7 @@ it('comes in from its start state each time, and goes out to its end state', asy
 		'[data-navigation-menu-viewport] { transition: opacity 200ms linear, left 200ms, width 200ms; } ' +
 			'[data-navigation-menu-viewport]:is([data-starting-style], [data-ending-style]) { opacity: 0; }'
 	);
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	const opacity = () => Number(getComputedStyle(viewport()).opacity);
 	for (const name of ['Products', 'Company']) {
 		trigger(name).click();
@@ -180,7 +180,7 @@ it('comes in from its start state each time, and goes out to its end state', asy
 });
 
 it('gets its place in the same frame as its size', async () => {
-	render(NavigationMenuTest);
+	await render(NavigationMenuTest);
 	const seen: string[] = [];
 	const read = () => {
 		const { left, width } = box(viewport());
@@ -218,7 +218,7 @@ it.each([true, false])(
 				'[data-navigation-menu-content] { width: 80px !important; }'
 		);
 		const props = { orientation: 'vertical' as const, viewport: shared };
-		const screen = render(NavigationMenuTest, { props });
+		const screen = await render(NavigationMenuTest, { props });
 		await userEvent.click(trigger('Products'));
 		const isAtTheLeft = () => box(panelOf('Products')!).left < box(trigger('Products')).left;
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);

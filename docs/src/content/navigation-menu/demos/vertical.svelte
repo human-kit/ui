@@ -46,9 +46,9 @@
 					</NavigationMenu.Trigger>
 					<NavigationMenu.Content class="{panelClass} w-32 p-1 sm:w-36">
 						{#each links as link (link.href)}
-							<NavigationMenu.Link href={link.href} class={entryClass}
-								>{link.title}</NavigationMenu.Link
-							>
+							<NavigationMenu.Link href={link.href} class={entryClass}>
+								{link.title}
+							</NavigationMenu.Link>
 						{/each}
 					</NavigationMenu.Content>
 				</NavigationMenu.Item>

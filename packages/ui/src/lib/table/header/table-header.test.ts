@@ -4,7 +4,7 @@ import TableTest from '../root/table-test.svelte';
 
 describe('Table.Header', () => {
 	it('renders a table head section', async () => {
-		render(TableTest);
+		await render(TableTest);
 		expect(document.querySelector('thead[data-table-header]')).toBeTruthy();
 	});
 });

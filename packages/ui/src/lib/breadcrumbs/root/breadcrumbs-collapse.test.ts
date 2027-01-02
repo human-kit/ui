@@ -14,8 +14,8 @@ function ellipsis() {
 }
 
 describe('Breadcrumbs collapse', () => {
-	it('shows every page without a limit, and no ellipsis', () => {
-		render(BreadcrumbsCollapseTest);
+	it('shows every page without a limit, and no ellipsis', async () => {
+		await render(BreadcrumbsCollapseTest);
 		expect(pages()).toEqual(['Home', 'Docs', 'Components', 'Navigation', 'Breadcrumbs']);
 		expect(ellipsis()).toBeNull();
 		expect(document.querySelector('[data-testid="nav"]')?.hasAttribute('data-collapsed')).toBe(
@@ -23,8 +23,8 @@ describe('Breadcrumbs collapse', () => {
 		);
 	});
 
-	it('folds the middle past maxItems: the first page, the ellipsis, and the last ones', () => {
-		render(BreadcrumbsCollapseTest, { maxItems: 3 });
+	it('folds the middle past maxItems: the first page, the ellipsis, and the last ones', async () => {
+		await render(BreadcrumbsCollapseTest, { maxItems: 3 });
 
 		expect(pages()).toEqual(['Home', 'Navigation', 'Breadcrumbs']);
 		const button = ellipsis();
@@ -44,21 +44,21 @@ describe('Breadcrumbs collapse', () => {
 		);
 	});
 
-	it('does not fold a trail that fits', () => {
-		render(BreadcrumbsCollapseTest, { maxItems: 5 });
+	it('does not fold a trail that fits', async () => {
+		await render(BreadcrumbsCollapseTest, { maxItems: 5 });
 		expect(pages()).toHaveLength(5);
 		expect(ellipsis()).toBeNull();
 	});
 
-	it('keeps two pages in view at least', () => {
-		render(BreadcrumbsCollapseTest, { maxItems: 1 });
+	it('keeps two pages in view at least', async () => {
+		await render(BreadcrumbsCollapseTest, { maxItems: 1 });
 		expect(pages()).toEqual(['Home', 'Breadcrumbs']);
 		expect(ellipsis()?.getAttribute('aria-label')).toBe('Show 3 more pages');
 	});
 
 	it('unfolds on a press, and moves the focus to the first page that comes into view', async () => {
 		const onExpandedChange = vi.fn();
-		render(BreadcrumbsCollapseTest, { maxItems: 3, onExpandedChange });
+		await render(BreadcrumbsCollapseTest, { maxItems: 3, onExpandedChange });
 
 		ellipsis()?.focus();
 		await userEvent.keyboard('{Enter}');
@@ -72,8 +72,8 @@ describe('Breadcrumbs collapse', () => {
 		expect(onExpandedChange).toHaveBeenCalledWith(true);
 	});
 
-	it('speaks the locale', () => {
-		render(BreadcrumbsCollapseTest, { maxItems: 3, locale: 'es' });
+	it('speaks the locale', async () => {
+		await render(BreadcrumbsCollapseTest, { maxItems: 3, locale: 'es' });
 		expect(ellipsis()?.getAttribute('aria-label')).toBe('Mostrar 2 páginas más');
 	});
 });

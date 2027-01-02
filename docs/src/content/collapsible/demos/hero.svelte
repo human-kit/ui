@@ -17,11 +17,12 @@
 	</Collapsible.Trigger>
 	<Collapsible.Panel
 		class="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:h-0 data-ending-style:h-0 data-ending-style:duration-150 motion-reduce:transition-none"
-		><div
+	>
+		<div
 			class="border-t border-neutral-200 px-4 py-3 text-sm leading-6 text-neutral-600 dark:border-neutral-800 dark:text-neutral-300"
 		>
 			Store these one-time recovery keys somewhere safe. Each key can be used a single time to
 			regain access if you lose your authenticator.
-		</div></Collapsible.Panel
-	>
+		</div>
+	</Collapsible.Panel>
 </Collapsible.Root>

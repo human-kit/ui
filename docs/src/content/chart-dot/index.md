@@ -70,13 +70,13 @@ All of the shapes have the same area as a circle with the radius `r`. The defaul
 
 ## Order
 
-The dots of a series are in the order of x, then of y. The keyboard, the order of the elements and the data table use this order. Thus a screen reader user can predict the next dot, and the data does not need an order.
+The dots of a series are in the order of x, then of y. The keyboard, the order of the elements and the data table use this order. Thus a screen reader user can predict the next dot, and the data does not need an order. With categories on the y axis and values on the x axis, the order is of y, then of x. The category is then the title of the tooltip.
 
 Two dots at the same position are two points. Each one has its own focus target and its own row in the data table.
 
 ## Keyboard
 
-`ArrowRight` and `ArrowLeft` move to the next or the previous dot of the series, in the order of x. `ArrowUp` and `ArrowDown` move to the dot with the closest x value in the previous or the next series. When two dots have the same distance in x, the dot with the closest y value gets the focus. The full table is on the [Accessibility](/docs/chart-accessibility) page.
+`ArrowRight` and `ArrowLeft` move to the next or the previous dot of the series, in the order of x. `ArrowUp` and `ArrowDown` move to the dot with the closest x value in the previous or the next series. When two dots have the same distance in x, the dot with the closest y value gets the focus. With categories on the y axis, `ArrowUp` and `ArrowDown` move in the series, and `ArrowLeft` and `ArrowRight` move between the series. The full table is on the [Accessibility](/docs/chart-accessibility) page.
 
 ## Number of dots
 

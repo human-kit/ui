@@ -84,7 +84,7 @@ describe('one press submits after a refused submit and a correction', () => {
 		['number', 'the arrow key', keys('{ArrowUp}')],
 		['number', 'a press on the button', () => userEvent.click(part('button'))]
 	] as const)('%s, with %s', async (kind, _how, correct) => {
-		render(RefusedSubmitTest, { kind });
+		await render(RefusedSubmitTest, { kind });
 		await userEvent.click(submit());
 		await expect.poll(() => Number(count('refused'))).toBeGreaterThan(0);
 		await expect
@@ -113,7 +113,7 @@ describe('one press submits after a refused submit and a correction', () => {
 		'combobox',
 		'number'
 	] as const)('%s: the message goes when the user leaves with no correction', async (kind) => {
-		render(RefusedSubmitTest, { kind });
+		await render(RefusedSubmitTest, { kind });
 		await userEvent.click(submit());
 		await expect.poll(() => Number(count('refused'))).toBeGreaterThan(0);
 		const first = Number(count('refused'));
@@ -128,7 +128,7 @@ describe('one press submits after a refused submit and a correction', () => {
 
 	it('does not tell the consumer about the blur that removes the message', async () => {
 		const events: string[] = [];
-		render(RefusedSubmitTest, { kind: 'combobox', record: (type) => events.push(type) });
+		await render(RefusedSubmitTest, { kind: 'combobox', record: (type) => events.push(type) });
 		await userEvent.click(submit());
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		expect(events).toEqual(['focus']);

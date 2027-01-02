@@ -15,7 +15,7 @@ describe('Nested Dialogs', () => {
 
 	describe('Opening nested dialogs', () => {
 		it('can open first dialog', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 			const trigger1 = screen.getByTestId('trigger-1');
 
 			await trigger1.click();
@@ -24,7 +24,7 @@ describe('Nested Dialogs', () => {
 		});
 
 		it('can open second dialog from within first', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 			const trigger1 = screen.getByTestId('trigger-1');
 
 			// Open first dialog
@@ -39,7 +39,7 @@ describe('Nested Dialogs', () => {
 		});
 
 		it('can open all three nested dialogs', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 			const trigger1 = screen.getByTestId('trigger-1');
 
 			// Open first dialog
@@ -66,7 +66,7 @@ describe('Nested Dialogs', () => {
 			const onDialog2Close = vi.fn();
 			const onDialog1Close = vi.fn();
 
-			const screen = render(NestedDialogTest, {
+			const screen = await render(NestedDialogTest, {
 				onDialog1Close,
 				onDialog2Close
 			});
@@ -95,7 +95,7 @@ describe('Nested Dialogs', () => {
 			const onDialog2Close = vi.fn();
 			const onDialog1Close = vi.fn();
 
-			const screen = render(NestedDialogTest, {
+			const screen = await render(NestedDialogTest, {
 				onDialog1Close,
 				onDialog2Close
 			});
@@ -120,7 +120,7 @@ describe('Nested Dialogs', () => {
 		});
 
 		it('Escape closes dialogs one by one with 3 levels', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 
 			// Open all three dialogs
 			await screen.getByTestId('trigger-1').click();
@@ -156,7 +156,7 @@ describe('Nested Dialogs', () => {
 
 	describe('Z-index layering', () => {
 		it('nested dialog overlay is above parent content', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 
 			// Open both dialogs
 			await screen.getByTestId('trigger-1').click();
@@ -182,7 +182,7 @@ describe('Nested Dialogs', () => {
 		});
 
 		it('each level has increasing z-index', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 
 			// Open all three dialogs
 			await screen.getByTestId('trigger-1').click();
@@ -215,7 +215,7 @@ describe('Nested Dialogs', () => {
 			const onDialog2Close = vi.fn();
 			const onDialog1Close = vi.fn();
 
-			const screen = render(NestedDialogTest, {
+			const screen = await render(NestedDialogTest, {
 				onDialog1Close,
 				onDialog2Close
 			});
@@ -241,7 +241,7 @@ describe('Nested Dialogs', () => {
 
 	describe('Close button handling', () => {
 		it('close button of nested dialog only closes that dialog', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 
 			// Open both dialogs
 			await screen.getByTestId('trigger-1').click();
@@ -282,7 +282,7 @@ describe('Nested Dialogs', () => {
 		afterEach(() => sheet.remove());
 
 		async function openBoth(outer: 'dialog' | 'drawer' | 'popover', inner: 'dialog' | 'drawer') {
-			render(DialogDrawerNestedTest, { outer });
+			await render(DialogDrawerNestedTest, { outer });
 			await userEvent.click(document.querySelector(`[data-testid="${outer}-trigger"]`)!);
 			await expect.poll(() => state(outer)).toBe('open');
 			await userEvent.click(document.querySelector(`[data-testid="${inner}-trigger"]`)!);
@@ -331,7 +331,7 @@ describe('Nested Dialogs', () => {
 		const isNested = (id: string) => find(id)?.hasAttribute('data-nested');
 
 		it('is on the overlay of a dialog above another, and not on the first', async () => {
-			const screen = render(NestedDialogTest);
+			const screen = await render(NestedDialogTest);
 			await screen.getByTestId('trigger-1').click();
 			await expect.poll(() => isNested('overlay-1')).toBe(false);
 			find('trigger-2')!.click();
@@ -349,7 +349,7 @@ describe('Nested Dialogs', () => {
 			['drawer', 'dialog']
 		] as const) {
 			it(`counts a ${inner} in a ${outer}, and keeps its overlay on the page`, async () => {
-				render(DialogDrawerNestedTest, { outer });
+				await render(DialogDrawerNestedTest, { outer });
 				find(`${outer}-trigger`)!.click();
 				await expect.poll(() => isNested(`${outer}-overlay`)).toBe(false);
 				find(`${inner}-trigger`)!.click();

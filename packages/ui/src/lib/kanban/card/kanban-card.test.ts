@@ -10,7 +10,7 @@ beforeEach(async () => {
 
 describe('Kanban.Card', () => {
 	it('is a sortable item of its column', async () => {
-		render(KanbanTest);
+		await render(KanbanTest);
 
 		const card = byTestId('card-a');
 		expect(card.getAttribute('role')).toBe('listitem');
@@ -21,7 +21,7 @@ describe('Kanban.Card', () => {
 	});
 
 	it('does not move when it is disabled', async () => {
-		render(KanbanTest, {
+		await render(KanbanTest, {
 			columns: [
 				{
 					id: 'todo',

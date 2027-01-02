@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import KeptPropObjectsTest from './kept-prop-objects-test.svelte';
 import KeptPropParentTest from './kept-prop-parent-test.svelte';
+import { tabTo } from '../test-utils/preview-card.js';
 import KeptPropTest, { STATES, type StateName } from './kept-prop-test.svelte';
 
 const press = (name: string, role: Parameters<typeof page.getByRole>[0] = 'button') =>
@@ -36,6 +37,14 @@ const CASES: Record<StateName, Case> = {
 		other: 'months',
 		change: () => userEvent.click(page.getByText('one'))
 	},
+	Carousel: { prop: 'index', given: 0, other: 2, change: () => press('Next slide') },
+	CarouselAutoplay: {
+		prop: 'playing',
+		given: false,
+		other: true,
+		// The name of the button is its state.
+		change: () => userEvent.click(page.getByRole('button', { name: /automatic slides/ }))
+	},
 	Clock: {
 		prop: 'value',
 		given: '09:30',
@@ -45,6 +54,13 @@ const CASES: Record<StateName, Case> = {
 		}
 	},
 	Collapsible: { prop: 'open', given: false, change: () => press('one') },
+	CommandOpen: { prop: 'open', given: false, change: () => press('one') },
+	CommandQuery: {
+		prop: 'query',
+		given: 'o',
+		other: '',
+		change: () => userEvent.fill(page.getByRole('combobox'), 'five')
+	},
 	Composer: {
 		prop: 'value',
 		given: 'first',
@@ -61,6 +77,14 @@ const CASES: Record<StateName, Case> = {
 	MenuRadio: { prop: 'value', given: 'one', change: () => press('two', 'menuitemradio') },
 	NavigationMenu: { prop: 'value', given: null, other: 'one', change: () => press('one') },
 	Popover: { prop: 'open', given: false, change: () => press('one') },
+	PreviewCard: {
+		prop: 'open',
+		given: false,
+		async change() {
+			await tabTo(page.getByRole('link').element() as HTMLElement);
+			await expect.element(page.getByRole('group')).toBeVisible();
+		}
+	},
 	Separator: {
 		prop: 'value',
 		given: 50,
@@ -70,7 +94,15 @@ const CASES: Record<StateName, Case> = {
 			await userEvent.keyboard('{ArrowRight}');
 		}
 	},
+	Stepper: { prop: 'value', given: 'one', other: 'three', change: () => press('two') },
+	StepperCompleted: { prop: 'completed', given: [], other: ['four'], change: () => press('Next') },
 	Tabs: { prop: 'value', given: 'one', change: () => press('two', 'tab') },
+	TagsInput: {
+		prop: 'value',
+		given: ['one'],
+		other: ['one', 'two'],
+		change: () => userEvent.type(page.getByRole('textbox'), 'three{Enter}')
+	},
 	Toggle: { prop: 'selected', given: false, change: () => press('one') },
 	ToggleGroup: { prop: 'value', given: ['one'], change: () => press('two') },
 	Tree: {
@@ -80,7 +112,7 @@ const CASES: Record<StateName, Case> = {
 	}
 };
 
-const ATTRIBUTES = ['expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
+const ATTRIBUTES = ['label', 'expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
 
 /** What a screen reader gets, the text of a field, and the layers that are open. */
 const read = () => ({
@@ -100,14 +132,14 @@ describe('the objects of `keptProp`', () => {
 	// `keptProp` needs another way to the props object: without it, a spread forgets the state.
 	it('are the props object and the rest proxy', async () => {
 		const objects: object[] = [];
-		render(KeptPropObjectsTest, { value: 'a', onObjects: (...all) => objects.push(...all) });
+		await render(KeptPropObjectsTest, { value: 'a', onObjects: (...all) => objects.push(...all) });
 		expect(objects[0]).not.toBe(objects[1]);
 		expect('value' in objects[0]).toBe(true);
 		expect('value' in objects[1]).toBe(false);
 	});
 
 	it.each(['a', undefined])('follow the parent with two rest proxies, from %s', async (first) => {
-		const { rerender } = render(KeptPropObjectsTest, { value: first, onlyRest: true });
+		const { rerender } = await render(KeptPropObjectsTest, { value: first, onlyRest: true });
 		await press('Write');
 		await expect.poll(value).toBe('written');
 		for (const next of ['b', 'c', 'b']) {
@@ -120,7 +152,7 @@ describe('the objects of `keptProp`', () => {
 
 	// Svelte compares a write with the last value that it read, and nothing reads the prop itself.
 	it.each([false, true])('keep a write of the earlier value, onlyRest %s', async (onlyRest) => {
-		const { rerender } = render(KeptPropObjectsTest, { value: 'written', onlyRest });
+		const { rerender } = await render(KeptPropObjectsTest, { value: 'written', onlyRest });
 		await rerender({ value: 'b' });
 		await expect.poll(value).toBe('b');
 		await press('Write');
@@ -129,7 +161,7 @@ describe('the objects of `keptProp`', () => {
 
 	it('write the binding of the parent with two rest proxies', async () => {
 		let bound = $state('a');
-		render(KeptPropObjectsTest, {
+		await render(KeptPropObjectsTest, {
 			onlyRest: true,
 			get value() {
 				return bound;
@@ -147,7 +179,7 @@ describe('the objects of `keptProp`', () => {
 });
 
 it('follows a parent that writes its own state in the callback, each time', async () => {
-	render(KeptPropParentTest);
+	await render(KeptPropParentTest);
 	const trigger = page.getByRole('button', { name: 'Details' }).element();
 	for (let round = 0; round < 3; round++) {
 		await press('Details');
@@ -158,7 +190,7 @@ it('follows a parent that writes its own state in the callback, each time', asyn
 });
 
 it('keeps the typed text when the parent replaces the object that the value comes from', async () => {
-	render(KeptPropParentTest);
+	await render(KeptPropParentTest);
 	const field = page.getByRole('textbox', { name: 'Name' });
 	await userEvent.fill(field, 'Ana Gomez');
 	await press('Change the role');
@@ -178,7 +210,7 @@ describe('a state of a component with a spread that changes', () => {
 		])('keeps what the user did, from %s', async (_, first) => {
 			// The splitter needs a value.
 			const base = state === 'Separator' ? { value: given } : first;
-			const { rerender } = render(KeptPropTest, { state, more: { ...base, 'data-n': 1 } });
+			const { rerender } = await render(KeptPropTest, { state, more: { ...base, 'data-n': 1 } });
 			await settle();
 			const before = read();
 			await change();
@@ -191,7 +223,10 @@ describe('a state of a component with a spread that changes', () => {
 		});
 
 		it('follows the parent when it passes a different value', async () => {
-			const { rerender } = render(KeptPropTest, { state, more: { 'data-n': 1, [prop]: other } });
+			const { rerender } = await render(KeptPropTest, {
+				state,
+				more: { 'data-n': 1, [prop]: other }
+			});
 			await rerender({ more: { [prop]: given } });
 			await settle();
 			const at = read();

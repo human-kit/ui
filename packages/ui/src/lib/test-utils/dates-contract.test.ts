@@ -28,7 +28,7 @@ describe('calendar', () => {
 		['readonly', { defaultValue: '2026-02-10', readonly: true }],
 		['spanish', { defaultValue: '2026-02-10', locale: 'es-AR' }]
 	] as const)('has no axe violation: %s', async (_name, props) => {
-		render(CalendarHarness, props);
+		await render(CalendarHarness, props);
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -42,14 +42,14 @@ describe('calendar', () => {
 		['Home', '{Home}', '2026-02-01'],
 		['End', '{End}', '2026-02-28']
 	])('moves the focus with %s', async (_name, keys, expected) => {
-		render(CalendarHarness, { defaultValue: '2026-02-10' });
+		await render(CalendarHarness, { defaultValue: '2026-02-10' });
 		cell('2026-02-10')!.focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe(expected);
 	});
 
 	it('selects the focused day with Enter and with Space', async () => {
-		render(CalendarHarness, { defaultValue: '2026-02-10' });
+		await render(CalendarHarness, { defaultValue: '2026-02-10' });
 		cell('2026-02-10')!.focus();
 		await userEvent.keyboard('{ArrowRight}{Enter}');
 		await expect.poll(() => gridcell('2026-02-11')?.getAttribute('data-selected')).toBe('true');
@@ -66,7 +66,7 @@ describe('calendar', () => {
 			'2026-02-12'
 		]
 	])('does not select %s', async (_name, props, date) => {
-		render(CalendarHarness, { defaultValue: '2026-02-10', ...props });
+		await render(CalendarHarness, { defaultValue: '2026-02-10', ...props });
 		cell(date)!.click();
 		await wait();
 		expect(gridcell(date)?.getAttribute('data-selected')).toBeNull();
@@ -81,7 +81,7 @@ describe('calendar', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('does not change the value when it is %s', async (_name, props) => {
-		render(CalendarHarness, { defaultValue: '2026-02-10', ...props });
+		await render(CalendarHarness, { defaultValue: '2026-02-10', ...props });
 		cell('2026-02-14')!.click();
 		await wait();
 		expect(gridcell('2026-02-14')?.getAttribute('data-selected')).toBeNull();
@@ -89,7 +89,7 @@ describe('calendar', () => {
 	});
 
 	it('moves to the next and the previous month with its buttons', async () => {
-		render(CalendarHarness, { defaultValue: '2026-02-10' });
+		await render(CalendarHarness, { defaultValue: '2026-02-10' });
 		await page.getByRole('button', { name: 'Next' }).click();
 		await expect.poll(() => cell('2026-03-15')).toBeTruthy();
 		await page.getByRole('button', { name: 'Previous' }).click();
@@ -98,7 +98,7 @@ describe('calendar', () => {
 	});
 
 	it('shows two months at the same time', async () => {
-		render(CalendarHarness, { defaultValue: '2026-02-10', visibleMonths: 2 });
+		await render(CalendarHarness, { defaultValue: '2026-02-10', visibleMonths: 2 });
 		expect(cell('2026-02-15')).toBeTruthy();
 		expect(cell('2026-03-15')).toBeTruthy();
 	});
@@ -108,7 +108,7 @@ describe('calendar', () => {
 		['es-AR', 'febrero'],
 		['de-DE', 'Februar']
 	])('writes the heading in %s', async (locale, month) => {
-		render(CalendarHarness, { defaultValue: '2026-02-10', locale });
+		await render(CalendarHarness, { defaultValue: '2026-02-10', locale });
 		expect(document.body.textContent?.toLowerCase()).toContain(month.toLowerCase());
 	});
 
@@ -116,7 +116,7 @@ describe('calendar', () => {
 		['the first date', '2026-02-10', '2026-02-14'],
 		['the later date first', '2026-02-20', '2026-02-12']
 	])('selects a range from %s', async (_name, first, second) => {
-		render(CalendarHarness, {
+		await render(CalendarHarness, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-01', end: '2026-02-02' }
 		});
@@ -130,14 +130,14 @@ describe('calendar', () => {
 
 describe('date picker', () => {
 	const open = async (props: Record<string, unknown> = {}) => {
-		const screen = render(DatePickerHarness, props);
+		const screen = await render(DatePickerHarness, props);
 		await screen.getByRole('button', { name: 'Open calendar' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 		return screen;
 	};
 
 	it('has no axe violation closed and open', async () => {
-		const screen = render(DatePickerHarness, {});
+		const screen = await render(DatePickerHarness, {});
 		expect(await axeViolations()).toBe('');
 		await screen.getByRole('button', { name: 'Open calendar' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -148,7 +148,7 @@ describe('date picker', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('does not open when it is %s', async (_name, props) => {
-		render(DatePickerHarness, props);
+		await render(DatePickerHarness, props);
 		triggerByText('Open calendar')?.click();
 		await wait(250);
 		expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -185,7 +185,7 @@ describe('date picker', () => {
 	});
 
 	it('types a date in the segments', async () => {
-		render(DatePickerHarness, { defaultValue: '' });
+		await render(DatePickerHarness, { defaultValue: '' });
 		const segment = document.querySelector<HTMLElement>('[role="spinbutton"]')!;
 		segment.focus();
 		await userEvent.keyboard('02142026');
@@ -193,7 +193,7 @@ describe('date picker', () => {
 	});
 
 	it('clears a segment with Backspace', async () => {
-		render(DatePickerHarness, { defaultValue: '2026-02-10' });
+		await render(DatePickerHarness, { defaultValue: '2026-02-10' });
 		const segment = document.querySelector<HTMLElement>('[role="spinbutton"]')!;
 		segment.focus();
 		await userEvent.keyboard('{Backspace}');
@@ -203,7 +203,7 @@ describe('date picker', () => {
 
 describe('date range picker', () => {
 	it('has no axe violation closed and open', async () => {
-		const screen = render(DateRangePickerHarness, {});
+		const screen = await render(DateRangePickerHarness, {});
 		expect(await axeViolations()).toBe('');
 		await screen.getByRole('button', { name: 'Open calendar' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -214,14 +214,14 @@ describe('date range picker', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('does not open when it is %s', async (_name, props) => {
-		render(DateRangePickerHarness, props);
+		await render(DateRangePickerHarness, props);
 		triggerByText('Open calendar')?.click();
 		await wait(250);
 		expect(document.querySelector('[role="dialog"]')).toBeNull();
 	});
 
 	it('picks a new range with two clicks', async () => {
-		const screen = render(DateRangePickerHarness, {});
+		const screen = await render(DateRangePickerHarness, {});
 		await screen.getByRole('button', { name: 'Open calendar' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 		cell('2026-02-16')!.click();
@@ -230,7 +230,7 @@ describe('date range picker', () => {
 	});
 
 	it('closes on Escape', async () => {
-		const screen = render(DateRangePickerHarness, {});
+		const screen = await render(DateRangePickerHarness, {});
 		await screen.getByRole('button', { name: 'Open calendar' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
@@ -253,7 +253,7 @@ describe('time picker', () => {
 		['readonly', { readonly: true }],
 		['required', { required: true }]
 	] as const)('has no axe violation: %s', async (_name, props) => {
-		render(TimePickerHarness, props);
+		await render(TimePickerHarness, props);
 		expect(await axeViolations()).toBe('');
 	});
 
@@ -261,7 +261,7 @@ describe('time picker', () => {
 		['24 hours', 24, false],
 		['12 hours', 12, true]
 	] as const)('shows the day period only in %s', async (_name, hourCycle, hasPeriod) => {
-		const screen = render(TimePickerHarness, { hourCycle, defaultValue: '14:30' });
+		const screen = await render(TimePickerHarness, { hourCycle, defaultValue: '14:30' });
 		await screen.getByRole('button', { name: 'Open time picker' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 		await expect.poll(() => wheel('hour')).toBeTruthy();
@@ -272,7 +272,7 @@ describe('time picker', () => {
 		['ArrowUp', '{ArrowUp}', '13:30'],
 		['ArrowDown', '{ArrowDown}', '15:30']
 	])('changes the hour of the wheel with %s', async (_name, keys, expected) => {
-		const screen = render(TimePickerHarness, { defaultValue: '14:30' });
+		const screen = await render(TimePickerHarness, { defaultValue: '14:30' });
 		await screen.getByRole('button', { name: 'Open time picker' }).click();
 		// The popover gives the focus to its first wheel in a frame of its own.
 		await expect.poll(() => wheel('hour') === document.activeElement).toBe(true);
@@ -281,7 +281,7 @@ describe('time picker', () => {
 	});
 
 	it('closes on Escape and gives the focus back to the trigger', async () => {
-		const screen = render(TimePickerHarness, {});
+		const screen = await render(TimePickerHarness, {});
 		const trigger = screen.getByRole('button', { name: 'Open time picker' });
 		await trigger.click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
@@ -291,7 +291,7 @@ describe('time picker', () => {
 	});
 
 	it('types a time in the segments', async () => {
-		render(TimePickerHarness, { defaultValue: '', hourCycle: 24 });
+		await render(TimePickerHarness, { defaultValue: '', hourCycle: 24 });
 		document.querySelector<HTMLElement>('[role="spinbutton"]')!.focus();
 		await userEvent.keyboard('0945');
 		await expect.poll(() => text('time-picker-value')).toBe('09:45');
@@ -299,7 +299,7 @@ describe('time picker', () => {
 
 	it('does not open when it is disabled or readonly', async () => {
 		for (const props of [{ disabled: true }, { readonly: true }]) {
-			const screen = render(TimePickerHarness, props);
+			const screen = await render(TimePickerHarness, props);
 			triggerByText('Open time picker')?.click();
 			await wait(200);
 			expect(document.querySelector('[role="dialog"]')).toBeNull();

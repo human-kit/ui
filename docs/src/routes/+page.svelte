@@ -4,12 +4,14 @@
 	import Header from '$lib/docs/components/header/header.svelte';
 	import InstallCommand from '$lib/docs/components/install-command/install-command.svelte';
 	import Surface from '$lib/docs/components/surface/surface.svelte';
+	import NewBadge from '$lib/docs/components/new-badge/new-badge.svelte';
 	import Logo from '$lib/docs/components/icons/logo.svelte';
 	import FamilyLogo from '$lib/docs/components/icons/family-logo.svelte';
 	import Npm from '$lib/docs/components/icons/npm.svelte';
 	import { buttonVariants } from '$lib/docs/components/button/recipe';
 	import { npmUrl, packageName, packageVersion } from '$lib/docs/package-meta.js';
 	import { GITHUB_URL } from '$lib/docs/site.js';
+	import { isNew } from '$lib/docs/nav.js';
 
 	let { data } = $props();
 
@@ -128,8 +130,9 @@
 							Get started
 							<ArrowRight />
 						</a>
-						<a href={resolve('/docs/about')} class={buttonVariants({ variant: 'outline' })}>About</a
-						>
+						<a href={resolve('/docs/about')} class={buttonVariants({ variant: 'outline' })}>
+							About
+						</a>
 					</div>
 
 					<div class="mt-8 max-w-xl">
@@ -196,18 +199,19 @@
 							<path d="M80.5 66H280.5M77 69.5L84 62.5M277 69.5L284 62.5" />
 							<path d="M80.5 58V74M280.5 58V74" stroke-width="0.5" />
 							<rect x="156" y="59" width="49" height="14" class="fill-background" stroke="none" />
-							<text x="180.5" y="69.5" text-anchor="middle" class="fill-redline" stroke="none"
-								>dialog</text
-							>
+							<text x="180.5" y="69.5" text-anchor="middle" class="fill-redline" stroke="none">
+								dialog
+							</text>
 
 							<path d="M269 100H300V24" />
-							<text x="300" y="17" text-anchor="middle" class="fill-redline" stroke="none">esc</text
-							>
+							<text x="300" y="17" text-anchor="middle" class="fill-redline" stroke="none">
+								esc
+							</text>
 
 							<path d="M190.5 200.5V270" />
-							<text x="190.5" y="283" text-anchor="middle" class="fill-redline" stroke="none"
-								>focus</text
-							>
+							<text x="190.5" y="283" text-anchor="middle" class="fill-redline" stroke="none">
+								focus
+							</text>
 						</g>
 					</svg>
 				</div>
@@ -269,7 +273,14 @@
 									<span class="font-mono text-xs text-muted-foreground" aria-hidden="true">
 										{item.sheet}
 									</span>
-									<span class="font-mono text-sm font-medium text-foreground">{item.title}</span>
+									<span
+										class="flex items-center gap-2 font-mono text-sm font-medium text-foreground"
+									>
+										<span class="truncate">{item.title}</span>
+										{#if isNew(item)}
+											<NewBadge />
+										{/if}
+									</span>
 									{#if item.description}
 										<span
 											class="col-start-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:col-start-3 sm:line-clamp-1"

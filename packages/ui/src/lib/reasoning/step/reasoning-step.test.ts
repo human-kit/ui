@@ -9,7 +9,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Reasoning.Step', () => {
 	it('shows its kind and its status, and follows a new status', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [
 				{ id: 'a', kind: 'search', status: 'pending', label: 'Search' },
@@ -37,7 +37,7 @@ describe('Reasoning.Step', () => {
 	});
 
 	it('gives its state to the children', async () => {
-		const screen = render(StepStateTest, { status: 'running', duration: 1500 });
+		const screen = await render(StepStateTest, { status: 'running', duration: 1500 });
 		const state = () => JSON.parse(byTestId('state')!.textContent!);
 		expect(state()).toEqual({
 			kind: 'search',
@@ -50,9 +50,9 @@ describe('Reasoning.Step', () => {
 		expect(state()).toMatchObject({ status: 'done', duration: 3000 });
 	});
 
-	it('works without a root', () => {
+	it('works without a root', async () => {
 		const onRetry = vi.fn();
-		render(StepStateTest, { status: 'error', onRetry });
+		await render(StepStateTest, { status: 'error', onRetry });
 		expect(byTestId('step')?.getAttribute('data-status')).toBe('error');
 	});
 });

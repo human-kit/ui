@@ -27,7 +27,7 @@ afterEach(() => {
 	host?.remove();
 });
 
-function mount(demo: Component, width: number, textSize: number) {
+async function mount(demo: Component, width: number, textSize: number) {
 	style = document.createElement('style');
 	style.textContent = `[data-room] * { font-size: ${textSize}px !important; }`;
 	document.head.append(style);
@@ -35,7 +35,7 @@ function mount(demo: Component, width: number, textSize: number) {
 	host.dataset.room = '';
 	host.style.cssText = `display: flex; justify-content: center; width: ${width}px`;
 	document.body.append(host);
-	return render(demo, {}, { baseElement: host });
+	return await render(demo, {}, { baseElement: host });
 }
 
 const middle = (rect: DOMRect) => rect.top + rect.height / 2;
@@ -55,7 +55,7 @@ describe('the field of a picker on a phone', () => {
 	)('%s: the button stays at the side of the text', async (_, demo) => {
 		for (const width of widths) {
 			for (const textSize of textSizes) {
-				const screen = mount(demo as Component, width, textSize);
+				const screen = await mount(demo as Component, width, textSize);
 				const button = host!.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
 				const field = button.parentElement!;
 				const at = `${width} px, text of ${textSize} px`;
@@ -78,7 +78,7 @@ describe('the calendar demos on a phone', () => {
 		'%s: the month has no more width than the demo',
 		async (_, demo) => {
 			for (const width of widths) {
-				const screen = mount(demo as Component, width, 15);
+				const screen = await mount(demo as Component, width, 15);
 				expect(host!.scrollWidth, `${width} px`).toBeLessThanOrEqual(width);
 				await screen.unmount();
 				style!.remove();

@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ReasoningTest from '../root/reasoning-test.svelte';
 import StepTriggerAloneTest from './reasoning-step-trigger-alone-test.svelte';
+import { pressFocusesButtons } from '../../test-utils/press-focus.js';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 	return document.querySelector<T>(`[data-testid="${id}"]`);
@@ -10,7 +11,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Reasoning.StepTrigger', () => {
 	it('opens and closes the detail of its step with a click, Enter and Space', async () => {
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			steps: [{ id: 'a', kind: 'search', label: 'Search', detail: 'Three results' }]
 		});
@@ -26,6 +27,12 @@ describe('Reasoning.StepTrigger', () => {
 		expect(byTestId('step-a')?.getAttribute('data-open')).toBe('true');
 		await expect.poll(() => content.textContent).toContain('Three results');
 
+		// Safari gives no focus to a button that is pressed, thus the keys need the focus. The
+		// trigger does what a plain button does in the same browser.
+		const focusedByPress = document.activeElement === trigger;
+		expect(focusedByPress).toBe(await pressFocusesButtons());
+		trigger.focus();
+
 		await userEvent.keyboard('{Enter}');
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');
 		await userEvent.keyboard(' ');
@@ -36,7 +43,7 @@ describe('Reasoning.StepTrigger', () => {
 	});
 
 	it('does not announce an expanded state while its step has no content', async () => {
-		render(StepTriggerAloneTest);
+		await render(StepTriggerAloneTest);
 		const trigger = byTestId<HTMLButtonElement>('step-trigger')!;
 		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
 		expect(trigger.hasAttribute('aria-controls')).toBe(false);
@@ -47,7 +54,7 @@ describe('Reasoning.StepTrigger', () => {
 	});
 
 	it('announces the expanded state when the content comes and takes it back when it goes', async () => {
-		render(StepTriggerAloneTest);
+		await render(StepTriggerAloneTest);
 		const trigger = byTestId<HTMLButtonElement>('step-trigger')!;
 		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
 

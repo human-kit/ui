@@ -11,7 +11,7 @@ describe('Reasoning.StepCopy', () => {
 	it('gives the value of its block to onCopy, and writes nothing itself', async () => {
 		const onCopy = vi.fn();
 		const writeText = vi.spyOn(navigator.clipboard, 'writeText');
-		render(ReasoningTest, {
+		await render(ReasoningTest, {
 			defaultOpen: true,
 			onCopy,
 			steps: [{ id: 'a', label: 'Call', input: '{"q":"x"}', output: 'Result' }]

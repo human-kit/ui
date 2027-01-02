@@ -15,7 +15,7 @@
 	const descriptionClass = 'text-sm text-neutral-500 dark:text-neutral-400';
 	const errorClass = 'text-sm text-red-600 dark:text-red-400';
 	const inputClass =
-		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-3 text-sm text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 focus-within:border-neutral-900 not-focus-within:data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus-within:border-white dark:not-focus-within:data-[invalid=true]:border-red-400';
+		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-3 text-sm pointer-coarse:text-[16px] text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 focus-within:border-neutral-900 not-focus-within:data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus-within:border-white dark:not-focus-within:data-[invalid=true]:border-red-400';
 </script>
 
 <Form.Root validateOn="blur" onSubmit={signUp} class="flex w-full max-w-xs flex-col gap-5">

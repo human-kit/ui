@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { LocaleProvider, Pagination, Select, Table } from '@human-kit/ui';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	const orders = Array.from({ length: 47 }, (_, index) => ({
 		id: `A-${1001 + index}`,
@@ -33,8 +34,9 @@
 							<Table.Column id={label} rowHeader={label === 'Order'} textValue={label}>
 								<Table.ColumnHeaderCell
 									class="{cellClass} {label === 'Total' ? 'text-end' : 'text-start'}"
-									>{label}</Table.ColumnHeaderCell
 								>
+									{label}
+								</Table.ColumnHeaderCell>
 							</Table.Column>
 						{/each}
 					</Table.Row>
@@ -69,11 +71,11 @@
 					<Select.Popover
 						class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 					>
-						<Select.List class="outline-none">
+						<Select.List class="outline-none {popupList.touch}">
 							{#each sizes as size (size.id)}
 								<Select.Item
 									id={size.id}
-									class="flex h-8 pointer-coarse:h-10 cursor-default items-center px-2 text-sm tabular-nums text-neutral-900 outline-none data-focused:bg-neutral-100 data-selected:font-medium dark:text-white dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]"
+									class="flex h-8 {listRow.touch} cursor-default items-center px-2 text-sm tabular-nums text-neutral-900 outline-none data-focused:bg-neutral-100 {listRow.press} data-selected:font-medium dark:text-white dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]"
 								>
 									{size.label}
 								</Select.Item>

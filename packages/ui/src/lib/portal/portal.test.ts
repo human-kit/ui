@@ -18,19 +18,19 @@ describe('Portal', () => {
 	});
 
 	it('renders into document.body by default', async () => {
-		render(PortalTest);
+		await render(PortalTest);
 
 		await expect.poll(() => contentParentTestId()).toBe('BODY');
 	});
 
 	it('renders into a selector target', async () => {
-		render(PortalTest, { initialTarget: '#portal-target-a' });
+		await render(PortalTest, { initialTarget: '#portal-target-a' });
 
 		await expect.poll(() => contentParentTestId()).toBe('target-a');
 	});
 
 	it('accepts an HTMLElement target', async () => {
-		render(PortalTest, { initialTarget: '#portal-target-a' });
+		await render(PortalTest, { initialTarget: '#portal-target-a' });
 		await expect.poll(() => contentParentTestId()).toBe('target-a');
 
 		document.querySelector<HTMLElement>('[data-testid="to-element"]')?.click();
@@ -39,7 +39,7 @@ describe('Portal', () => {
 	});
 
 	it('re-portals the content when target changes after mount', async () => {
-		render(PortalTest, { initialTarget: '#portal-target-a' });
+		await render(PortalTest, { initialTarget: '#portal-target-a' });
 		await expect.poll(() => contentParentTestId()).toBe('target-a');
 
 		document.querySelector<HTMLElement>('[data-testid="to-b"]')?.click();
@@ -56,7 +56,7 @@ describe('Portal', () => {
 
 	it('logs an error and keeps content in place when the target does not resolve', async () => {
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-		render(PortalTest, { initialTarget: '#portal-target-a' });
+		await render(PortalTest, { initialTarget: '#portal-target-a' });
 		await expect.poll(() => contentParentTestId()).toBe('target-a');
 
 		document.querySelector<HTMLElement>('[data-testid="to-missing"]')?.click();

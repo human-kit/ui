@@ -20,25 +20,25 @@ const bars = () =>
 describe('Chart: dates on the axis of the values', () => {
 	const data = days.map((v, i) => ({ k: i + 1, v }));
 
-	it('does not go back to 1970 on y', () => {
-		render(ValuesTest, { data, yScale: time() });
+	it('does not go back to 1970 on y', async () => {
+		await render(ValuesTest, { data, yScale: time() });
 		expect(ticks('left')).toMatch(/Mar.*Jun/);
 		expect(ticks('left')).not.toMatch(/19\d\d/);
 	});
 
-	it('does not go back to 1970 for times as numbers', () => {
-		render(ValuesTest, { data: data.map((row) => ({ ...row, v: +row.v })), yScale: time() });
+	it('does not go back to 1970 for times as numbers', async () => {
+		await render(ValuesTest, { data: data.map((row) => ({ ...row, v: +row.v })), yScale: time() });
 		expect(ticks('left')).not.toMatch(/19\d\d/);
 	});
 
-	it('goes to 1970 when the scale asks for zero', () => {
-		render(ValuesTest, { data, yScale: time({ zero: true }) });
+	it('goes to 1970 when the scale asks for zero', async () => {
+		await render(ValuesTest, { data, yScale: time({ zero: true }) });
 		expect(ticks('left')).toMatch(/19[78]\d/);
 	});
 
-	it.each([false, true])('does not go back to 1970 on x, with data of its own: %s', (own) => {
+	it.each([false, true])('does not go back to 1970 on x, with data of its own: %s', async (own) => {
 		const rows = days.map((v, i) => ({ k: `Task ${i}`, v }));
-		render(ValuesTest, {
+		await render(ValuesTest, {
 			data: rows,
 			own,
 			mark: 'Bar',
@@ -55,14 +55,14 @@ describe('Chart: dates on the axis of the values', () => {
 		}
 	});
 
-	it('does not go back to 1970 for an area with data of its own', () => {
-		render(ValuesTest, { data, own: true, mark: 'Area', yScale: time() });
+	it('does not go back to 1970 for an area with data of its own', async () => {
+		await render(ValuesTest, { data, own: true, mark: 'Area', yScale: time() });
 		expect(ticks('left')).not.toMatch(/19\d\d/);
 		expect(document.querySelector('[data-area]')!.getAttribute('d')).not.toMatch(/NaN|Infinity/);
 	});
 
-	it('keeps zero for numbers', () => {
-		render(ValuesTest, { data: [40, 50].map((v, i) => ({ k: i + 1, v })) });
+	it('keeps zero for numbers', async () => {
+		await render(ValuesTest, { data: [40, 50].map((v, i) => ({ k: i + 1, v })) });
 		expect(ticks('left').startsWith('0 ')).toBe(true);
 	});
 });

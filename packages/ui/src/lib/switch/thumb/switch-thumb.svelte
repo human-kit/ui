@@ -31,9 +31,9 @@
 {/snippet}
 
 {#snippet serverThumb(thumb: SwitchThumbState)}
-	<span {...thumb.serverAttributes({ 'data-switch-thumb': 'true', 'aria-hidden': 'true' })}
-		>{@render (thumb.props.children as Snippet | undefined)?.()}</span
-	>
+	<span {...thumb.serverAttributes({ 'data-switch-thumb': 'true', 'aria-hidden': 'true' })}>
+		{@render (thumb.props.children as Snippet | undefined)?.()}
+	</span>
 {/snippet}
 
 {@render render(thumb)}

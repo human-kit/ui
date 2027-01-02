@@ -21,7 +21,8 @@
 		DatePicker: '[role="group"]',
 		DateRangePicker: '[role="group"]',
 		TimePicker: '[role="group"]',
-		TransferList: '[data-transfer-list]'
+		TransferList: '[data-transfer-list]',
+		TagsInput: '[data-tags-input-input]'
 	} as const;
 	export type ControlName = keyof typeof CONTROLS;
 </script>
@@ -45,6 +46,7 @@
 	import { Slider } from '../../slider/index.js';
 	import { Switch } from '../../switch/index.js';
 	import TextArea from '../../textarea/index.js';
+	import { TagsInput } from '../../tags-input/index.js';
 	import { TimePicker } from '../../timepicker/index.js';
 	import { TransferList } from '../../transfer-list/index.js';
 	import { Form } from '../../form/index.js';
@@ -98,8 +100,9 @@
 			<Select.Trigger><Select.Value placeholder="Choose" /></Select.Trigger>
 			<Select.Popover>
 				<Select.List>
-					{#each fruits as fruit (fruit.id)}<Select.Item id={fruit.id}>{fruit.name}</Select.Item
-						>{/each}
+					{#each fruits as fruit (fruit.id)}<Select.Item id={fruit.id}>
+							{fruit.name}
+						</Select.Item>{/each}
 				</Select.List>
 			</Select.Popover>
 		</Select.Root>
@@ -108,8 +111,9 @@
 			<ComboBox.Input />
 			<ComboBox.Popover>
 				<ComboBox.List>
-					{#each fruits as fruit (fruit.id)}<ComboBox.Item id={fruit.id}>{fruit.name}</ComboBox.Item
-						>{/each}
+					{#each fruits as fruit (fruit.id)}<ComboBox.Item id={fruit.id}>
+							{fruit.name}
+						</ComboBox.Item>{/each}
 				</ComboBox.List>
 			</ComboBox.Popover>
 		</ComboBox.Root>
@@ -117,9 +121,9 @@
 		<Autocomplete.Root aria-label="Fruits">
 			<Autocomplete.Input />
 			<Autocomplete.List>
-				{#each fruits as fruit (fruit.id)}<Autocomplete.Item id={fruit.id}
-						>{fruit.name}</Autocomplete.Item
-					>{/each}
+				{#each fruits as fruit (fruit.id)}<Autocomplete.Item id={fruit.id}>
+						{fruit.name}
+					</Autocomplete.Item>{/each}
 			</Autocomplete.List>
 		</Autocomplete.Root>
 	{:else if control === 'Checkbox'}
@@ -182,16 +186,25 @@
 				{#snippet children(segment)}<TimePicker.Segment {segment} />{/snippet}
 			</TimePicker.Input>
 		</TimePicker.Root>
+	{:else if control === 'TagsInput'}
+		<TagsInput.Root>
+			<TagsInput.Tags>
+				{#snippet children({ item })}<TagsInput.Tag>{item.label}</TagsInput.Tag>{/snippet}
+			</TagsInput.Tags>
+			<TagsInput.Input />
+		</TagsInput.Root>
 	{:else if control === 'TransferList'}
 		<TransferList.Root items={fruits}>
 			<TransferList.Source label="Available">
-				{#snippet children(item: Fruit)}<TransferList.Item {item}>{item.name}</TransferList.Item
-					>{/snippet}
+				{#snippet children(item: Fruit)}<TransferList.Item {item}>
+						{item.name}
+					</TransferList.Item>{/snippet}
 			</TransferList.Source>
 			<TransferList.MoveAll to="target">Move all</TransferList.MoveAll>
 			<TransferList.Target label="Selected">
-				{#snippet children(item: Fruit)}<TransferList.Item {item}>{item.name}</TransferList.Item
-					>{/snippet}
+				{#snippet children(item: Fruit)}<TransferList.Item {item}>
+						{item.name}
+					</TransferList.Item>{/snippet}
 			</TransferList.Target>
 		</TransferList.Root>
 	{/if}

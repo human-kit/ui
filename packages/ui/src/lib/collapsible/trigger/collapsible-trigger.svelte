@@ -49,7 +49,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, collapsible.isDisabled);
+		interaction.update(event, () => collapsible.isDisabled);
 		if (event.type === 'click' && !event.defaultPrevented) collapsible.toggle();
 		forwardButtonEvent(restProps, event);
 	}
@@ -97,8 +97,10 @@
 		onmousedown={handleEvent}
 		onmouseup={handleEvent}
 		onfocusin={handleEvent}
-		onfocusout={handleEvent}>{@render hostContent(host)}</button
+		onfocusout={handleEvent}
 	>
+		{@render hostContent(host)}
+	</button>
 {/snippet}
 
 {#snippet triggerServer()}

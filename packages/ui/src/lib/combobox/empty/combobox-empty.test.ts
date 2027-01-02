@@ -9,7 +9,7 @@ const empty = () => document.querySelector<HTMLElement>('[data-testid="empty"]')
 
 describe('ComboBox.Empty', () => {
 	it('is in the list only while no item matches, with the class of the consumer', async () => {
-		const screen = render(ComboBoxEmptyTest);
+		const screen = await render(ComboBoxEmptyTest);
 		(screen.getByRole('combobox').element() as HTMLElement).focus();
 
 		await userEvent.keyboard('ap');
@@ -35,7 +35,7 @@ describe('ComboBox.Empty', () => {
 		});
 		observer.observe(document.body, { childList: true, subtree: true });
 
-		const screen = render(ComboBoxEmptyTest);
+		const screen = await render(ComboBoxEmptyTest);
 		await screen.getByRole('combobox').click();
 		await expect.poll(options).toEqual(['Apple', 'Banana']);
 		observer.disconnect();
@@ -43,7 +43,7 @@ describe('ComboBox.Empty', () => {
 	});
 
 	it('works in the empty snippet of a virtualized list', async () => {
-		const screen = render(ComboBoxEmptyTest, { mode: 'snippet' });
+		const screen = await render(ComboBoxEmptyTest, { mode: 'snippet' });
 		(screen.getByRole('combobox').element() as HTMLElement).focus();
 
 		await userEvent.keyboard('apz');
@@ -54,7 +54,7 @@ describe('ComboBox.Empty', () => {
 	});
 
 	it('leaves `emptyPlaceholder` and its default as they were', async () => {
-		const screen = render(ComboBoxEmptyTest, { mode: 'none', placeholder: 'Nothing here' });
+		const screen = await render(ComboBoxEmptyTest, { mode: 'none', placeholder: 'Nothing here' });
 		(screen.getByRole('combobox').element() as HTMLElement).focus();
 
 		await userEvent.keyboard('zz');

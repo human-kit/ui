@@ -43,8 +43,7 @@
 	<a
 		{tabindex}
 		{...props}
-		bind:this={element}
-		use:pressable={trackPress}
+		bind:this={() => element, (node) => (element = pressable(node, trackPress))}
 		href={off ? undefined : pagination.href(to)}
 		role={off ? 'link' : undefined}
 		rel={off ? undefined : rel}

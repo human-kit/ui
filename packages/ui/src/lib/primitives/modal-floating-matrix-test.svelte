@@ -7,6 +7,7 @@
 	import { Menu } from '../menu/index.js';
 	import { NavigationMenu } from '../navigation-menu/index.js';
 	import { Portal } from '../portal/index.js';
+	import { PreviewCard } from '../preview-card/index.js';
 	import { Tooltip } from '../tooltip/index.js';
 	import DatePicker from '../datepicker/index.js';
 	import DateRangePicker from '../daterangepicker/index.js';
@@ -26,6 +27,7 @@
 			| 'bare-popover'
 			| 'bare-portal'
 			| 'tooltip'
+			| 'preview-card'
 			| 'datepicker'
 			| 'daterangepicker'
 			| 'timepicker'
@@ -157,8 +159,10 @@
 								onclick={(event) => {
 									event.preventDefault();
 									picked = 'navigation-link';
-								}}>Phones</NavigationMenu.Link
+								}}
 							>
+								Phones
+							</NavigationMenu.Link>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>
 				</NavigationMenu.List>
@@ -169,6 +173,15 @@
 				<Tooltip.Trigger data-testid="floating-trigger">Hover me</Tooltip.Trigger>
 				<Tooltip.Content>Tooltip text</Tooltip.Content>
 			</Tooltip.Root>
+		{:else if floating === 'preview-card'}
+			<PreviewCard.Root delay={0}>
+				<PreviewCard.Trigger href="#card" data-testid="floating-trigger">
+					Hover me
+				</PreviewCard.Trigger>
+				<PreviewCard.Content style="background:white;padding:8px">
+					<button type="button" onclick={() => (picked = 'preview-card')}>Follow</button>
+				</PreviewCard.Content>
+			</PreviewCard.Root>
 		{:else if floating === 'datepicker'}
 			<DatePicker.Root defaultValue="2026-02-10" onChange={(value) => (picked = String(value))}>
 				<DatePicker.Input aria-label="Date input">
@@ -209,9 +222,9 @@
 						<DateRangePicker.Segment part="end" {segment} />
 					{/snippet}
 				</DateRangePicker.Input>
-				<DateRangePicker.Trigger data-testid="floating-trigger"
-					>Open calendar</DateRangePicker.Trigger
-				>
+				<DateRangePicker.Trigger data-testid="floating-trigger">
+					Open calendar
+				</DateRangePicker.Trigger>
 				<DateRangePicker.Popover aria-label="Calendar">
 					<DateRangePicker.Calendar>
 						<DateRangePicker.Grid>

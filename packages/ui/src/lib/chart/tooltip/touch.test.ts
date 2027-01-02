@@ -23,7 +23,7 @@ describe('a finger on the chart', () => {
 		['near the dot', 56, 46, 'Target'],
 		['on the bar', 50, 80, 'Value']
 	])('finds the mark under it, not the one behind: %s', async (_, x, y, found) => {
-		render(TouchTest);
+		await render(TouchTest);
 		await tap(x, y);
 		expect(series()).toBe(found);
 		expect(document.querySelector('[data-testid="selected"]')!.textContent).toBe(found);
@@ -31,7 +31,7 @@ describe('a finger on the chart', () => {
 
 	it('selects the point of the tooltip, not the element that the browser gives', async () => {
 		// A browser can move the click of a tap to an element near the finger. Here that is the bar.
-		render(TouchTest);
+		await render(TouchTest);
 		const box = plot().getBoundingClientRect();
 		const at = (y: number) => ({ bubbles: true, clientX: box.left + 50, clientY: box.top + y });
 		const bar = document.querySelector('[data-point]')!;
@@ -49,13 +49,13 @@ describe('a finger on the chart', () => {
 	});
 
 	it('keeps the handler of the consumer for the finger that lifts', async () => {
-		render(TouchTest);
+		await render(TouchTest);
 		await tap(50, 50);
 		expect(document.querySelector('[data-testid="lifts"]')!.textContent).toBe('1');
 	});
 
 	it('finds the mark on top when the pointer is in two of them', async () => {
-		render(TouchTest, { second: 'bar' });
+		await render(TouchTest, { second: 'bar' });
 		await tap(50, 80);
 		expect(series()).toBe('Target');
 		await tap(50, 20);
@@ -63,7 +63,7 @@ describe('a finger on the chart', () => {
 	});
 
 	it('takes the nearest of two dots', async () => {
-		render(TouchTest);
+		await render(TouchTest);
 		await tap(148, 58);
 		expect(document.querySelector('[data-tooltip-key]')!.textContent).toContain('b');
 		expect(series()).toBe('Target');
@@ -73,19 +73,19 @@ describe('a finger on the chart', () => {
 		const { unmount } = await render(TouchTest);
 		expect(getComputedStyle(plot()).touchAction).toBe('pan-y pinch-zoom');
 		unmount();
-		render(TouchTest, { tooltip: false });
+		await render(TouchTest, { tooltip: false });
 		expect(getComputedStyle(plot()).touchAction).toBe('auto');
 	});
 
-	it('does not select the text of the chart', () => {
-		render(TouchTest);
+	it('does not select the text of the chart', async () => {
+		await render(TouchTest);
 		const style = getComputedStyle(plot());
 		// WebKit has the prefixed name only.
 		expect(style.userSelect ?? style.webkitUserSelect).toBe('none');
 	});
 
-	it('keeps the styles of the consumer', () => {
-		render(TouchTest, {
+	it('keeps the styles of the consumer', async () => {
+		await render(TouchTest, {
 			style: 'touch-action: auto; -webkit-user-select: text; user-select: text'
 		});
 		const style = getComputedStyle(plot());

@@ -5,7 +5,7 @@ import ComboBoxPopoverPropsTest from './combobox-popover-props-test.svelte';
 
 describe('ComboBox.Popover forwarded props', () => {
 	it('forwards placement to the underlying popover content', async () => {
-		const screen = render(ComboBoxPopoverPropsTest, {
+		const screen = await render(ComboBoxPopoverPropsTest, {
 			placement: 'top-start',
 			shouldFlip: false
 		});
@@ -22,7 +22,7 @@ describe('ComboBox.Popover forwarded props', () => {
 	it('renders the panel as a presentation container, not an unnamed dialog', async () => {
 		// axe `aria-dialog-name`: the popup of a combobox is its listbox; a `role="dialog"` with no
 		// name around it was a violation.
-		const screen = render(ComboBoxPopoverPropsTest, {});
+		const screen = await render(ComboBoxPopoverPropsTest, {});
 		await screen.getByRole('combobox').click();
 		await expect.element(screen.getByRole('listbox')).toBeVisible();
 
@@ -33,7 +33,7 @@ describe('ComboBox.Popover forwarded props', () => {
 	});
 
 	it('forwards shouldCloseOnEscape=false to keep the popover open', async () => {
-		const screen = render(ComboBoxPopoverPropsTest, { shouldCloseOnEscape: false });
+		const screen = await render(ComboBoxPopoverPropsTest, { shouldCloseOnEscape: false });
 		const input = screen.getByRole('combobox');
 
 		await input.click();

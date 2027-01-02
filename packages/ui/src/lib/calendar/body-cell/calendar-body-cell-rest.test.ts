@@ -9,9 +9,9 @@ const day = (date: string) =>
 // The pointer stays where the test before this one left it.
 beforeEach(() => userEvent.hover(document.body, { position: { x: 0, y: 0 } }));
 
-function renderRange() {
+async function renderRange() {
 	const onChange = vi.fn();
-	render(CalendarTest, {
+	await render(CalendarTest, {
 		selectionMode: 'range',
 		defaultValue: { start: '2026-05-10', end: '2026-05-12' },
 		onChange
@@ -20,7 +20,7 @@ function renderRange() {
 }
 
 it('ends a range on the day with the focus, although the pointer is on a different day', async () => {
-	const onChange = renderRange();
+	const onChange = await renderRange();
 	day('2026-05-12').focus();
 	await userEvent.keyboard('{Enter}{ArrowRight}{ArrowRight}');
 	await userEvent.hover(day('2026-05-05'));
@@ -31,7 +31,7 @@ it('ends a range on the day with the focus, although the pointer is on a differe
 
 // The new month comes under a pointer at rest.
 it('ends a range on the day with the focus after a key changes the month', async () => {
-	const onChange = renderRange();
+	const onChange = await renderRange();
 	await userEvent.hover(day('2026-05-20'));
 	await expect.poll(() => day('2026-05-20').getAttribute('data-hovered')).toBe('true');
 	day('2026-05-12').focus();
@@ -44,7 +44,7 @@ it('ends a range on the day with the focus after a key changes the month', async
 });
 
 it('gives the hover and the end of the range back to a pointer that moves', async () => {
-	renderRange();
+	await renderRange();
 	await userEvent.hover(day('2026-05-20'));
 	day('2026-05-12').focus();
 	await userEvent.keyboard('{Enter}{ArrowRight}');

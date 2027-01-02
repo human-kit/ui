@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import MentionTextareaTest from './mention-textarea-test.svelte';
+import { LINE_END } from '../../test-utils/keys.js';
 
 function textarea() {
 	return document.querySelector('textarea[data-mention-field]') as HTMLTextAreaElement;
@@ -13,14 +14,14 @@ function valueText() {
 
 describe('Mention.Textarea', () => {
 	it('makes a textarea with the plain text of the value', async () => {
-		render(MentionTextareaTest, { initial: 'Hi @[Ana](u1)\nbye' });
+		await render(MentionTextareaTest, { initial: 'Hi @[Ana](u1)\nbye' });
 		expect(textarea().value).toBe('Hi @Ana\nbye');
 		expect(textarea().getAttribute('aria-label')).toBe('Note');
 		expect(textarea().getAttribute('rows')).toBe('4');
 	});
 
 	it('finds a trigger at the start of a new line', async () => {
-		render(MentionTextareaTest);
+		await render(MentionTextareaTest);
 		await userEvent.click(textarea());
 		await userEvent.keyboard('first line{Enter}@b{Enter}');
 		expect(textarea().value).toBe('first line\n@Bruno ');
@@ -28,7 +29,7 @@ describe('Mention.Textarea', () => {
 	});
 
 	it('puts the space before a line break, and keeps the caret on the line of the token', async () => {
-		render(MentionTextareaTest, { initial: '\nnext' });
+		await render(MentionTextareaTest, { initial: '\nnext' });
 		await userEvent.click(textarea());
 		textarea().setSelectionRange(0, 0);
 		await userEvent.keyboard('@br{Enter}');
@@ -37,7 +38,7 @@ describe('Mention.Textarea', () => {
 	});
 
 	it('takes a new value from outside and keeps the caret at the end of the edit', async () => {
-		const screen = render(MentionTextareaTest, { initial: '@[Ana](u1)' });
+		const screen = await render(MentionTextareaTest, { initial: '@[Ana](u1)' });
 		await screen.getByRole('button', { name: 'Set value' }).click();
 		await expect.poll(() => textarea().value).toBe('#reset @Bruno');
 		// The new token is a token: an edit right after it keeps it.
@@ -63,7 +64,7 @@ describe('Mention.Textarea', () => {
 						? { trigger: '@', id: part.slice(1, -1), label: part.slice(1, -1).toUpperCase() }
 						: part
 				);
-		render(MentionTextareaTest, {
+		await render(MentionTextareaTest, {
 			initial: 'to <u1>',
 			serialize,
 			parse,
@@ -71,13 +72,13 @@ describe('Mention.Textarea', () => {
 		});
 		expect(textarea().value).toBe('to [U1]');
 		await userEvent.click(textarea());
-		await userEvent.keyboard('{End} @br{Enter}');
+		await userEvent.keyboard(`${LINE_END} @br{Enter}`);
 		await expect.poll(valueText).toBe('to <u1> <u2> ');
 	});
 
 	it('calls the oninput handler of the consumer', async () => {
 		const oninput = vi.fn();
-		render(MentionTextareaTest, { oninput });
+		await render(MentionTextareaTest, { oninput });
 		await userEvent.click(textarea());
 		await userEvent.keyboard('a');
 		expect(oninput).toHaveBeenCalledTimes(1);

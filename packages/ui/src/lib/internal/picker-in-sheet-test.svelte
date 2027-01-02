@@ -43,9 +43,9 @@
 {/snippet}
 
 {#snippet timePanel()}
-	<TimePicker.Popover positioning={false} role="group"
-		><TimePicker.Clock class="wheels" /></TimePicker.Popover
-	>
+	<TimePicker.Popover positioning={false} role="group">
+		<TimePicker.Clock class="wheels" />
+	</TimePicker.Popover>
 {/snippet}
 
 {#snippet sheet(content: import('svelte').Snippet)}

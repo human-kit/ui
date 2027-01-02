@@ -39,8 +39,10 @@
 	};
 
 	// The numbers are getters, not deriveds: a clamp is cheaper to redo than a derived to make.
-	class MeterState extends MeterPart implements MeterContext, PartRegistry {
-		declare readonly props: MeterRootProps & Record<string | symbol, unknown>;
+	class MeterState
+		extends MeterPart<MeterRootProps & Record<string | symbol, unknown>>
+		implements MeterContext, PartRegistry
+	{
 		readonly id: string;
 		readonly #locale: { readonly current: string | undefined } | undefined;
 		#labels = $state.raw<string[]>([]);

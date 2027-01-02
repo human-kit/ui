@@ -1,4 +1,4 @@
-import type { Action } from 'svelte/action';
+import type { Attachment } from 'svelte/attachments';
 
 /**
  * Drives the `.scroll-fade` mask (see theme.css): sets `--fade-top` /
@@ -10,7 +10,7 @@ import type { Action } from 'svelte/action';
  * collapses/expands, which changes the scrollable height without a scroll
  * event). A 1px epsilon absorbs sub-pixel rounding at the extremes.
  */
-export const scrollFade: Action = (node) => {
+export const scrollFade: Attachment<HTMLElement> = (node) => {
 	const update = () => {
 		const { scrollTop, scrollHeight, clientHeight } = node;
 		const max = scrollHeight - clientHeight;
@@ -34,11 +34,9 @@ export const scrollFade: Action = (node) => {
 		attributeFilter: ['hidden', 'style', 'data-open']
 	});
 
-	return {
-		destroy() {
-			node.removeEventListener('scroll', update);
-			resizeObserver.disconnect();
-			mutationObserver.disconnect();
-		}
+	return () => {
+		node.removeEventListener('scroll', update);
+		resizeObserver.disconnect();
+		mutationObserver.disconnect();
 	};
 };

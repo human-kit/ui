@@ -12,7 +12,7 @@ describe('DatePicker.Popover', () => {
 	});
 
 	it('hangs from the start edge of the input, not from the trigger', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const group = document.querySelector<HTMLElement>('[role="group"]')!;
 		const trigger = document.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
 		// Space on the left, so the page edge does not move the panel.
@@ -25,24 +25,24 @@ describe('DatePicker.Popover', () => {
 	});
 
 	it('is hidden by default', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		expect(document.querySelector('[role="dialog"]')).toBeNull();
 	});
 
 	it('respects defaultOpen from root', async () => {
-		render(DatePickerTest, { defaultOpen: true });
+		await render(DatePickerTest, { defaultOpen: true });
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 	});
 
 	it('renders as modal dialog', async () => {
-		render(DatePickerTest, { defaultOpen: true });
+		await render(DatePickerTest, { defaultOpen: true });
 		await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).toBeTruthy();
 		const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
 		expect(dialog?.getAttribute('aria-modal')).toBe('true');
 	});
 
 	it('supports dialog accessible name', async () => {
-		const screen = render(DatePickerTest, {
+		const screen = await render(DatePickerTest, {
 			defaultOpen: true,
 			popoverAriaLabel: 'Date picker calendar'
 		});
@@ -52,7 +52,7 @@ describe('DatePicker.Popover', () => {
 	});
 
 	it('focuses the selected calendar cell when opened from the trigger with keyboard', async () => {
-		const screen = render(DatePickerTest, { defaultValue: '2026-02-10' });
+		const screen = await render(DatePickerTest, { defaultValue: '2026-02-10' });
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		trigger.element()?.focus();
@@ -66,7 +66,7 @@ describe('DatePicker.Popover', () => {
 	});
 
 	it('clears the calendar cell focus state when tabbing to another popover control', async () => {
-		const screen = render(DatePickerTest, { defaultValue: '2026-02-10' });
+		const screen = await render(DatePickerTest, { defaultValue: '2026-02-10' });
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		trigger.element()?.focus();
@@ -86,7 +86,7 @@ describe('DatePicker.Popover', () => {
 	});
 
 	it('composes external onmousedown without losing internal pointer modality handling', async () => {
-		const screen = render(DatePickerPopoverHandlerTest);
+		const screen = await render(DatePickerPopoverHandlerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -110,7 +110,7 @@ describe('DatePicker.Popover', () => {
 	});
 
 	it('composes external onkeydowncapture without losing keyboard modality handling', async () => {
-		const screen = render(DatePickerPopoverHandlerTest);
+		const screen = await render(DatePickerPopoverHandlerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -138,7 +138,7 @@ describe('DatePicker.Popover', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			render(DatePickerPopoverUnsafePropsTest);
+			await render(DatePickerPopoverUnsafePropsTest);
 			await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).toBeTruthy();
 			const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
 

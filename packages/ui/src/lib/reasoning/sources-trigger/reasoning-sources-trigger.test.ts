@@ -9,7 +9,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 
 describe('Reasoning.SourcesTrigger', () => {
 	it('is a disclosure button that toggles with Enter and Space', async () => {
-		render(ReasoningTest, { sources: [{ title: 'Page', url: 'https://example.com' }] });
+		await render(ReasoningTest, { sources: [{ title: 'Page', url: 'https://example.com' }] });
 		const trigger = byTestId<HTMLButtonElement>('sources-trigger')!;
 		expect(trigger.getAttribute('data-reasoning-sources-trigger')).toBe('true');
 		expect(trigger.getAttribute('aria-controls')).toBe(byTestId('sources-content')?.id);

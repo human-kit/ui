@@ -24,7 +24,7 @@ function isInView(text: string) {
 }
 
 async function setup(props: Record<string, unknown> = {}) {
-	render(AutocompleteVirtualizedTest, props);
+	await render(AutocompleteVirtualizedTest, props);
 	await expect.poll(() => options().length).toBeGreaterThan(0);
 	await userEvent.click(input());
 }
@@ -108,6 +108,26 @@ describe('Autocomplete (virtualized)', () => {
 		await expect.poll(activeText).toBe('Embryo 0001');
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(activeText).toBe('Embryo 0004');
+	});
+
+	it('does not take with Enter a highlighted row that became disabled', async () => {
+		const screen = await render(AutocompleteVirtualizedTest);
+		await expect.poll(() => options().length).toBeGreaterThan(0);
+		await userEvent.click(input());
+		const selected = () => document.querySelector('[data-testid="selected"]')!.textContent;
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(activeText).toBe('Embryo 0002');
+		await screen.rerender({ disabledIds: ['E-0002'] });
+		await expect.poll(() => options()[1]).toHaveAttribute('aria-disabled', 'true');
+
+		await userEvent.keyboard('{Enter}');
+		expect(selected()).toBe('');
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(activeText).toBe('Embryo 0003');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(selected).toBe('E-0003');
 	});
 
 	it('shows the empty state and goes back to the top on a new search', async () => {

@@ -39,7 +39,7 @@ function touch(element: HTMLElement) {
 /** Opens the root menu and each submenu, and gives the log of what happens after that. */
 async function openAll(options: NestedSelectOptions) {
 	const log: string[] = [];
-	render(MenuNestedSelectTest, {
+	await render(MenuNestedSelectTest, {
 		options: {
 			...options,
 			onAction: () => log.push('action'),

@@ -4,7 +4,7 @@ import TableTest from '../root/table-test.svelte';
 
 describe('Table.Footer', () => {
 	it('renders footer summary content', async () => {
-		render(TableTest);
+		await render(TableTest);
 		expect(document.querySelector('tfoot')?.textContent).toContain('3 users');
 	});
 });

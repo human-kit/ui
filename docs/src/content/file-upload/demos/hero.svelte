@@ -32,9 +32,9 @@
 {#snippet fileName(name: string)}
 	<!-- A long name is cut in the middle: the end and the extension stay. -->
 	<span class="inline-flex max-w-full align-bottom whitespace-pre" dir="auto" title={name}>
-		<span class="overflow-hidden text-ellipsis">{name.slice(0, -8)}</span><span class="shrink-0"
-			>{name.slice(-8)}</span
-		>
+		<span class="overflow-hidden text-ellipsis">{name.slice(0, -8)}</span><span class="shrink-0">
+			{name.slice(-8)}
+		</span>
 	</span>
 {/snippet}
 
@@ -51,9 +51,9 @@
 		class="flex w-full flex-col items-center gap-1 border border-dashed border-neutral-400 px-4 py-8 text-center text-sm text-neutral-900 outline-none transition-[background-color,border-color] duration-100 data-pressed:bg-neutral-100 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-drop-target:border-solid data-drop-target:bg-neutral-100 dark:border-neutral-600 dark:text-white dark:focus-visible:outline-white dark:data-pressed:bg-neutral-800 dark:data-drop-target:bg-neutral-800"
 	>
 		{#snippet children({ dragging })}
-			<span class="font-medium"
-				>{dragging ? 'Drop the files' : 'Choose files, or drop them here'}</span
-			>
+			<span class="font-medium">
+				{dragging ? 'Drop the files' : 'Choose files, or drop them here'}
+			</span>
 			<span class="text-xs text-neutral-600 dark:text-neutral-400">
 				Images and PDF files, 5 files of 5 MB at most
 			</span>

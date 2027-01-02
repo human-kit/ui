@@ -10,7 +10,7 @@ beforeEach(async () => {
 
 describe('Kanban.CardHandle', () => {
 	it('is the only part of the card that starts a drag', async () => {
-		const screen = render(KanbanTest, { withHandles: true });
+		const screen = await render(KanbanTest, { withHandles: true });
 
 		const handle = screen.getByRole('button', { name: 'Move Alpha' }).element();
 		expect(handle).toBe(byTestId('handle-a'));

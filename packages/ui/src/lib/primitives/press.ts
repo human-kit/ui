@@ -2,8 +2,12 @@
  * The press of a pointer or of a key, shared by every part that a person presses: when it ends,
  * and what a finger must not do to the control while it is down.
  *
- * Everything here starts at the press and goes with it. A part that nobody presses pays nothing.
+ * What follows a press starts at the press and goes with it. Only the rule of `addTouchRule` is
+ * in the page before: it goes in as the code of the first control loads.
  */
+
+import { on } from 'svelte/events';
+import { browser } from '../internal/environment.js';
 
 // On the control from the touch until a moment after it, for the rule of `holdTouchRule`. It
 // is also the id of the style element with that rule.
@@ -18,47 +22,56 @@ const TOUCH_RULE_LINGER_MS = 500;
 const KEEPS_LONG_PRESS = 'a[href],input,textarea,select';
 
 /**
- * Stops the long press and the double tap of a touch on the control.
+ * Adds the rule that stops the long press and the double tap of a touch on a control, one time, to
+ * the document or the shadow root.
  *
  * A long press selects the label or opens the callout of iOS, and two quick taps zoom the page.
  * One rule stops all three. It is in the weakest cascade layer, so any rule of the consumer wins,
  * a utility class in a layer included. An inline style would beat the classes. A control is as
  * selectable as before for a mouse.
  *
+ * A new style sheet can make the browser restyle the full page, which the first tap of a large
+ * page must not wait for. Thus the rule of the document goes in before the first press: see
+ * `followPress`. A shadow root or a second document gets it at its first touch.
+ *
  * The weakest layer is a new one in the first layer of the page, and it can go last in the head.
  * A new first layer is as weak. But a layer in front of the others makes Chrome register each
  * `@property` and each font again, and then restyle and lay out the full page at the first touch.
  */
+function addTouchRule(root: Document | ShadowRoot) {
+	// The root of an element that is not in the page has no such function.
+	if (root.getElementById?.(TOUCH_PRESS)) return;
+
+	const style = document.createElement('style');
+	let layer = '@layer hk';
+	let add: 'append' | 'prepend' = 'append';
+	style.id = TOUCH_PRESS;
+	// A strict policy of the page lets the style in with the nonce of the page.
+	style.nonce = document.querySelector<HTMLElement>('[nonce]')?.nonce ?? '';
+	try {
+		[...root.styleSheets].some((sheet) =>
+			[...sheet.cssRules].some(
+				(rule) =>
+					// Most rules of a page are style rules (1), and their text is slow to get.
+					rule.type !== 1 &&
+					rule.cssText.includes('layer') &&
+					(layer = rule.cssText.match(/^@layer [\w.-]+/)![0])
+			)
+		);
+	} catch {
+		// The first layer is not known: it has no name, it is in a condition or an import, or a
+		// sheet of another origin comes before it.
+		add = 'prepend';
+	}
+	style.textContent = `${layer}.hk{[${TOUCH_PRESS}]{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}}`;
+	((root as Document).head ?? root)[add](style);
+}
+
+/** Puts the control under the rule of `addTouchRule`, for the press of a finger. */
 function holdTouchRule(element: Element, target: HTMLElement, id: string) {
 	if (target.isContentEditable || target.closest(KEEPS_LONG_PRESS)) return;
 
-	const root = element.getRootNode() as Document | ShadowRoot;
-	// The root of an element that is not in the page has no such function.
-	if (!root.getElementById?.(TOUCH_PRESS)) {
-		const style = document.createElement('style');
-		let layer = '@layer hk';
-		let add: 'append' | 'prepend' = 'append';
-		style.id = TOUCH_PRESS;
-		// A strict policy of the page lets the style in with the nonce of the page.
-		style.nonce = document.querySelector<HTMLElement>('[nonce]')?.nonce ?? '';
-		try {
-			[...root.styleSheets].some((sheet) =>
-				[...sheet.cssRules].some(
-					(rule) =>
-						// Most rules of a page are style rules (1), and their text is slow to get.
-						rule.type !== 1 &&
-						rule.cssText.includes('layer') &&
-						(layer = rule.cssText.match(/^@layer [\w.-]+/)![0])
-				)
-			);
-		} catch {
-			// The first layer is not known: it has no name, it is in a condition or an import, or a
-			// sheet of another origin comes before it.
-			add = 'prepend';
-		}
-		style.textContent = `${layer}.hk{[${TOUCH_PRESS}]{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}}`;
-		((root as Document).head ?? root)[add](style);
-	}
+	addTouchRule(element.getRootNode() as Document | ShadowRoot);
 	element.setAttribute(TOUCH_PRESS, id);
 }
 
@@ -120,8 +133,18 @@ export function trackPress(
 	}
 }
 
-/** `trackPress` for a control: a long press does not select its label, and no double tap zooms. */
-export const followPress: Follow = (event, end) => trackPress(event, end, holdTouchRule);
+function createFollowPress(): Follow {
+	if (browser) addTouchRule(document);
+	return (event, end) => trackPress(event, end, holdTouchRule);
+}
+
+/**
+ * `trackPress` for a control: a long press does not select its label, and no double tap zooms.
+ *
+ * The rule goes in the page as this loads. The annotation lets a bundler drop it, and the rule
+ * with it, from an app with no such control.
+ */
+export const followPress: Follow = /* @__PURE__ */ createFollowPress();
 
 /** Whether the key presses a button: `Enter` or the space bar. */
 export function isPressKey(event: KeyboardEvent): boolean {
@@ -141,7 +164,9 @@ export function followKeyPress(event: KeyboardEvent, end: () => void) {
 		end();
 	};
 	window.addEventListener('keyup', handle, options);
-	event.currentTarget!.addEventListener('blur', handle, options);
+	// `on`: Chromium sends `blur` while Svelte takes the focused element out, and `end` changes
+	// state.
+	on(event.currentTarget!, 'blur', handle, options);
 }
 
 /**
@@ -179,9 +204,13 @@ export function showPress(event: Event, follow: Follow, shown = event.currentTar
 	});
 }
 
-/** An action that gives a `<button>` or a link its `data-pressed`. See `showPress`. */
-export function pressable(element: HTMLElement, follow: Follow) {
+/**
+ * Gives a `<button>` or a link its `data-pressed` (see `showPress`), and returns the element. It is
+ * for the setter of a `bind:this`, which costs no effect: `(node) => (element = pressable(node, …))`.
+ */
+export function pressable<Node extends HTMLElement>(element: Node | null, follow: Follow) {
 	const handle = (event: Event) => showPress(event, follow);
-	element.addEventListener('pointerdown', handle);
-	element.addEventListener('keydown', handle);
+	element?.addEventListener('pointerdown', handle);
+	element?.addEventListener('keydown', handle);
+	return element;
 }

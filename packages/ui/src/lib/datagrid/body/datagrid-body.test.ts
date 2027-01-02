@@ -6,12 +6,12 @@ import DataGridBodyRecycleTest from './datagrid-body-recycle-test.svelte';
 
 describe('DataGrid.Body', () => {
 	it('marks the body as empty when there are no rows', async () => {
-		render(DataGridTest, { rows: [] });
+		await render(DataGridTest, { rows: [] });
 		expect(document.querySelector('[data-datagrid-body][data-empty]')).toBeTruthy();
 	});
 
 	it('supports item-driven virtualization with typed items and a fixed default overscan', async () => {
-		render(DataGridBodyItemsTest);
+		await render(DataGridBodyItemsTest);
 
 		await expect
 			.poll(() => document.querySelector('[role="grid"]')?.getAttribute('aria-rowcount'))
@@ -31,7 +31,7 @@ describe('DataGrid.Body', () => {
 	});
 
 	it('keeps aria-rowindex aligned with the logical row index while virtualizing', async () => {
-		render(DataGridBodyItemsTest);
+		await render(DataGridBodyItemsTest);
 
 		// Header rows are numbered first (1-based), body rows continue after them.
 		await expect
@@ -83,7 +83,7 @@ describe('DataGrid.Body', () => {
 		}
 
 		it('gives the row of an item that left to an item that enters', async () => {
-			render(DataGridBodyRecycleTest);
+			await render(DataGridBodyRecycleTest);
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			const firstRow = document.querySelector(
@@ -100,7 +100,7 @@ describe('DataGrid.Body', () => {
 		});
 
 		it('keeps the content and the row index of each row in line with its item', async () => {
-			render(DataGridBodyRecycleTest);
+			await render(DataGridBodyRecycleTest);
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			scrollTo(100);
@@ -115,7 +115,7 @@ describe('DataGrid.Body', () => {
 		});
 
 		it('builds no new row while it scrolls by small steps', async () => {
-			render(DataGridBodyRecycleTest);
+			await render(DataGridBodyRecycleTest);
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			const rows = new Set(
@@ -141,7 +141,7 @@ describe('DataGrid.Body', () => {
 		});
 
 		it('builds a new row for every item that enters when recycle is off', async () => {
-			render(DataGridBodyRecycleTest, { recycle: false });
+			await render(DataGridBodyRecycleTest, { recycle: false });
 			await expect.poll(() => itemIds().includes('row-001')).toBe(true);
 
 			const firstRow = document.querySelector(

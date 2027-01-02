@@ -34,14 +34,14 @@ function getDayButton(date: string) {
 
 describe('Calendar.BodyCell', () => {
 	it('marks defaultValue date as selected', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		await expect
 			.poll(() => document.querySelector('[role="button"][data-date="2026-02-10"][data-selected]'))
 			.toBeTruthy();
 	});
 
 	it('updates selected date on click', async () => {
-		render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const nextDate = getDayButton('2026-02-12');
 
 		await nextDate.click();
@@ -52,7 +52,7 @@ describe('Calendar.BodyCell', () => {
 	});
 
 	it('disables unavailable dates', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			isDateUnavailable: (date: string) => date === '2026-02-15'
 		});
@@ -65,7 +65,7 @@ describe('Calendar.BodyCell', () => {
 
 	it('marks today with aria-current=date', async () => {
 		const today = formatCalendarDate(getTodayUtcDate());
-		render(CalendarRootTest, { defaultValue: today });
+		await render(CalendarRootTest, { defaultValue: today });
 		const todayCell = document.querySelector(`[role="gridcell"][data-date="${today}"]`);
 
 		expect(todayCell).toBeTruthy();
@@ -75,7 +75,7 @@ describe('Calendar.BodyCell', () => {
 	// INVERTED: disabled/readonly calendars must still SHOW their selection
 	// (aria-selected/data-selected); only mutation is blocked.
 	it('keeps exposing selected state when calendar is disabled', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			disabled: true
 		});
@@ -88,7 +88,7 @@ describe('Calendar.BodyCell', () => {
 	});
 
 	it('keeps exposing selected state when calendar is read-only', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			readonly: true
 		});
@@ -101,7 +101,7 @@ describe('Calendar.BodyCell', () => {
 	});
 
 	it('does not change the selection on click when calendar is read-only', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			readonly: true
 		});
@@ -118,7 +118,7 @@ describe('Calendar.BodyCell', () => {
 	});
 
 	it('does not focus a day cell on click when calendar is disabled', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			defaultValue: '2026-02-10',
 			disabled: true
 		});
@@ -132,7 +132,7 @@ describe('Calendar.BodyCell', () => {
 	});
 
 	it('shows range preview flags while hovering before range confirmation', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-10' }
 		});
@@ -156,7 +156,7 @@ describe('Calendar.BodyCell', () => {
 	// INVERTED: mouseleave must clear the hover preview (it used to freeze the
 	// last valid preview, letting Enter commit against a stale hover).
 	it('clears the hover preview on mouseleave and ignores unreachable hover targets', async () => {
-		render(CalendarRootTest, {
+		await render(CalendarRootTest, {
 			selectionMode: 'range',
 			defaultValue: { start: '2026-02-02' },
 			isDateUnavailable: (date: string) => date === '2026-02-07'
@@ -188,7 +188,7 @@ describe('Calendar.BodyCell', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(CalendarRootTest);
+		await render(CalendarRootTest);
 		const cell = document.querySelector<HTMLElement>('[role="gridcell"][data-date]')!;
 
 		await userEvent.click(cell);

@@ -8,7 +8,7 @@ import ComboBoxItemActionTest from './combobox-item-action-test.svelte';
 describe('ComboBox.Item', () => {
 	describe('Accessibility', () => {
 		it('has role="option"', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -21,7 +21,7 @@ describe('ComboBox.Item', () => {
 		});
 
 		it('has unique id for each item', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -38,7 +38,7 @@ describe('ComboBox.Item', () => {
 
 	describe('Selection state', () => {
 		it('has aria-selected attribute', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -54,7 +54,7 @@ describe('ComboBox.Item', () => {
 		});
 
 		it('updates aria-selected when selected', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate to first item
@@ -77,7 +77,7 @@ describe('ComboBox.Item', () => {
 		});
 
 		it('has data-selected attribute when selected', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate to first item
@@ -100,7 +100,7 @@ describe('ComboBox.Item', () => {
 
 	describe('Virtual Focus', () => {
 		it('has data-focused when virtually focused', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate
@@ -114,7 +114,7 @@ describe('ComboBox.Item', () => {
 		});
 
 		it('moves focus when navigating with keyboard', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open and navigate
@@ -139,7 +139,7 @@ describe('ComboBox.Item', () => {
 
 	describe('Interaction', () => {
 		it('selects item on click', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			// Open the popover
@@ -162,7 +162,7 @@ describe('ComboBox.Item', () => {
 		});
 
 		it('moves virtual focus to the hovered option and clears focus-visible from the previous one', async () => {
-			const screen = render(ComboBoxTest);
+			const screen = await render(ComboBoxTest);
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -188,7 +188,7 @@ describe('ComboBox.Item', () => {
 		});
 
 		it('does not scroll hovered options into view', async () => {
-			const screen = render(ComboBoxScrollableListTest);
+			const screen = await render(ComboBoxScrollableListTest);
 			const input = screen.getByRole('combobox');
 			const scrollIntoViewSpy = vi
 				.spyOn(HTMLElement.prototype, 'scrollIntoView')
@@ -216,7 +216,7 @@ describe('ComboBox.Item', () => {
 		it('runs item action on click without selecting', async () => {
 			const onAction = vi.fn();
 			const onValueChange = vi.fn();
-			const screen = render(ComboBoxItemActionTest, { onAction, onValueChange });
+			const screen = await render(ComboBoxItemActionTest, { onAction, onValueChange });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -239,7 +239,7 @@ describe('ComboBox.Item', () => {
 		it('runs item action on Enter without selecting and keeps input focus', async () => {
 			const onAction = vi.fn();
 			const onValueChange = vi.fn();
-			const screen = render(ComboBoxItemActionTest, { onAction, onValueChange });
+			const screen = await render(ComboBoxItemActionTest, { onAction, onValueChange });
 			const input = screen.getByRole('combobox');
 
 			await input.click();
@@ -261,7 +261,7 @@ describe('ComboBox.Item', () => {
 
 		it('keeps the popover open when closeOnAction is false', async () => {
 			const onAction = vi.fn();
-			const screen = render(ComboBoxItemActionTest, {
+			const screen = await render(ComboBoxItemActionTest, {
 				onAction,
 				closeOnAction: false
 			});
@@ -283,7 +283,7 @@ describe('ComboBox.Item', () => {
 
 		it('keeps action items visible when root filterActionItems is false', async () => {
 			const onAction = vi.fn();
-			const screen = render(ComboBoxItemActionTest, {
+			const screen = await render(ComboBoxItemActionTest, {
 				onAction,
 				alwaysRenderAction: true,
 				actionTextValue: 'Create contact',
@@ -308,7 +308,7 @@ describe('ComboBox.Item', () => {
 
 		it('does not run item action when the item is disabled', async () => {
 			const onAction = vi.fn();
-			const screen = render(ComboBoxItemActionTest, {
+			const screen = await render(ComboBoxItemActionTest, {
 				onAction,
 				disabledAction: true
 			});

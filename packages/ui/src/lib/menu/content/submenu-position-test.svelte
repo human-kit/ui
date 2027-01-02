@@ -58,8 +58,9 @@
 			>
 				{#if first === 'separator'}<Menu.Separator class="position-line" />{/if}
 				<Menu.Group>
-					{#if first === 'label'}<Menu.GroupLabel class="position-row">Send to</Menu.GroupLabel
-						>{/if}
+					{#if first === 'label'}<Menu.GroupLabel class="position-row">
+							Send to
+						</Menu.GroupLabel>{/if}
 					{#each { length: items }, index (index)}
 						<Menu.Item class="position-row">Person {index}</Menu.Item>
 					{/each}

@@ -4,6 +4,11 @@ import { untrack } from 'svelte';
  * Registers a part with its root during setup, and again each time the key changes. The
  * unregister runs on destroy. Call it during component setup.
  *
+ * The effect runs again for each change of what `key` reads, also when the key stays equal. A
+ * prop from a spread changes with each new object. Thus, where a second registration has an
+ * effect on the root, give a `$derived` value as the key. The helper has no `$derived` of its
+ * own, because each part of a page of fields pays for it.
+ *
  * `$effect(() => register(key))` does the same, but its first run writes the state of the root
  * while the page mounts: a state write in an effect of the mount flush makes each later effect
  * of that flush copy the earlier writes, and a page of fields paid that once per label. Here the

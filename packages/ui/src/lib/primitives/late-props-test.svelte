@@ -40,9 +40,9 @@
 <div id="accordion">
 	<Accordion.Root defaultValue={['one']} {...extra}>
 		<Accordion.Item value="one" {...extra}>
-			<Accordion.Header {level} {...extra}
-				><Accordion.Trigger {...extra}>One</Accordion.Trigger></Accordion.Header
-			>
+			<Accordion.Header {level} {...extra}>
+				<Accordion.Trigger {...extra}>One</Accordion.Trigger>
+			</Accordion.Header>
 			<Accordion.Panel {...extra}>One panel</Accordion.Panel>
 		</Accordion.Item>
 	</Accordion.Root>

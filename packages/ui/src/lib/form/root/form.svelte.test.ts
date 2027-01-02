@@ -31,9 +31,9 @@ const form = () => element('form') as HTMLFormElement;
 const press = (name: string) => userEvent.click(page.getByRole('button', { name, exact: true }));
 
 type Props = Omit<FormRootProps, 'children'> & Record<string, unknown>;
-function setup(props: Props = {}) {
+async function setup(props: Props = {}) {
 	const onSubmit = vi.fn();
-	const screen = render(FormTest, { onSubmit, ...props } as never);
+	const screen = await render(FormTest, { onSubmit, ...props } as never);
 	return { onSubmit, screen };
 }
 
@@ -46,7 +46,7 @@ async function fill() {
 
 describe('Form, submit', () => {
 	it('shows an error in each field, and moves the focus to the first one', async () => {
-		const { onSubmit, screen } = setup();
+		const { onSubmit, screen } = await setup();
 		expect(text('email-error')).toBe('');
 		await press('Save');
 		expect(onSubmit).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe('Form, submit', () => {
 
 	it('does not let the other submit handlers run with an error', async () => {
 		const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-		setup({ onsubmit, onSubmit: undefined });
+		await setup({ onsubmit, onSubmit: undefined });
 		await press('Save');
 		expect(onsubmit).not.toHaveBeenCalled();
 		await fill();
@@ -69,7 +69,7 @@ describe('Form, submit', () => {
 	});
 
 	it('gives the values when they are valid', async () => {
-		const { onSubmit } = setup();
+		const { onSubmit } = await setup();
 		await fill();
 		await userEvent.fill(input('seats'), '4');
 		await press('Save');
@@ -87,7 +87,7 @@ describe('Form, submit', () => {
 	});
 
 	it('goes to the next field with an error when the first one is good', async () => {
-		setup();
+		await setup();
 		await userEvent.fill(input('email'), 'ada@example.com');
 		await userEvent.keyboard('{Enter}');
 		expect(document.activeElement).toBe(element('plan-trigger'));
@@ -95,7 +95,7 @@ describe('Form, submit', () => {
 	});
 
 	it('gives the message of the constraint in the language of the page', async () => {
-		setup({ locale: 'es' });
+		await setup({ locale: 'es' });
 		await userEvent.fill(input('email'), 'ada');
 		await userEvent.fill(input('seats'), '1');
 		await press('Save');
@@ -105,14 +105,14 @@ describe('Form, submit', () => {
 	});
 
 	it('skips the validation for a formnovalidate button', async () => {
-		const { onSubmit } = setup();
+		const { onSubmit } = await setup();
 		await press('Draft');
 		expect(onSubmit).toHaveBeenCalledOnce();
 		expect(text('email-error')).toBe('');
 	});
 
 	it('lets the browser show the error of a control in no field', async () => {
-		const { onSubmit } = setup({ outside: true });
+		const { onSubmit } = await setup({ outside: true });
 		await fill();
 		await press('Save');
 		expect(onSubmit).not.toHaveBeenCalled();
@@ -122,7 +122,7 @@ describe('Form, submit', () => {
 
 describe('Form, when it validates', () => {
 	it('validates on each change after the first error', async () => {
-		setup();
+		await setup();
 		await press('Save');
 		await userEvent.type(input('email'), 'ada');
 		expect(text('email-error')).toBe('Enter a valid email address.');
@@ -137,7 +137,7 @@ describe('Form, when it validates', () => {
 	});
 
 	it('validates when the user leaves a field that changed', async () => {
-		setup({ validateOn: 'blur' });
+		await setup({ validateOn: 'blur' });
 		input('email').focus();
 		await userEvent.tab();
 		await new Promise((resolve) => setTimeout(resolve, 20));
@@ -151,7 +151,7 @@ describe('Form, when it validates', () => {
 
 	it('keeps the click of a button that takes the focus from a field with an error', async () => {
 		const clicked = vi.fn();
-		setup({ validateOn: 'blur', onreset: (event: Event) => event.preventDefault() });
+		await setup({ validateOn: 'blur', onreset: (event: Event) => event.preventDefault() });
 		await userEvent.type(input('email'), 'ada');
 		const reset = page.getByRole('button', { name: 'Reset' }).element() as HTMLElement;
 		reset.addEventListener('click', clicked);
@@ -162,7 +162,7 @@ describe('Form, when it validates', () => {
 	});
 
 	it('validates on each change from the start', async () => {
-		setup({ validateOn: 'change' });
+		await setup({ validateOn: 'change' });
 		await userEvent.type(input('email'), 'a');
 		expect(text('email-error')).toBe('Enter a valid email address.');
 		expect(text('plan-error')).toBe('');
@@ -178,7 +178,7 @@ describe('Form, schema', () => {
 			{ message: 'No stock', path: ['warehouse'] },
 			{ message: 'Closed' }
 		]);
-		setup({ schema, rows: ['a', 'b'] });
+		await setup({ schema, rows: ['a', 'b'] });
 		await fill();
 		await press('Save');
 		expect(text('email-error')).toBe('Taken');
@@ -189,7 +189,7 @@ describe('Form, schema', () => {
 	});
 
 	it('gives the output of the schema to onSubmit', async () => {
-		const { onSubmit } = setup({ schema: schemaOf(() => []) });
+		const { onSubmit } = await setup({ schema: schemaOf(() => []) });
 		await fill();
 		await press('Save');
 		expect(onSubmit.mock.calls[0][0].values.parsed).toBe(true);
@@ -198,7 +198,7 @@ describe('Form, schema', () => {
 	it('validates the typed values of the consumer', async () => {
 		const seen: unknown[] = [];
 		const schema = schemaOf((value) => (seen.push(value), []));
-		setup({ schema, values: { seats: 3 } });
+		await setup({ schema, values: { seats: 3 } });
 		await fill();
 		await press('Save');
 		expect(seen).toEqual([{ seats: 3 }]);
@@ -207,7 +207,7 @@ describe('Form, schema', () => {
 	it('waits for an asynchronous schema, then submits one time with the same button', async () => {
 		let release!: (issues: Issue[]) => void;
 		const schema = schemaOf(() => new Promise((resolve) => (release = resolve)));
-		const { onSubmit } = setup({ schema });
+		const { onSubmit } = await setup({ schema });
 		await fill();
 		await press('Save');
 		expect(text('state')).toBe('validating');
@@ -222,7 +222,7 @@ describe('Form, schema', () => {
 	it('validates again a value that changed during an asynchronous validation', async () => {
 		const releases: ((issues: Issue[]) => void)[] = [];
 		const schema = schemaOf(() => new Promise((resolve) => releases.push(resolve)));
-		const { onSubmit } = setup({ schema, revalidateOn: 'submit' });
+		const { onSubmit } = await setup({ schema, revalidateOn: 'submit' });
 		await fill();
 		await press('Save');
 		await userEvent.type(input('email'), 'x');
@@ -241,7 +241,7 @@ describe('Form, validate function of a field', () => {
 			[];
 		const validateEmail = (value: unknown, signal: AbortSignal) =>
 			new Promise<string | null>((answer) => calls.push({ value, signal, answer }));
-		setup({ validateEmail, validateOn: 'change' });
+		await setup({ validateEmail, validateOn: 'change' });
 		await userEvent.fill(input('email'), 'a@b.co');
 		await userEvent.fill(input('email'), 'c@d.co');
 		expect(calls.map((call) => call.value)).toEqual(['a@b.co', 'c@d.co']);
@@ -256,7 +256,7 @@ describe('Form, validate function of a field', () => {
 
 describe('Form, errors of a server', () => {
 	it('shows them, moves the focus after a submit, and removes one when its value changes', async () => {
-		const { screen } = setup({
+		const { screen } = await setup({
 			onSubmit: async () => ({ email: 'Taken', '': 'Try later', 'items[0].sku': ['Gone', 'Bad'] }),
 			rows: ['a']
 		});
@@ -273,7 +273,7 @@ describe('Form, errors of a server', () => {
 	});
 
 	it('follows the errors prop', async () => {
-		const { screen } = setup({ errors: { email: 'Taken' } });
+		const { screen } = await setup({ errors: { email: 'Taken' } });
 		expect(text('email-error')).toBe('Taken');
 		// No submit: the focus stays.
 		expect(document.activeElement).toBe(document.body);
@@ -285,7 +285,7 @@ describe('Form, errors of a server', () => {
 	});
 
 	it('keeps the error with its row when the rows move', async () => {
-		const { screen } = setup({ errors: { 'items[1].sku': 'Gone' }, rows: ['a', 'b', 'c'] });
+		const { screen } = await setup({ errors: { 'items[1].sku': 'Gone' }, rows: ['a', 'b', 'c'] });
 		expect(text('row-b-error')).toBe('Gone');
 		await screen.rerender({ rows: ['b', 'c'] });
 		expect(text('row-b-error')).toBe('Gone');
@@ -294,7 +294,7 @@ describe('Form, errors of a server', () => {
 	});
 
 	it('shows the error that the consumer holds before the others', async () => {
-		const { screen } = setup({ emailError: 'From the app' });
+		const { screen } = await setup({ emailError: 'From the app' });
 		await press('Save');
 		expect(text('email-error')).toBe('From the app');
 		await screen.rerender({ emailError: undefined });
@@ -306,7 +306,7 @@ describe('Form, submitting', () => {
 	it('stays in the submitting state for the promise, and blocks a second submit', async () => {
 		let release!: () => void;
 		const onSubmit = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
-		setup({ onSubmit });
+		await setup({ onSubmit });
 		await fill();
 		await press('Save');
 		expect(text('state')).toBe('submitting');
@@ -331,7 +331,7 @@ describe('Form, submitting', () => {
 			});
 			return { destroy };
 		};
-		const { screen } = setup({ enhance, onSubmit: undefined });
+		const { screen } = await setup({ enhance, onSubmit: undefined });
 		await press('Save');
 		expect(answer).toBeUndefined();
 		await fill();
@@ -350,7 +350,7 @@ describe('Form, submitting', () => {
 
 describe('Form, reset', () => {
 	it('puts back the values and removes the errors', async () => {
-		const { onSubmit } = setup();
+		const { onSubmit } = await setup();
 		await fill();
 		await userEvent.fill(input('seats'), '1');
 		await press('Save');
@@ -376,7 +376,7 @@ describe('Form, rows', () => {
 			errors.push(event.message);
 		};
 		window.addEventListener('error', onError);
-		render(FormRowsTest);
+		await render(FormRowsTest);
 		const row = page.getByTestId('row').first().element();
 		const button = page.getByRole('button', { name: 'Remove 0' }).element() as HTMLElement;
 		row.querySelector<HTMLElement>(part)!.focus();

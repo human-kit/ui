@@ -87,7 +87,7 @@ describe('Tooltip', () => {
 	});
 
 	it('renders nothing while closed, and the trigger describes nothing', async () => {
-		render(TooltipTest);
+		await render(TooltipTest);
 
 		expect(content()).toBeNull();
 		expect(byTestId('trigger').hasAttribute('aria-describedby')).toBe(false);
@@ -98,7 +98,7 @@ describe('Tooltip', () => {
 	describe('pointer', () => {
 		it('opens after the delay, with role tooltip, and the trigger points at it', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 500,
 				onOpenChange: (open, details) => changes.push([open, details.reason])
 			});
@@ -121,7 +121,7 @@ describe('Tooltip', () => {
 
 		it('closes after the close delay when the pointer leaves', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 0,
 				closeDelay: 200,
 				onOpenChange: (open, details) => changes.push([open, details.reason])
@@ -144,7 +144,7 @@ describe('Tooltip', () => {
 		});
 
 		it('stays open while the pointer rests on the content', async () => {
-			render(TooltipTest, { delay: 0, closeDelay: 200 });
+			await render(TooltipTest, { delay: 0, closeDelay: 200 });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -163,7 +163,7 @@ describe('Tooltip', () => {
 
 		it('ignores a pointer that lands on the content after it closed', async () => {
 			// A close delay: only its timer asks whether the pointer is on the content.
-			render(TooltipTest, { delay: 0, closeDelay: 100 });
+			await render(TooltipTest, { delay: 0, closeDelay: 100 });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -183,7 +183,7 @@ describe('Tooltip', () => {
 
 		it('forgets the pointer on the content when it closes under it', async () => {
 			// A close delay: only its timer asks whether the pointer is on the content.
-			render(TooltipTest, { delay: 0, closeDelay: 100 });
+			await render(TooltipTest, { delay: 0, closeDelay: 100 });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -201,7 +201,7 @@ describe('Tooltip', () => {
 		});
 
 		it('waits for a pointer that crosses the gap toward the content', async () => {
-			render(TooltipTest, { delay: 0, closeDelay: 0, placement: 'bottom' });
+			await render(TooltipTest, { delay: 0, closeDelay: 0, placement: 'bottom' });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -232,7 +232,7 @@ describe('Tooltip', () => {
 		});
 
 		it('keeps tracking a pointer inside the panel box but not on the panel', async () => {
-			render(TooltipTest, { delay: 0, closeDelay: 100, placement: 'bottom' });
+			await render(TooltipTest, { delay: 0, closeDelay: 100, placement: 'bottom' });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -259,7 +259,7 @@ describe('Tooltip', () => {
 		});
 
 		it('closes when the pointer stops in the gap', async () => {
-			render(TooltipTest, { delay: 0, closeDelay: 0, placement: 'bottom' });
+			await render(TooltipTest, { delay: 0, closeDelay: 0, placement: 'bottom' });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -286,7 +286,7 @@ describe('Tooltip', () => {
 		});
 
 		it('does not open when the open is canceled by a leave before the delay', async () => {
-			render(TooltipTest, { delay: 500 });
+			await render(TooltipTest, { delay: 500 });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -298,7 +298,7 @@ describe('Tooltip', () => {
 		});
 
 		it('does not open on a touch', async () => {
-			render(TooltipTest, { delay: 0 });
+			await render(TooltipTest, { delay: 0 });
 
 			await pointer(byTestId('trigger'), 'pointerenter', 'touch');
 			await advance(100);
@@ -308,7 +308,7 @@ describe('Tooltip', () => {
 
 		it('closes on a press on the trigger, and stays closed until the pointer leaves', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 0,
 				onOpenChange: (open, details) => changes.push([open, details.reason])
 			});
@@ -352,7 +352,7 @@ describe('Tooltip', () => {
 
 		it('opens on a long press of a touch, and closes on a press somewhere else', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				onOpenChange: (open, details) => changes.push([open, details.reason])
 			});
 			const trigger = byTestId('trigger');
@@ -377,7 +377,7 @@ describe('Tooltip', () => {
 
 		it('closes on a tap on the trigger, which then works as a press', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				onOpenChange: (open, details) => changes.push([open, details.reason])
 			});
 			const trigger = byTestId('trigger');
@@ -401,7 +401,7 @@ describe('Tooltip', () => {
 		});
 
 		it('does not open on a long press when the prop is off', async () => {
-			render(TooltipTest, { openOnLongPress: false });
+			await render(TooltipTest, { openOnLongPress: false });
 
 			touch(byTestId('trigger'), 'pointerdown');
 			await advance(600);
@@ -411,7 +411,7 @@ describe('Tooltip', () => {
 
 		it('keeps a quick tap as a press when the prop is off', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				openOnLongPress: false,
 				delay: 0,
 				onOpenChange: (open, details) => changes.push([open, details.reason])
@@ -430,7 +430,7 @@ describe('Tooltip', () => {
 	describe('keyboard', () => {
 		it('opens at once on a keyboard focus, and closes on the blur', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 500,
 				onOpenChange: (open, details) => changes.push([open, details.reason])
 			});
@@ -452,7 +452,7 @@ describe('Tooltip', () => {
 		});
 
 		it('does not open on a focus that a script gave after a pointer press', async () => {
-			render(TooltipTest, { delay: 0 });
+			await render(TooltipTest, { delay: 0 });
 			const trigger = byTestId('trigger');
 
 			await userEvent.click(byTestId('before'));
@@ -464,7 +464,7 @@ describe('Tooltip', () => {
 		});
 
 		it('keeps a focus-opened tooltip while the pointer leaves', async () => {
-			render(TooltipTest, { delay: 0, closeDelay: 0 });
+			await render(TooltipTest, { delay: 0, closeDelay: 0 });
 			const trigger = byTestId('trigger');
 
 			byTestId('before').focus();
@@ -478,7 +478,7 @@ describe('Tooltip', () => {
 
 		it('closes on Escape, and takes that Escape for itself', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 0,
 				onOpenChange: (open, details) => changes.push([open, details.reason])
 			});
@@ -515,7 +515,7 @@ describe('Tooltip', () => {
 		it('closes the open tooltip when another one opens', async () => {
 			const first: Change[] = [];
 			const second: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 0,
 				second: true,
 				onOpenChange: (open, details) => first.push([open, details.reason]),
@@ -539,7 +539,7 @@ describe('Tooltip', () => {
 		});
 
 		it('skips the delay for a tooltip that opens soon after another closed', async () => {
-			render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+			await render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
 
 			await pointer(byTestId('trigger'), 'pointerenter');
 			await advance(500);
@@ -553,7 +553,7 @@ describe('Tooltip', () => {
 		});
 
 		it('waits the full delay again after the skip window', async () => {
-			render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+			await render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
 
 			await pointer(byTestId('trigger'), 'pointerenter');
 			await advance(500);
@@ -582,7 +582,7 @@ describe('Tooltip', () => {
 			afterEach(() => sheet.remove());
 
 			it('is off for the first tooltip, which leaves with its exit motion', async () => {
-				render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+				await render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
 
 				await pointer(byTestId('trigger'), 'pointerenter');
 				await advance(500);
@@ -595,7 +595,7 @@ describe('Tooltip', () => {
 			});
 
 			it('shows the next tooltip and takes the open one away in the same frame', async () => {
-				render(TooltipTest, { delay: 500, second: true });
+				await render(TooltipTest, { delay: 500, second: true });
 				await pointer(byTestId('trigger'), 'pointerenter');
 				await advance(500);
 
@@ -610,7 +610,7 @@ describe('Tooltip', () => {
 			});
 
 			it('ends the exit motion that the tooltip before it started', async () => {
-				render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+				await render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
 				await pointer(byTestId('trigger'), 'pointerenter');
 				await advance(500);
 				await leaveAway(byTestId('trigger'));
@@ -626,7 +626,7 @@ describe('Tooltip', () => {
 			});
 
 			it('goes when the pointer leaves the row, thus the last tooltip fades', async () => {
-				render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+				await render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
 				await pointer(byTestId('trigger'), 'pointerenter');
 				await advance(500);
 				await leaveAway(byTestId('trigger'));
@@ -639,7 +639,7 @@ describe('Tooltip', () => {
 			});
 
 			it('is on for a tooltip that the keyboard focus opens', async () => {
-				render(TooltipTest);
+				await render(TooltipTest);
 				byTestId('before').focus();
 				await userEvent.keyboard('{Tab}');
 				await tick();
@@ -651,7 +651,7 @@ describe('Tooltip', () => {
 
 	describe('state', () => {
 		it('never opens while disabled', async () => {
-			render(TooltipTest, { delay: 0, disabled: true });
+			await render(TooltipTest, { delay: 0, disabled: true });
 			const trigger = byTestId('trigger');
 
 			await pointer(trigger, 'pointerenter');
@@ -662,7 +662,7 @@ describe('Tooltip', () => {
 		});
 
 		it('writes the open state back to bind:open', async () => {
-			render(TooltipTest, { delay: 0 });
+			await render(TooltipTest, { delay: 0 });
 
 			await pointer(byTestId('trigger'), 'pointerenter');
 
@@ -671,7 +671,7 @@ describe('Tooltip', () => {
 
 		it('lets a controlled parent refuse the open', async () => {
 			const changes: Change[] = [];
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 0,
 				open: false,
 				controlledOpen: true,
@@ -686,7 +686,7 @@ describe('Tooltip', () => {
 		});
 
 		it('refuses a change through details.cancel()', async () => {
-			render(TooltipTest, {
+			await render(TooltipTest, {
 				delay: 0,
 				onOpenChange: (open, details) => {
 					if (!open) details.cancel();
@@ -702,7 +702,7 @@ describe('Tooltip', () => {
 		});
 
 		it('opens with defaultOpen', async () => {
-			render(TooltipTest, { defaultOpen: true });
+			await render(TooltipTest, { defaultOpen: true });
 
 			await expect.poll(() => content()).not.toBeNull();
 			expect(byTestId('trigger').getAttribute('aria-describedby')).toBe(content()?.id);
@@ -711,7 +711,7 @@ describe('Tooltip', () => {
 
 	describe('custom trigger', () => {
 		it('takes any element through triggerRef, and keeps the descriptions it had', async () => {
-			render(TooltipTest, { delay: 0, customTrigger: true });
+			await render(TooltipTest, { delay: 0, customTrigger: true });
 			const link = byTestId('custom');
 
 			await expect.poll(() => link.getAttribute('data-state')).toBe('closed');
@@ -728,7 +728,7 @@ describe('Tooltip', () => {
 
 	describe('position', () => {
 		it('follows the pointer along the x axis', async () => {
-			render(TooltipTest, { delay: 0, followPointer: 'x', wide: true, placement: 'bottom' });
+			await render(TooltipTest, { delay: 0, followPointer: 'x', wide: true, placement: 'bottom' });
 			const trigger = byTestId('trigger');
 			const rect = trigger.getBoundingClientRect();
 			const y = rect.top + rect.height / 2;
@@ -760,7 +760,7 @@ describe('Tooltip', () => {
 		});
 
 		it('opens at the center of the trigger on a keyboard focus after a hover at one end', async () => {
-			render(TooltipTest, { delay: 0, followPointer: 'x', wide: true, placement: 'bottom' });
+			await render(TooltipTest, { delay: 0, followPointer: 'x', wide: true, placement: 'bottom' });
 			const trigger = byTestId('trigger');
 			const rect = trigger.getBoundingClientRect();
 
@@ -789,7 +789,7 @@ describe('Tooltip', () => {
 		});
 
 		it('places the panel and the arrow against the trigger', async () => {
-			render(TooltipTest, { delay: 0, withArrow: true, placement: 'bottom' });
+			await render(TooltipTest, { delay: 0, withArrow: true, placement: 'bottom' });
 
 			await pointer(byTestId('trigger'), 'pointerenter');
 

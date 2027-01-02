@@ -11,7 +11,7 @@
 					"type": "ScaleType",
 					"required": false,
 					"default": null,
-					"description": "The type of scale: `scaleLinear` (the default), `scaleTime` or `scaleBand`. Import the type\nfrom its subpath, thus a chart includes only the scales that it uses."
+					"description": "The type of scale, for example `scaleLinear` (the default), `scaleTime` or `scaleBand`. Import\nthe type from its subpath, thus a chart includes only the scales that it uses."
 				},
 				{
 					"name": "domain",
@@ -61,7 +61,7 @@
 					"type": "readonly [number, number]",
 					"required": true,
 					"default": null,
-					"description": "The values at the two ends of the scale."
+					"description": "The values at the two ends of the scale. They are `NaN` for a chart without values."
 				},
 				{
 					"name": "range",
@@ -111,6 +111,20 @@
 					"required": true,
 					"default": null,
 					"description": "The domain, extended to round values."
+				},
+				{
+					"name": "thin",
+					"type": "(ticks: ChartTick[], widths?: ReadonlyMap<string, number>) => ChartTick[]",
+					"required": false,
+					"default": null,
+					"description": "The ticks that a horizontal axis shows, for a scale that can have too many labels. `widths` are\nthe widths of the labels, in pixels, or nothing before the first measure."
+				},
+				{
+					"name": "isStale",
+					"type": "(ticks: ChartTick[], widths: ReadonlyMap<string, number> | undefined, changed: boolean) => boolean",
+					"required": false,
+					"default": null,
+					"description": "Whether the axis must measure the labels again: some of them have no width in `widths`, or the\naxis says that their size `changed`."
 				}
 			],
 			"dataAttributes": []

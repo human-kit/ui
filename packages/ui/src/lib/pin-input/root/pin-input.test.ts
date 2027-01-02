@@ -29,7 +29,7 @@ async function paste(target: HTMLElement, text: string) {
 
 describe('PinInput', () => {
 	it('renders a group named by the label, with one input per cell', async () => {
-		const screen = render(PinInputTest, { defaultValue: '12' });
+		const screen = await render(PinInputTest, { defaultValue: '12' });
 
 		const group = screen.getByRole('group', { name: 'Code' });
 		expect(group.element()).toBe(byTestId('root'));
@@ -46,7 +46,7 @@ describe('PinInput', () => {
 
 	it('writes one character per cell, and moves the focus to the next one', async () => {
 		const changes: string[] = [];
-		render(PinInputTest, { onChange: (value) => changes.push(value) });
+		await render(PinInputTest, { onChange: (value) => changes.push(value) });
 
 		await userEvent.click(cell(0));
 		await userEvent.keyboard('1');
@@ -63,7 +63,7 @@ describe('PinInput', () => {
 	});
 
 	it('refuses a character the type does not accept', async () => {
-		render(PinInputTest, { type: 'numeric' });
+		await render(PinInputTest, { type: 'numeric' });
 
 		await userEvent.click(cell(0));
 		await userEvent.keyboard('a');
@@ -74,7 +74,7 @@ describe('PinInput', () => {
 	});
 
 	it('takes the letters and the digits of an alphanumeric code', async () => {
-		render(PinInputTest, { type: 'alphanumeric' });
+		await render(PinInputTest, { type: 'alphanumeric' });
 
 		await userEvent.click(cell(0));
 		await userEvent.keyboard('a1');
@@ -84,7 +84,7 @@ describe('PinInput', () => {
 	});
 
 	it('takes a test of the consumer in place of the one of the type', async () => {
-		render(PinInputTest, { type: 'alphanumeric', pattern: /[xyz]/ });
+		await render(PinInputTest, { type: 'alphanumeric', pattern: /[xyz]/ });
 
 		await userEvent.click(cell(0));
 		await userEvent.keyboard('ax');
@@ -93,7 +93,7 @@ describe('PinInput', () => {
 	});
 
 	it('writes over the character of a cell that has one', async () => {
-		render(PinInputTest, { defaultValue: '1234' });
+		await render(PinInputTest, { defaultValue: '1234' });
 
 		await userEvent.click(cell(1));
 		await userEvent.keyboard('9');
@@ -103,7 +103,7 @@ describe('PinInput', () => {
 
 	it('reports the value one time when the last cell takes a character', async () => {
 		const onComplete = vi.fn();
-		render(PinInputTest, { defaultValue: '123', onComplete });
+		await render(PinInputTest, { defaultValue: '123', onComplete });
 
 		await userEvent.click(cell(3));
 		await userEvent.keyboard('4');
@@ -114,7 +114,7 @@ describe('PinInput', () => {
 	});
 
 	it('moves the focus off the last cell at the end, when the consumer asks for it', async () => {
-		render(PinInputTest, { defaultValue: '123', blurOnComplete: true });
+		await render(PinInputTest, { defaultValue: '123', blurOnComplete: true });
 
 		await userEvent.click(cell(3));
 		await userEvent.keyboard('4');
@@ -123,7 +123,7 @@ describe('PinInput', () => {
 	});
 
 	it('spreads a code that arrives in one cell across the cells', async () => {
-		render(PinInputTest);
+		await render(PinInputTest);
 
 		await userEvent.click(cell(0));
 		await paste(cell(0), '4321');
@@ -134,7 +134,7 @@ describe('PinInput', () => {
 	});
 
 	it('spreads a paste from the cell it starts in, and drops what is past the last cell', async () => {
-		render(PinInputTest, { defaultValue: '9' });
+		await render(PinInputTest, { defaultValue: '9' });
 
 		await userEvent.click(cell(1));
 		await paste(cell(1), '12345');
@@ -143,7 +143,7 @@ describe('PinInput', () => {
 	});
 
 	it('drops the characters of a paste that the type refuses', async () => {
-		render(PinInputTest);
+		await render(PinInputTest);
 
 		await userEvent.click(cell(0));
 		await paste(cell(0), '1a2b3');
@@ -152,7 +152,7 @@ describe('PinInput', () => {
 	});
 
 	it('clears the cell with Backspace, and the one before it when the cell is empty', async () => {
-		render(PinInputTest, { defaultValue: '12' });
+		await render(PinInputTest, { defaultValue: '12' });
 
 		await userEvent.click(cell(1));
 		await userEvent.keyboard('{Backspace}');
@@ -167,7 +167,7 @@ describe('PinInput', () => {
 	});
 
 	it('clears the cell when a soft keyboard deletes without a Backspace key event', async () => {
-		render(PinInputTest, { defaultValue: '12' });
+		await render(PinInputTest, { defaultValue: '12' });
 
 		await userEvent.click(cell(1));
 		// The cell selects its character on focus: this is a delete as an input method makes it,
@@ -179,7 +179,7 @@ describe('PinInput', () => {
 	});
 
 	it('moves the characters after the one it removes to the left', async () => {
-		render(PinInputTest, { defaultValue: '1234' });
+		await render(PinInputTest, { defaultValue: '1234' });
 
 		await userEvent.click(cell(0));
 		await userEvent.keyboard('{Delete}');
@@ -189,7 +189,7 @@ describe('PinInput', () => {
 	});
 
 	it('moves the focus with the arrows, with Home and with End', async () => {
-		render(PinInputTest, { defaultValue: '1234' });
+		await render(PinInputTest, { defaultValue: '1234' });
 
 		await userEvent.click(cell(2));
 		await userEvent.keyboard('{ArrowLeft}');
@@ -206,7 +206,7 @@ describe('PinInput', () => {
 	});
 
 	it('mirrors the arrows in a right-to-left context', async () => {
-		render(PinInputTest, { defaultValue: '1234', dir: 'rtl' });
+		await render(PinInputTest, { defaultValue: '1234', dir: 'rtl' });
 
 		await userEvent.click(cell(2));
 		await userEvent.keyboard('{ArrowLeft}');
@@ -215,7 +215,7 @@ describe('PinInput', () => {
 	});
 
 	it('sends the focus to the first cell that is open', async () => {
-		render(PinInputTest, { defaultValue: '1' });
+		await render(PinInputTest, { defaultValue: '1' });
 
 		await userEvent.click(cell(3));
 
@@ -223,13 +223,13 @@ describe('PinInput', () => {
 	});
 
 	it('hides the characters when the consumer asks for it', async () => {
-		render(PinInputTest, { defaultValue: '12', mask: true });
+		await render(PinInputTest, { defaultValue: '12', mask: true });
 
 		expect(cell(0).type).toBe('password');
 	});
 
 	it('names the cells for a code that arrives in a message', async () => {
-		const screen = render(PinInputTest, { otp: true, withLabel: false });
+		const screen = await render(PinInputTest, { otp: true, withLabel: false });
 
 		expect(screen.getByRole('group', { name: 'Verification code' }).element()).toBe(
 			byTestId('root')
@@ -239,7 +239,7 @@ describe('PinInput', () => {
 	});
 
 	it('changes nothing while disabled, and leaves the cells out of the tab order', async () => {
-		render(PinInputTest, { defaultValue: '1', disabled: true });
+		await render(PinInputTest, { defaultValue: '1', disabled: true });
 
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(byTestId('after'));
@@ -247,7 +247,7 @@ describe('PinInput', () => {
 	});
 
 	it('keeps the cells in the tab order while readonly, and changes nothing', async () => {
-		render(PinInputTest, { defaultValue: '12', readonly: true });
+		await render(PinInputTest, { defaultValue: '12', readonly: true });
 
 		await userEvent.click(cell(1));
 		await userEvent.keyboard('9');
@@ -258,7 +258,7 @@ describe('PinInput', () => {
 
 	it('refuses the change in controlled mode until the parent sends the value', async () => {
 		const onChange = vi.fn();
-		render(PinInputTest, { value: '12', controlledValue: true, onChange });
+		await render(PinInputTest, { value: '12', controlledValue: true, onChange });
 
 		await userEvent.click(cell(2));
 		await userEvent.keyboard('3');
@@ -268,7 +268,7 @@ describe('PinInput', () => {
 	});
 
 	it('marks each cell as invalid and as necessary', async () => {
-		render(PinInputTest, { invalid: true, required: true });
+		await render(PinInputTest, { invalid: true, required: true });
 
 		expect(cell(0).getAttribute('aria-invalid')).toBe('true');
 		expect(cell(0).required).toBe(true);
@@ -276,7 +276,7 @@ describe('PinInput', () => {
 	});
 
 	it('carries the whole value in a form, and takes the first value back at a reset', async () => {
-		render(PinInputFormTest, { defaultValue: '12' });
+		await render(PinInputFormTest, { defaultValue: '12' });
 
 		const hidden = () =>
 			byTestId<HTMLFormElement>('form').elements.namedItem('code') as HTMLInputElement;

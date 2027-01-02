@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 
 	let warnedMissingAccessibleName = false;
@@ -245,6 +245,16 @@
 		void ctx.layoutEpoch;
 		return untrack(() => ctx.getColumnWidthRules()) + RESIZER_TOUCH_RULE;
 	});
+	// A server of Svelte before 5.52 computes a `$derived` where it is declared, thus before the
+	// columns register. On a server the style element reads this, after the children. A browser
+	// build drops it.
+	const server = browser
+		? undefined
+		: {
+				get columnWidthRules() {
+					return ctx.getColumnWidthRules() + RESIZER_TOUCH_RULE;
+				}
+			};
 	let widthStyleElement = $state<HTMLStyleElement | undefined>(undefined);
 	let appliedRulesText: string | undefined;
 	let appliedSheet: CSSStyleSheet | undefined;
@@ -703,13 +713,15 @@
 	{#if children}
 		{@render children()}
 	{/if}
-	<svelte:element this={'style'} bind:this={widthStyleElement}>{columnWidthRules}</svelte:element>
+	<svelte:element this={'style'} bind:this={widthStyleElement}>
+		{browser ? columnWidthRules : server!.columnWidthRules}
+	</svelte:element>
 </div>
 
-<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}
-	>{sortAnnouncement}</span
->
+<span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>
+	{sortAnnouncement}
+</span>
 
-<span id={ctx.selectionUnavailableDescriptionId} style={visuallyHiddenStyle}
-	>{resolveLocalizedString($localeStore, 'table.selectionUnavailable')}</span
->
+<span id={ctx.selectionUnavailableDescriptionId} style={visuallyHiddenStyle}>
+	{resolveLocalizedString($localeStore, 'table.selectionUnavailable')}
+</span>

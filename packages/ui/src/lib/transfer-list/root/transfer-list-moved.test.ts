@@ -31,7 +31,7 @@ describe('TransferList: the rows of the last move', () => {
 	afterEach(() => window.scrollTo(0, 0));
 
 	it('marks the rows that arrived, until the next move', async () => {
-		render(TransferListMovedTest);
+		await render(TransferListMovedTest);
 		expect(moved()).toEqual([]);
 
 		await userEvent.click(row('source', 'Row 1')!);
@@ -47,7 +47,7 @@ describe('TransferList: the rows of the last move', () => {
 	});
 
 	it('removes the mark when the selection changes, and when the sequence changes', async () => {
-		render(TransferListMovedTest, { value: ids(10, 12) });
+		await render(TransferListMovedTest, { value: ids(10, 12) });
 		await userEvent.dblClick(row('source', 'Row 1')!);
 		await expect.poll(moved).toEqual(['Row 1']);
 
@@ -61,7 +61,7 @@ describe('TransferList: the rows of the last move', () => {
 	});
 
 	it('marks nothing when the parent refuses the move', async () => {
-		render(TransferListMovedTest, { value: ['r9'], controlledValue: true });
+		await render(TransferListMovedTest, { value: ['r9'], controlledValue: true });
 		await userEvent.click(row('source', 'Row 1')!);
 		await userEvent.click(button('Add'));
 		await wait(50);
@@ -72,7 +72,7 @@ describe('TransferList: the rows of the last move', () => {
 
 	it('marks the rows when the parent accepts the move later', async () => {
 		let accept = () => {};
-		const screen = render(TransferListMovedTest, {
+		const screen = await render(TransferListMovedTest, {
 			value: ids(10, 40),
 			controlledValue: true,
 			onChange: (value: TransferListKey[]) => {
@@ -93,7 +93,7 @@ describe('TransferList: the rows of the last move', () => {
 		let outer: HTMLElement;
 
 		async function setup(value: TransferListKey[]) {
-			render(TransferListMovedTest, { value, virtualized });
+			await render(TransferListMovedTest, { value, virtualized });
 			outer = document.querySelector<HTMLElement>('[data-testid="outer"]')!;
 			await expect.poll(() => row('source', 'Row 0')).toBeTruthy();
 			window.scrollTo(0, 20);

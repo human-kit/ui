@@ -1,4 +1,5 @@
-import { focusWithModality, type InputModality } from '../../primitives/input-modality.js';
+import type { InputModality } from '../../primitives/input-modality.js';
+import { focusWhenPageReturns } from '../../primitives/page-release.js';
 import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
 
 export function applyTriggerSelectionCloseState(
@@ -10,7 +11,7 @@ export function applyTriggerSelectionCloseState(
 		if (!triggerRef || !triggerRef.isConnected) return;
 		// A press in the frame before this one gave the focus to another control: leave it there.
 		if (!canReturnFocusTo(triggerRef)) return;
-		focusWithModality(triggerRef, modality);
+		focusWhenPageReturns(triggerRef, modality);
 	});
 }
 

@@ -38,8 +38,10 @@
 	const LINK = Symbol('link');
 	type LinkElement = Element & { [LINK]?: LinkPart };
 
-	class LinkPart extends ElementPart implements LinkRenderState {
-		declare readonly props: LinkRootProps & Record<string | symbol, unknown>;
+	class LinkPart
+		extends ElementPart<LinkRootProps & Record<string | symbol, unknown>>
+		implements LinkRenderState
+	{
 		readonly interaction = new ButtonInteraction();
 
 		constructor(props: Record<string | symbol, unknown>) {
@@ -114,7 +116,7 @@
 		if (!link) return;
 		const { key, repeat } = event as KeyboardEvent;
 		// `Space` scrolls the page: it does not press a link, as it does a button.
-		if (key !== ' ') link.interaction.update(event, link.disabled);
+		if (key !== ' ') link.interaction.update(event, () => link.disabled);
 		forwardButtonEvent(link.props, event);
 		// The browser clicks an anchor on `Enter` only when it has an address.
 		if (
@@ -166,14 +168,16 @@
 		onmousedown={handleEvent}
 		onmouseup={handleEvent}
 		onfocusin={handleEvent}
-		onfocusout={handleEvent}>{@render syncedContent(link)}</a
+		onfocusout={handleEvent}
 	>
+		{@render syncedContent(link)}
+	</a>
 {/snippet}
 
 {#snippet serverLink(link: LinkPart)}
-	<a {...serverAttributes(link)}
-		>{@render (link.content as Snippet<[LinkRenderState]> | undefined)?.(link)}</a
-	>
+	<a {...serverAttributes(link)}>
+		{@render (link.content as Snippet<[LinkRenderState]> | undefined)?.(link)}
+	</a>
 {/snippet}
 
 {@render render(link)}

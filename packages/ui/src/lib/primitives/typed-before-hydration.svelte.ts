@@ -62,7 +62,11 @@ export class TypedBeforeHydration {
 
 	/** The value the element shows: the owner's, or what was typed while the owner catches up. */
 	read = (owned: unknown): unknown => {
-		if (this.#typed) return this.#typed.value;
+		if (this.#typed) {
+			// The value that the typed text arrived over. The replay compares against it.
+			if (!this.#settled) this.#owned = owned;
+			return this.#typed.value;
+		}
 		if (this.#echo && Object.is(owned, this.#echo.over)) return this.#echo.value;
 
 		this.#echo = null;
@@ -76,6 +80,9 @@ export class TypedBeforeHydration {
 	 */
 	adopt = (value: unknown) => {
 		if (this.#settled) {
+			// The owner gets the text now, also from `#replay`. Before Svelte 5.38.5, the binding
+			// compares the value again at once: the typed text must not win over what the owner writes.
+			this.#typed = null;
 			this.#echo = { value, over: this.#owned };
 			return;
 		}
@@ -88,5 +95,7 @@ export class TypedBeforeHydration {
 
 		node.dispatchEvent(new Event('input', { bubbles: true }));
 		this.#typed = null;
+		// Every handler of the event ran. The owner's value wins now, also when it refused the text.
+		this.#echo = null;
 	}
 }

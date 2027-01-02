@@ -26,7 +26,7 @@ function visibleOptionCount() {
 }
 
 async function open() {
-	const screen = render(ComboBoxVirtualizedTest);
+	const screen = await render(ComboBoxVirtualizedTest);
 	const input = screen.getByRole('combobox');
 
 	await input.click();
@@ -121,6 +121,26 @@ describe('ComboBox.List (virtualized)', () => {
 			.toEqual(['Opción 0400']);
 	});
 
+	it('does not take with Enter a highlighted row that became disabled', async () => {
+		const { screen, input } = await open();
+		const active = () => input.element().getAttribute('aria-activedescendant');
+		const value = () => document.querySelector('[data-testid="value"]')!.textContent;
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(active).toMatch(/-1$/);
+		await screen.rerender({ disabledIds: [1] });
+		await expect.poll(() => renderedOptions()[1]).toHaveAttribute('aria-disabled', 'true');
+
+		await userEvent.keyboard('{Enter}');
+		expect(value()).toBe('');
+		await expect.element(screen.getByRole('listbox')).toBeInTheDocument();
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(active).toMatch(/-2$/);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(value).toBe('2');
+	});
+
 	// The blank list: rendering the right *rows* is not enough if they are placed somewhere
 	// the viewport isn't looking. The offset used to drift by about a pixel per row —
 	// invisible at the top of the list, a screenful of nothing a thousand rows down.
@@ -161,7 +181,7 @@ describe('ComboBox.List (virtualized)', () => {
 	// measurement saw a scroller as tall as its content, asked for a window of every row,
 	// and mounted the whole list before shrinking back — seven seconds for 1122 options.
 	it('never mounts more than a screenful, even before the scroller is constrained', async () => {
-		const screen = render(ComboBoxVirtualizedTest, { count: 1122, constrainLate: true });
+		const screen = await render(ComboBoxVirtualizedTest, { count: 1122, constrainLate: true });
 		const input = screen.getByRole('combobox');
 
 		await input.click();
@@ -226,7 +246,7 @@ describe('ComboBox.List (virtualized)', () => {
 	// in the last session unmounted on the way and took the focus with it, so the list
 	// opened at the top instead of on the selection.
 	it('reopens on the selection when a press opens it', async () => {
-		const screen = render(ComboBoxVirtualizedTest, { trigger: 'press', rowHeight: 30 });
+		const screen = await render(ComboBoxVirtualizedTest, { trigger: 'press', rowHeight: 30 });
 		const input = screen.getByRole('combobox');
 
 		await input.click();

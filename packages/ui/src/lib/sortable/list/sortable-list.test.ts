@@ -8,16 +8,39 @@ import {
 	center,
 	dragTo,
 	firePointer,
+	liveRegionText,
 	order,
 	queryTestId,
 	startDrag
 } from '../../test-utils/sortable.js';
 import { axeViolations } from '../../test-utils/axe.js';
 import SortableTest from '../root/sortable-test.svelte';
+import SpreadTest from './sortable-list-spread-test.svelte';
 
 describe('Sortable.List', () => {
+	it('keeps a drag when the list gets its props again', async () => {
+		const list = { id: 'first', label: 'Fruits' };
+		const screen = await render(SpreadTest, { props: { list } });
+		await userEvent.tab();
+		await userEvent.keyboard(' {ArrowDown}');
+		await screen.rerender({ list: { ...list, label: 'Fruits, 3 items' } });
+		await userEvent.keyboard('{Enter}');
+		await expect.element(screen.getByTestId('order')).toMatchTextContent('b,a,c');
+	});
+
+	it('keeps a pointer drag when the list gets its props again', async () => {
+		const list = { id: 'first', label: 'Fruits' };
+		const screen = await render(SpreadTest, { props: { list } });
+		const item = byTestId('item-a');
+		const target = below(byTestId('item-b'));
+		await startDrag(item, target);
+		await screen.rerender({ list: { ...list, label: 'Fruits, 3 items' } });
+		firePointer(item, 'pointerup', target);
+		await expect.element(screen.getByTestId('order')).toMatchTextContent('b,a,c');
+	});
+
 	it('is a list named by its label or by aria-labelledby', async () => {
-		const screen = render(SortableTest);
+		const screen = await render(SortableTest);
 
 		expect(screen.getByRole('list', { name: 'Fruits' }).element()).toBe(byTestId('list-first'));
 		expect(screen.getByRole('list', { name: 'Basket' }).element()).toBe(byTestId('list-second'));
@@ -28,7 +51,7 @@ describe('Sortable.List', () => {
 
 	it('refuses an item whose type is not in accepts', async () => {
 		const onMove = vi.fn();
-		render(SortableTest, { secondAccepts: ['vegetable'], onMove });
+		await render(SortableTest, { secondAccepts: ['vegetable'], onMove });
 
 		const item = byTestId('item-a');
 		await startDrag(item, below(byTestId('item-y')));
@@ -44,7 +67,7 @@ describe('Sortable.List', () => {
 	});
 
 	it('takes an item whose type is in accepts', async () => {
-		render(SortableTest, {
+		await render(SortableTest, {
 			first: [
 				{ id: 'a', label: 'Apple', type: 'fruit' },
 				{ id: 'p', label: 'Pea', type: 'vegetable' }
@@ -60,7 +83,7 @@ describe('Sortable.List', () => {
 
 	it('asks a function in accepts, with the item and its list', async () => {
 		const accepts = vi.fn((item: { id: string | number }) => item.id !== 'a');
-		render(SortableTest, { secondAccepts: accepts });
+		await render(SortableTest, { secondAccepts: accepts });
 
 		await dragTo(byTestId('item-a'), below(byTestId('item-y')));
 		expect(order().second).toEqual(['x', 'y']);
@@ -71,7 +94,7 @@ describe('Sortable.List', () => {
 	});
 
 	it('always takes its own items back, whatever accepts says', async () => {
-		render(SortableTest, { secondAccepts: () => false });
+		await render(SortableTest, { secondAccepts: () => false });
 
 		await dragTo(byTestId('item-x'), below(byTestId('item-y')));
 
@@ -79,7 +102,7 @@ describe('Sortable.List', () => {
 	});
 
 	it('refuses an item from another list when it is full', async () => {
-		render(SortableTest, { secondMaxItems: 2 });
+		await render(SortableTest, { secondMaxItems: 2 });
 
 		expect(byTestId('list-second').getAttribute('data-full')).toBe('true');
 		await dragTo(byTestId('item-a'), below(byTestId('item-y')));
@@ -91,7 +114,7 @@ describe('Sortable.List', () => {
 	});
 
 	it('skips a list that refuses the item with the keyboard', async () => {
-		render(SortableTest, { secondMaxItems: 2 });
+		await render(SortableTest, { secondMaxItems: 2 });
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' {ArrowRight}');
@@ -102,7 +125,7 @@ describe('Sortable.List', () => {
 
 	it('neither gives nor takes an item while disabled', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { secondDisabled: true, onDragStart });
+		await render(SortableTest, { secondDisabled: true, onDragStart });
 
 		expect(byTestId('list-second').getAttribute('data-disabled')).toBe('true');
 		await dragTo(byTestId('item-a'), below(byTestId('item-y')));
@@ -117,7 +140,7 @@ describe('Sortable.List', () => {
 	});
 
 	it('writes into the bound items of both lists on a move between them', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await dragTo(byTestId('item-x'), center(byTestId('item-a'), 0, -12));
 
@@ -125,9 +148,38 @@ describe('Sortable.List', () => {
 	});
 });
 
+describe('Sortable.List that goes away with the drop', () => {
+	const only = { second: [{ id: 'x', label: 'Xigua' }], hideEmptySecond: true };
+
+	it('ends the drag one time when the list of the pick-up goes', async () => {
+		const onDragEnd = vi.fn();
+		await render(SortableTest, { ...only, onDragEnd });
+
+		await dragTo(byTestId('item-x'), center(byTestId('item-a'), 0, -12));
+
+		expect(queryTestId('list-second')).toBeNull();
+		expect(order().first).toEqual(['x', 'a', 'b', 'c', 'd']);
+		expect(onDragEnd.mock.calls.map(([details]) => details.outcome)).toEqual(['drop']);
+		await expect.poll(liveRegionText).toBe('Xigua dropped. Position 1 of 5 in Fruits.');
+	});
+
+	it('still cancels a drag when that list goes during the drag', async () => {
+		const onDragEnd = vi.fn();
+		const view = await render(SortableTest, { ...only, onDragEnd });
+
+		const item = byTestId('item-x');
+		await startDrag(item, center(byTestId('item-a'), 0, -12));
+		await view.rerender({ withSecond: false });
+
+		await expect.poll(() => onDragEnd.mock.calls.length).toBe(1);
+		expect(onDragEnd.mock.calls[0]![0].outcome).toBe('cancel');
+		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+	});
+});
+
 describe('Sortable accessibility checks', () => {
 	it('has no axe violation with handles, with an empty list, and during a drag', async () => {
-		render(SortableTest, { withHandle: true, second: [], withOverlay: true });
+		await render(SortableTest, { withHandle: true, second: [], withOverlay: true });
 		expect(await axeViolations()).toBe('');
 
 		byTestId('handle-a').focus();

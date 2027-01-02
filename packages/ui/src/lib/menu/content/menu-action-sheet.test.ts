@@ -11,7 +11,7 @@ const highlighted = () =>
 const frames = () =>
 	new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-async function openSheet(screen: ReturnType<typeof render>, how: 'pointer' | 'keyboard') {
+async function openSheet(screen: Awaited<ReturnType<typeof render>>, how: 'pointer' | 'keyboard') {
 	const trigger = screen.getByRole('button', { name: 'Actions' });
 	// Read now: while the sheet is open the page is inert and the locator finds nothing.
 	const element = trigger.element() as HTMLElement;
@@ -35,7 +35,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('renders in the drawer, with no position style and no portal', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		await openSheet(screen, 'pointer');
 
 		const menu = rootMenu()!;
@@ -49,7 +49,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('keeps the focus that a pointer open placed: the drawer trap does not move it', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		await openSheet(screen, 'pointer');
 
 		await frames();
@@ -58,7 +58,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('keeps the focus that the menu placed: the drawer trap does not move it', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		await openSheet(screen, 'keyboard');
 
 		await expect.poll(highlighted).toBe('Share');
@@ -68,7 +68,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('shares one focus trap: Tab goes to a control of the drawer and the menu stays open', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		await openSheet(screen, 'keyboard');
 		await expect.poll(highlighted).toBe('Share');
 
@@ -83,7 +83,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('keeps the arrow keys, the typeahead and the submenu', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		await openSheet(screen, 'keyboard');
 		await expect.poll(highlighted).toBe('Share');
 
@@ -104,7 +104,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('closes the menu and the drawer on Escape, and returns the focus to the trigger', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		const trigger = await openSheet(screen, 'keyboard');
 
 		await userEvent.keyboard('{Escape}');
@@ -116,7 +116,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 
 	it('closes the menu and the drawer on an item, and returns the focus to the trigger', async () => {
 		const onAction = vi.fn();
-		const screen = render(MenuActionSheetTest, { onAction });
+		const screen = await render(MenuActionSheetTest, { onAction });
 		const trigger = await openSheet(screen, 'pointer');
 
 		await screen.getByRole('menuitem', { name: 'Copy link' }).click();
@@ -128,7 +128,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('stays open after a press in the drawer outside the menu', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		await openSheet(screen, 'pointer');
 
 		await screen.getByRole('heading', { name: 'Photo actions' }).click();
@@ -139,7 +139,7 @@ describe('Menu.Content with positioning={false} in a Drawer', () => {
 	});
 
 	it('closes the menu and the drawer after a press outside the drawer', async () => {
-		const screen = render(MenuActionSheetTest);
+		const screen = await render(MenuActionSheetTest);
 		const trigger = await openSheet(screen, 'pointer');
 
 		await userEvent.click(document.body, { position: { x: 5, y: 5 } });

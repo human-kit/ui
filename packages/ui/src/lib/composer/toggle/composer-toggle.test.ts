@@ -1,4 +1,4 @@
-import { TextSelection } from 'prosemirror-state';
+import { TextSelection } from '../../internal/editor/state/index.js';
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { byTestId, setupComposer, textDoc } from '../../test-utils/composer.js';

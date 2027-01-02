@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { Autocomplete } from '../autocomplete/index.js';
 	import { ComboBox } from '../combobox/index.js';
+	import { Command } from '../command/index.js';
 	import { Input } from '../input/index.js';
+	import { Mention } from '../mention/index.js';
 	import { NumberField } from '../numberfield/index.js';
 	import { SearchField } from '../search-field/index.js';
 	import { TextArea } from '../textarea/index.js';
@@ -16,6 +18,9 @@
 	let search = $state('');
 	let city = $state('');
 	let formHeard = $state('');
+	let command = $state('');
+	let person = $state('');
+	let comment = $state('');
 </script>
 
 <form oninput={(event) => (formHeard = (event.target as HTMLInputElement).name)}>
@@ -39,8 +44,29 @@
 	<ComboBox.Root bind:inputValue={city}>
 		<ComboBox.Input aria-label="City" />
 	</ComboBox.Root>
+	<Command.Root bind:query={command}>
+		<Command.Input aria-label="Command" />
+	</Command.Root>
+	<Mention.Root>
+		<Mention.Input aria-label="Person" bind:value={person} />
+	</Mention.Root>
+	<Mention.Root>
+		<Mention.Textarea aria-label="Comment" bind:value={comment} />
+	</Mention.Root>
 </form>
 
-<output data-testid="state"
-	>{JSON.stringify({ heard, bound, notes, query, amount, search, city, formHeard })}</output
->
+<output data-testid="state">
+	{JSON.stringify({
+		heard,
+		bound,
+		notes,
+		query,
+		amount,
+		search,
+		city,
+		formHeard,
+		command,
+		person,
+		comment
+	})}
+</output>

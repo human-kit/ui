@@ -64,7 +64,7 @@ function styleRules(style: HTMLStyleElement) {
 
 describe('DataGrid.Root column width rules', () => {
 	it('edits only the dragged column rule during a drag, without rewriting the style text', async () => {
-		const screen = render(DataGridWidthRules);
+		const screen = await render(DataGridWidthRules);
 		await frame();
 		const root = screen.container;
 		const style = root.querySelector<HTMLStyleElement>('[role="grid"] > style')!;
@@ -104,7 +104,7 @@ describe('DataGrid.Root column width rules', () => {
 			['b', 120],
 			['c', 140]
 		]);
-		const screen = render(DataGridWidthRules, { order, hidden, widths: map });
+		const screen = await render(DataGridWidthRules, { order, hidden, widths: map });
 		await frame();
 		const root = screen.container;
 		expect(widths(root)).toMatchObject({ a: 100, b: 120, c: 140, 'cell-c': 140 });
@@ -174,7 +174,7 @@ describe('DataGrid.Root column width rules', () => {
 	});
 
 	it('claims touch gestures on the resizer only for coarse pointers, not inline', async () => {
-		const screen = render(DataGridWidthRules);
+		const screen = await render(DataGridWidthRules);
 		await frame();
 		const root = screen.container;
 		const resizer = root.querySelector<HTMLElement>('[data-testid="resizer-a"]')!;
@@ -190,7 +190,7 @@ describe('DataGrid.Root column width rules', () => {
 	});
 
 	it('gives the resizer 24 px of width for a coarse pointer, over its inline width', async () => {
-		const screen = render(DataGridWidthRules);
+		const screen = await render(DataGridWidthRules);
 		await frame();
 		const root = screen.container;
 		const resizer = root.querySelector<HTMLElement>('[data-testid="resizer-a"]')!;
@@ -207,8 +207,8 @@ describe('DataGrid.Root column width rules', () => {
 	});
 
 	it('keeps two tables independent', async () => {
-		const first = render(DataGridWidthRules);
-		const second = render(DataGridWidthRules, {
+		const first = await render(DataGridWidthRules);
+		const second = await render(DataGridWidthRules, {
 			widths: new Map([
 				['a', 80],
 				['b', 90],

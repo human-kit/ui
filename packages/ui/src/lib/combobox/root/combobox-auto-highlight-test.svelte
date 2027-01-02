@@ -57,9 +57,9 @@
 
 {#snippet create()}
 	{#if withCreate}
-		<ComboBox.Item id="create" textValue="Create" onAction={() => onCreate?.()}
-			>Create</ComboBox.Item
-		>
+		<ComboBox.Item id="create" textValue="Create" onAction={() => onCreate?.()}>
+			Create
+		</ComboBox.Item>
 	{/if}
 {/snippet}
 

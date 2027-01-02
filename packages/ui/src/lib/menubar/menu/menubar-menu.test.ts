@@ -13,7 +13,7 @@ restCursor();
 describe('Menubar.Menu', () => {
 	it('reports its own open state with the reason', async () => {
 		const seen: [boolean, string][] = [];
-		render(MenubarTest, {
+		await render(MenubarTest, {
 			onFileOpenChange: (open: boolean, details: MenuOpenChangeDetails) =>
 				seen.push([open, details.reason])
 		});
@@ -29,7 +29,7 @@ describe('Menubar.Menu', () => {
 
 	it('keeps one menu open when the consumer refuses its close', async () => {
 		const onChange = vi.fn();
-		render(MenubarTest, {
+		await render(MenubarTest, {
 			onChange,
 			onFileOpenChange: (open, details) => {
 				if (!open) details.cancel();
@@ -44,12 +44,14 @@ describe('Menubar.Menu', () => {
 		expect(onChange.mock.calls.map(([value]) => value)).toEqual(['file', 'edit', 'file']);
 	});
 
-	it('names the part that is outside a Menubar.Root', () => {
-		expect(() => render(MenubarMenu)).toThrow('Menubar.Menu must be used inside a Menubar.Root');
-		expect(() => render(MenubarTrigger)).toThrow(
+	it('names the part that is outside a Menubar.Root', async () => {
+		await expect(render(MenubarMenu)).rejects.toThrow(
+			'Menubar.Menu must be used inside a Menubar.Root'
+		);
+		await expect(render(MenubarTrigger)).rejects.toThrow(
 			'Menubar.Trigger must be used inside a Menubar.Root'
 		);
-		expect(() => render(MenubarContent)).toThrow(
+		await expect(render(MenubarContent)).rejects.toThrow(
 			'Menubar.Content must be used inside a Menubar.Root'
 		);
 	});

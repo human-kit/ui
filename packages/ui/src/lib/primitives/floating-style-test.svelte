@@ -6,6 +6,7 @@
 		Menu,
 		Mention,
 		Popover,
+		PreviewCard,
 		Select,
 		TimePicker,
 		Toast,
@@ -41,6 +42,11 @@
 			<Tooltip.Trigger>Bold</Tooltip.Trigger>
 			<Tooltip.Content placement="bottom" {...panel}>Bold text</Tooltip.Content>
 		</Tooltip.Root>
+	{:else if part === 'PreviewCard'}
+		<PreviewCard.Root defaultOpen>
+			<PreviewCard.Trigger href="#ada">Ada</PreviewCard.Trigger>
+			<PreviewCard.Content {...panel}>Content</PreviewCard.Content>
+		</PreviewCard.Root>
 	{:else if part === 'Select'}
 		<Select.Root defaultOpen>
 			<Select.Trigger aria-label="Fruit"><Select.Value /></Select.Trigger>

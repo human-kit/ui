@@ -5,7 +5,7 @@ import ComboBoxClearTest from './combobox-clear-test.svelte';
 
 describe('ComboBox.Clear', () => {
 	it('clears the selected value and input value', async () => {
-		const screen = render(ComboBoxClearTest);
+		const screen = await render(ComboBoxClearTest);
 		const clearButton = screen.getByRole('button', { name: 'Clear selection' });
 
 		await clearButton.click();
@@ -17,7 +17,7 @@ describe('ComboBox.Clear', () => {
 	});
 
 	it('keeps focus on the input after clearing', async () => {
-		const screen = render(ComboBoxClearTest);
+		const screen = await render(ComboBoxClearTest);
 		const input = screen.getByRole('combobox');
 		const clearButton = screen.getByRole('button', { name: 'Clear selection' });
 
@@ -28,7 +28,7 @@ describe('ComboBox.Clear', () => {
 	});
 
 	it('reflects pending state and becomes disabled while pending', async () => {
-		const screen = render(ComboBoxClearTest);
+		const screen = await render(ComboBoxClearTest);
 		const pendingToggle = document.querySelector('[data-set-pending]') as HTMLButtonElement | null;
 		expect(pendingToggle).toBeTruthy();
 

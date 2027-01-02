@@ -15,7 +15,7 @@ import SortableTest from '../root/sortable-test.svelte';
 
 describe('Sortable.Handle', () => {
 	it('is the button that takes the focus, and the item is not a tab stop', async () => {
-		const screen = render(SortableTest, { withHandle: true });
+		const screen = await render(SortableTest, { withHandle: true });
 
 		const handle = byTestId('handle-a');
 		expect(handle.getAttribute('role')).toBe('button');
@@ -28,7 +28,7 @@ describe('Sortable.Handle', () => {
 	});
 
 	it('blocks the scroll of a finger, and starts a touch drag at once', async () => {
-		render(SortableTest, { withHandle: true });
+		await render(SortableTest, { withHandle: true });
 
 		const handle = byTestId('handle-a');
 		expect(handle.style.touchAction).toBe('none');
@@ -40,7 +40,7 @@ describe('Sortable.Handle', () => {
 
 	it('starts a drag only from the handle', async () => {
 		const onDragStart = vi.fn();
-		render(SortableTest, { withHandle: true, onDragStart });
+		await render(SortableTest, { withHandle: true, onDragStart });
 
 		const body = byTestId('item-a').querySelector('span') as HTMLElement;
 		await dragTo(body, below(byTestId('item-c')));
@@ -52,7 +52,7 @@ describe('Sortable.Handle', () => {
 	});
 
 	it('keeps the focus ring off after a slow touch drop on the handle', async () => {
-		render(SortableTest, { withHandle: true });
+		await render(SortableTest, { withHandle: true });
 		const handle = byTestId('handle-a');
 		const start = center(handle);
 		const target = below(byTestId('item-c'));
@@ -75,7 +75,7 @@ describe('Sortable.Handle', () => {
 	});
 
 	it('runs the keyboard drag, and keeps the focus on the handle after the drop', async () => {
-		render(SortableTest, { withHandle: true });
+		await render(SortableTest, { withHandle: true });
 
 		await userEvent.tab();
 		expect(document.activeElement).toBe(byTestId('handle-a'));
@@ -91,7 +91,7 @@ describe('Sortable.Handle', () => {
 	});
 
 	it('shows the drag and the disabled state', async () => {
-		render(SortableTest, {
+		await render(SortableTest, {
 			withHandle: true,
 			first: [
 				{ id: 'a', label: 'Apple' },

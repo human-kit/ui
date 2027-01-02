@@ -48,8 +48,10 @@
 		onmousedown={part.handleEvent}
 		onmouseup={part.handleEvent}
 		onfocusin={part.handleEvent}
-		onfocusout={part.handleEvent}>{@render syncedContent(part)}</button
+		onfocusout={part.handleEvent}
 	>
+		{@render syncedContent(part)}
+	</button>
 {/snippet}
 
 {@render render(part)}

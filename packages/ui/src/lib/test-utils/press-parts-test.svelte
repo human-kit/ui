@@ -9,6 +9,7 @@
 		Collapsible,
 		ColorPicker,
 		ComboBox,
+		Command,
 		Dialog,
 		Drawer,
 		Dropzone,
@@ -18,12 +19,15 @@
 		NavigationMenu,
 		NumberField,
 		Popover,
+		PreviewCard,
 		RadioGroup,
 		Reasoning,
 		SearchField,
 		Select,
 		Sortable,
+		Stepper,
 		Switch,
+		TagsInput,
 		Table,
 		Tabs,
 		TimePicker,
@@ -57,10 +61,15 @@
 		<Button.Root data-testid="button" {disabled}>Save the file</Button.Root>
 		<Toggle.Root data-testid="toggle" {disabled}>Bold text</Toggle.Root>
 		<Dialog.Root><Dialog.Trigger data-testid="dialog">Open dialog</Dialog.Trigger></Dialog.Root>
+		<Command.Root>
+			<Command.Dialog>
+				<Command.Trigger data-testid="command-trigger">Open commands</Command.Trigger>
+			</Command.Dialog>
+		</Command.Root>
 		<Drawer.Root><Drawer.Trigger data-testid="drawer">Open drawer</Drawer.Trigger></Drawer.Root>
-		<Popover.Root
-			><Popover.Trigger data-testid="popover">Open popover</Popover.Trigger></Popover.Root
-		>
+		<Popover.Root>
+			<Popover.Trigger data-testid="popover">Open popover</Popover.Trigger>
+		</Popover.Root>
 		<Menu.Root><Menu.Trigger data-testid="menu">Open menu</Menu.Trigger></Menu.Root>
 		<Menubar.Root aria-label="Editor">
 			<Menubar.Menu value="file">
@@ -90,37 +99,59 @@
 					<Breadcrumbs.Link
 						href="#press"
 						data-testid="link"
-						onclick={(event) => event.preventDefault()}>Accessibility guide</Breadcrumbs.Link
+						onclick={(event) => event.preventDefault()}
 					>
+						Accessibility guide
+					</Breadcrumbs.Link>
 				</Breadcrumbs.Item>
 			</Breadcrumbs.List>
 		</Breadcrumbs.Root>
+		<Stepper.Root linear={false}>
+			<Stepper.List>
+				<Stepper.Item value="a">
+					<Stepper.Trigger data-testid="wizard-step">Account step</Stepper.Trigger>
+				</Stepper.Item>
+				<Stepper.Item value="b"><Stepper.Trigger>Review step</Stepper.Trigger></Stepper.Item>
+			</Stepper.List>
+			<Stepper.Next data-testid="wizard-next">Next step</Stepper.Next>
+		</Stepper.Root>
 		<NavigationMenu.Root aria-label="Site">
 			<NavigationMenu.List>
 				<NavigationMenu.Item>
-					<NavigationMenu.Trigger data-testid="nav-trigger" {disabled}
-						>Products list</NavigationMenu.Trigger
-					>
+					<NavigationMenu.Trigger data-testid="nav-trigger" {disabled}>
+						Products list
+					</NavigationMenu.Trigger>
 					<NavigationMenu.Content>Panel</NavigationMenu.Content>
 				</NavigationMenu.Item>
 				<NavigationMenu.Item>
 					<NavigationMenu.Link
 						href="#press"
 						data-testid="nav-link"
-						onclick={(event) => event.preventDefault()}>Pricing page</NavigationMenu.Link
+						onclick={(event) => event.preventDefault()}
 					>
+						Pricing page
+					</NavigationMenu.Link>
 				</NavigationMenu.Item>
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
+		<PreviewCard.Root>
+			<PreviewCard.Trigger
+				href="#press"
+				data-testid="preview-link"
+				onclick={(event) => event.preventDefault()}
+			>
+				Ada Lovelace
+			</PreviewCard.Trigger>
+		</PreviewCard.Root>
 		<Dropzone data-testid="dropzone" onclick={(event) => event.preventDefault()} {disabled}>
 			Choose some files
 		</Dropzone>
 		<Reasoning.Root defaultOpen>
 			<Reasoning.Trigger data-testid="reasoning">Thought process</Reasoning.Trigger>
 			<Reasoning.Content style="height: 180px; overflow-y: auto;">
-				<Reasoning.JumpToLatest data-testid="jump" style="position: sticky; top: 0;"
-					>Jump to latest</Reasoning.JumpToLatest
-				>
+				<Reasoning.JumpToLatest data-testid="jump" style="position: sticky; top: 0;">
+					Jump to latest
+				</Reasoning.JumpToLatest>
 				<Reasoning.Steps aria-label="Steps">
 					<Reasoning.Step status="error" label="Read the page">
 						<Reasoning.StepRetry data-testid="step-retry">Retry step</Reasoning.StepRetry>
@@ -179,6 +210,20 @@
 			<ComboBox.Input aria-label="Country" />
 			<ComboBox.Trigger data-testid="combobox">Show options</ComboBox.Trigger>
 		</ComboBox.Root>
+		<TagsInput.Root defaultValue={['one', 'two']} aria-label="Labels">
+			<TagsInput.Control>
+				<TagsInput.Tags>
+					{#snippet children({ item })}
+						<TagsInput.Tag>
+							{item.label}
+							<TagsInput.TagRemove data-testid="tag-remove-{item.label}" />
+						</TagsInput.Tag>
+					{/snippet}
+				</TagsInput.Tags>
+				<TagsInput.Input />
+			</TagsInput.Control>
+			<TagsInput.Clear data-testid="tags-clear" />
+		</TagsInput.Root>
 		<TimePicker.Root>
 			<TimePicker.Trigger data-testid="time-trigger">Choose a time</TimePicker.Trigger>
 		</TimePicker.Root>
@@ -192,9 +237,9 @@
 					Red color
 				</ColorPicker.Swatch>
 			</ColorPicker.SwatchList>
-			<ColorPicker.EyeDropper data-testid="eye-dropper" onclick={(event) => event.preventDefault()}
-				>Pick a color</ColorPicker.EyeDropper
-			>
+			<ColorPicker.EyeDropper data-testid="eye-dropper" onclick={(event) => event.preventDefault()}>
+				Pick a color
+			</ColorPicker.EyeDropper>
 		</ColorPicker.Root>
 		<Composer.Root>
 			<Composer.Toolbar aria-label="Formatting">
@@ -203,6 +248,19 @@
 			<Composer.Content aria-label="Message" />
 		</Composer.Root>
 	{:else if group === 'collections'}
+		<Command.Root
+			items={[
+				{ id: 'new', label: 'New file' },
+				{ id: 'home', label: 'Start page', href: '#home' }
+			]}
+		>
+			<Command.Input aria-label="Search commands" />
+			<Command.List>
+				{#snippet children(item)}
+					<Command.Item {item} data-testid={`command-${item.id}`} />
+				{/snippet}
+			</Command.List>
+		</Command.Root>
 		<ListBox.Root aria-label="Fruits" selectionMode="multiple">
 			<ListBox.Item id="a" data-testid="option">Green apple</ListBox.Item>
 			<ListBox.Item id="b" data-testid="option-b">Banana split</ListBox.Item>
@@ -291,7 +349,9 @@
 		<Button.Root
 			data-testid="stopped"
 			onpointerup={(event) => event.stopPropagation()}
-			onclick={(event) => event.stopPropagation()}>Stops the events</Button.Root
+			onclick={(event) => event.stopPropagation()}
 		>
+			Stops the events
+		</Button.Root>
 	{/if}
 </div>

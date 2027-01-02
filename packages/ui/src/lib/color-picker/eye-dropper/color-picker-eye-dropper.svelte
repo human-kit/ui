@@ -63,8 +63,7 @@
 
 <button
 	{...restProps}
-	bind:this={buttonRef}
-	use:pressable={followPress}
+	bind:this={() => buttonRef, (node) => (buttonRef = pressable(node, followPress))}
 	type="button"
 	disabled={ctx.isDisabled || ctx.isReadOnly}
 	aria-label={ariaLabel ?? defaultLabel}

@@ -6,7 +6,7 @@ import DataGridCellColumnIndexTest from './datagrid-cell-column-index-test.svelt
 
 describe('DataGrid.Cell', () => {
 	it('renders row-header semantics for the first body column', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		expect(
 			document.querySelector('[data-datagrid-body] [role="rowheader"]')?.textContent
 		).toContain('danilo@example.com');
@@ -16,7 +16,7 @@ describe('DataGrid.Cell', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(DataGridTest);
+		await render(DataGridTest);
 		const cell = document.querySelector<HTMLElement>('[data-datagrid-body] [role="rowheader"]')!;
 
 		await userEvent.click(cell);
@@ -28,7 +28,7 @@ describe('DataGrid.Cell', () => {
 	});
 
 	it('uses columnIndex, and not its place in the row, to find its column', async () => {
-		render(DataGridCellColumnIndexTest);
+		await render(DataGridCellColumnIndexTest);
 
 		const last = document.querySelector<HTMLElement>('[data-testid="last"]')!;
 		await expect.poll(() => last.getAttribute('data-column-index')).toBe('3');
@@ -40,7 +40,7 @@ describe('DataGrid.Cell', () => {
 	});
 
 	it('counts the cells of the row when columnIndex is not set', async () => {
-		render(DataGridCellColumnIndexTest);
+		await render(DataGridCellColumnIndexTest);
 
 		const query = () =>
 			document.querySelectorAll('[role="row"][data-row="plain"] [data-column-index]');

@@ -22,6 +22,7 @@
 	<label
 		for="notifications"
 		class="cursor-pointer text-sm text-neutral-900 select-none dark:text-white"
-		>Enable notifications</label
 	>
+		Enable notifications
+	</label>
 </div>

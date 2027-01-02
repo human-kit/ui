@@ -30,7 +30,7 @@ describe('TimePicker typed outside the limits', () => {
 		['0815', '08', '15'],
 		['1730', '17', '30']
 	])('keeps %s as typed, marks it invalid, and publishes no value', async (_name, hour, minute) => {
-		render(TimePickerTest, bounds);
+		await render(TimePickerTest, bounds);
 		await typeTime(hour, minute);
 		await userEvent.tab();
 		expect(shown()).toBe(`${hour}:${minute}`);
@@ -46,7 +46,7 @@ describe('TimePicker typed outside the limits', () => {
 		['1700', '17:00'],
 		['1245', '12:45']
 	])('accepts %s inside the limits', async (digits, expected) => {
-		render(TimePickerTest, bounds);
+		await render(TimePickerTest, bounds);
 		await typeTime(digits.slice(0, 2), digits.slice(2));
 		await expect.poll(published).toBe(expected);
 		expect(group().hasAttribute('data-invalid')).toBe(false);
@@ -54,7 +54,7 @@ describe('TimePicker typed outside the limits', () => {
 	});
 
 	it('publishes a valid time again when the user fixes the text', async () => {
-		render(TimePickerTest, bounds);
+		await render(TimePickerTest, bounds);
 		await typeTime('23', '00');
 		expect(published()).toBe('');
 		segment('hour').focus();
@@ -64,7 +64,7 @@ describe('TimePicker typed outside the limits', () => {
 	});
 
 	it('keeps a first digit that waits for its pair as typed when the segment is left', async () => {
-		render(TimePickerTest, bounds);
+		await render(TimePickerTest, bounds);
 		segment('hour').focus();
 		await userEvent.keyboard('1');
 		segment('minute').focus();
@@ -74,14 +74,14 @@ describe('TimePicker typed outside the limits', () => {
 	});
 
 	it('still completes a two-digit hour that starts below the minimum', async () => {
-		render(TimePickerTest, { minValue: '10:00', maxValue: '20:00' });
+		await render(TimePickerTest, { minValue: '10:00', maxValue: '20:00' });
 		segment('hour').focus();
 		await userEvent.keyboard('19');
 		await expect.poll(published).toBe('19:30');
 	});
 
 	it('does not submit a typed time that is out of the limits', async () => {
-		render(TimePickerTest, { ...bounds, inputName: 'start_time', inputId: 'start_time' });
+		await render(TimePickerTest, { ...bounds, inputName: 'start_time', inputId: 'start_time' });
 		const form = document.createElement('form');
 		const input = document.getElementById('start_time')!;
 		input.parentElement!.insertBefore(form, input);
@@ -95,7 +95,7 @@ describe('TimePicker typed outside the limits', () => {
 
 describe('TimePicker steps keep the limits', () => {
 	it('stops the arrows, Home, and End at the limits', async () => {
-		render(TimePickerTest, { defaultValue: '12:30', ...bounds });
+		await render(TimePickerTest, { defaultValue: '12:30', ...bounds });
 		segment('hour').focus();
 		await userEvent.keyboard('{End}');
 		await expect.poll(published).toBe('17:00');
@@ -106,7 +106,7 @@ describe('TimePicker steps keep the limits', () => {
 	});
 
 	it('lands inside the limits when the user steps from an invalid time', async () => {
-		render(TimePickerTest, bounds);
+		await render(TimePickerTest, bounds);
 		await typeTime('23', '10');
 		expect(published()).toBe('');
 		segment('hour').focus();
@@ -116,7 +116,7 @@ describe('TimePicker steps keep the limits', () => {
 	});
 
 	it('keeps the step of the minutes when the user types a minute', async () => {
-		render(TimePickerTest, { defaultValue: '10:00', ...bounds, minuteStep: 15 });
+		await render(TimePickerTest, { defaultValue: '10:00', ...bounds, minuteStep: 15 });
 		segment('minute').focus();
 		await userEvent.keyboard('17');
 		await expect.poll(published).toBe('10:15');
@@ -125,7 +125,7 @@ describe('TimePicker steps keep the limits', () => {
 
 describe('TimePicker with a time of the application outside the limits', () => {
 	it('shows the time, marks it invalid, and keeps it in the binding', async () => {
-		render(TimePickerBindableTest, { ...bounds, initialValue: '18:30' });
+		await render(TimePickerBindableTest, { ...bounds, initialValue: '18:30' });
 		expect(bound()).toBe('18:30');
 		expect(shown()).toBe('18:30');
 		expect(group().getAttribute('data-invalid')).toBe('true');
@@ -137,7 +137,7 @@ describe('TimePicker with a time of the application outside the limits', () => {
 	});
 
 	it('does the same for a time that the application sets later', async () => {
-		render(TimePickerBindableTest, { ...bounds, externalValue: '23:45' });
+		await render(TimePickerBindableTest, { ...bounds, externalValue: '23:45' });
 		(document.querySelector('[data-testid="set-external"]') as HTMLElement).click();
 		await expect.poll(shown).toBe('23:45');
 		expect(bound()).toBe('23:45');
@@ -148,7 +148,7 @@ describe('TimePicker with a time of the application outside the limits', () => {
 	});
 
 	it('moves into the limits with the wheel, and the wheel does not offer a time outside them', async () => {
-		render(TimePickerBindableTest, { ...bounds, initialValue: '18:30' });
+		await render(TimePickerBindableTest, { ...bounds, initialValue: '18:30' });
 		await userEvent.click(
 			Array.from(document.querySelectorAll('button')).find(
 				(element) => element.textContent?.trim() === 'Open time picker'
@@ -167,7 +167,7 @@ describe('TimePicker with a time of the application outside the limits', () => {
 	});
 
 	it('writes a time that the user types over the time of the application', async () => {
-		render(TimePickerBindableTest, { ...bounds, initialValue: '18:30' });
+		await render(TimePickerBindableTest, { ...bounds, initialValue: '18:30' });
 		segment('hour').focus();
 		await userEvent.keyboard('11');
 		await expect.poll(bound).toBe('11:30');
@@ -177,7 +177,7 @@ describe('TimePicker with a time of the application outside the limits', () => {
 
 describe('TimePicker hour text', () => {
 	it('is the same text in the field and in the wheel', async () => {
-		render(TimePickerTest, { defaultValue: '09:05' });
+		await render(TimePickerTest, { defaultValue: '09:05' });
 		await userEvent.click(
 			Array.from(document.querySelectorAll('button')).find(
 				(element) => element.textContent?.trim() === 'Open time picker'
@@ -193,7 +193,7 @@ describe('TimePicker hour text', () => {
 
 describe('TimePicker.Axis', () => {
 	it('draws a band inside the clock, over the columns', async () => {
-		render(TimePickerTest, { showAxis: true });
+		await render(TimePickerTest, { showAxis: true });
 		await userEvent.click(
 			Array.from(document.querySelectorAll('button')).find(
 				(element) => element.textContent?.trim() === 'Open time picker'

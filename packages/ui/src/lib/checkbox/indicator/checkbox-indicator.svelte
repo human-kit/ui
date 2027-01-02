@@ -36,9 +36,9 @@
 {/snippet}
 
 {#snippet serverIndicator(indicator: CheckboxIndicatorState)}
-	<span {...indicator.serverAttributes({ 'data-checkbox-indicator': 'true' })}
-		>{@render (indicator.props.children as Snippet | undefined)?.()}</span
-	>
+	<span {...indicator.serverAttributes({ 'data-checkbox-indicator': 'true' })}>
+		{@render (indicator.props.children as Snippet | undefined)?.()}
+	</span>
 {/snippet}
 
 {#if props.forceMount || checkbox.state !== 'unchecked'}

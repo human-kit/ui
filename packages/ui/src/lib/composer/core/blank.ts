@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode } from 'prosemirror-model';
+import type { Node as ProseMirrorNode } from '../../internal/editor/model/index.js';
 
 /**
  * Whether the document shows nothing to send: no text but spaces, and no node but empty

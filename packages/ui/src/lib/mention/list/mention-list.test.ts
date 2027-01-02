@@ -9,7 +9,7 @@ function field() {
 
 describe('Mention.List', () => {
 	it('makes a named listbox with one option for each item', async () => {
-		render(MentionTest, { id: 'list' });
+		await render(MentionTest, { id: 'list' });
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		const listbox = () => document.getElementById('mention-listbox-list');
@@ -30,7 +30,7 @@ describe('Mention.List', () => {
 	});
 
 	it('is busy while a source has not answered', async () => {
-		render(MentionTest, {
+		await render(MentionTest, {
 			triggers: [{ char: '@', debounce: 0, items: () => new Promise(() => {}) }]
 		});
 		await userEvent.click(field());

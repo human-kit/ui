@@ -78,9 +78,9 @@
 </script>
 
 {#snippet clientLabel(part: LabelPart)}
-	<span data-progress-label="true" data-orientation="horizontal" data-progressing="true"
-		>{@render partContent(part)}</span
-	>
+	<span data-progress-label="true" data-orientation="horizontal" data-progressing="true">
+		{@render partContent(part)}
+	</span>
 {/snippet}
 
 {@render render(part)}

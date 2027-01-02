@@ -30,7 +30,7 @@ async function mount(duration = DURATION, defaultExpandedKeys: string[] = []) {
 		directions.push(options.direction);
 		return collapseMotion(node, { duration, easing: linear });
 	};
-	render(TreeTest, {
+	await render(TreeTest, {
 		defaultExpandedKeys,
 		itemTransition,
 		onContext: (value: TreeContext) => (context = value)

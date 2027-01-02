@@ -15,6 +15,7 @@
 		RadioGroup,
 		Select
 	} from '@human-kit/ui';
+	import { calendarDay, listRow, popupList, selectTrigger } from '../../demo-classes.js';
 
 	const rooms = [
 		{ id: 'single', label: 'Single room' },
@@ -59,7 +60,9 @@
 							/>
 						{/snippet}
 					</DatePicker.Input>
-					<DatePicker.Trigger class="{iconButtonClass} touch-target size-6 shrink-0">
+					<DatePicker.Trigger
+						class="{iconButtonClass} size-6 shrink-0 pointer-coarse:-my-px pointer-coarse:-me-2.5 pointer-coarse:size-10"
+					>
 						<CalendarIcon class="size-4" />
 					</DatePicker.Trigger>
 				</div>
@@ -88,7 +91,7 @@
 								{#snippet children(date)}
 									<DatePicker.BodyCell
 										{date}
-										class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-sm text-neutral-900 outline-none transition-colors duration-100 hover:bg-neutral-100 data-today:font-semibold data-today:underline data-today:underline-offset-4 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900"
+										class="inline-flex size-8 pointer-coarse:size-10 text-neutral-900 dark:text-white {calendarDay.look} {calendarDay.selected}"
 									/>
 								{/snippet}
 							</DatePicker.GridBody>
@@ -102,7 +105,9 @@
 		<Field.Root name="room" required class={fieldClass}>
 			<Field.Label class={labelClass}>Room</Field.Label>
 			<Select.Root items={rooms}>
-				<Select.Trigger class="{controlClass} flex items-center justify-between text-left">
+				<Select.Trigger
+					class="{controlClass} flex items-center justify-between text-left {selectTrigger.states} {selectTrigger.focus}"
+				>
 					<Select.Value
 						placeholder="Choose a room"
 						class="data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400"
@@ -110,11 +115,11 @@
 					<ChevronDown class="size-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
 				</Select.Trigger>
 				<Select.Popover class="{popoverClass} w-(--trigger-width) p-1">
-					<Select.List class="outline-none">
+					<Select.List class="outline-none {popupList.touch}">
 						{#each rooms as room (room.id)}
 							<Select.Item
 								id={room.id}
-								class="flex h-8 cursor-default pointer-coarse:h-10 items-center px-2 text-sm pointer-coarse:text-[16px] text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[selected=true]:font-medium dark:text-white dark:data-[focused=true]:bg-neutral-800 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
+								class="flex h-8 cursor-default items-center px-2 {listRow.touch} text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} data-[selected=true]:font-medium dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
 							>
 								{room.label}
 							</Select.Item>
@@ -172,8 +177,9 @@
 		<Button.Root
 			type="submit"
 			class="h-8 pointer-coarse:h-10 border border-neutral-900 bg-neutral-900 px-4 text-sm text-white outline-none transition-colors duration-100 data-[pressed=true]:duration-0 data-[hovered=true]:bg-neutral-700 data-[pressed=true]:bg-neutral-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid data-[pending=true]:opacity-60 dark:border-white dark:bg-white dark:text-neutral-900 dark:data-[hovered=true]:bg-neutral-200 dark:data-[pressed=true]:bg-neutral-300 dark:data-[focus-visible=true]:outline-white"
-			>Book</Button.Root
 		>
+			Book
+		</Button.Root>
 		<output class="text-xs break-words text-neutral-500 dark:text-neutral-400">{result}</output>
 	</Form.Root>
 </LocaleProvider>

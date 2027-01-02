@@ -11,7 +11,7 @@ import {
 
 describe('Collapsible', () => {
 	it('links the trigger and panel with accessible ARIA attributes', async () => {
-		const screen = render(CollapsibleTest, { defaultOpen: true });
+		const screen = await render(CollapsibleTest, { defaultOpen: true });
 		const trigger = screen.getByRole('button', { name: 'Details' });
 		const panel = document.querySelector<HTMLElement>('[data-testid="panel"]');
 
@@ -22,7 +22,7 @@ describe('Collapsible', () => {
 	});
 
 	it('paints the hover, press and focus state of the trigger', async () => {
-		const screen = render(CollapsibleTest, { defaultOpen: false });
+		const screen = await render(CollapsibleTest, { defaultOpen: false });
 		const trigger = screen.getByRole('button', { name: 'Details' });
 		const element = trigger.element() as HTMLButtonElement;
 
@@ -49,7 +49,7 @@ describe('Collapsible', () => {
 
 	it('calls the pointer and focus handlers of the consumer', async () => {
 		const calls: string[] = [];
-		const screen = render(CollapsibleTest, {
+		const screen = await render(CollapsibleTest, {
 			defaultOpen: false,
 			triggerProps: {
 				onpointerdown: () => calls.push('pointerdown'),
@@ -64,7 +64,7 @@ describe('Collapsible', () => {
 	});
 
 	it('toggles the panel open and closed', async () => {
-		const screen = render(CollapsibleTest, { defaultOpen: false });
+		const screen = await render(CollapsibleTest, { defaultOpen: false });
 		const trigger = screen.getByRole('button', { name: 'Details' });
 		const panel = document.querySelector<HTMLElement>('[data-testid="panel"]');
 
@@ -81,7 +81,7 @@ describe('Collapsible', () => {
 	});
 
 	it('does not toggle when disabled', async () => {
-		const screen = render(CollapsibleTest, { disabled: true });
+		const screen = await render(CollapsibleTest, { disabled: true });
 		const trigger = screen.getByRole('button', { name: 'Details' });
 
 		await expect.element(trigger).toBeDisabled();
@@ -90,7 +90,7 @@ describe('Collapsible', () => {
 	});
 
 	it('supports controlled open, bind:open updates, and onOpenChange', async () => {
-		const screen = render(CollapsibleTest, {
+		const screen = await render(CollapsibleTest, {
 			controlled: true,
 			open: false,
 			showControls: true
@@ -107,7 +107,7 @@ describe('Collapsible', () => {
 	});
 
 	it('keeps the UI unchanged in controlled mode when the parent ignores onOpenChange', async () => {
-		const screen = render(CollapsibleTest, {
+		const screen = await render(CollapsibleTest, {
 			controlled: true,
 			open: false,
 			applyChanges: false
@@ -123,7 +123,7 @@ describe('Collapsible', () => {
 	});
 
 	it('keeps the panel mounted (hidden) at rest when forceMount is set', async () => {
-		render(CollapsibleTest, { defaultOpen: false, forceMount: true });
+		await render(CollapsibleTest, { defaultOpen: false, forceMount: true });
 		const panel = document.querySelector<HTMLElement>('[data-testid="panel"]');
 
 		// forceMount: the content stays in the DOM even while closed...
@@ -135,7 +135,7 @@ describe('Collapsible', () => {
 	});
 
 	it('toggles with keyboard activation', async () => {
-		const screen = render(CollapsibleTest, { defaultOpen: false });
+		const screen = await render(CollapsibleTest, { defaultOpen: false });
 		const trigger = screen.getByRole('button', { name: 'Details' });
 
 		trigger.element()?.focus();
@@ -153,7 +153,7 @@ describe('Collapsible', () => {
 		for (const controlled of [false, true]) {
 			it(`opens to the content, closes and opens again (${controlled ? 'controlled' : 'uncontrolled'})`, async () => {
 				removeStyles = installCollapseStyles('collapsible');
-				const screen = render(CollapsibleTest, { controlled });
+				const screen = await render(CollapsibleTest, { controlled });
 				const trigger = screen.getByRole('button', { name: 'Details' });
 				const panel = document.querySelector<HTMLElement>('[data-testid="panel"]')!;
 				await expectSettledClosed(panel);
@@ -174,7 +174,7 @@ describe('Collapsible', () => {
 		// that renders it on each open) at its full height, without a transition from 0.
 		it('mounts open at its full height, with nothing to animate', async () => {
 			removeStyles = installCollapseStyles('collapsible', 300);
-			render(CollapsibleTest, { defaultOpen: true });
+			await render(CollapsibleTest, { defaultOpen: true });
 			const panel = document.querySelector<HTMLElement>('[data-testid="panel"]')!;
 			await expectOpenWithoutMotion(panel, 'collapsible');
 		});

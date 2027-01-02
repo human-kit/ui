@@ -7,7 +7,7 @@ import ComboBoxOverflowTest from '../root/combobox-overflow-test.svelte';
 describe('ComboBox.Tags', () => {
 	describe('Rendering', () => {
 		it('renders tags for selected items', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple', 'banana'] });
 
 			// Should have a tags container
 			const tagsContainer = screen.getByRole('list', { name: 'Selected values' });
@@ -19,7 +19,7 @@ describe('ComboBox.Tags', () => {
 		});
 
 		it('does not render when no items are selected', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: [] });
+			const screen = await render(ComboBoxMultiselectTest, { value: [] });
 
 			// Tags container should not exist
 			const tagsContainer = screen.container.querySelector(
@@ -29,7 +29,7 @@ describe('ComboBox.Tags', () => {
 		});
 
 		it('provides correct item data to children snippet', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: [] });
+			const screen = await render(ComboBoxMultiselectTest, { value: [] });
 			const input = screen.getByRole('combobox');
 
 			// Open popover to register items (so labels are available)
@@ -41,13 +41,13 @@ describe('ComboBox.Tags', () => {
 
 			// Tag should display the label
 			const tag = screen.getByRole('listitem');
-			await expect.element(tag).toHaveTextContent('Apple');
+			await expect.element(tag).toMatchTextContent('Apple');
 		});
 	});
 
 	describe('Accessibility', () => {
 		it('has role="list" with aria-label', async () => {
-			const screen = render(ComboBoxMultiselectTest, { value: ['apple'] });
+			const screen = await render(ComboBoxMultiselectTest, { value: ['apple'] });
 
 			const tagsContainer = screen.getByRole('list', { name: 'Selected values' });
 			await expect.element(tagsContainer).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('ComboBox.Tags', () => {
 		const ALL = ['apple', 'banana', 'cherry', 'date', 'elderberry'];
 
 		it('renders every tag and no indicator when they all fit', async () => {
-			const screen = render(ComboBoxOverflowTest, { value: ALL, width: 1000 });
+			const screen = await render(ComboBoxOverflowTest, { value: ALL, width: 1000 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -68,7 +68,7 @@ describe('ComboBox.Tags', () => {
 		});
 
 		it('hides tags that do not fit and shows the hidden count', async () => {
-			const screen = render(ComboBoxOverflowTest, { value: ALL, width: 90 });
+			const screen = await render(ComboBoxOverflowTest, { value: ALL, width: 90 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -83,7 +83,7 @@ describe('ComboBox.Tags', () => {
 		});
 
 		it('shows a summary instead of a lonely indicator when nothing fits', async () => {
-			const screen = render(ComboBoxOverflowTest, { value: ALL, width: 24 });
+			const screen = await render(ComboBoxOverflowTest, { value: ALL, width: 24 });
 			const list = screen.getByRole('list', { name: 'Selected values' }).element();
 
 			await vi.waitFor(() => {
@@ -95,7 +95,7 @@ describe('ComboBox.Tags', () => {
 		});
 
 		it('reveals more tags as the row grows', async () => {
-			const { container, rerender } = render(ComboBoxOverflowTest, { value: ALL, width: 90 });
+			const { container, rerender } = await render(ComboBoxOverflowTest, { value: ALL, width: 90 });
 			const list = () =>
 				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
 

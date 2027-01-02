@@ -17,10 +17,10 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
-		focusWithModality,
 		getInteractionModality,
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { focusWhenPageReturns } from '../../primitives/page-release.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
@@ -213,6 +213,9 @@
 		modality: ReturnType<typeof resolveCloseInteractionModality>,
 		reason: string = 'imperative-action'
 	) {
+		// The page stays where it is. The target can be off the screen: a shortcut opened the drawer,
+		// or the app scrolled while it was open.
+		const focus = () => focusWhenPageReturns(target, modality, { preventScroll: true });
 		// An outside press moves the focus after this runs: the browser sends it to the
 		// pressed element, and to the body when that element takes no focus — which is every
 		// element outside a modal, since the page is inert. A restore made now is undone a
@@ -220,16 +223,16 @@
 		if (reason === 'outside-press') {
 			requestAnimationFrame(() => {
 				if (!target.isConnected || !focusFellToBody()) return;
-				focusWithModality(target, modality);
+				focus();
 			});
 			return;
 		}
-		focusWithModality(target, modality);
-		if (document.activeElement === target) return;
+		// With no retry when it waits: it would take the focus from the code of the app that moved it.
+		if (focus() || document.activeElement === target) return;
 
 		void tick().then(() => {
 			if (!target.isConnected || document.activeElement === target) return;
-			focusWithModality(target, modality);
+			focus();
 		});
 	}
 

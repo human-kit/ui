@@ -1,6 +1,7 @@
 import { flushSync, getContext, setContext } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
+import { browser } from '../../internal/environment.js';
 import { isRtl } from '../../internal/rtl.js';
 
 const DATAGRID_KEY = Symbol('datagrid');
@@ -731,9 +732,9 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		resolvedVisibleColumnWidthsCache = null;
 		measuredDataGridWidthCache = undefined;
 		hasMeasuredDataGridWidthCache = false;
-		flushSync(() => {
-			widthEpoch += 1;
-		});
+		widthEpoch += 1;
+		// Not `flushSync(fn)`: see `updateMetrics` in the body.
+		flushSync();
 	}
 
 	function refreshMeasuredLayout() {
@@ -1148,7 +1149,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 		// Pre-build a lookup from columnToken → header cell element to avoid
 		// O(columns × cells) scanning inside the comparator.
-		const headerElementByToken = new SvelteMap<string, HTMLElement>();
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
+		const headerElementByToken = new Map<string, HTMLElement>();
 		for (const cell of cells.values()) {
 			if (cell.section === 'header' && cell.columnToken && cell.element) {
 				headerElementByToken.set(cell.columnToken, cell.element);
@@ -1248,7 +1250,12 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	// without a resolved width (fr or % before it is measured) shares what is left, as its rule
 	// does: `grow` counts those, and `floor` is the width the filler keeps so it is never narrower
 	// than the cells it replaces would have been.
-	const columnTotals = $derived.by(() => {
+	const columnTotals = $derived.by(measureColumnTotals);
+	// A server of Svelte before 5.52 computes a `$derived` where it is declared, thus before the
+	// columns register. A server makes the totals at the first filler instead.
+	let serverTotals: ReturnType<typeof measureColumnTotals> | undefined;
+
+	function measureColumnTotals() {
 		void layoutEpoch;
 		void widthEpoch;
 		const resolved = getResolvedVisibleColumnWidths();
@@ -1276,11 +1283,13 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			floor.push(floor[floor.length - 1] + f);
 		}
 		return { width, grow, floor };
-	});
+	}
 
 	// The style of a cell standing in for `count` columns from `first`.
 	function getColumnSpanStyle(first: number, count: number) {
-		const { width, grow, floor } = columnTotals;
+		const { width, grow, floor } = browser
+			? columnTotals
+			: (serverTotals ??= measureColumnTotals());
 		const end = Math.min(first + count, width.length - 1);
 		const start = Math.min(first, end);
 		return `box-sizing:border-box;flex:${grow[end] - grow[start]} 0 ${width[end] - width[start]}px;min-width:${floor[end] - floor[start]}px`;
@@ -1462,28 +1471,26 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 	function getColumnWidths() {
 		if (columnWidthsCache) return columnWidthsCache;
-		const widths = new SvelteMap<string, DataGridColumnWidth>();
+		const entries: [string, DataGridColumnWidth][] = [];
 		for (const token of getOrderedColumnTokens()) {
 			const column = columns.get(token);
 			if (!column) continue;
 			const width = getManagedColumnWidthSpec(column.id);
 			if (width !== undefined) {
-				widths.set(column.id, width);
+				entries.push([column.id, width]);
 			}
 		}
-		columnWidthsCache = widths;
-		return widths;
+		// The map gets its entries when it is made: see `getRowsWithCells`.
+		columnWidthsCache = new SvelteMap(entries);
+		return columnWidthsCache;
 	}
 
 	function getVisibleColumnWidths() {
 		if (visibleColumnWidthsCache) return visibleColumnWidthsCache;
-		const widths = new SvelteMap<string, DataGridColumnWidth>();
-		for (const [columnId, width] of getColumnWidths()) {
-			if (isColumnHidden(columnId)) continue;
-			widths.set(columnId, width);
-		}
-		visibleColumnWidthsCache = widths;
-		return widths;
+		visibleColumnWidthsCache = new SvelteMap(
+			[...getColumnWidths()].filter(([columnId]) => !isColumnHidden(columnId))
+		);
+		return visibleColumnWidthsCache;
 	}
 
 	function hasRelativeVisibleColumnWidths() {
@@ -1500,7 +1507,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	function getResolvedVisibleColumnWidths() {
 		if (resolvedVisibleColumnWidthsCache) return resolvedVisibleColumnWidthsCache;
 
-		const widths = new SvelteMap<string, number>();
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
+		const widths = new Map<string, number>();
 		const flexibleColumns: Array<{ columnId: string; fr: number; index: number }> = [];
 		const relativeColumns: Array<{ columnId: string; index: number; exactWidth: number }> = [];
 		const tableWidth = getMeasuredDataGridWidth();
@@ -2609,10 +2617,11 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 	function getRowsWithCells() {
 		if (rowsWithCellsCache) return rowsWithCellsCache;
-		const rowsByIndex = new SvelteMap<
-			number,
-			{ col: number; key: string; element: HTMLElement }[]
-		>();
+		// A plain map, as for each cache that a `$derived` or the markup can ask for: nothing
+		// observes it, and before Svelte 5.34.8 a write to a new `SvelteMap` there throws
+		// `state_unsafe_mutation`.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const rowsByIndex = new Map<number, { col: number; key: string; element: HTMLElement }[]>();
 		for (const { cell, coord } of getNavigableCells()) {
 			const rowCells = rowsByIndex.get(coord.row) ?? [];
 			rowCells.push({ col: coord.col, key: cell.key, element: cell.element! });

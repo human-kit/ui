@@ -34,7 +34,7 @@ function createManyItems(groupCount: number, rowsPerGroup: number) {
 
 describe('Table.SectionRow', () => {
 	it('renders a single full-width cell that covers every column, the selection column included', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 
 		const row = getSectionRow('group-developer');
 		expect(row.getAttribute('role')).toBe('row');
@@ -46,19 +46,19 @@ describe('Table.SectionRow', () => {
 	});
 
 	it('narrows its colspan to the visible columns', async () => {
-		render(SectionRowTest, { hiddenColumns: ['group'] });
+		await render(SectionRowTest, { hiddenColumns: ['group'] });
 
 		await expect.poll(() => getSectionCell('group-developer').getAttribute('colspan')).toBe('2');
 	});
 
 	it('passes extra attributes through to the row', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 
 		expect(getSectionRow('group-developer').getAttribute('aria-expanded')).toBe('true');
 	});
 
 	it('never renders a selection checkbox', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 
 		expect(getSectionRow('group-developer').querySelector('[role="checkbox"]')).toBeNull();
 		expect(getSectionRow('group-developer').hasAttribute('aria-selected')).toBe(false);
@@ -66,7 +66,7 @@ describe('Table.SectionRow', () => {
 	});
 
 	it('keeps section rows out of select-all and of the header checkbox state', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 		const headerCheckbox = document.querySelector<HTMLElement>('[data-testid="header-checkbox"]')!;
 
 		await userEvent.click(headerCheckbox);
@@ -88,7 +88,7 @@ describe('Table.SectionRow', () => {
 	});
 
 	it('leaves a section row out of a shift range that crosses it', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 
 		await userEvent.click(
 			document.querySelector<HTMLElement>('[data-testid="row-checkbox-jasper"]')!
@@ -100,7 +100,7 @@ describe('Table.SectionRow', () => {
 	});
 
 	it('keeps unmounted section rows out of select-all when the body declares them', async () => {
-		render(SectionRowTest, {
+		await render(SectionRowTest, {
 			items: createManyItems(20, 5),
 			declareSections: true,
 			virtualizer: { rowHeight: 32, sectionRowHeight: 24, overscan: 2 }
@@ -115,7 +115,7 @@ describe('Table.SectionRow', () => {
 	it('fires onAction on click and on Enter, and never onRowAction', async () => {
 		const onRowAction = vi.fn();
 		const onSectionAction = vi.fn();
-		render(SectionRowTest, { onRowAction, onSectionAction });
+		await render(SectionRowTest, { onRowAction, onSectionAction });
 
 		await userEvent.click(getSectionCell('group-admin'));
 		expect(onSectionAction).toHaveBeenCalledTimes(1);
@@ -133,7 +133,7 @@ describe('Table.SectionRow', () => {
 	});
 
 	it('walks into and out of a section row with the vertical arrows under grid navigation', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 
 		document.querySelector<HTMLElement>('[data-testid="email-cell-jasper"]')!.focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -157,7 +157,7 @@ describe('Table.SectionRow', () => {
 	});
 
 	it('keeps the focus on its single cell with Home, End and the horizontal arrows', async () => {
-		render(SectionRowTest);
+		await render(SectionRowTest);
 		const cell = getSectionCell('group-admin');
 
 		cell.focus();
@@ -169,7 +169,7 @@ describe('Table.SectionRow', () => {
 
 	it('is a row stop like any other under row navigation', async () => {
 		const onSectionAction = vi.fn();
-		render(SectionRowTest, { keyboardNavigation: 'row', onSectionAction });
+		await render(SectionRowTest, { keyboardNavigation: 'row', onSectionAction });
 
 		document.querySelectorAll<HTMLElement>('thead [role="columnheader"]')[1].focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -190,7 +190,7 @@ describe('Table.SectionRow', () => {
 
 	it('sizes the virtual spacers with the section row height', async () => {
 		const items = createManyItems(20, 5);
-		render(SectionRowTest, {
+		await render(SectionRowTest, {
 			items,
 			declareSections: true,
 			virtualizer: { rowHeight: 32, sectionRowHeight: 24, overscan: 0 }
@@ -227,7 +227,7 @@ describe('Table.SectionRow', () => {
 		const items = createManyItems(20, 5);
 		// Even groups are 24px high, odd ones 40px.
 		const heightOf = (id: string) => (Number(id.split('-')[1]) % 2 === 0 ? 24 : 40);
-		render(SectionRowTest, {
+		await render(SectionRowTest, {
 			items,
 			declareSections: true,
 			virtualizer: {

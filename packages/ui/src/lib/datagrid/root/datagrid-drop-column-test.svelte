@@ -18,9 +18,9 @@
 		<DataGrid.Row>
 			{#each columns as column (column)}
 				<DataGrid.Column id={column} rowHeader={column === 'email'} textValue={column}>
-					<DataGrid.ColumnHeaderCell data-testid={`${column}-header`}
-						>{column}</DataGrid.ColumnHeaderCell
-					>
+					<DataGrid.ColumnHeaderCell data-testid={`${column}-header`}>
+						{column}
+					</DataGrid.ColumnHeaderCell>
 				</DataGrid.Column>
 			{/each}
 		</DataGrid.Row>
@@ -37,6 +37,6 @@
 	</DataGrid.Body>
 </DataGrid.Root>
 
-<button type="button" data-testid="drop-group" onclick={() => (withGroup = false)}
-	>Drop group</button
->
+<button type="button" data-testid="drop-group" onclick={() => (withGroup = false)}>
+	Drop group
+</button>

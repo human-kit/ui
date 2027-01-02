@@ -34,8 +34,8 @@ function dispatchDrag(target: HTMLElement, type: 'dragenter' | 'dragleave') {
 }
 
 describe('Dropzone', () => {
-	it('renders a button surface with the hidden file input', () => {
-		const screen = render(DropzoneTest);
+	it('renders a button surface with the hidden file input', async () => {
+		const screen = await render(DropzoneTest);
 		const button = screen.getByRole('button', { name: 'Attachments' });
 
 		expect(button.element()?.tagName).toBe('BUTTON');
@@ -44,9 +44,9 @@ describe('Dropzone', () => {
 		expect(fileInput().tabIndex).toBe(-1);
 	});
 
-	it('emits picked files from the hidden input', () => {
+	it('emits picked files from the hidden input', async () => {
 		const onFilesPicked = vi.fn();
-		render(DropzoneTest, { multiple: true, onFilesPicked });
+		await render(DropzoneTest, { multiple: true, onFilesPicked });
 
 		pickFiles(
 			fileInput(),
@@ -59,10 +59,10 @@ describe('Dropzone', () => {
 		expect(files.map((file) => file.name)).toEqual(['a.txt', 'b.txt']);
 	});
 
-	it('gives all of the files to onFiles, and the data of a drop', () => {
+	it('gives all of the files to onFiles, and the data of a drop', async () => {
 		const onFiles = vi.fn();
 		const onFilesPicked = vi.fn();
-		const screen = render(DropzoneTest, { accept: '.txt', onFiles, onFilesPicked });
+		const screen = await render(DropzoneTest, { accept: '.txt', onFiles, onFilesPicked });
 		const files = ['a.txt', 'b.txt', 'c.exe'].map((name) => new File(['x'], name));
 
 		pickFiles(fileInput(), ...files);
@@ -78,9 +78,9 @@ describe('Dropzone', () => {
 		expect(onFilesPicked.mock.calls[0][0]).toHaveLength(1);
 	});
 
-	it('keeps only the first file when multiple is false', () => {
+	it('keeps only the first file when multiple is false', async () => {
 		const onFilesPicked = vi.fn();
-		render(DropzoneTest, { onFilesPicked });
+		await render(DropzoneTest, { onFilesPicked });
 
 		pickFiles(
 			fileInput(),
@@ -92,9 +92,9 @@ describe('Dropzone', () => {
 		expect(files.map((file) => file.name)).toEqual(['a.txt']);
 	});
 
-	it('filters out files that do not match accept', () => {
+	it('filters out files that do not match accept', async () => {
 		const onFilesPicked = vi.fn();
-		render(DropzoneTest, { accept: '.pdf,image/*', multiple: true, onFilesPicked });
+		await render(DropzoneTest, { accept: '.pdf,image/*', multiple: true, onFilesPicked });
 
 		pickFiles(
 			fileInput(),
@@ -108,7 +108,7 @@ describe('Dropzone', () => {
 	});
 
 	it('opens the picker when the surface is clicked', async () => {
-		const screen = render(DropzoneTest);
+		const screen = await render(DropzoneTest);
 		const click = vi.spyOn(fileInput(), 'click');
 
 		await screen.getByRole('button', { name: 'Attachments' }).click();
@@ -118,7 +118,7 @@ describe('Dropzone', () => {
 
 	it('lets the consumer cancel opening the picker via preventDefault', async () => {
 		const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
-		const screen = render(DropzoneTest, { onClick });
+		const screen = await render(DropzoneTest, { onClick });
 		const click = vi.spyOn(fileInput(), 'click');
 
 		await screen.getByRole('button', { name: 'Attachments' }).click();
@@ -127,10 +127,14 @@ describe('Dropzone', () => {
 		expect(click).not.toHaveBeenCalled();
 	});
 
-	it('emits rejected files when accept filters everything out', () => {
+	it('emits rejected files when accept filters everything out', async () => {
 		const onFilesPicked = vi.fn();
 		const onFilesRejected = vi.fn();
-		const screen = render(DropzoneTest, { accept: 'image/*', onFilesPicked, onFilesRejected });
+		const screen = await render(DropzoneTest, {
+			accept: 'image/*',
+			onFilesPicked,
+			onFilesRejected
+		});
 		const button = screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement;
 
 		dropFiles(button, new File(['x'], 'note.txt', { type: 'text/plain' }));
@@ -141,10 +145,15 @@ describe('Dropzone', () => {
 		expect(rejected.map((file) => file.name)).toEqual(['note.txt']);
 	});
 
-	it('emits rejected files from the hidden input alongside accepted ones', () => {
+	it('emits rejected files from the hidden input alongside accepted ones', async () => {
 		const onFilesPicked = vi.fn();
 		const onFilesRejected = vi.fn();
-		render(DropzoneTest, { accept: 'image/*', multiple: true, onFilesPicked, onFilesRejected });
+		await render(DropzoneTest, {
+			accept: 'image/*',
+			multiple: true,
+			onFilesPicked,
+			onFilesRejected
+		});
 
 		pickFiles(
 			fileInput(),
@@ -160,7 +169,7 @@ describe('Dropzone', () => {
 
 	it('emits dropped files and clears the drop-target state', async () => {
 		const onFilesPicked = vi.fn();
-		const screen = render(DropzoneTest, { onFilesPicked });
+		const screen = await render(DropzoneTest, { onFilesPicked });
 		const button = screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement;
 
 		dropFiles(button, new File(['x'], 'dropped.txt', { type: 'text/plain' }));
@@ -171,7 +180,7 @@ describe('Dropzone', () => {
 	});
 
 	it('keeps the drop-target highlight while crossing children (null relatedTarget)', async () => {
-		const screen = render(DropzoneTest);
+		const screen = await render(DropzoneTest);
 		const button = screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement;
 		const child = button.querySelector('[data-state-dragging]') as HTMLElement;
 
@@ -190,7 +199,7 @@ describe('Dropzone', () => {
 
 	it('does not pick or open when disabled', async () => {
 		const onFilesPicked = vi.fn();
-		const screen = render(DropzoneTest, { disabled: true, onFilesPicked });
+		const screen = await render(DropzoneTest, { disabled: true, onFilesPicked });
 		const button = screen.getByRole('button', { name: 'Attachments' });
 
 		expect(button.element()?.hasAttribute('disabled')).toBe(true);
@@ -204,7 +213,7 @@ describe('Dropzone', () => {
 	});
 
 	it('exposes hovered through the render state and data attribute', async () => {
-		const screen = render(DropzoneTest);
+		const screen = await render(DropzoneTest);
 		const button = screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement;
 		const probe = button.querySelector('[data-state-hovered]') as HTMLElement;
 
@@ -219,9 +228,9 @@ describe('Dropzone', () => {
 		await expect.poll(() => button.getAttribute('data-hovered')).toBeNull();
 	});
 
-	it('filters out directory entries when the drop exposes webkitGetAsEntry', () => {
+	it('filters out directory entries when the drop exposes webkitGetAsEntry', async () => {
 		const onFilesPicked = vi.fn();
-		const screen = render(DropzoneTest, { multiple: true, onFilesPicked });
+		const screen = await render(DropzoneTest, { multiple: true, onFilesPicked });
 		const button = screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement;
 
 		const folderFile = new File([''], 'folder', { type: '' });
@@ -244,10 +253,10 @@ describe('Dropzone', () => {
 		expect(files.map((file) => file.name)).toEqual(['real.txt']);
 	});
 
-	it('emits pasted files from clipboardData through the accept filter', () => {
+	it('emits pasted files from clipboardData through the accept filter', async () => {
 		const onFilesPicked = vi.fn();
 		const onFilesRejected = vi.fn();
-		const screen = render(DropzoneTest, {
+		const screen = await render(DropzoneTest, {
 			accept: 'image/*',
 			multiple: true,
 			onFilesPicked,
@@ -269,9 +278,9 @@ describe('Dropzone', () => {
 		expect(rejected.map((file) => file.name)).toEqual(['note.txt']);
 	});
 
-	it('ignores paste when disabled or without files', () => {
+	it('ignores paste when disabled or without files', async () => {
 		const onFilesPicked = vi.fn();
-		const screen = render(DropzoneTest, { disabled: true, onFilesPicked });
+		const screen = await render(DropzoneTest, { disabled: true, onFilesPicked });
 		const button = screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement;
 
 		const transfer = new DataTransfer();
@@ -285,7 +294,7 @@ describe('Dropzone', () => {
 	});
 
 	it('sets focus-visible on keyboard focus', async () => {
-		const screen = render(DropzoneTest);
+		const screen = await render(DropzoneTest);
 		const button = screen.getByRole('button', { name: 'Attachments' });
 
 		await userEvent.tab();
@@ -295,8 +304,8 @@ describe('Dropzone', () => {
 		expectNoFalseFocusAttributes(document);
 	});
 
-	it('exposes the announcement through a polite live region', () => {
-		render(DropzoneTest, { announcement: '2 archivos agregados' });
+	it('exposes the announcement through a polite live region', async () => {
+		await render(DropzoneTest, { announcement: '2 archivos agregados' });
 		const status = document.querySelector('[role="status"]');
 
 		expect(status?.getAttribute('aria-live')).toBe('polite');

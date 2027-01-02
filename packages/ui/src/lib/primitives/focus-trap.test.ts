@@ -167,7 +167,7 @@ describe('focusTrap', () => {
 	});
 
 	it('keeps the focus in a dialog that starts and ends with such links', async () => {
-		render(FocusTrapTest);
+		await render(FocusTrapTest);
 		await userEvent.click(page.getByRole('button', { name: 'Open' }));
 		const input = page.getByRole('textbox', { name: 'Search' }).element();
 		await expect.poll(() => document.activeElement).toBe(input);

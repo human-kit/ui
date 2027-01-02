@@ -22,13 +22,13 @@ afterEach(() => {
 
 describe('Accordion.Header level', () => {
 	it('binds the element of every part, and the context of the root', async () => {
-		const screen = render(LevelTest);
-		await expect.element(screen.getByTestId('bound')).toHaveTextContent('DIV,DIV,H3,BUTTON,DIV');
-		await expect.element(screen.getByTestId('context')).not.toHaveTextContent('none');
+		const screen = await render(LevelTest);
+		await expect.element(screen.getByTestId('bound')).toMatchTextContent('DIV,DIV,H3,BUTTON,DIV');
+		await expect.element(screen.getByTestId('context')).not.toMatchTextContent('none');
 	});
 
 	it('renders one heading per level, in place, with its content and its binding', async () => {
-		const screen = render(LevelTest, { level: 2 });
+		const screen = await render(LevelTest, { level: 2 });
 		expect(headings().map((node) => node.tagName)).toEqual(['H2']);
 
 		await screen.rerender({ level: 5 });
@@ -38,14 +38,14 @@ describe('Accordion.Header level', () => {
 		// Where the old one was: before the text that follows it.
 		expect(heading.nextElementSibling?.hasAttribute('data-after')).toBe(true);
 		expect(heading.querySelector('button')?.textContent).toBe('One');
-		await expect.element(screen.getByTestId('bound')).toHaveTextContent('DIV,DIV,H5,BUTTON,DIV');
+		await expect.element(screen.getByTestId('bound')).toMatchTextContent('DIV,DIV,H5,BUTTON,DIV');
 
 		await screen.rerender({ level: 1 });
 		expect(headings().map((node) => node.tagName)).toEqual(['H1']);
 	});
 
 	it('leaves nothing behind when it goes after a change of level', async () => {
-		const screen = render(LevelTest);
+		const screen = await render(LevelTest);
 		await screen.rerender({ level: 4 });
 		await screen.rerender({ shown: false, level: 4 });
 		expect(headings()).toHaveLength(0);

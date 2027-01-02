@@ -1,9 +1,10 @@
 import { flushSync, hydrate, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { commands } from 'vitest/browser';
 import type { TreeContext } from '../index.js';
 import TreeLazyTest from './tree-lazy-test.svelte';
+import { stubIdle } from '../../test-utils/stub-idle.js';
 
 const FIXTURE = 'src/lib/tree/root/tree-lazy-test.svelte';
 
@@ -31,9 +32,9 @@ type LazyProps = {
 	hiddenIds?: string[];
 };
 
-function renderTree(props: LazyProps = {}) {
+async function renderTree(props: LazyProps = {}) {
 	let context: TreeContext | undefined;
-	const screen = render(TreeLazyTest, {
+	const screen = await render(TreeLazyTest, {
 		...props,
 		onContext: (value: TreeContext) => {
 			context = value;
@@ -48,7 +49,7 @@ beforeEach(() => {
 
 describe('Tree: closed branches', () => {
 	it('mounts nothing under a closed branch, and mounts it when the branch opens', async () => {
-		const { context } = renderTree();
+		const { context } = await renderTree();
 
 		expect(rowIds()).toEqual(['labs', 'scans', 'consent']);
 		expect(mounts('blood')).toBe(0);
@@ -65,8 +66,8 @@ describe('Tree: closed branches', () => {
 		expect(mounts('blood')).toBe(0);
 	});
 
-	it('marks a closed branch as one from the first render, with its trigger', () => {
-		renderTree();
+	it('marks a closed branch as one from the first render, with its trigger', async () => {
+		await renderTree();
 		flushSync();
 
 		expect(row('labs')?.getAttribute('aria-expanded')).toBe('false');
@@ -77,7 +78,7 @@ describe('Tree: closed branches', () => {
 	});
 
 	it("mounts each node's content once on a client render", async () => {
-		renderTree({ defaultExpandedKeys: ['labs', 'blood'] });
+		await renderTree({ defaultExpandedKeys: ['labs', 'blood'] });
 
 		await expect
 			.poll(() => rowIds())
@@ -94,7 +95,7 @@ describe('Tree: closed branches', () => {
 	});
 
 	it('opens every branch at once', async () => {
-		const { context } = renderTree();
+		const { context } = await renderTree();
 
 		context().setExpandedKeys(['labs', 'blood', 'scans']);
 		await expect
@@ -106,7 +107,7 @@ describe('Tree: closed branches', () => {
 	});
 
 	it('keeps the keys of nodes under a branch that closes, and shows them when it opens', async () => {
-		const { context } = renderTree({ defaultExpandedKeys: ['labs', 'blood'] });
+		const { context } = await renderTree({ defaultExpandedKeys: ['labs', 'blood'] });
 		await expect.poll(() => row('march')).not.toBeNull();
 
 		context().setItemSelection('march', true);
@@ -122,7 +123,7 @@ describe('Tree: closed branches', () => {
 	});
 
 	it('drops the keys of a node removed while its branch was closed, once the branch opens', async () => {
-		const { screen, context } = renderTree({ defaultExpandedKeys: ['labs'] });
+		const { screen, context } = await renderTree({ defaultExpandedKeys: ['labs'] });
 		await expect.poll(() => row('hormones')).not.toBeNull();
 		context().setItemSelection('hormones', true);
 		context().collapseNode('labs');
@@ -144,7 +145,7 @@ describe('Tree: closed branches', () => {
 
 describe('Tree: descendant propagation over closed branches', () => {
 	it('selects every descendant of a closed branch, mounted or not', async () => {
-		const { context } = renderTree({ selectionPropagation: 'descendants' });
+		const { context } = await renderTree({ selectionPropagation: 'descendants' });
 
 		context().setItemSelection('labs', true);
 		await expect
@@ -154,9 +155,20 @@ describe('Tree: descendant propagation over closed branches', () => {
 	});
 
 	it('shows a closed branch as partly selected when a hidden descendant is', async () => {
-		renderTree({ selectionPropagation: 'descendants', selectedKeys: new Set(['april']) });
+		// The tree learns it while the browser is idle, and a busy machine can have no idle time.
+		const idle = stubIdle();
+		try {
+			await renderTree({ selectionPropagation: 'descendants', selectedKeys: new Set(['april']) });
+			flushSync();
+			expect(row('labs')?.getAttribute('aria-checked')).toBe('false');
 
-		await expect.poll(() => row('labs')?.getAttribute('aria-checked')).toBe('mixed');
+			idle.runAll();
+			await expect.poll(() => row('labs')?.getAttribute('aria-checked')).toBe('mixed');
+		} finally {
+			// The unmount cancels the background step, thus it needs the stub.
+			await cleanup();
+			idle.restore();
+		}
 	});
 });
 

@@ -47,6 +47,6 @@
 	</Table.Root>
 </div>
 
-<output data-testid="freeze-column-widths"
-	>{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}</output
->
+<output data-testid="freeze-column-widths">
+	{JSON.stringify(Object.fromEntries(currentColumnWidths ?? new Map()))}
+</output>

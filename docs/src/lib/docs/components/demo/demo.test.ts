@@ -20,21 +20,21 @@ function codeTrigger(): HTMLElement {
 }
 
 describe('Demo', () => {
-	it('renders the preview slot and a copy button', () => {
-		render(Demo, { props: { source, children } });
+	it('renders the preview slot and a copy button', async () => {
+		await render(Demo, { props: { source, children } });
 		expect(document.querySelector('[data-testid="preview"]')?.textContent).toBe('PREVIEW');
 		expect(document.querySelector('button[aria-label="Copy source code"]')).toBeTruthy();
 	});
 
 	it('toggles the source panel label when the code trigger is clicked', async () => {
-		render(Demo, { props: { source, children } });
+		await render(Demo, { props: { source, children } });
 		expect(codeTrigger().textContent).toContain('Show code');
 		await userEvent.click(codeTrigger());
 		await expect.poll(() => codeTrigger().textContent).toContain('Hide code');
 	});
 
 	it('shows the code once "Show code" is clicked, and hides it again', async () => {
-		render(Demo, { props: { source, children } });
+		await render(Demo, { props: { source, children } });
 		const code = () => document.querySelector<HTMLElement>('.demo-source pre.shiki');
 		const panel = () => document.querySelector<HTMLElement>('.demo-source')!;
 
@@ -72,7 +72,7 @@ describe('Demo', () => {
 			const host = document.createElement('div');
 			host.style.width = '320px';
 			document.body.append(host);
-			render(Demo, { props: { source, children: wide }, target: host });
+			await render(Demo, { props: { source, children: wide }, target: host });
 			await expect.poll(() => box().hasAttribute('data-scroll')).toBe(true);
 			const left = box().getBoundingClientRect().left;
 			const first = document.querySelector('[data-testid="wide"]')!.getBoundingClientRect().left;
@@ -87,7 +87,7 @@ describe('Demo', () => {
 			const host = document.createElement('div');
 			host.style.width = '320px';
 			document.body.append(host);
-			render(Demo, { props: { source, children: wide }, target: host });
+			await render(Demo, { props: { source, children: wide }, target: host });
 			const fade = () => box().parentElement!.style;
 			await expect.poll(() => fade().getPropertyValue('--fade-end')).toBe('1');
 			expect(fade().getPropertyValue('--fade-start')).toBe('0');
@@ -102,7 +102,7 @@ describe('Demo', () => {
 			const host = document.createElement('div');
 			host.style.width = '320px';
 			document.body.append(host);
-			render(Demo, { props: { source, children: narrow }, target: host });
+			await render(Demo, { props: { source, children: narrow }, target: host });
 			const el = document.querySelector('[data-testid="narrow"]')!.getBoundingClientRect();
 			const b = box().getBoundingClientRect();
 			expect(box().hasAttribute('data-scroll')).toBe(false);
@@ -120,7 +120,7 @@ describe('Demo', () => {
 		const prose = document.createElement('article');
 		prose.className = 'hd-prose';
 		document.body.append(prose);
-		render(Demo, { props: { source, children: parts } }, { baseElement: prose });
+		await render(Demo, { props: { source, children: parts } }, { baseElement: prose });
 
 		const style = (selector: string) => getComputedStyle(prose.querySelector(selector)!);
 		const page = getComputedStyle(document.body);

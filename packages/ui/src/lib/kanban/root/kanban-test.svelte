@@ -22,6 +22,10 @@
 		columns?: Column[];
 		controlledColumns?: boolean;
 		withOverlay?: boolean;
+		/** Gives each column a `z-index`, as the styles of an application can. */
+		columnZIndex?: number;
+		/** Puts the overlay in the markup only during a pointer drag. */
+		overlayOnlyInDrag?: boolean;
 		withHandles?: boolean;
 		withMenus?: boolean;
 		withHeaders?: boolean;
@@ -52,6 +56,8 @@
 		]),
 		controlledColumns = false,
 		withOverlay = false,
+		overlayOnlyInDrag = false,
+		columnZIndex,
 		withHandles = false,
 		withMenus = false,
 		withHeaders = true,
@@ -98,15 +104,17 @@
 					locked={column.locked}
 					accepts={column.accepts}
 					data-testid={`column-${column.id}`}
-					style="width: 180px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; background: #f4f4f4; translate: var(--sortable-shift, 0px) 0;"
+					style="width: 180px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; background: #f4f4f4; translate: var(--sortable-shift, 0px) 0;{columnZIndex
+						? ` z-index: ${columnZIndex};`
+						: ''}"
 				>
 					{#snippet children({ count, full })}
 						{#if withHeaders}
 							<Kanban.ColumnHeader data-testid={`header-${column.id}`} style="padding: 8px;">
 								<span>{column.title}</span>
-								<span data-testid={`count-${column.id}`}
-									>{count}{column.maxCards ? `/${column.maxCards}` : ''}{full ? ' full' : ''}</span
-								>
+								<span data-testid={`count-${column.id}`}>
+									{count}{column.maxCards ? `/${column.maxCards}` : ''}{full ? ' full' : ''}
+								</span>
 							</Kanban.ColumnHeader>
 						{/if}
 						<Kanban.CardList
@@ -130,14 +138,17 @@
 										<Kanban.MoveTargets>
 											{#snippet children({ targets, triggerLabel })}
 												<Menu.Root>
-													<Menu.Trigger aria-label={triggerLabel} data-testid={`trigger-${card.id}`}
-														>...</Menu.Trigger
+													<Menu.Trigger
+														aria-label={triggerLabel}
+														data-testid={`trigger-${card.id}`}
 													>
+														...
+													</Menu.Trigger>
 													<Menu.Content>
 														{#each targets as target (target.key)}
-															<Menu.Item disabled={target.disabled} onAction={target.move}
-																>{target.label}</Menu.Item
-															>
+															<Menu.Item disabled={target.disabled} onAction={target.move}>
+																{target.label}
+															</Menu.Item>
 														{/each}
 													</Menu.Content>
 												</Menu.Root>
@@ -151,7 +162,7 @@
 				</Kanban.Column>
 			{/each}
 		</Kanban.Board>
-		{#if withOverlay}
+		{#if withOverlay && (!overlayOnlyInDrag || context?.isPointerDrag)}
 			<Kanban.Overlay data-testid="overlay">
 				{#snippet children({ kind, id, columnId, canDrop })}
 					<span data-testid="overlay-content" data-can-drop={canDrop}>{kind}:{id}:{columnId}</span>
@@ -159,10 +170,10 @@
 			</Kanban.Overlay>
 		{/if}
 	</Kanban.Root>
-	<output data-testid="order"
-		>{JSON.stringify(
+	<output data-testid="order">
+		{JSON.stringify(
 			Object.fromEntries(columns.map((column) => [column.id, column.cards.map((card) => card.id)]))
-		)}</output
-	>
+		)}
+	</output>
 	<output data-testid="columns">{JSON.stringify(columns.map((column) => column.id))}</output>
 </div>

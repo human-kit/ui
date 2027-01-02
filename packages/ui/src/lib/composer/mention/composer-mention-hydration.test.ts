@@ -1,14 +1,18 @@
 import { flushSync, hydrate, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
 import type { ComposerContext } from '../root/context.svelte.js';
 import ComposerMentionTest from './composer-mention-test.svelte';
 import { mentionPluginKey } from './plugin.js';
+import { LINE_END } from '../../test-utils/keys.js';
 
 const FIXTURE = 'src/lib/composer/mention/composer-mention-test.svelte';
 
 let target: HTMLElement | null = null;
 let app: ReturnType<typeof hydrate> | null = null;
+
+// The first render compiles the composer for the server: seconds, and more on a busy machine.
+beforeAll(() => commands.compileForServer(FIXTURE), 120_000);
 
 afterEach(() => {
 	if (app) unmount(app);
@@ -64,13 +68,18 @@ describe('Composer.Mention, hydrated', () => {
 		await expect.poll(() => context && mentionPluginKey.get(context.state)).toBeTruthy();
 
 		expect(context?.view?.dom).toBe(content);
-		expect(content.innerHTML).toBe(htmlBefore);
+		// The server writes this helper for the browsers that need it. Firefox does not: the editor
+		// takes it away, and the size below stays the same.
+		const separator = '<img class="ProseMirror-separator" alt="">';
+		expect(content.innerHTML).toBe(
+			/Firefox/.test(navigator.userAgent) ? htmlBefore.replace(separator, '') : htmlBefore
+		);
 		const after = content.getBoundingClientRect();
 		expect(after.height).toBe(before.height);
 		expect(after.width).toBe(before.width);
 
 		await userEvent.click(content);
-		await userEvent.keyboard('{End} @');
+		await userEvent.keyboard(`${LINE_END} @`);
 		await expect
 			.poll(() => document.querySelector('[data-mention-popup][data-state="open"]'))
 			.toBeTruthy();

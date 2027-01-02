@@ -6,7 +6,7 @@ import PopoverFocusReturnTest from './popover-focus-return-test.svelte';
 
 const panel = () => document.querySelector('[role="dialog"][data-state="open"]');
 
-async function openPopover(screen: ReturnType<typeof render>, focusInPanel = true) {
+async function openPopover(screen: Awaited<ReturnType<typeof render>>, focusInPanel = true) {
 	const trigger = screen.getByRole('button', { name: 'Open Popover' });
 	// Read now: while the modal is open the page is inert and the locator finds nothing.
 	const element = trigger.element() as HTMLElement;
@@ -25,7 +25,7 @@ describe('Popover focus return', () => {
 	});
 
 	it('returns the focus to the trigger on Escape', async () => {
-		const screen = render(PopoverFocusReturnTest);
+		const screen = await render(PopoverFocusReturnTest);
 		const trigger = await openPopover(screen);
 
 		await userEvent.keyboard('{Escape}');
@@ -35,7 +35,7 @@ describe('Popover focus return', () => {
 	});
 
 	it('returns the focus to the trigger when a button in the panel sets the bound open to false', async () => {
-		const screen = render(PopoverFocusReturnTest);
+		const screen = await render(PopoverFocusReturnTest);
 		const trigger = await openPopover(screen);
 
 		await screen.getByRole('button', { name: 'Set open false' }).click();
@@ -47,7 +47,7 @@ describe('Popover focus return', () => {
 	});
 
 	it('returns the focus to the trigger when the parent sets the bound open to false', async () => {
-		const screen = render(PopoverFocusReturnTest);
+		const screen = await render(PopoverFocusReturnTest);
 		const trigger = await openPopover(screen);
 
 		flushSync(() => screen.component.closeFromOutside());
@@ -57,7 +57,7 @@ describe('Popover focus return', () => {
 	});
 
 	it('keeps the focus where the user put it when a non-modal popover closes from outside', async () => {
-		const screen = render(PopoverFocusReturnTest, { nonModal: true });
+		const screen = await render(PopoverFocusReturnTest, { nonModal: true });
 		const trigger = await openPopover(screen, false);
 		const field = screen.getByRole('textbox', { name: 'Outside field' });
 		// A non-modal popover lets the user work on the page while it stays open.

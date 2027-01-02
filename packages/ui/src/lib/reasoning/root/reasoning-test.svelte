@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { Popover } from '../../popover/index.js';
 	import { Shimmer } from '../../shimmer/index.js';
 	import { Reasoning } from '../index.js';
 
@@ -33,7 +34,9 @@
 		onRetry = undefined,
 		onCopy = undefined,
 		onAtBottomChange = undefined,
+		threshold = undefined,
 		contentStyle = undefined,
+		popover = false,
 		mounted = true
 	}: {
 		open?: boolean;
@@ -50,7 +53,10 @@
 		onRetry?: (id: string) => void;
 		onCopy?: (value: string) => void;
 		onAtBottomChange?: (atBottom: boolean) => void;
+		threshold?: number;
 		contentStyle?: string;
+		/** A popover under the text. */
+		popover?: boolean;
 		mounted?: boolean;
 	} = $props();
 </script>
@@ -69,14 +75,22 @@
 	>
 		<Reasoning.Trigger data-testid="trigger">
 			{#snippet children({ streaming, label })}
-				<Shimmer.Text data-testid="status-text"
-					>{streaming ? (label ?? 'Thinking') : 'Thought for'}</Shimmer.Text
-				>
+				<Shimmer.Text data-testid="status-text">
+					{streaming ? (label ?? 'Thinking') : 'Thought for'}
+				</Shimmer.Text>
 				<Shimmer.Elapsed data-testid="elapsed" />
 			{/snippet}
 		</Reasoning.Trigger>
-		<Reasoning.Content data-testid="content" style={contentStyle} {onAtBottomChange}>
+		<Reasoning.Content data-testid="content" style={contentStyle} {threshold} {onAtBottomChange}>
 			<p data-testid="text" style="white-space: pre-line; margin: 0">{text}</p>
+			{#if popover}
+				<Popover.Root>
+					<Popover.Trigger data-testid="popover-trigger">About</Popover.Trigger>
+					<Popover.Content data-testid="popover" aria-label="About">
+						About this text
+					</Popover.Content>
+				</Popover.Root>
+			{/if}
 			<Reasoning.Steps data-testid="steps" aria-label="Steps">
 				{#each steps as step (step.id)}
 					<Reasoning.Step
@@ -99,14 +113,15 @@
 							{#if step.detail}<p>{step.detail}</p>{/if}
 							{#if step.input !== undefined}
 								<Reasoning.StepInput value={step.input} {onCopy} data-testid={`input-${step.id}`}>
-									<Reasoning.StepTrigger data-testid={`input-trigger-${step.id}`}
-										>Input</Reasoning.StepTrigger
-									>
-									<Reasoning.StepCopy data-testid={`input-copy-${step.id}`}>Copy</Reasoning.StepCopy
-									>
-									<Reasoning.StepContent data-testid={`input-content-${step.id}`}
-										><pre>{step.input}</pre></Reasoning.StepContent
-									>
+									<Reasoning.StepTrigger data-testid={`input-trigger-${step.id}`}>
+										Input
+									</Reasoning.StepTrigger>
+									<Reasoning.StepCopy data-testid={`input-copy-${step.id}`}>
+										Copy
+									</Reasoning.StepCopy>
+									<Reasoning.StepContent data-testid={`input-content-${step.id}`}>
+										<pre>{step.input}</pre>
+									</Reasoning.StepContent>
 								</Reasoning.StepInput>
 							{/if}
 							{#if step.output !== undefined}
@@ -115,15 +130,15 @@
 									{onCopy}
 									data-testid={`output-${step.id}`}
 								>
-									<Reasoning.StepTrigger data-testid={`output-trigger-${step.id}`}
-										>Output</Reasoning.StepTrigger
-									>
-									<Reasoning.StepCopy data-testid={`output-copy-${step.id}`}
-										>Copy</Reasoning.StepCopy
-									>
-									<Reasoning.StepContent data-testid={`output-content-${step.id}`}
-										><pre>{step.output}</pre></Reasoning.StepContent
-									>
+									<Reasoning.StepTrigger data-testid={`output-trigger-${step.id}`}>
+										Output
+									</Reasoning.StepTrigger>
+									<Reasoning.StepCopy data-testid={`output-copy-${step.id}`}>
+										Copy
+									</Reasoning.StepCopy>
+									<Reasoning.StepContent data-testid={`output-content-${step.id}`}>
+										<pre>{step.output}</pre>
+									</Reasoning.StepContent>
 								</Reasoning.StepOutput>
 							{/if}
 						</Reasoning.StepContent>

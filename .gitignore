@@ -29,6 +29,7 @@ tmp-*
 test-out.log
 vitest-*.json
 packages/ui/results/
+packages/ui/src/device/out/
 
 # Stray package-manager files (this repo uses pnpm)
 bun.lock
@@ -45,3 +46,6 @@ yarn.lock
 # Coverage reports
 coverage/
 coverage-ssr/
+
+# The results of one part of the tests (see ci.yml)
+.vitest/

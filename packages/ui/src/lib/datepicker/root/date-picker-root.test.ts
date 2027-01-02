@@ -47,20 +47,20 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('exposes role="group" on the root only when it is labeled', async () => {
-		render(DatePickerTest, { rootAriaLabel: 'Appointment date' });
+		await render(DatePickerTest, { rootAriaLabel: 'Appointment date' });
 		const labeledRoot = document.querySelector('[aria-label="Appointment date"]');
 		expect(labeledRoot?.getAttribute('role')).toBe('group');
 	});
 
 	it('renders the root without a role when it has no label', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const root = document.querySelector('.date-picker-input')?.parentElement;
 		expect(root?.getAttribute('role')).toBeNull();
 		expect(root?.getAttribute('aria-label')).toBeNull();
 	});
 
 	it('opens calendar when trigger is clicked', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -71,7 +71,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('keeps focus on segment and does not open popover on segment click', async () => {
-		render(DatePickerTest);
+		await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 
 		await monthSegment.click();
@@ -80,7 +80,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('updates value when selecting a date from calendar', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -95,7 +95,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('closes popover after calendar selection when closeOnSelect is true', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -116,7 +116,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('restores trigger as focus-visible when calendar selection is confirmed via keyboard', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -136,7 +136,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('returns the focus to the trigger after an outside press on nothing focusable', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 		const outside = screen.getByTestId('date-picker-value');
 
@@ -159,7 +159,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('clears active segment focused state when focus moves outside date picker', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 		const outsideButton = screen.getByTestId('outside-button');
 
@@ -171,7 +171,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('does not open calendar or allow value changes in readOnly mode', async () => {
-		render(DatePickerTest, { readonly: true });
+		await render(DatePickerTest, { readonly: true });
 		expect(document.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 
@@ -181,7 +181,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('does not open calendar or edit segments when disabled', async () => {
-		const screen = render(DatePickerTest, { disabled: true });
+		const screen = await render(DatePickerTest, { disabled: true });
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 		const daySegment = getSegment('day');
 
@@ -194,7 +194,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('supports bind:open and bind:value updates', async () => {
-		const screen = render(DatePickerBindableTest);
+		const screen = await render(DatePickerBindableTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		expect(document.querySelector('[data-testid="bind-open"]')?.textContent).toBe('false');
@@ -214,7 +214,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('clears bound value when editing makes the draft invalid', async () => {
-		render(DatePickerBindableTest);
+		await render(DatePickerBindableTest);
 		const daySegment = getSegment('day');
 
 		daySegment.element()?.focus();
@@ -226,7 +226,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('initializes bind:value as null without emitting onChange on mount', async () => {
-		render(DatePickerBindableEmptyTest);
+		await render(DatePickerBindableEmptyTest);
 		await expect
 			.poll(() => document.querySelector('[data-testid="bind-value-state"]')?.textContent)
 			.toBe('null');
@@ -234,7 +234,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('keeps null state during invalid partial draft after null-first initialization', async () => {
-		render(DatePickerBindableEmptyTest);
+		await render(DatePickerBindableEmptyTest);
 		const daySegment = getSegment('day');
 
 		expect(document.querySelector('[data-testid="bind-value-state"]')?.textContent).toBe('null');
@@ -248,7 +248,10 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('does not auto-correct when typing a date out of range but sets invalid attributes', async () => {
-		const screen = render(DatePickerTest, { defaultValue: '2026-02-14', maxValue: '2026-02-14' });
+		const screen = await render(DatePickerTest, {
+			defaultValue: '2026-02-14',
+			maxValue: '2026-02-14'
+		});
 		const daySegment = getSegment('day');
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 		// The draft-invalid state is exposed on the root via data-invalid. The
@@ -273,7 +276,7 @@ describe('DatePicker.Root', () => {
 		// date. A consumer reading only the value saw an empty field and said "required"
 		// under a date the user could see. The rejection now travels as `data-invalid`, and
 		// the value says what was actually typed, so whoever owns the rule writes the message.
-		render(DatePickerTest, { defaultValue: '2026-02-14', maxValue: '2026-02-14' });
+		await render(DatePickerTest, { defaultValue: '2026-02-14', maxValue: '2026-02-14' });
 		const daySegment = getSegment('day');
 		// The harness only records what `onChange` reports, so it starts empty even though
 		// the picker holds `defaultValue` — which makes it the right probe here.
@@ -291,7 +294,7 @@ describe('DatePicker.Root', () => {
 	it('publishes a typed date the availability predicate rejects', async () => {
 		// Same contract for the other way a date gets refused: a bound and a predicate differ
 		// only in who decides, not in what the user sees.
-		render(DatePickerTest, {
+		await render(DatePickerTest, {
 			defaultValue: '2026-02-14',
 			isDateUnavailable: (date: string) => date === '2026-02-15'
 		});
@@ -308,7 +311,7 @@ describe('DatePicker.Root', () => {
 	it('still clears the value while the segments spell no date at all', async () => {
 		// The counterpart to the two above: half-typed really is empty, and must keep
 		// clearing the value so a required-field rule can fire on it.
-		render(DatePickerTest, { defaultValue: '2026-02-14', maxValue: '2026-02-28' });
+		await render(DatePickerTest, { defaultValue: '2026-02-14', maxValue: '2026-02-28' });
 		const daySegment = getSegment('day');
 		const reportedValue = () =>
 			document.querySelector('[data-testid="date-picker-value"]')?.textContent;
@@ -330,7 +333,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('toggles invalid draft attributes when draft becomes invalid and valid again', async () => {
-		const screen = render(DatePickerBindableTest);
+		const screen = await render(DatePickerBindableTest);
 		const daySegment = getSegment('day');
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 		const inputId = inputGroup.element()?.getAttribute('id') ?? '';
@@ -361,7 +364,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('respects onOpenChange cancellation when opening', async () => {
-		const screen = render(DatePickerOpenCancelTest, { cancelOpen: true });
+		const screen = await render(DatePickerOpenCancelTest, { cancelOpen: true });
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
 		await trigger.click();
@@ -369,7 +372,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('respects onOpenChange cancellation when closing', async () => {
-		render(DatePickerOpenCancelTest, { defaultOpen: true, cancelClose: true });
+		await render(DatePickerOpenCancelTest, { defaultOpen: true, cancelClose: true });
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
 		await userEvent.keyboard('{Escape}');
@@ -377,7 +380,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('keeps focus contract invariant for root attributes', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 		const inputGroup = screen.getByRole('group', { name: 'Date input' });
 		const outsideButton = screen.getByTestId('outside-button');
@@ -396,7 +399,7 @@ describe('DatePicker.Root', () => {
 	});
 
 	it('never sets focus data attributes to false', async () => {
-		const screen = render(DatePickerTest);
+		const screen = await render(DatePickerTest);
 		const monthSegment = getSegment('month');
 		const trigger = screen.getByRole('button', { name: 'Open calendar' });
 
@@ -415,7 +418,7 @@ describe('DatePicker placeholders by locale', () => {
 	}
 
 	it('shows the Spanish letters for es-CO and keeps "Empty" for the screen reader', async () => {
-		render(DatePickerLocaleTest, { locale: 'es-CO' });
+		await render(DatePickerLocaleTest, { locale: 'es-CO' });
 
 		expect(segmentTexts()).toEqual(['dd', 'mm', 'aaaa']);
 		const day = document.querySelector<HTMLElement>('[role="spinbutton"][data-type="day"]');
@@ -431,12 +434,12 @@ describe('DatePicker placeholders by locale', () => {
 		['en-GB', ['dd', 'mm', 'yyyy']],
 		['xx', ['mm', 'dd', 'yyyy']]
 	])('shows the letters of %s', async (locale, expected) => {
-		render(DatePickerLocaleTest, { locale });
+		await render(DatePickerLocaleTest, { locale });
 		expect(segmentTexts()).toEqual(expected);
 	});
 
 	it('changes the letters when the locale changes at runtime', async () => {
-		const screen = render(DatePickerLocaleTest, { locale: 'en-GB' });
+		const screen = await render(DatePickerLocaleTest, { locale: 'en-GB' });
 		expect(segmentTexts()).toEqual(['dd', 'mm', 'yyyy']);
 
 		await screen.rerender({ locale: 'fr' });

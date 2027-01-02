@@ -22,7 +22,7 @@ describe('Sortable.DropIndicator', () => {
 	it('shows no line over the place of the item, and a drop there moves nothing', async () => {
 		const onMove = vi.fn();
 		const ends: SortableDragEndDetails[] = [];
-		render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
+		await render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
 
 		const item = byTestId('item-b');
 		// The item itself, and the slots just before it and just after it, are its place.
@@ -55,7 +55,7 @@ describe('Sortable.DropIndicator', () => {
 
 	it('shows no line at the place of the item during a keyboard drag', async () => {
 		const onMove = vi.fn();
-		render(SortableTest, { onMove });
+		await render(SortableTest, { onMove });
 
 		byTestId('item-b').focus();
 		await userEvent.keyboard(' ');
@@ -74,7 +74,7 @@ describe('Sortable.DropIndicator', () => {
 	});
 
 	it('is in the document only while its list is the target', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		expect(queryTestId('indicator-first')).toBeNull();
 		await startDrag(byTestId('item-a'), below(byTestId('item-c')));
@@ -87,7 +87,7 @@ describe('Sortable.DropIndicator', () => {
 	});
 
 	it('draws a line in the gap between the two items around the target', async () => {
-		render(SortableTest);
+		await render(SortableTest);
 
 		await startDrag(byTestId('item-a'), below(byTestId('item-c')));
 		const indicator = byTestId('indicator-first');
@@ -105,7 +105,7 @@ describe('Sortable.DropIndicator', () => {
 	});
 
 	it('draws a line at the start of an empty list', async () => {
-		render(SortableTest, { second: [] });
+		await render(SortableTest, { second: [] });
 
 		const list = byTestId('list-second');
 		await startDrag(byTestId('item-a'), center(list));
@@ -117,7 +117,7 @@ describe('Sortable.DropIndicator', () => {
 	});
 
 	it('draws a vertical line in a horizontal list', async () => {
-		render(SortableTest, { orientation: 'horizontal', withSecond: false });
+		await render(SortableTest, { orientation: 'horizontal', withSecond: false });
 
 		byTestId('item-a').focus();
 		await userEvent.keyboard(' {ArrowRight}{ArrowRight}');

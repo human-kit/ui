@@ -9,6 +9,7 @@ export const CONTROLS = [
 	'ComboBox',
 	'ComboBoxMultiple',
 	'Autocomplete',
+	'Command',
 	'Checkbox',
 	'CheckboxGroup',
 	'RadioGroup',
@@ -22,5 +23,6 @@ export const CONTROLS = [
 	'DateRangePicker',
 	'TimePicker',
 	'TransferList',
-	'Mention'
+	'Mention',
+	'TagsInput'
 ] as const;

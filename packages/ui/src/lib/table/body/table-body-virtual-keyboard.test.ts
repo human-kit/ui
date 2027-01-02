@@ -35,13 +35,23 @@ async function scrollTo(index: number) {
 }
 
 async function setup(props: Record<string, unknown> = {}) {
-	render(TableVirtualKeyboardTest, props);
+	await render(TableVirtualKeyboardTest, props);
 	await expect.poll(() => row('HC-0001')).toBeTruthy();
 	await userEvent.click(row('HC-0001')!.querySelectorAll('td, th')[1]);
 	await expect.poll(focusedRowId).toBe('HC-0001');
 }
 
 describe('Table keyboard over a virtualized body', () => {
+	it('keeps updating after a scroll that does not move the rows', async () => {
+		await setup();
+
+		// A horizontal scroll sends the same event.
+		scroller().dispatchEvent(new Event('scroll'));
+		await userEvent.click(row('HC-0003')!.querySelectorAll('td, th')[1]);
+
+		await expect.poll(() => selectedIds()).toContain('HC-0003');
+	});
+
 	it('reaches the last and first rows with End and Home (row navigation)', async () => {
 		await setup();
 

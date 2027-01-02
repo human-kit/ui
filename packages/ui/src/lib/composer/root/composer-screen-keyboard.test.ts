@@ -4,6 +4,7 @@ import { setupComposer, textDoc } from '../../test-utils/composer.js';
 import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerValue } from './context.svelte.js';
+import { TEXT_END } from '../../test-utils/keys.js';
 
 type Key = KeyboardEventInit & { keyCode?: number };
 
@@ -62,7 +63,7 @@ async function setup(props: Partial<ComposerRootProps> = {}) {
 		...props
 	});
 	await userEvent.click(content);
-	await userEvent.keyboard('{Control>}{End}{/Control}');
+	await userEvent.keyboard(TEXT_END);
 	// The keys of the tests come from a real keyboard. The user of a phone starts without one.
 	for (let i = 0; i < 3; i++) screenLetter(content);
 	return { composer, content, onSubmit };

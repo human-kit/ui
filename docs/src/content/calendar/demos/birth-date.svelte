@@ -3,6 +3,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { calendarDay } from '../../demo-classes.js';
 
 	let value = $state('');
 
@@ -15,8 +16,7 @@
 		'group inline-flex h-10 items-center gap-1 px-1 sm:px-2 text-sm font-medium text-neutral-900 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:text-white';
 	// Three marks that do not hide each other: the filled cell is the selected one, the outline is the
 	// month or the year that the heading shows, and the underline is today.
-	const cell =
-		'flex w-full items-center justify-center border border-transparent text-sm text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-current:border-neutral-400 data-current:font-semibold data-today:underline data-today:underline-offset-4 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:text-white dark:data-current:border-neutral-500';
+	const cell = `flex w-full border border-transparent text-neutral-900 dark:text-white ${calendarDay.look} ${calendarDay.selected} data-current:border-neutral-400 data-current:font-semibold data-disabled:pointer-events-none dark:data-current:border-neutral-500`;
 </script>
 
 <div class="flex w-full flex-col items-center gap-3">
@@ -27,9 +27,9 @@
 		class="group/calendar w-full max-w-[20.625rem] border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 	>
 		<div class="flex items-center justify-between py-2 sm:gap-1 sm:px-2">
-			<Calendar.TriggerPrevious class={nav}
-				><ChevronLeft class="size-4 rtl:-scale-x-100" /></Calendar.TriggerPrevious
-			>
+			<Calendar.TriggerPrevious class={nav}>
+				<ChevronLeft class="size-4 rtl:-scale-x-100" />
+			</Calendar.TriggerPrevious>
 			<div class="flex min-w-0 flex-wrap items-center justify-center">
 				<Calendar.ViewTrigger target="month" class={heading}>
 					{#snippet children({ label })}
@@ -48,9 +48,9 @@
 					{/snippet}
 				</Calendar.ViewTrigger>
 			</div>
-			<Calendar.TriggerNext class={nav}
-				><ChevronRight class="size-4 rtl:-scale-x-100" /></Calendar.TriggerNext
-			>
+			<Calendar.TriggerNext class={nav}>
+				<ChevronRight class="size-4 rtl:-scale-x-100" />
+			</Calendar.TriggerNext>
 		</div>
 		<!-- One fixed height for the three views, so the calendar never moves under the finger. A phone
 		     has the width for seven columns of 40 px with a small gap and no padding. -->
@@ -71,7 +71,7 @@
 					{#snippet children(date)}
 						<Calendar.BodyCell
 							{date}
-							class="flex h-10 w-full items-center justify-center text-sm text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-today:font-semibold data-today:underline data-today:underline-offset-4 data-selected:bg-neutral-900 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:text-white data-unavailable:pointer-events-none data-unavailable:opacity-40"
+							class="flex h-10 w-full text-neutral-900 dark:text-white {calendarDay.look} {calendarDay.selected}"
 						/>
 					{/snippet}
 				</Calendar.GridBody>

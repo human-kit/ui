@@ -10,7 +10,7 @@ describe('focus trap: the first focus when a panel opens', () => {
 
 	for (const kind of ['popover', 'dialog', 'drawer'] as const) {
 		it(`does not scroll a long ${kind} to its first control`, async () => {
-			const screen = render(FocusTrapScrollTest, { kind });
+			const screen = await render(FocusTrapScrollTest, { kind });
 			await screen.getByRole('button', { name: 'Open' }).click();
 
 			const panel = () => document.querySelector<HTMLElement>('.scroll-panel');

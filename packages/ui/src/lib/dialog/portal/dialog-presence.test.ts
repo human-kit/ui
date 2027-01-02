@@ -24,7 +24,7 @@ describe('Dialog presence (exit animation)', () => {
 
 	it('keeps the content mounted while it animates out, then unmounts it', async () => {
 		addExitAnimation();
-		const screen = render(DialogTest);
+		const screen = await render(DialogTest);
 		await screen.getByRole('button', { name: 'Open Dialog' }).click();
 		await expect.poll(() => document.querySelector('[data-dialog-content]')).toBeTruthy();
 
@@ -45,7 +45,7 @@ describe('Dialog presence (exit animation)', () => {
 
 	it('keeps the body scroll locked through the exit animation', async () => {
 		addExitAnimation();
-		const screen = render(DialogTest);
+		const screen = await render(DialogTest);
 		await screen.getByRole('button', { name: 'Open Dialog' }).click();
 		await expect.poll(() => document.querySelector('[data-dialog-content]')).toBeTruthy();
 		await expect.poll(() => document.body.style.overflow).toBe('hidden');
@@ -66,7 +66,7 @@ describe('Dialog presence (exit animation)', () => {
 
 	it('marks the exiting content inert so focus leaves with the close', async () => {
 		addExitAnimation();
-		const screen = render(DialogTest);
+		const screen = await render(DialogTest);
 		await screen.getByRole('button', { name: 'Open Dialog' }).click();
 		await expect.poll(() => document.querySelector('[data-dialog-content]')).toBeTruthy();
 

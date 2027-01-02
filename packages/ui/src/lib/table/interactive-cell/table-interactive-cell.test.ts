@@ -5,7 +5,7 @@ import InteractiveCellTest from './table-interactive-cell-test.svelte';
 
 describe('Table.InteractiveCell', () => {
 	it('keeps grid keyboard navigation when focus is on the cell', async () => {
-		render(InteractiveCellTest);
+		await render(InteractiveCellTest);
 		const firstCell = document.querySelector<HTMLElement>(
 			'[data-testid="interactive-cell-danilo"]'
 		)!;
@@ -19,7 +19,7 @@ describe('Table.InteractiveCell', () => {
 	});
 
 	it('lets nested controls own keyboard events', async () => {
-		render(InteractiveCellTest);
+		await render(InteractiveCellTest);
 		const input = document.querySelector<HTMLInputElement>('[data-testid="group-input-danilo"]')!;
 
 		input.focus();
@@ -29,7 +29,7 @@ describe('Table.InteractiveCell', () => {
 	});
 
 	it('does not trigger row actions from nested control clicks', async () => {
-		render(InteractiveCellTest);
+		await render(InteractiveCellTest);
 		const button = document.querySelector<HTMLButtonElement>(
 			'[data-testid="group-button-danilo"]'
 		)!;

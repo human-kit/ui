@@ -13,7 +13,7 @@ function getActiveDescendantText(input: HTMLElement): string | null {
 describe('Autocomplete', () => {
 	describe('ARIA', () => {
 		it('renders the input as a searchbox controlling the listbox, without aria-expanded', async () => {
-			const screen = render(AutocompleteTest, { id: 'fruits' });
+			const screen = await render(AutocompleteTest, { id: 'fruits' });
 			const input = screen.getByRole('searchbox');
 
 			await expect.element(input).toHaveAttribute('aria-controls', 'autocomplete-listbox-fruits');
@@ -23,13 +23,13 @@ describe('Autocomplete', () => {
 		});
 
 		it('exposes the list as an always-visible listbox', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const listbox = screen.getByRole('listbox');
 			await expect.element(listbox).toBeInTheDocument();
 		});
 
 		it('renders the class and the other attributes given to an item on its option', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const option = screen.getByRole('option', { name: 'Apple' });
 
 			await expect.element(option).toHaveClass('fruit-option');
@@ -37,7 +37,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('exposes the labelled root as a group so the aria-label is valid', async () => {
-			render(AutocompleteTest);
+			await render(AutocompleteTest);
 
 			// The test harness passes aria-label="Fruits" to the root.
 			const root = document.querySelector('[aria-label="Fruits"]');
@@ -48,7 +48,7 @@ describe('Autocomplete', () => {
 
 	describe('Filtering', () => {
 		it('filters items as the user types', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 
 			await input.fill('an');
@@ -59,8 +59,19 @@ describe('Autocomplete', () => {
 			await expect.poll(() => screen.getByText('Apple').query()).toBeNull();
 		});
 
+		it.each([
+			['tulua', 'Tuluá'],
+			['jalapeño', 'Jalapeno pepper']
+		])('ignores the accents: "%s" finds "%s"', async (query, name) => {
+			const screen = await render(AutocompleteTest, { extra: name });
+			await screen.getByRole('searchbox').fill(query);
+
+			await expect.poll(() => screen.getByText('Apple').query()).toBeNull();
+			await expect.poll(() => screen.getByText(name).query()).not.toBeNull();
+		});
+
 		it('shows the Empty part when nothing matches', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 
 			await input.fill('zzz');
@@ -69,7 +80,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('renders the Empty part as a disabled option so the listbox stays valid', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 
 			await input.fill('zzz');
@@ -82,7 +93,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('shows all items when filter is disabled (filter={null})', async () => {
-			const screen = render(AutocompleteTest, { filter: null });
+			const screen = await render(AutocompleteTest, { filter: null });
 			const input = screen.getByRole('searchbox');
 
 			await input.fill('zzz');
@@ -95,7 +106,7 @@ describe('Autocomplete', () => {
 
 	describe('Virtual focus', () => {
 		it('moves aria-activedescendant with ArrowDown while keeping DOM focus on the input', async () => {
-			const screen = render(AutocompleteTest, { autoHighlight: false });
+			const screen = await render(AutocompleteTest, { autoHighlight: false });
 			const input = screen.getByRole('searchbox');
 
 			await input.click();
@@ -108,7 +119,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('marks the highlighted item as focus-visible during keyboard navigation', async () => {
-			const screen = render(AutocompleteTest, { autoHighlight: false });
+			const screen = await render(AutocompleteTest, { autoHighlight: false });
 			const input = screen.getByRole('searchbox');
 
 			await input.click();
@@ -124,7 +135,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('auto-highlights the first match when autoHighlight is enabled', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 
 			await input.fill('ap');
@@ -141,7 +152,7 @@ describe('Autocomplete', () => {
 		(markDisabledItems) => {
 			it('highlights the first enabled match, and Enter selects it', async () => {
 				const onValueChange = vi.fn();
-				const screen = render(AutocompleteTest, {
+				const screen = await render(AutocompleteTest, {
 					disabledKeys: ['cherry'],
 					markDisabledItems,
 					onValueChange
@@ -158,7 +169,10 @@ describe('Autocomplete', () => {
 			});
 
 			it('highlights nothing when every match is disabled', async () => {
-				const screen = render(AutocompleteTest, { disabledKeys: ['cherry'], markDisabledItems });
+				const screen = await render(AutocompleteTest, {
+					disabledKeys: ['cherry'],
+					markDisabledItems
+				});
 				const input = screen.getByRole('searchbox');
 				await input.fill('cher');
 				await expect.poll(() => document.querySelectorAll('[role="option"]').length).toBe(1);
@@ -170,7 +184,7 @@ describe('Autocomplete', () => {
 	describe('Selection', () => {
 		it('selects the highlighted item on Enter', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(AutocompleteTest, { onValueChange, autoHighlight: false });
+			const screen = await render(AutocompleteTest, { onValueChange, autoHighlight: false });
 			const input = screen.getByRole('searchbox');
 
 			await input.click();
@@ -185,7 +199,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('selects an item on click without stealing focus from the input', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -201,7 +215,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('keeps arrow-key navigation working after clicking an item', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -218,12 +232,12 @@ describe('Autocomplete', () => {
 	});
 
 	describe('Focus presentation (single-source focus, RAC parity)', () => {
-		function optionFor(screen: ReturnType<typeof render>, text: string): HTMLElement {
+		function optionFor(screen: Awaited<ReturnType<typeof render>>, text: string): HTMLElement {
 			return screen.getByText(text).element().closest('[role="option"]') as HTMLElement;
 		}
 
 		it('moves the virtual focus to the hovered option, and off the one the keys left', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 
 			await input.click();
@@ -250,7 +264,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('clicking an option leaves the input without focus markers (the option is focused)', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -272,7 +286,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('keyboard navigation focuses the option (with ring), not the input', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -296,7 +310,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('shows the keyboard focus on the active option when Tab enters the input', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const inputEl = screen.getByRole('searchbox').element() as HTMLElement;
 
 			await userEvent.keyboard('{Tab}');
@@ -309,7 +323,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('shows the keyboard focus on the active option after a press, once the user types', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const active = () => document.getElementById(inputEl.getAttribute('aria-activedescendant')!);
@@ -323,7 +337,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('shows input focus markers only when no option is active', async () => {
-			const screen = render(AutocompleteTest, { autoHighlight: false });
+			const screen = await render(AutocompleteTest, { autoHighlight: false });
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -337,7 +351,7 @@ describe('Autocomplete', () => {
 
 	describe('Focus management (virtual focus invariant)', () => {
 		it('returns focus to the input when an option is clicked after focus was lost', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const outside = screen.getByTestId('outside-button');
@@ -356,7 +370,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('keeps keyboard navigation working after a click recovered focus', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const outside = screen.getByTestId('outside-button');
@@ -372,7 +386,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('keeps typing working after a click recovered focus', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const outside = screen.getByTestId('outside-button');
@@ -389,7 +403,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('keeps focus on the input when a click lands on nested content inside an option', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -404,7 +418,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('returns focus to the input when nested content is clicked after focus was lost', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const outside = screen.getByTestId('outside-button');
@@ -422,7 +436,7 @@ describe('Autocomplete', () => {
 	describe('Readonly', () => {
 		it('does not change selection on Enter when readonly', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(AutocompleteTest, {
+			const screen = await render(AutocompleteTest, {
 				readonly: true,
 				autoHighlight: false,
 				onValueChange
@@ -439,7 +453,7 @@ describe('Autocomplete', () => {
 
 		it('does not change selection on click when readonly', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(AutocompleteTest, { readonly: true, onValueChange });
+			const screen = await render(AutocompleteTest, { readonly: true, onValueChange });
 			const input = screen.getByRole('searchbox');
 
 			await input.click();
@@ -452,7 +466,7 @@ describe('Autocomplete', () => {
 
 	describe('Keyboard', () => {
 		it('clears the query on Escape', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 
 			await input.fill('ban');
@@ -463,7 +477,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('stops Escape propagation when it clears the query, but not when there is nothing to clear', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 
@@ -497,7 +511,7 @@ describe('Autocomplete', () => {
 
 		it('ignores Enter while composing (IME) so no item is selected', async () => {
 			const onValueChange = vi.fn();
-			const screen = render(AutocompleteTest, { onValueChange });
+			const screen = await render(AutocompleteTest, { onValueChange });
 			const input = screen.getByRole('searchbox');
 
 			// autoHighlight focuses the first match, so a real Enter would select.
@@ -524,7 +538,7 @@ describe('Autocomplete', () => {
 
 	describe('Status', () => {
 		it('announces the number of available results', async () => {
-			const screen = render(AutocompleteTest);
+			const screen = await render(AutocompleteTest);
 			const status = document.querySelector('[role="status"][aria-live="polite"]');
 			expect(status).not.toBeNull();
 
@@ -536,7 +550,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('counts disabled-but-visible items so Status matches the screen', async () => {
-			const screen = render(AutocompleteTest, { disabledKeys: ['banana'] });
+			const screen = await render(AutocompleteTest, { disabledKeys: ['banana'] });
 			const status = document.querySelector('[role="status"][aria-live="polite"]');
 			const input = screen.getByRole('searchbox');
 
@@ -552,7 +566,7 @@ describe('Autocomplete', () => {
 
 	describe('Blur (stale virtual focus)', () => {
 		it('clears the virtual focus when focus leaves the autocomplete', async () => {
-			const screen = render(AutocompleteTest, { autoHighlight: false });
+			const screen = await render(AutocompleteTest, { autoHighlight: false });
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const outside = screen.getByTestId('outside-button');
@@ -571,7 +585,7 @@ describe('Autocomplete', () => {
 		});
 
 		it('shows the input focus markers again on refocus after blur', async () => {
-			const screen = render(AutocompleteTest, { autoHighlight: false });
+			const screen = await render(AutocompleteTest, { autoHighlight: false });
 			const input = screen.getByRole('searchbox');
 			const inputEl = input.element() as HTMLElement;
 			const outside = screen.getByTestId('outside-button');
@@ -589,7 +603,7 @@ describe('Autocomplete', () => {
 
 	describe('Focus contract', () => {
 		it('does not emit false focus attributes before interaction', async () => {
-			render(AutocompleteTest);
+			await render(AutocompleteTest);
 			expectNoFalseFocusAttributes();
 		});
 	});

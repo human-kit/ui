@@ -31,6 +31,7 @@ export default defineConfig({
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		globals: true,
+		api: { host: '127.0.0.1', port: 65122, strictPort: false },
 		alias: {
 			'@human-kit/ui': resolve(__dirname, '../packages/ui/src/lib'),
 			// SvelteKit's own alias, which the docs content uses to reach the
@@ -46,7 +47,9 @@ export default defineConfig({
 		browser: {
 			enabled: true,
 			commands: { renderDemoOnServer },
-			api: { host: '127.0.0.1', port: 65122, strictPort: false },
+			// A query by text matches a part of it. With an exact match, a test that expects no element
+			// would also pass when the text is only a part of what the page shows.
+			locators: { exact: false },
 			// The browser takes the locale and the time zone of the machine. The CI runners are en-US and
 			// UTC, and a machine set to en-GB wrote dates day first and the day period as 'am': the tests
 			// that type or read segments then failed on that machine only. Both are fixed to the CI values.

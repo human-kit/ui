@@ -1,5 +1,6 @@
 import type { Writable } from 'svelte/store';
 import { isRtl } from '../internal/rtl.js';
+import { createTypeaheadBuffer, matchTypeahead } from '../internal/typeahead.js';
 
 /**
  * A writable store with the contract of `svelte/store` (and its `safe_not_equal` check), without
@@ -225,8 +226,7 @@ export function createKeyboardNavigation(
 
 	let container: HTMLElement | null = null;
 	let items: HTMLElement[] = [];
-	let typeaheadBuffer = '';
-	let typeaheadTimeout: ReturnType<typeof setTimeout> | null = null;
+	const typeahead = createTypeaheadBuffer();
 	// Set while `focusContainer` runs, thus the focus handler of the container keeps the focus.
 	let holdContainerFocus = false;
 
@@ -499,74 +499,34 @@ export function createKeyboardNavigation(
 		onFocusChange?.(id, element ?? null);
 	}
 
-	/** The same search as over the DOM, with the same wrap, over every key of the collection. */
-	function typeaheadCollection(collection: NavigationCollection, search: string) {
-		const keys = collection.keys();
-		const current = getCurrentKey();
-		const currentIdx =
-			current === null ? -1 : keys.findIndex((key) => String(key) === String(current));
-		const ordered =
-			currentIdx === -1 ? keys : [...keys.slice(currentIdx + 1), ...keys.slice(0, currentIdx + 1)];
-		const match = ordered.find(
-			(key) =>
-				!collection.isDisabled(key) &&
-				collection.getText(key).trim().toLowerCase().startsWith(search)
-		);
-		if (match !== undefined) requestCollectionKey(collection, match);
-	}
-
 	function handleTypeahead(char: string) {
 		if (!getTypeahead()) return;
 
-		if (typeaheadTimeout) {
-			clearTimeout(typeaheadTimeout);
-		}
-
-		typeaheadBuffer += char.toLowerCase();
-
+		const search = typeahead.add(char);
 		items = getItems();
 
-		// APG: pressing the same character repeatedly cycles through the items starting with
-		// it, so a buffer made of one repeated character collapses to a single-character search.
-		const isRepeatedChar =
-			typeaheadBuffer.length > 1 &&
-			typeaheadBuffer.split('').every((c) => c === typeaheadBuffer[0]);
-		const search = isRepeatedChar ? typeaheadBuffer[0] : typeaheadBuffer;
-
-		// APG: the search starts AFTER the currently focused item and wraps around, so typeahead
-		// cycles through matches instead of sticking on the first one. The current item stays in
-		// the candidate list as the LAST entry, so a growing multi-character buffer can still
-		// confirm it. With nothing focused, this is a plain first-match-from-start search.
 		const collection = getCollection();
 		if (collection) {
-			typeaheadCollection(collection, search);
-		} else {
-			// APG: the search starts AFTER the currently focused item and wraps around, so
-			// typeahead cycles through matches instead of sticking on the first one. The current
-			// item stays in the candidate list as the LAST entry, so a growing multi-character
-			// buffer can still confirm it. With nothing focused, this is a plain
-			// first-match-from-start search.
-			const currentIdx = getCurrentIndex();
-			const ordered =
-				currentIdx === -1
-					? items
-					: [...items.slice(currentIdx + 1), ...items.slice(0, currentIdx + 1)];
-
-			const match = ordered.find((el) => {
-				// Prefer an explicit text value (e.g. Menu.Item's `textValue` exposed as
-				// `data-text-value`) over the rendered text content.
-				const text = (el.dataset.textValue ?? el.textContent)?.trim().toLowerCase() || '';
-				return text.startsWith(search);
-			});
-
-			if (match) {
-				focusItem(match);
-			}
+			const keys = collection.keys();
+			const current = getCurrentKey();
+			const match = matchTypeahead(
+				search,
+				keys,
+				current === null ? -1 : keys.findIndex((key) => String(key) === String(current)),
+				(key) => (collection.isDisabled(key) ? null : collection.getText(key))
+			);
+			if (match !== undefined) requestCollectionKey(collection, match);
+			return;
 		}
 
-		typeaheadTimeout = setTimeout(() => {
-			typeaheadBuffer = '';
-		}, 500);
+		// An explicit text value (`textValue` of `Menu.Item`) goes before the rendered text.
+		const match = matchTypeahead(
+			search,
+			items,
+			getCurrentIndex(),
+			(el) => el.dataset.textValue ?? el.textContent
+		);
+		if (match) focusItem(match);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -701,9 +661,7 @@ export function createKeyboardNavigation(
 				node.removeEventListener('focus', handleContainerFocus, true);
 				navigationContainers.delete(node);
 				container = null;
-				if (typeaheadTimeout) {
-					clearTimeout(typeaheadTimeout);
-				}
+				typeahead.clear();
 			}
 		};
 	}

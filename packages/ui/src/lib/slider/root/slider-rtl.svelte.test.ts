@@ -31,21 +31,21 @@ const paint = () => new Promise((resolve) => requestAnimationFrame(() => setTime
 
 describe('Slider, painted from right to left', () => {
 	it('has the thumb at the end of its fill, before a press', async () => {
-		render(SliderTest, { defaultValue: 20, dir: 'rtl' });
+		await render(SliderTest, { defaultValue: 20, dir: 'rtl' });
 		await paint();
 		expect(fill()).toEqual([160, 200]);
 		expect(thumbs()).toEqual([160]);
 	});
 
 	it('has the two thumbs of a range at the ends of the fill', async () => {
-		render(SliderTest, { defaultValue: [20, 60], dir: 'rtl' });
+		await render(SliderTest, { defaultValue: [20, 60], dir: 'rtl' });
 		await paint();
 		expect(fill()).toEqual([80, 160]);
 		expect(thumbs()).toEqual([160, 80]);
 	});
 
 	it('does not mirror a vertical slider', async () => {
-		render(SliderTest, { defaultValue: 20, orientation: 'vertical', dir: 'rtl' });
+		await render(SliderTest, { defaultValue: 20, orientation: 'vertical', dir: 'rtl' });
 		await paint();
 		const thumb = box('thumb-0');
 		expect(Math.round(box('track').bottom - thumb.top - thumb.height / 2)).toBe(40);
@@ -53,7 +53,7 @@ describe('Slider, painted from right to left', () => {
 	});
 
 	it.each(['the page', 'a parent'])('follows a direction that changes on %s', async (where) => {
-		const { container } = render(SliderTest, { defaultValue: 20 });
+		const { container } = await render(SliderTest, { defaultValue: 20 });
 		const inner = container.querySelector<HTMLElement>('[dir]')!;
 		if (where === 'the page') inner.removeAttribute('dir');
 		const host = where === 'the page' ? document.documentElement : inner;

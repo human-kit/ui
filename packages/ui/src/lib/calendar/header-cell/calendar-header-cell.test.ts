@@ -4,10 +4,10 @@ import CalendarHeaderCellTest from './calendar-header-cell-test.svelte';
 
 describe('Calendar.HeaderCell', () => {
 	it('renders as columnheader', async () => {
-		const screen = render(CalendarHeaderCellTest);
+		const screen = await render(CalendarHeaderCellTest);
 		const cell = screen.getByRole('columnheader');
 
 		await expect.element(cell).toBeInTheDocument();
-		await expect.element(cell).toHaveTextContent('Mon');
+		await expect.element(cell).toMatchTextContent('Mon');
 	});
 });

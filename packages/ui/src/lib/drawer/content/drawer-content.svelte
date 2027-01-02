@@ -3,11 +3,13 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { clickOutside } from '../../primitives/click-outside.js';
 	import { ariaHideOutside } from '../../primitives/aria-hide-outside.js';
+	import { keepsPage } from '../../primitives/page-release.js';
 	import {
 		swipeGesture,
 		getSwipeAxis,
@@ -25,6 +27,7 @@
 	} from '../root/snap-points.js';
 	import {
 		pushLayer,
+		updateCloseRequest,
 		removeLayer,
 		isTopmostLayer,
 		ownsKeys,
@@ -48,6 +51,7 @@
 	import { getDrawerKeyboardContext } from '../root/keyboard-context.js';
 	import { createStartingStyle } from '../root/starting-style.svelte.js';
 	import type { DrawerSide, DrawerSnapPoint } from '../root/types.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Drawer.Content — the panel itself.
@@ -542,7 +546,7 @@
 		// Another layer (or a widget inside this one) already consumed this Escape —
 		// a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
-		if (event.key !== 'Escape' || !isOpen || !ctx.shouldCloseOnEscape) return;
+		if (!isDismissKey(event) || !isOpen || !ctx.shouldCloseOnEscape) return;
 		// A popover or menu opened inside the drawer sits above it in the unified stack.
 		if (ownsKeys(layerId)) {
 			event.preventDefault();
@@ -550,13 +554,31 @@
 		}
 	}
 
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (ctx.shouldCloseOnEscape) close('escape-key', event);
+	}
+
+	// The layer stays in the stack through the exit, and Back is no longer for it.
+	$effect(() => {
+		void isOpen;
+		void ctx.modal;
+		void ctx.shouldCloseOnEscape;
+		updateCloseRequest();
+	});
+
 	let unsubscribeStack: (() => void) | null = null;
 
 	onMount(() => {
 		if (!browser) return;
 		// Registered as a modal layer, the same kind dialogs use, so Escape ordering
 		// and z-index interleave correctly between the two.
-		layerId = pushLayer('dialog', () => !isOpen);
+		layerId = pushLayer(
+			'dialog',
+			() => !isOpen,
+			// A non-modal drawer that does not close is a part of the page, such as a fixed sheet.
+			() => (ctx.modal === false && !ctx.shouldCloseOnEscape ? undefined : closeOnRequest)
+		);
 		layerLevel = getLayerKindIndex(layerId);
 		ctx.setStackLevel(layerLevel);
 		stackId = registerDrawer();
@@ -590,15 +612,18 @@
 	`aria-hidden` is needed. Setting both meant that during the exit animation (still
 	mounted, `isOpen` already false) a descendant that retained focus sat under
 	`aria-hidden`, tripping the browser's "aria-hidden on a focused element" warning.
+
+	`aria-labelledby` is `null` without a title: it removes the name that the server wrote.
+	With `undefined`, a spread before Svelte 5.34.5 keeps it at hydration.
 -->
 <div
 	bind:this={panelRef}
 	class={className}
 	role="dialog"
 	aria-modal={isOpen && isModal ? 'true' : undefined}
-	aria-labelledby={ctx.labelledBy ?? (browser || restProps['aria-label'] ? undefined : ctx.titleId)}
+	aria-labelledby={ctx.labelledBy ?? (browser || restProps['aria-label'] ? null : ctx.titleId)}
 	aria-describedby={ctx.describedBy}
-	inert={!isOpen}
+	inert={!isOpen && !keepsPage(panelRef)}
 	data-drawer-content
 	data-side={ctx.side}
 	data-state={isOpen ? 'open' : 'closed'}
@@ -613,17 +638,19 @@
 	data-nested-drawer-open={nestedDrawerOpen || undefined}
 	data-nested-drawer-swiping={nestedDrawerSwiping || undefined}
 	{style}
-	use:clickOutside={{
-		handler: closeIfTopmost,
-		enabled: isOpen && ctx.shouldCloseOnInteractOutside,
-		ignore: [ctx.triggerRef],
-		// A non-modal drawer lets the user operate the page, thus the press goes through.
-		consumePress: ctx.modal !== false
-	}}
-	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }}
-	use:scrollLock={shouldLockScroll}
-	use:ariaHideOutside={isOpen && isModal}
-	use:swipeGesture={swipeOptions}
+	{@attach attachActions((use) => {
+		use(clickOutside, () => ({
+			handler: closeIfTopmost,
+			enabled: isOpen && ctx.shouldCloseOnInteractOutside,
+			ignore: [ctx.triggerRef],
+			// A non-modal drawer lets the user operate the page, thus the press goes through.
+			consumePress: ctx.modal !== false
+		}));
+		use(focusTrap, () => ({ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }));
+		use(scrollLock, () => shouldLockScroll);
+		use(ariaHideOutside, () => isOpen && isModal);
+		use(swipeGesture, () => swipeOptions);
+	})}
 	{...restProps}
 >
 	<div

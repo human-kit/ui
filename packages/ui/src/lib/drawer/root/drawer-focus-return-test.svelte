@@ -5,8 +5,15 @@
 	// component.
 	let open = $state(false);
 
+	let { tall = false }: { tall?: boolean } = $props();
+
 	export function closeFromOutside() {
 		open = false;
+	}
+
+	/** As a shortcut of the app does. */
+	export function openFromCode() {
+		open = true;
 	}
 </script>
 
@@ -21,3 +28,4 @@
 		</Drawer.Content>
 	</Drawer.Portal>
 </Drawer.Root>
+{#if tall}<div style="height: 5000px"></div>{/if}

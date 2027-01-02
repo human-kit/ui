@@ -18,7 +18,7 @@ function isOpen() {
 
 describe('Reasoning.Root', () => {
 	it('links the trigger and the content, and toggles with a click', async () => {
-		render(ReasoningTest, { text: 'Some reasoning' });
+		await render(ReasoningTest, { text: 'Some reasoning' });
 		const button = trigger();
 		const content = byTestId('content')!;
 		expect(button.tagName).toBe('BUTTON');
@@ -39,7 +39,7 @@ describe('Reasoning.Root', () => {
 	});
 
 	it('toggles with Enter and Space', async () => {
-		render(ReasoningTest);
+		await render(ReasoningTest);
 		trigger().focus();
 		await userEvent.keyboard('{Enter}');
 		expect(isOpen()).toBe(true);
@@ -50,7 +50,7 @@ describe('Reasoning.Root', () => {
 
 	it('starts open with defaultOpen, and writes back to bind:open', async () => {
 		const onOpenChange = vi.fn();
-		render(ReasoningTest, { defaultOpen: true, onOpenChange });
+		await render(ReasoningTest, { defaultOpen: true, onOpenChange });
 		expect(isOpen()).toBe(true);
 		await userEvent.click(trigger());
 		expect(isOpen()).toBe(false);
@@ -59,7 +59,7 @@ describe('Reasoning.Root', () => {
 
 	it('follows a controlled open, and only reports the request', async () => {
 		const onOpenChange = vi.fn();
-		const screen = render(ReasoningTest, { open: false, controlledOpen: true, onOpenChange });
+		const screen = await render(ReasoningTest, { open: false, controlledOpen: true, onOpenChange });
 		await userEvent.click(trigger());
 		expect(onOpenChange).toHaveBeenCalledWith(true);
 		expect(isOpen()).toBe(false);
@@ -68,7 +68,7 @@ describe('Reasoning.Root', () => {
 	});
 
 	it('shows the run in data-streaming on the root, the trigger and the content', async () => {
-		const screen = render(ReasoningTest, { streaming: true });
+		const screen = await render(ReasoningTest, { streaming: true });
 		expect(byTestId('root')?.getAttribute('data-streaming')).toBe('true');
 		expect(trigger().getAttribute('data-streaming')).toBe('true');
 		expect(byTestId('content')?.getAttribute('data-streaming')).toBe('true');
@@ -77,8 +77,8 @@ describe('Reasoning.Root', () => {
 		expect(trigger().hasAttribute('data-streaming')).toBe(false);
 	});
 
-	it('puts the live region of the shimmer around the button, not in it', () => {
-		render(ReasoningTest, { streaming: true });
+	it('puts the live region of the shimmer around the button, not in it', async () => {
+		await render(ReasoningTest, { streaming: true });
 		const status = trigger().parentElement!;
 		expect(status.getAttribute('role')).toBe('status');
 		expect(status.getAttribute('aria-live')).toBe('polite');
@@ -88,7 +88,7 @@ describe('Reasoning.Root', () => {
 	});
 
 	it('shows the label of the running step in the trigger', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			streaming: true,
 			steps: [{ id: 'a', kind: 'search', status: 'running', label: 'Searching the web' }]
 		});
@@ -115,19 +115,19 @@ describe('Reasoning.Root, auto open and collapse', () => {
 	}
 
 	it('opens at the start of a run with autoOpen', async () => {
-		const screen = render(ReasoningTest, { autoOpen: true });
+		const screen = await render(ReasoningTest, { autoOpen: true });
 		expect(isOpen()).toBe(false);
 		await screen.rerender({ streaming: true });
 		expect(isOpen()).toBe(true);
 	});
 
-	it('is open from the first render for a run in progress with autoOpen', () => {
-		render(ReasoningTest, { autoOpen: true, streaming: true });
+	it('is open from the first render for a run in progress with autoOpen', async () => {
+		await render(ReasoningTest, { autoOpen: true, streaming: true });
 		expect(isOpen()).toBe(true);
 	});
 
 	it('closes collapseDelay after the end of the run with autoCollapse', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			autoOpen: true,
 			autoCollapse: true,
 			collapseDelay: 500,
@@ -142,7 +142,7 @@ describe('Reasoning.Root, auto open and collapse', () => {
 	});
 
 	it('keeps the state that the user set during the run', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			autoOpen: true,
 			autoCollapse: true,
 			collapseDelay: 0,
@@ -166,7 +166,7 @@ describe('Reasoning.Root, auto open and collapse', () => {
 	});
 
 	it('does not open again after the user closed it during the run', async () => {
-		const screen = render(ReasoningTest, { autoOpen: true, streaming: true });
+		const screen = await render(ReasoningTest, { autoOpen: true, streaming: true });
 		trigger().click();
 		await tick();
 		expect(isOpen()).toBe(false);
@@ -175,7 +175,7 @@ describe('Reasoning.Root, auto open and collapse', () => {
 	});
 
 	it('cancels the auto close when the user toggles in the delay', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			autoOpen: true,
 			autoCollapse: true,
 			collapseDelay: 1000,
@@ -194,7 +194,7 @@ describe('Reasoning.Root, auto open and collapse', () => {
 
 	it('requests the auto changes through onOpenChange when controlled', async () => {
 		const onOpenChange = vi.fn();
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			open: false,
 			controlledOpen: true,
 			onOpenChange,
@@ -206,7 +206,7 @@ describe('Reasoning.Root, auto open and collapse', () => {
 	});
 
 	it('counts the time of the run, and changes the live region once at the end', async () => {
-		const screen = render(ReasoningTest, { streaming: true });
+		const screen = await render(ReasoningTest, { streaming: true });
 		const status = trigger().parentElement!;
 		const elapsed = byTestId('elapsed')!;
 		expect(elapsed.getAttribute('aria-hidden')).toBe('true');
@@ -250,7 +250,7 @@ describe('Reasoning.Root, auto open and collapse', () => {
 		];
 
 		async function endTheRunWithTheFocusOn(testId: string) {
-			const screen = render(ReasoningTest, {
+			const screen = await render(ReasoningTest, {
 				autoOpen: true,
 				autoCollapse: true,
 				collapseDelay: 500,
@@ -305,8 +305,127 @@ describe('Reasoning.Root, auto open and collapse', () => {
 		});
 	});
 
+	describe('the auto close while the user reads the content', () => {
+		const steps = [{ id: 's1', label: 'Search', detail: 'The result of the search.' }];
+		const text = Array.from({ length: 30 }, (_, index) => `Line ${index}`).join('\n');
+
+		const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+		const content = () => byTestId<HTMLElement>('content')!;
+
+		async function inARun(props: Record<string, unknown> = {}) {
+			const screen = await render(ReasoningTest, {
+				autoOpen: true,
+				autoCollapse: true,
+				collapseDelay: 500,
+				streaming: true,
+				contentStyle: 'height: 100px; overflow-y: auto',
+				text,
+				steps,
+				...props
+			});
+			// The panel and its observers need some frames before the text is at its end for good.
+			for (let count = 0; count < 6; count++) await frame();
+			return screen;
+		}
+
+		async function endTheRun(screen: Awaited<ReturnType<typeof inARun>>) {
+			await screen.rerender({ streaming: false });
+			await advance(1000);
+		}
+
+		async function scrollUp() {
+			content().scrollTop -= 60;
+			await frame();
+			await frame();
+			expect(content().hasAttribute('data-at-bottom')).toBe(false);
+		}
+
+		it('closes a content that the user did not touch', async () => {
+			const screen = await inARun();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
+		it('stays open after the user scrolled up', async () => {
+			const screen = await inARun();
+			await scrollUp();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('stays open after the user scrolled up and came back to the end', async () => {
+			const screen = await inARun();
+			await scrollUp();
+			content().scrollTop = content().scrollHeight;
+			await expect.poll(() => content().hasAttribute('data-at-bottom')).toBe(true);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('stays open after a scroll up in the delay', async () => {
+			const screen = await inARun();
+			await screen.rerender({ streaming: false });
+			await scrollUp();
+			await advance(1000);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('stays open while the user has a text selection in it', async () => {
+			const screen = await inARun();
+			getSelection()!.selectAllChildren(byTestId('text')!);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+			getSelection()!.removeAllRanges();
+		});
+
+		it('closes with a text selection outside of it', async () => {
+			const screen = await inARun();
+			getSelection()!.selectAllChildren(byTestId('status-text')!);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+			getSelection()!.removeAllRanges();
+		});
+
+		it('stays open after the user opened a step in it', async () => {
+			const screen = await inARun();
+			// Safari and iOS give no focus to a button that the user presses.
+			byTestId('step-trigger-s1')!.click();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('closes after a press on text, also in an open part around the content', async () => {
+			const screen = await inARun();
+			screen.container.setAttribute('aria-expanded', 'true');
+			byTestId('text')!.click();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
+		it('gives the auto close back with the next run', async () => {
+			const screen = await inARun();
+			byTestId('step-trigger-s1')!.click();
+			await endTheRun(screen);
+			await screen.rerender({ streaming: true });
+			await frame();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
+		it('stays open for a run after the user opened it by hand', async () => {
+			const screen = await inARun({ streaming: false });
+			trigger().click();
+			await tick();
+			trigger().blur();
+			await screen.rerender({ streaming: true });
+			await frame();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+	});
+
 	it('clears its timers when it goes', async () => {
-		const screen = render(ReasoningTest, {
+		const screen = await render(ReasoningTest, {
 			autoCollapse: true,
 			collapseDelay: 5000,
 			streaming: true

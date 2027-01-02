@@ -19,7 +19,9 @@ export function fillStyle(orientation: MeterOrientation, percent: number) {
  * A part of a meter. A meter is a progress bar with another role and another state: it takes the
  * part of `Progress`, which the root syncs in its own effect, and it changes the attributes.
  */
-export class MeterPart extends ProgressPart {
+export class MeterPart<
+	Props extends Record<string | symbol, unknown> = Record<string | symbol, unknown>
+> extends ProgressPart<Props> {
 	constructor(
 		props: Record<string | symbol, unknown>,
 		meter: MeterContext | null,

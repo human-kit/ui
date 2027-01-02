@@ -23,7 +23,7 @@ describe('color picker hue slider keyboard', () => {
 		['Home', '{Home}', 0],
 		['End', '{End}', 360]
 	])('moves from 180 degrees with %s', async (_name, keys, expected) => {
-		render(ColorPickerHarness, { defaultValue: '#00ffff' });
+		await render(ColorPickerHarness, { defaultValue: '#00ffff' });
 		input('hue-slider').focus();
 		await userEvent.keyboard(keys);
 		await expect.poll(() => Number(input('hue-slider').value)).toBe(expected);
@@ -33,7 +33,7 @@ describe('color picker hue slider keyboard', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('does not move when it is %s', async (_name, props) => {
-		render(ColorPickerHarness, { defaultValue: '#00ffff', ...props });
+		await render(ColorPickerHarness, { defaultValue: '#00ffff', ...props });
 		input('hue-slider').focus();
 		await userEvent.keyboard('{ArrowRight}{End}');
 		await settle();
@@ -48,7 +48,7 @@ describe('color picker alpha slider keyboard', () => {
 		['Home', '{Home}', 'lower'],
 		['End', '{End}', 'same']
 	])('goes %s from a full alpha', async (_name, keys, expected) => {
-		render(ColorPickerHarness, { defaultValue: '#00ffff', alpha: true });
+		await render(ColorPickerHarness, { defaultValue: '#00ffff', alpha: true });
 		const slider = input('alpha-slider');
 		slider.focus();
 		const before = Number(slider.value);
@@ -65,7 +65,7 @@ describe('color picker area keyboard', () => {
 		['x', 'ArrowRight', 'ArrowLeft'],
 		['y', 'ArrowUp', 'ArrowDown']
 	])('moves along the %s axis with the arrows', async (axis, up, down) => {
-		render(ColorPickerHarness, { defaultValue: '#aa5555' });
+		await render(ColorPickerHarness, { defaultValue: '#aa5555' });
 		const field = byId('area-thumb').querySelector<HTMLInputElement>(`input[data-axis="${axis}"]`)!;
 		field.focus();
 		const start = Number(field.value);
@@ -77,7 +77,7 @@ describe('color picker area keyboard', () => {
 
 	it('does not move when it is disabled or readonly', async () => {
 		for (const props of [{ disabled: true }, { readonly: true }]) {
-			const screen = render(ColorPickerHarness, { defaultValue: '#808080', ...props });
+			const screen = await render(ColorPickerHarness, { defaultValue: '#808080', ...props });
 			const field = byId('area-thumb').querySelector<HTMLInputElement>('input[data-axis="x"]')!;
 			const start = field.value;
 			field.focus();
@@ -94,7 +94,7 @@ describe('color picker swatches, fields and formats', () => {
 		['the second swatch', 'swatch-1', '#00ff00'],
 		['the third swatch', 'swatch-2', '#0000ff']
 	])('takes the color of %s on a click', async (_name, id, expected) => {
-		render(ColorPickerHarness, {});
+		await render(ColorPickerHarness, {});
 		byId(id).click();
 		await expect.poll(bound).toBe(expected);
 	});
@@ -103,7 +103,7 @@ describe('color picker swatches, fields and formats', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('ignores a swatch when it is %s', async (_name, props) => {
-		render(ColorPickerHarness, props);
+		await render(ColorPickerHarness, props);
 		byId('swatch-1').click();
 		await settle();
 		expect(bound() ?? '#ff0000').not.toBe('#00ff00');
@@ -115,7 +115,7 @@ describe('color picker swatches, fields and formats', () => {
 		['a short hex', '#0f0', '#00ff00'],
 		['an upper case hex', '#FF00FF', '#ff00ff']
 	])('reads %s typed in the hex field', async (_name, text, expected) => {
-		render(ColorPickerHarness, {});
+		await render(ColorPickerHarness, {});
 		const field = byId('hex') as HTMLInputElement;
 		field.focus();
 		await userEvent.fill(field, text);
@@ -128,7 +128,7 @@ describe('color picker swatches, fields and formats', () => {
 		['too many digits', '#1234567'],
 		['nothing', '']
 	])('keeps the color when the hex field has %s', async (_name, text) => {
-		render(ColorPickerHarness, { defaultValue: '#123456' });
+		await render(ColorPickerHarness, { defaultValue: '#123456' });
 		const field = byId('hex') as HTMLInputElement;
 		field.focus();
 		await userEvent.fill(field, text);
@@ -144,7 +144,7 @@ describe('color picker swatches, fields and formats', () => {
 		['green', 'green', '0'],
 		['blue', 'blue', '0']
 	])('shows the %s channel of #ff0000', async (_name, id, expected) => {
-		render(ColorPickerHarness, {});
+		await render(ColorPickerHarness, {});
 		expect((byId(id) as HTMLInputElement).value).toBe(expected);
 	});
 
@@ -153,7 +153,7 @@ describe('color picker swatches, fields and formats', () => {
 		['green', 'green', '255', '#00ff00'],
 		['blue', 'blue', '255', '#ff00ff']
 	])('sets the %s channel', async (_name, id, text, expected) => {
-		render(ColorPickerHarness, { defaultValue: id === 'blue' ? '#ff0000' : '#000000' });
+		await render(ColorPickerHarness, { defaultValue: id === 'blue' ? '#ff0000' : '#000000' });
 		const field = byId(id) as HTMLInputElement;
 		field.focus();
 		await userEvent.fill(field, text);
@@ -164,7 +164,7 @@ describe('color picker swatches, fields and formats', () => {
 	it.each([['hsl'], ['rgb'], ['hsb'], ['hex']] as const)(
 		'reports a value in the %s format',
 		async (format) => {
-			render(ColorPickerHarness, { format, defaultValue: '#00ff00' });
+			await render(ColorPickerHarness, { format, defaultValue: '#00ff00' });
 			byId('swatch-0').click();
 			await settle();
 			expect(typeof bound()).toBe('string');
@@ -179,7 +179,7 @@ describe('collapsible', () => {
 		['Enter', async () => (byId('trigger').focus(), userEvent.keyboard('{Enter}'))],
 		['Space', async () => (byId('trigger').focus(), userEvent.keyboard(' '))]
 	])('opens and closes with %s', async (_name, act) => {
-		render(CollapsibleHarness, {});
+		await render(CollapsibleHarness, {});
 		expect(byId('trigger').getAttribute('aria-expanded')).toBe('false');
 		await act();
 		await expect.poll(() => byId('trigger').getAttribute('aria-expanded')).toBe('true');
@@ -188,7 +188,7 @@ describe('collapsible', () => {
 	});
 
 	it('links the trigger to the panel', async () => {
-		render(CollapsibleHarness, { defaultOpen: true });
+		await render(CollapsibleHarness, { defaultOpen: true });
 		expect(byId('trigger').getAttribute('aria-controls')).toBe(byId('panel').id);
 	});
 
@@ -196,7 +196,7 @@ describe('collapsible', () => {
 		['hides a closed panel from assistive technology', false, true],
 		['shows an open panel', true, false]
 	])('%s', async (_name, defaultOpen, hidden) => {
-		render(CollapsibleHarness, { defaultOpen, forceMount: true });
+		await render(CollapsibleHarness, { defaultOpen, forceMount: true });
 		const panel = byId('panel');
 		const isHidden =
 			panel.hasAttribute('hidden') ||
@@ -206,14 +206,14 @@ describe('collapsible', () => {
 	});
 
 	it('does not toggle when it is disabled', async () => {
-		render(CollapsibleHarness, { disabled: true });
+		await render(CollapsibleHarness, { disabled: true });
 		byId('trigger').click();
 		await settle();
 		expect(byId('trigger').getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('keeps the state of the owner when it refuses a change', async () => {
-		render(CollapsibleHarness, { controlled: true, applyChanges: false, open: false });
+		await render(CollapsibleHarness, { controlled: true, applyChanges: false, open: false });
 		byId('trigger').click();
 		await settle();
 		expect(byId('trigger').getAttribute('aria-expanded')).toBe('false');
@@ -230,14 +230,14 @@ describe('pin input', () => {
 		['letters and digits', 'alphanumeric', 'a1-b2', 'a1b2'],
 		['more than the length, where the last cell takes the last digit', 'numeric', '123456', '1236']
 	] as const)('types %s as %s', async (_name, type, typed, expected) => {
-		render(PinInputHarness, { type, length: 4 });
+		await render(PinInputHarness, { type, length: 4 });
 		cells()[0].focus();
 		await userEvent.keyboard(typed);
 		await expect.poll(() => (boundText() ?? '').slice(0, 4)).toBe(expected);
 	});
 
 	it('moves back and clears with Backspace', async () => {
-		render(PinInputHarness, { length: 4, type: 'numeric' });
+		await render(PinInputHarness, { length: 4, type: 'numeric' });
 		cells()[0].focus();
 		await userEvent.keyboard('123');
 		await userEvent.keyboard('{Backspace}{Backspace}');
@@ -250,7 +250,7 @@ describe('pin input', () => {
 		['Home', '{Home}', 0],
 		['End', '{End}', 3]
 	])('moves the focus with %s', async (_name, keys, expected) => {
-		render(PinInputHarness, { length: 4, type: 'numeric', defaultValue: '1234' });
+		await render(PinInputHarness, { length: 4, type: 'numeric', defaultValue: '1234' });
 		cells()[2].focus();
 		await userEvent.keyboard(keys);
 		await expect
@@ -260,7 +260,7 @@ describe('pin input', () => {
 
 	it('reports completion once, with the whole value', async () => {
 		const onComplete = vi.fn();
-		render(PinInputHarness, { length: 4, type: 'numeric', onComplete });
+		await render(PinInputHarness, { length: 4, type: 'numeric', onComplete });
 		cells()[0].focus();
 		await userEvent.keyboard('1234');
 		await expect.poll(() => onComplete).toHaveBeenCalledWith('1234');
@@ -268,14 +268,14 @@ describe('pin input', () => {
 	});
 
 	it('takes a pasted code', async () => {
-		render(PinInputHarness, { length: 4, type: 'numeric' });
+		await render(PinInputHarness, { length: 4, type: 'numeric' });
 		cells()[0].focus();
 		pasteText(cells()[0], '9876');
 		await expect.poll(() => boundText()).toBe('9876');
 	});
 
 	it('masks the cells when it is asked to', async () => {
-		render(PinInputHarness, { length: 4, mask: true, defaultValue: '1234' });
+		await render(PinInputHarness, { length: 4, mask: true, defaultValue: '1234' });
 		expect(cells().every((cell) => cell.type === 'password')).toBe(true);
 	});
 
@@ -283,7 +283,7 @@ describe('pin input', () => {
 		['disabled', { disabled: true }],
 		['readonly', { readonly: true }]
 	])('takes no input when it is %s', async (_name, props) => {
-		render(PinInputHarness, { length: 4, type: 'numeric', ...props });
+		await render(PinInputHarness, { length: 4, type: 'numeric', ...props });
 		cells()[0].focus();
 		await userEvent.keyboard('1234');
 		await settle();
@@ -291,7 +291,7 @@ describe('pin input', () => {
 	});
 
 	it('names every cell', async () => {
-		render(PinInputHarness, { length: 6 });
+		await render(PinInputHarness, { length: 6 });
 		expect(cells()).toHaveLength(6);
 		for (const cell of cells()) expect(cell.getAttribute('aria-label') ?? '').not.toBe('');
 	});
@@ -304,14 +304,14 @@ describe('progress', () => {
 		['the maximum', { value: 100 }, '100'],
 		['a custom range', { value: 5, min: 0, max: 10 }, '5']
 	])('has the role and the value of %s', async (_name, props, now) => {
-		render(ProgressHarness, props);
+		await render(ProgressHarness, props);
 		const bar = byId('progress');
 		expect(bar.getAttribute('role')).toBe('progressbar');
 		expect(bar.getAttribute('aria-valuenow')).toBe(now);
 	});
 
 	it('is indeterminate with no value', async () => {
-		render(ProgressHarness, { value: null });
+		await render(ProgressHarness, { value: null });
 		expect(byId('progress').hasAttribute('aria-valuenow')).toBe(false);
 	});
 
@@ -319,7 +319,7 @@ describe('progress', () => {
 		['more than the maximum', 150, 100],
 		['less than the minimum', -20, 0]
 	])('clamps %s', async (_name, value, expected) => {
-		render(ProgressHarness, { value });
+		await render(ProgressHarness, { value });
 		await settle();
 		expect(Number(byId('progress').getAttribute('aria-valuenow'))).toBe(expected);
 	});
@@ -328,19 +328,23 @@ describe('progress', () => {
 		['percent', { style: 'percent' }, '%'],
 		['a currency', { style: 'currency', currency: 'USD' }, '$']
 	] as const)('formats the value as %s', async (_name, format, mark) => {
-		render(ProgressHarness, { value: 40, max: 100, format: format as Intl.NumberFormatOptions });
+		await render(ProgressHarness, {
+			value: 40,
+			max: 100,
+			format: format as Intl.NumberFormatOptions
+		});
 		expect(byId('value').textContent).toContain(mark);
 	});
 
 	it('names the bar from its label', async () => {
-		render(ProgressHarness, { value: 10 });
+		await render(ProgressHarness, { value: 10 });
 		expect(byId('progress').getAttribute('aria-labelledby')).toBe(byId('label').id);
 	});
 
 	it.each([['horizontal'], ['vertical']] as const)(
 		'exposes a %s orientation',
 		async (orientation) => {
-			render(ProgressHarness, { value: 10, orientation });
+			await render(ProgressHarness, { value: 10, orientation });
 			expect(byId('progress').getAttribute('data-orientation')).toBe(orientation);
 		}
 	);

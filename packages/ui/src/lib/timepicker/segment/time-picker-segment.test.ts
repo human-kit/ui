@@ -33,7 +33,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('renders literal separators as non-interactive elements', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const literal = document.querySelector('[data-type="literal"]');
 
 		expect(literal).toBeTruthy();
@@ -41,7 +41,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('announces a localized "Empty" for placeholder segments instead of the raw placeholder', async () => {
-		render(TimePickerEmptyTest);
+		await render(TimePickerEmptyTest);
 		const hourSegment = getSegment('hour');
 		const minuteSegment = getSegment('minute');
 
@@ -51,7 +51,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('sets focused state when segment receives focus', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -63,7 +63,7 @@ describe('TimePicker.Segment', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			render(TimePickerTest);
+			await render(TimePickerTest);
 			// The digits of a time keep their order from left to right in a right-to-left page.
 			const [left, right] = [
 				...document.querySelectorAll<HTMLElement>('[data-time-picker-segment]')
@@ -80,7 +80,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('increments hour segment value with ArrowUp', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -90,7 +90,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('renders the hour and the minutes with two digits, like the wheel', async () => {
-		render(TimePickerTest, { defaultValue: '05:05' });
+		await render(TimePickerTest, { defaultValue: '05:05' });
 		const hourSegment = getSegment('hour');
 		const minuteSegment = getSegment('minute');
 
@@ -99,7 +99,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('moves focus to previous segment on backspace when current segment is empty', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const minuteSegment = getSegment('minute');
 
 		minuteSegment.element()?.focus();
@@ -111,7 +111,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('does not commit full time when only one segment is edited', async () => {
-		render(TimePickerEmptyTest);
+		await render(TimePickerEmptyTest);
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -122,7 +122,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('keeps partial hour draft when focus leaves input without completing minute', async () => {
-		render(TimePickerEmptyTest);
+		await render(TimePickerEmptyTest);
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -135,7 +135,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('does not merge a stale typed digit after backspace clears the segment', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const minuteSegment = getSegment('minute');
 
 		minuteSegment.element()?.focus();
@@ -150,7 +150,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('omits aria-valuenow when segment is empty', async () => {
-		render(TimePickerEmptyTest);
+		await render(TimePickerEmptyTest);
 		const hourSegment = getSegment('hour');
 
 		expect(hourSegment.element()?.getAttribute('data-placeholder')).toBe('true');
@@ -158,7 +158,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('removes aria-valuenow after the segment is cleared', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const minuteSegment = getSegment('minute');
 
 		expect(minuteSegment.element()?.getAttribute('aria-valuenow')).toBe('30');
@@ -173,7 +173,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('keeps both digits when typing minute values like 25', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const minuteSegment = getSegment('minute');
 
 		minuteSegment.element()?.focus();
@@ -187,7 +187,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('updates dayPeriod with keyboard in 12h mode', async () => {
-		render(TimePicker12hTest);
+		await render(TimePicker12hTest);
 		const dayPeriodSegment = getSegment('dayPeriod');
 
 		dayPeriodSegment.element()?.focus();
@@ -197,7 +197,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('clears dayPeriod on backspace and auto-sets AM when editing hour again', async () => {
-		render(TimePicker12hTest);
+		await render(TimePicker12hTest);
 		const dayPeriodSegment = getSegment('dayPeriod');
 		const hourSegment = getSegment('hour');
 
@@ -215,7 +215,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('uses correct Home/End boundaries for hour in 12h mode', async () => {
-		render(TimePicker12hTest);
+		await render(TimePicker12hTest);
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -227,7 +227,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('prevents paste from mutating contenteditable segment text', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const hourSegment = getSegment('hour');
 		const element = hourSegment.element();
 
@@ -239,7 +239,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('restores segment text on unexpected input event drift', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const hourSegment = getSegment('hour');
 		const element = hourSegment.element();
 
@@ -251,7 +251,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('routes beforeinput insertText digits to segment typing and keeps focus', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const minuteSegment = getSegment('minute');
 		const element = minuteSegment.element();
 
@@ -270,7 +270,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('blocks non-insertText beforeinput without mutating the segment', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const minuteSegment = getSegment('minute');
 		const element = minuteSegment.element();
 
@@ -289,7 +289,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('does not prevent default for browser shortcuts like Ctrl+C', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -305,7 +305,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('does not prevent default for Escape so an enclosing popover can close', async () => {
-		render(TimePickerTest, { defaultValue: '14:30' });
+		await render(TimePickerTest, { defaultValue: '14:30' });
 		const hourSegment = getSegment('hour');
 
 		hourSegment.element()?.focus();
@@ -320,7 +320,7 @@ describe('TimePicker.Segment', () => {
 	});
 
 	it('does not hijack Ctrl+A on the dayPeriod segment', async () => {
-		render(TimePicker12hTest);
+		await render(TimePicker12hTest);
 		const dayPeriodSegment = getSegment('dayPeriod');
 		const initialText = dayPeriodSegment.element()?.textContent;
 
@@ -341,7 +341,7 @@ describe('TimePicker.Segment', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(TimePickerTest);
+		await render(TimePickerTest);
 		const segment = getSegment('hour').element();
 
 		await userEvent.click(segment);

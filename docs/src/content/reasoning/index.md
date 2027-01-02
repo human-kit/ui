@@ -67,13 +67,17 @@ Without more props, the content opens and closes only with the trigger. Two prop
 - `autoOpen` opens the content when `streaming` comes on.
 - `autoCollapse` closes the content `collapseDelay` milliseconds after `streaming` goes off. The default delay is 1000. While the focus is in the content, the close waits until the focus leaves.
 
+The content does not close while the user reads it. It stays open after the user scrolls up in it, or presses a control in it, such as a step. It stays open with a text selection in it. It also stays open when the user opened it by hand before the run.
+
 When the user opens or closes the content during the run, the user wins. The content stays as the user set it, and the auto close does not come. A toggle in the delay after the run also stops the auto close. The next run gives the auto behavior back.
 
 Use `open` with `bind:open`, or `defaultOpen`, as on `Collapsible.Root`. With `controlledOpen`, the auto behavior only calls `onOpenChange`.
 
 ## The end of the text
 
-Give `Reasoning.Content` a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view as it grows. When the user scrolls up, the content stops. When the user scrolls back to the end, it starts again.
+Give `Reasoning.Content` a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view as it grows. When the user scrolls up, also by a few pixels, the content stops. When the user scrolls back down to the end, it starts again.
+
+While the run streams, the user can open a part of the content, such as a step. The button that the user pressed stays in its place, and the content stops to follow the end. The follow starts again when the user scrolls down to the end. It also starts again when the user closes the step with the end in view. It does the same when the user closes the step before it is fully open. Before the content gets to its maximum height, new text above the step can push the step down.
 
 `data-at-bottom` is on the content while it shows the end of the text, and `onAtBottomChange` reports each change. `Reasoning.JumpToLatest` is a button that is in the page only while the user is away from the end. It scrolls to the end, and the content follows the text again.
 

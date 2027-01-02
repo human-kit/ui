@@ -15,8 +15,8 @@ import ButtonRestTest from './button-rest-test.svelte';
 import ButtonBindTest from './button-bind-test.svelte';
 
 describe('Button.Root', () => {
-	it('renders a native button with default type button', () => {
-		const screen = render(ButtonTest);
+	it('renders a native button with default type button', async () => {
+		const screen = await render(ButtonTest);
 		const button = screen.getByRole('button', { name: 'Save' });
 
 		expect(button.element()?.tagName).toBe('BUTTON');
@@ -27,7 +27,7 @@ describe('Button.Root', () => {
 	});
 
 	it('sets hovered state on mouse enter and clears it on leave', async () => {
-		const screen = render(ButtonTest);
+		const screen = await render(ButtonTest);
 		const button = screen.getByRole('button', { name: 'Save' });
 
 		await userEvent.hover(button.element() as HTMLElement);
@@ -42,7 +42,7 @@ describe('Button.Root', () => {
 	});
 
 	it('sets data-pressed while the pointer is held', async () => {
-		const screen = render(ButtonTest);
+		const screen = await render(ButtonTest);
 		const button = screen.getByRole('button', { name: 'Save' });
 
 		button
@@ -60,7 +60,7 @@ describe('Button.Root', () => {
 	});
 
 	it('sets data-pressed and focus-visible while Space is held', async () => {
-		const screen = render(ButtonTest);
+		const screen = await render(ButtonTest);
 		const button = screen.getByRole('button', { name: 'Save' });
 		const buttonElement = button.element() as HTMLButtonElement | null;
 
@@ -78,7 +78,7 @@ describe('Button.Root', () => {
 
 	it('clears focus-visible on pointer takeover while keeping data-focused', async () => {
 		const focusesButtons = await pressFocusesButtons();
-		const screen = render(ButtonTest);
+		const screen = await render(ButtonTest);
 		const button = screen.getByRole('button', { name: 'Save' });
 
 		button.element()?.focus();
@@ -96,7 +96,7 @@ describe('Button.Root', () => {
 	});
 
 	it('treats the pressed prop as an override: pressed={false} suppresses data-pressed while the pointer is held', async () => {
-		const screen = render(ButtonTest, { pressed: false });
+		const screen = await render(ButtonTest, { pressed: false });
 		const button = screen.getByRole('button', { name: 'Save' });
 		const buttonElement = button.element() as HTMLButtonElement;
 
@@ -117,14 +117,14 @@ describe('Button.Root', () => {
 	});
 
 	it('forces data-pressed when the pressed prop is true without interaction', async () => {
-		const screen = render(ButtonTest, { pressed: true });
+		const screen = await render(ButtonTest, { pressed: true });
 		const button = screen.getByRole('button', { name: 'Save' });
 
 		await expect.poll(() => button.element()?.getAttribute('data-pressed')).toBe('true');
 	});
 
 	it('disables the native button when disabled is true', async () => {
-		const screen = render(ButtonTest, { disabled: true });
+		const screen = await render(ButtonTest, { disabled: true });
 		const button = screen.getByRole('button', { name: 'Save' });
 		const buttonElement = button.element() as HTMLButtonElement | null;
 
@@ -136,7 +136,7 @@ describe('Button.Root', () => {
 	});
 
 	it('keeps the button focusable but blocks press, hover, and submit while pending', async () => {
-		render(ButtonTest, { pending: true, type: 'submit' });
+		await render(ButtonTest, { pending: true, type: 'submit' });
 		const button = document.querySelector<HTMLButtonElement>('[data-button-root="true"]');
 
 		expect(button?.hasAttribute('disabled')).toBe(false);
@@ -156,10 +156,10 @@ describe('Button.Root', () => {
 		expect(document.querySelector('[data-submit-count]')?.textContent).toBe('0');
 	});
 
-	it('renders no live region of its own, so a button is valid inside a tablist or a menu', () => {
+	it('renders no live region of its own, so a button is valid inside a tablist or a menu', async () => {
 		// A `role="status"` next to every button broke the required children of composite roles
 		// (axe `aria-required-children` on a tablist) and cost an element per button.
-		render(ButtonTest, { pending: true });
+		await render(ButtonTest, { pending: true });
 		expect(document.querySelector('[data-button-live-region]')).toBeNull();
 		const form = document.querySelector('form') as HTMLFormElement;
 		expect(form.querySelector('[role="status"]')).toBeNull();
@@ -167,7 +167,7 @@ describe('Button.Root', () => {
 
 	it('announces the change to pending through the shared live region, out of the name', async () => {
 		// ariaLabel: '' removes aria-label so the accessible name comes from the contents.
-		const screen = render(ButtonTest, { ariaLabel: '' });
+		const screen = await render(ButtonTest, { ariaLabel: '' });
 		const button = screen.getByRole('button', { name: 'Save idle', exact: true });
 		await expect.element(button).toBeInTheDocument();
 		// The locator queries by name again on each call; keep the element itself.
@@ -195,7 +195,7 @@ describe('Button.Root', () => {
 	});
 
 	it('updates to pending dynamically and suppresses later activation', async () => {
-		render(ButtonTest, { type: 'submit' });
+		await render(ButtonTest, { type: 'submit' });
 		const button = document.querySelector<HTMLButtonElement>('[data-button-root="true"]');
 		const setPendingButton = document.querySelector<HTMLButtonElement>('[data-set-pending]');
 
@@ -216,7 +216,7 @@ describe('Button.Root', () => {
 		let hoverEvents = 0;
 		let focusEvents = 0;
 
-		render(ButtonTest, {
+		await render(ButtonTest, {
 			pending: true,
 			onMouseEnter: () => {
 				hoverEvents += 1;
@@ -240,7 +240,7 @@ describe('Button.Root', () => {
 	// The modality can change while the element already holds focus, and no focus event fires
 	// there. React Aria and Base UI both bring the ring back on that key press.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		const screen = render(ButtonTest);
+		const screen = await render(ButtonTest);
 		const element = screen.getByRole('button', { name: 'Save' }).element() as HTMLElement;
 		element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		element.focus();
@@ -254,7 +254,7 @@ describe('Button.Root', () => {
 		'keeps the focus ring when it becomes disabled only if it keeps the focus: %s',
 		async (focusableWhenDisabled) => {
 			const props = { 'aria-label': 'Next', focusableWhenDisabled };
-			const screen = render(ButtonRoot, props);
+			const screen = await render(ButtonRoot, props);
 			const element = screen.getByRole('button').element() as HTMLElement;
 			await userEvent.tab();
 			await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
@@ -264,7 +264,7 @@ describe('Button.Root', () => {
 	);
 
 	it('shows the focus ring when Tab reaches a disabled button that is focusable', async () => {
-		const screen = render(ButtonRoot, {
+		const screen = await render(ButtonRoot, {
 			'aria-label': 'Next',
 			disabled: true,
 			focusableWhenDisabled: true
@@ -277,7 +277,7 @@ describe('Button.Root', () => {
 
 	describe('the copies of the button', () => {
 		it('renders the same attributes of its own, and works, without attributes to spread', async () => {
-			const screen = render(ButtonCopiesTest);
+			const screen = await render(ButtonCopiesTest);
 			const plain = screen.getByRole('button', { name: 'Plain' });
 			const trigger = screen.getByRole('button', { name: 'Trigger' }).element();
 			const spread = screen.getByRole('button', { name: 'Spread' }).element();
@@ -297,7 +297,7 @@ describe('Button.Root', () => {
 		});
 
 		it('renders a trigger attribute that had no value at first, once it has one', async () => {
-			const screen = render(ButtonCopiesTest);
+			const screen = await render(ButtonCopiesTest);
 			const locator = screen.getByRole('button', { name: 'Trigger' });
 			const button = locator.element();
 
@@ -316,7 +316,7 @@ describe('Button.Root', () => {
 		});
 
 		it('spreads an attribute that it does not name, and follows its value', async () => {
-			const screen = render(ButtonCopiesTest);
+			const screen = await render(ButtonCopiesTest);
 			const spread = screen.getByRole('button', { name: 'Spread' }).element();
 
 			expect(spread.hasAttribute('title')).toBe(false);
@@ -327,7 +327,7 @@ describe('Button.Root', () => {
 
 	describe('the props that it passes on to the element', () => {
 		it('adds and removes handlers, properties and attachments that a parent spread changes', async () => {
-			const screen = render(ButtonRestTest);
+			const screen = await render(ButtonRestTest);
 			const locator = screen.getByRole('button', { name: 'Rest' });
 			const button = locator.element() as HTMLButtonElement;
 			const log = () => document.querySelector('[data-testid="log"]')?.textContent;
@@ -352,7 +352,7 @@ describe('Button.Root', () => {
 
 	describe('data-pressed-when-expanded', () => {
 		it('shows the pressed state while aria-expanded is true', async () => {
-			const screen = render(ButtonExpandedTest);
+			const screen = await render(ButtonExpandedTest);
 			const locator = screen.getByRole('button', { name: 'Toggle' });
 			const button = locator.element();
 
@@ -364,7 +364,7 @@ describe('Button.Root', () => {
 		});
 
 		it('does not show the pressed state for a button that did not opt in', async () => {
-			const screen = render(ButtonExpandedTest, { opt: false });
+			const screen = await render(ButtonExpandedTest, { opt: false });
 			const locator = screen.getByRole('button', { name: 'Toggle' });
 			const button = locator.element();
 
@@ -384,7 +384,7 @@ describe('Button.Root', () => {
 			};
 
 			try {
-				render(ButtonExpandedTest, { opt: false });
+				await render(ButtonExpandedTest, { opt: false });
 				await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 			} finally {
 				window.MutationObserver = Original;
@@ -395,7 +395,7 @@ describe('Button.Root', () => {
 	});
 
 	it('binds its element, and unbinds it when it goes away', async () => {
-		render(ButtonBindTest);
+		await render(ButtonBindTest);
 		const bound = () => document.querySelector('[data-testid="bound"]')?.textContent;
 		expect(bound()).toBe('Bound');
 

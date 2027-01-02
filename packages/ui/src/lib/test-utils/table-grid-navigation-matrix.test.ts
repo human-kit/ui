@@ -51,7 +51,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 			it.each(KEYS)(
 				`${keyboardNavigation} mode with ${selectionMode} selection keeps the focus with %s`,
 				async (keys) => {
-					render(Grid, { keyboardNavigation, selectionMode });
+					await render(Grid, { keyboardNavigation, selectionMode });
 					// In the row mode the row holds the focus; the cells are not focus targets.
 					(keyboardNavigation === 'row' ? bodyRows()[1] : firstCell(bodyRows()[1])).focus();
 					await userEvent.keyboard(keys);
@@ -68,7 +68,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 		['grid', 'ArrowRight', 'gridcell'],
 		['row', 'ArrowRight', 'row']
 	] as const)('moves with %s navigation and %s to a %s', async (keyboardNavigation, key, kind) => {
-		render(Grid, { keyboardNavigation });
+		await render(Grid, { keyboardNavigation });
 		(keyboardNavigation === 'row' ? bodyRows()[0] : firstCell(bodyRows()[0])).focus();
 		await userEvent.keyboard(`{${key}}`);
 		await settle();
@@ -78,7 +78,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 	});
 
 	it('switches the navigation mode while the table is shown', async () => {
-		render(Grid, { keyboardNavigation: 'grid', showKeyboardNavigationToggle: true });
+		await render(Grid, { keyboardNavigation: 'grid', showKeyboardNavigationToggle: true });
 		(document.querySelector('[data-testid="set-keyboard-navigation-row"]') as HTMLElement).click();
 		await settle();
 		firstCell(bodyRows()[0]).focus();
@@ -93,7 +93,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 	});
 
 	it('moves the focus to another cell when its column is hidden', async () => {
-		render(Grid, { showHiddenColumnsToggle: true });
+		await render(Grid, { showHiddenColumnsToggle: true });
 		const cells = [
 			...bodyRows()[0].querySelectorAll<HTMLElement>('[role="gridcell"], [role="rowheader"]')
 		];
@@ -116,7 +116,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 		'runs a row action and keeps the selection rules (%s, %s)',
 		async (selectionBehavior, selectionMode) => {
 			const onRowAction = vi.fn();
-			render(Grid, { selectionBehavior, selectionMode, onRowAction });
+			await render(Grid, { selectionBehavior, selectionMode, onRowAction });
 			await userEvent.click(firstCell(bodyRows()[0]));
 			await userEvent.keyboard('{Enter}');
 			await settle();
@@ -129,7 +129,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 		['Shift and ArrowDown twice', '{Shift>}{ArrowDown}{ArrowDown}{/Shift}', 2],
 		['Shift and End', '{Shift>}{End}{/Shift}', 1]
 	])('extends the selection with %s', async (_name, keys, atLeast) => {
-		render(Grid, { selectionMode: 'multiple' });
+		await render(Grid, { selectionMode: 'multiple' });
 		await userEvent.click(firstCell(bodyRows()[0]));
 		await userEvent.keyboard(keys);
 		await settle();
@@ -137,7 +137,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 	});
 
 	it('selects every row with Control+A', async () => {
-		render(Grid, { selectionMode: 'multiple' });
+		await render(Grid, { selectionMode: 'multiple' });
 		firstCell(bodyRows()[0]).focus();
 		await userEvent.keyboard('{Control>}a{/Control}');
 		await settle();
@@ -145,7 +145,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 	});
 
 	it('sorts a column again and again through the three states', async () => {
-		render(Grid, {});
+		await render(Grid, {});
 		const trigger = document.querySelector<HTMLElement>('[data-testid="group-sort-trigger"]')!;
 		const seen: string[] = [];
 		for (let index = 0; index < 4; index++) {
@@ -158,7 +158,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 	});
 
 	it('survives an empty body', async () => {
-		render(Grid, { rows: [] });
+		await render(Grid, { rows: [] });
 		await settle();
 		expect(document.body.textContent).toContain('No users found');
 	});
@@ -172,7 +172,7 @@ describe.each(FLAVORS)('%s navigation modes', (_flavor, Grid) => {
 			email: `row${index}@example.com`,
 			group: index % 2 ? 'Admin' : 'Developer'
 		}));
-		render(Grid, { rows, selectionMode: 'multiple' });
+		await render(Grid, { rows, selectionMode: 'multiple' });
 		firstCell(bodyRows()[0]).focus();
 		await userEvent.keyboard('{PageDown}{PageUp}{End}{Home}{Control>}{End}{/Control}');
 		await settle();

@@ -56,25 +56,39 @@ Do not filter the items with `inputValue`. After a selection, that text is the n
 
 Filter the items yourself only when a server does the search. Set `filter={null}` to stop the local filter. Send the request from `onInputChange`. The component calls it for the text that the user types, and not for the name of a selected item. After a selection, clear the search. Thus the next open shows all of the items.
 
+Set `pending` while the results are on their way. The rows of the older text stay on the screen, but they are not active: `Enter` and the arrow keys do not use them. A click still selects a row. When the results come, `autoHighlight` highlights the first one. Set `pending` in `onInputChange`, or in an effect that follows it, and not after a pause of your own. The component cannot know of a request that did not start.
+
+Only `pending` set to `false` ends the wait. Rows that come before then are usable with the keys, but a row that was there at the change of the text is not. If you start a next page in the same task as the answer, the component does not see the answer. An item with `onAction`, such as "Create …", is never old, also when it is a result. The keys use it. But `autoHighlight` does not highlight it while you wait. If there were rows at the change, `autoHighlight` highlights no row until the wait ends. While `pending` stays `true`, the component cannot know that rows are for an older text: drop the answer of an old request.
+
+If a request fails, remove the old rows. When `pending` is `false`, the rows on the screen are the results of the text.
+
 ```svelte
 <script>
 	import { ComboBox } from '@human-kit/ui';
 
 	let query = $state('');
+	// The query that the cities answer.
+	let answered = $state(null);
 	let cities = $state([]);
 
 	$effect(() => {
+		const text = query;
 		const request = new AbortController();
-		fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal: request.signal })
+		const answer = (results) => {
+			if (request.signal.aborted) return;
+			cities = results;
+			answered = text;
+		};
+		fetch(`/api/cities?q=${encodeURIComponent(text)}`, { signal: request.signal })
 			.then((response) => response.json())
-			.then((results) => (cities = results))
-			.catch(() => {});
+			.then(answer, () => answer([]));
 		return () => request.abort();
 	});
 </script>
 
 <ComboBox.Root
 	filter={null}
+	pending={answered !== query}
 	onInputChange={(text) => (query = text)}
 	onChange={() => (query = '')}
 >
@@ -94,6 +108,8 @@ Filter the items yourself only when a server does the search. Set `filter={null}
 
 Set `selectionMode="multiple"`, and show the selected values with `ComboBox.Tags`, `ComboBox.Tag`, and `ComboBox.TagRemove`. The popover stays open after each selection. If the input is empty, the `Backspace` key removes the last tag.
 
+`Left Arrow` at the start of the text goes to the tags. In a right-to-left page, it is `Right Arrow`. On a tag, the arrow keys, `Home` and `End` go to a different tag, and `Backspace` or `Delete` removes it. `Escape` goes out of the tag only, thus a dialog around the field stays open. A read-only `ComboBox` keeps its tags. A screen reader hears the name of each removed tag.
+
 <Demo source={tagsSource}><Tags /></Demo>
 
 ## Open modes
@@ -104,7 +120,7 @@ The `trigger` prop controls when the popover opens. With `"focus"`, the popover 
 
 ## Pending state
 
-Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. The root gets `data-pending`, and the trigger button and the clear button stop their operation. The input stays editable, thus the user can change the query.
+Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. The root gets `data-pending`, and the trigger button and the clear button stop their operation. The input stays editable, thus the user can change the query. With `filter={null}`, the rows of an older text are not active. See [Remote data](#remote-data).
 
 ## Usage guidelines
 
@@ -125,6 +141,7 @@ Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. T
 - The list has `role="listbox"`. Each option has `role="option"` with `aria-selected`.
 - The `Enter` key selects the option with the virtual focus. The `Escape` key closes the popover. When the user types, the component filters the list.
 - A pointer at rest does not move the virtual focus when the list opens under it, or when the keyboard scrolls the list. The next move or press of the pointer gives the virtual focus to the option under it.
+- When the viewport is short, a list with `overflow-y: auto` stays inside the padding and the border of its panel. Thus only the list scrolls. Without that style, the panel scrolls.
 - A press outside the input and the list closes the list. The list is not modal, thus the press also activates the element under it, for example a submit button.
 - If there is no label that the user sees, give `ComboBox.Root` or `ComboBox.Input` an `aria-label` or an `aria-labelledby` attribute.
 

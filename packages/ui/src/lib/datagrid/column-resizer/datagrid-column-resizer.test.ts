@@ -104,7 +104,7 @@ function tap(element: Element, clientX: number, clientY: number) {
 
 describe('DataGrid.ColumnResizer', () => {
 	it('puts the handle of a column pinned to the right on its free, inline-start edge', async () => {
-		render(ColumnResizerPinnedRightTest);
+		await render(ColumnResizerPinnedRightTest);
 		const resizer = document.querySelector<HTMLElement>('[data-testid="pinned-group-resizer"]')!;
 
 		// Its inline-end edge is held by the table, or by the next pinned column painting over it.
@@ -115,7 +115,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('widens a column pinned to the right when its handle is pulled towards the start', async () => {
-		render(ColumnResizerPinnedRightTest);
+		await render(ColumnResizerPinnedRightTest);
 		const resizer = document.querySelector<HTMLElement>('[data-testid="pinned-group-resizer"]')!;
 
 		const pointer = { bubbles: true, pointerId: 31, pointerType: 'mouse', isPrimary: true };
@@ -134,7 +134,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('renders a separator outside the tab order and applies controlled widths on header cells', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]');
 		const emailTh = emailResizer?.closest<HTMLElement>('[role="columnheader"]');
@@ -153,7 +153,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('resizes only the active column with keyboard input', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.focus();
@@ -173,7 +173,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not resize from arrow keys until keyboard resize mode is activated', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.focus();
@@ -184,7 +184,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('treats width as a fixed column width while still exposing the resize handle affordance', async () => {
-		render(ColumnResizerFixedWidthTest);
+		await render(ColumnResizerFixedWidthTest);
 		const fixedResizer = document.querySelector<HTMLElement>(
 			'[data-testid="fixed-email-resizer"]'
 		)!;
@@ -234,7 +234,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('keeps defaultWidth columns resizable as uncontrolled initial widths', async () => {
-		render(ColumnResizerFixedWidthTest);
+		await render(ColumnResizerFixedWidthTest);
 		const roleResizer = document.querySelector<HTMLElement>('[data-testid="role-resizer"]')!;
 		const roleHeader = roleResizer.closest('[role="columnheader"]') as HTMLElement;
 
@@ -251,7 +251,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not trigger sorting when interacting with the resize handle', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		await userEvent.click(groupResizer);
@@ -262,7 +262,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('moves focus onto the resize handle after pointer interaction so arrow keys work immediately', async () => {
-		const screen = render(ColumnResizerTest);
+		const screen = await render(ColumnResizerTest);
 		const emailResizer = screen.getByTestId('email-resizer').element() as HTMLElement;
 		const groupHeaderCell = screen.getByTestId('group-header-cell').element() as HTMLElement;
 
@@ -294,7 +294,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('updates width on pointer drag and respects max width constraints', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		groupResizer.dispatchEvent(
@@ -331,7 +331,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('cancels an in-progress pointer resize with Escape', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		groupResizer.dispatchEvent(
@@ -364,7 +364,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('cancels an in-progress pointer resize when the context menu opens', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		groupResizer.dispatchEvent(
@@ -427,7 +427,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('suppresses the residual header click after a drag resize ends', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 		const groupHeader = groupResizer.closest('[role="columnheader"]') as HTMLElement;
 		const groupSortTrigger = document.querySelector<HTMLElement>(
@@ -482,7 +482,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('auto fits the column to the widest content on double click', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }));
@@ -491,7 +491,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('shrinks a wide column to its intrinsic content width on double click', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		groupResizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }));
@@ -500,7 +500,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not auto fit when the two taps of a double click landed on different resizers', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 		const emailWidth = readColumnWidths().email;
@@ -514,7 +514,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('auto fits when both taps of a double click landed on the same resizer', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		tap(emailResizer, 110, 10);
@@ -525,7 +525,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('prioritizes auto fit on the second press of a double click instead of starting a drag', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		groupResizer.dispatchEvent(
@@ -588,7 +588,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not keep changing width after the column is already auto fitted', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }));
@@ -601,7 +601,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not materialize relative widths on pointerdown without an actual drag', async () => {
-		render(ColumnResizerFreezeLayoutTest);
+		await render(ColumnResizerFreezeLayoutTest);
 		const emailResizer = document.querySelector<HTMLElement>(
 			'[data-testid="freeze-email-resizer"]'
 		)!;
@@ -631,7 +631,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not resize the flexible tail when clicking a handle without dragging in a relative layout', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -667,7 +667,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('recomputes a trailing relative column when the container width changes without dragging', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const container = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-relative-container"]'
 		)!;
@@ -691,7 +691,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('recomputes relative widths when a resize event changes the measured container width', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const container = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-relative-container"]'
 		)!;
@@ -721,7 +721,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('enforces min widths on narrow relative tables before any drag interaction', async () => {
-		render(ColumnResizerNarrowMinWidthTest);
+		await render(ColumnResizerNarrowMinWidthTest);
 		const container = document.querySelector<HTMLElement>(
 			'[data-testid="narrow-min-width-container"]'
 		)!;
@@ -765,7 +765,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('recomputes the restored flexible tail on resize after a prior drag session', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const container = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-relative-container"]'
 		)!;
@@ -829,7 +829,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('ignores a zero-delta pointermove so relative widths do not materialize accidentally', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -874,7 +874,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('freezes the implicit flexible tail into px widths when a drag first changes width', async () => {
-		render(ColumnResizerFreezeLayoutTest);
+		await render(ColumnResizerFreezeLayoutTest);
 		const emailResizer = document.querySelector<HTMLElement>(
 			'[data-testid="freeze-email-resizer"]'
 		)!;
@@ -911,7 +911,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('anchors the resize handle to the header cell edge', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 		const emailHeaderCell = emailResizer.closest('[role="columnheader"]') as HTMLElement;
 
@@ -926,7 +926,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('keeps the overflow hit area reachable from the adjacent header cell side', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 		const emailHeaderCell = emailResizer.closest('[role="columnheader"]') as HTMLElement;
 
@@ -940,7 +940,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('gives every column a width of its own that does not flex, so resizing is column-isolated', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const headerCells = document.querySelectorAll<HTMLElement>('[role="columnheader"]');
 		expect(headerCells.length).toBeGreaterThan(0);
 		for (const cell of headerCells) {
@@ -951,7 +951,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('resizing one column does not change the width of its sibling', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.focus();
@@ -965,7 +965,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('keeps a fixed-width selection column stable while resizing a sibling column', async () => {
-		render(ColumnResizerSelectionColumnTest);
+		await render(ColumnResizerSelectionColumnTest);
 		const emailResizer = document.querySelector<HTMLElement>(
 			'[data-testid="selection-email-resizer"]'
 		)!;
@@ -983,7 +983,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('keeps growing the resized column after the flexible tail hits its implicit minimum', async () => {
-		render(ColumnResizerOverflowTest);
+		await render(ColumnResizerOverflowTest);
 		const regionResizer = document.querySelector<HTMLElement>(
 			'[data-testid="overflow-region-resizer"]'
 		)!;
@@ -1050,7 +1050,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not make region lose pixels when name grows from the implicit layout', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -1096,7 +1096,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('keeps implicit relative columns in relative CSS until the first resize starts', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameHeaderCell = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-header-cell"]'
 		)!;
@@ -1114,7 +1114,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('restores the trailing flexible tail after one drag so a later sibling drag still treats it as flexible', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -1196,7 +1196,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not let the flexible tail grow disproportionately on a second drag after resizing a sibling first', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -1296,7 +1296,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('re-materializes widths when resizing a px-managed column after the flexible tail was restored', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -1378,7 +1378,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not expand the flexible tail when releasing a drag inside a padded container', async () => {
-		render(ColumnResizerPaddedContainerTest);
+		await render(ColumnResizerPaddedContainerTest);
 		const nameResizer = document.querySelector<HTMLElement>('[data-testid="padded-name-resizer"]')!;
 		const planHeaderCell = document.querySelector<HTMLElement>(
 			'[data-testid="padded-plan-header-cell"]'
@@ -1424,7 +1424,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('shrinking an overflowed column in a new drag session removes overflow before pointerup', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const nameResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-name-resizer"]'
 		)!;
@@ -1511,7 +1511,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('removes overflow mid-drag in the sandbox-like layout after releasing an overflowed resize', async () => {
-		render(ColumnResizerSandboxOverflowTest);
+		await render(ColumnResizerSandboxOverflowTest);
 		const requestResizer = document.querySelector<HTMLElement>(
 			'[data-testid="sandbox-request-resizer"]'
 		)!;
@@ -1648,7 +1648,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('does not make name shrink after region exhausts the flexible tail', async () => {
-		render(ColumnResizerThreeColumnRelativeTest);
+		await render(ColumnResizerThreeColumnRelativeTest);
 		const regionResizer = document.querySelector<HTMLElement>(
 			'[data-testid="three-column-region-resizer"]'
 		)!;
@@ -1718,7 +1718,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('respects shift-step and Home keyboard resizing', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
 
 		groupResizer.focus();
@@ -1732,7 +1732,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('auto fits the column from End while keyboard resize mode is active', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.focus();
@@ -1749,7 +1749,7 @@ describe('DataGrid.ColumnResizer', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			const screen = render(ColumnResizerTest);
+			const screen = await render(ColumnResizerTest);
 			const emailResizer = screen.getByTestId('email-resizer').element() as HTMLElement;
 
 			emailResizer.focus();
@@ -1765,7 +1765,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('updates separator value attributes after resize', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.focus();
@@ -1776,7 +1776,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('moves focus from a header cell into its resize handle before the next header cell', async () => {
-		const screen = render(ColumnResizerTest);
+		const screen = await render(ColumnResizerTest);
 		const emailHeaderCell = screen.getByTestId('email-header-cell').element() as HTMLElement;
 		const emailResizer = screen.getByTestId('email-resizer').element() as HTMLElement;
 		const groupHeaderCell = screen.getByTestId('group-header-cell').element() as HTMLElement;
@@ -1795,7 +1795,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('moves focus back through the previous column resize handle before the previous header cell', async () => {
-		const screen = render(ColumnResizerTest);
+		const screen = await render(ColumnResizerTest);
 		const emailHeaderCell = screen.getByTestId('email-header-cell').element() as HTMLElement;
 		const emailResizer = screen.getByTestId('email-resizer').element() as HTMLElement;
 		const groupHeaderCell = screen.getByTestId('group-header-cell').element() as HTMLElement;
@@ -1809,7 +1809,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('keeps focus on the resize handle after exiting keyboard resize mode with Enter', async () => {
-		const screen = render(ColumnResizerTest);
+		const screen = await render(ColumnResizerTest);
 		const emailResizer = screen.getByTestId('email-resizer').element() as HTMLElement;
 		const groupHeaderCell = screen.getByTestId('group-header-cell').element() as HTMLElement;
 
@@ -1822,7 +1822,7 @@ describe('DataGrid.ColumnResizer', () => {
 	});
 
 	it('restores the starting width when Escape cancels keyboard resize mode', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 		const emailHeaderCell = document.querySelector<HTMLElement>(
 			'[data-testid="email-header-cell"]'
@@ -1840,7 +1840,7 @@ describe('DataGrid.ColumnResizer', () => {
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
-		render(ColumnResizerTest);
+		await render(ColumnResizerTest);
 		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 
 		emailResizer.dispatchEvent(
@@ -1856,7 +1856,7 @@ describe('DataGrid.ColumnResizer', () => {
 });
 
 it('stays centered on the edge of its column when the direction changes', async () => {
-	const { container } = render(ColumnResizerTest);
+	const { container } = await render(ColumnResizerTest);
 	const handle = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
 	await expect.poll(() => handle.style.transform).toBe('translateX(50%)');
 	container.dir = 'rtl';

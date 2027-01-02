@@ -12,13 +12,13 @@ function field() {
 }
 
 describe('Mention.Popup', () => {
-	it('is not in the DOM while the suggestions are closed', () => {
-		render(MentionTest);
+	it('is not in the DOM while the suggestions are closed', async () => {
+		await render(MentionTest);
 		expect(popup()).toBeNull();
 	});
 
 	it('opens in a portal, positioned with a fixed strategy, with its state', async () => {
-		render(MentionTest);
+		await render(MentionTest);
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await expect.poll(popup).not.toBeNull();
@@ -34,7 +34,7 @@ describe('Mention.Popup', () => {
 	});
 
 	it('keeps the focus in the field on a press in the popup', async () => {
-		render(MentionTest);
+		await render(MentionTest);
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await expect.poll(popup).not.toBeNull();
@@ -45,7 +45,7 @@ describe('Mention.Popup', () => {
 	});
 
 	it('goes away when the suggestions close', async () => {
-		render(MentionTest);
+		await render(MentionTest);
 		await userEvent.click(field());
 		await userEvent.keyboard('@');
 		await expect.poll(popup).not.toBeNull();

@@ -43,7 +43,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('AlertDialog', () => {
 	it('is an alert dialog with a name and a description', async () => {
-		render(AlertDialogTest);
+		await render(AlertDialogTest);
 		await openDialog();
 		const panel = dialog()!;
 		expect(panel.getAttribute('aria-modal')).toBe('true');
@@ -56,7 +56,7 @@ describe('AlertDialog', () => {
 
 	it('warns in development when the name or the description is missing', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		render(AlertDialogTest, { named: false });
+		await render(AlertDialogTest, { named: false });
 		await openDialog();
 		expect(warn.mock.calls.map(([text]) => text)).toEqual([
 			expect.stringContaining('AlertDialog.Title'),
@@ -65,7 +65,7 @@ describe('AlertDialog', () => {
 	});
 
 	it('moves the focus to Cancel, wherever it is in the panel, and back to the trigger', async () => {
-		render(AlertDialogTest);
+		await render(AlertDialogTest);
 		await openDialog();
 		expect(focused()).toBe('Cancel');
 		await userEvent.keyboard('{Enter}');
@@ -74,14 +74,14 @@ describe('AlertDialog', () => {
 	});
 
 	it('moves the focus to `initialFocus`', async () => {
-		render(AlertDialogTest, { focusInput: true });
+		await render(AlertDialogTest, { focusInput: true });
 		await openDialog();
 		expect(document.activeElement?.getAttribute('aria-label')).toBe('Name');
 	});
 
 	it('gives the focus back to the element before it when it has no trigger', async () => {
 		const props = $state({ open: false, trigger: false });
-		render(AlertDialogTest, props);
+		await render(AlertDialogTest, props);
 		await userEvent.click(page.getByTestId('before'));
 		(page.getByTestId('before').element() as HTMLElement).focus();
 		props.open = true;
@@ -102,7 +102,7 @@ describe('AlertDialog', () => {
 				props.triggerRef = page.getByTestId('before').element() as HTMLElement;
 			}
 		});
-		render(AlertDialogTest, props);
+		await render(AlertDialogTest, props);
 		await openDialog();
 		await userEvent.click(button('Confirm'));
 		await expect.poll(dialog).toBeNull();
@@ -110,7 +110,7 @@ describe('AlertDialog', () => {
 	});
 
 	it('closes on Escape, and not on a press outside', async () => {
-		render(AlertDialogTest);
+		await render(AlertDialogTest);
 		await openDialog();
 		await pressOutside();
 		await frame();
@@ -121,7 +121,7 @@ describe('AlertDialog', () => {
 	});
 
 	it('closes on a press outside when you ask for it', async () => {
-		render(AlertDialogTest, { content: { shouldCloseOnInteractOutside: true } });
+		await render(AlertDialogTest, { content: { shouldCloseOnInteractOutside: true } });
 		await openDialog();
 		await pressOutside();
 		await expect.poll(dialog).toBeNull();
@@ -130,7 +130,7 @@ describe('AlertDialog', () => {
 	it('runs a synchronous action and closes', async () => {
 		const onAction = vi.fn();
 		const onOpenChange = vi.fn();
-		render(AlertDialogTest, { onAction, onOpenChange });
+		await render(AlertDialogTest, { onAction, onOpenChange });
 		await openDialog();
 		await userEvent.click(button('Confirm'));
 		expect(onAction).toHaveBeenCalledTimes(1);
@@ -140,7 +140,7 @@ describe('AlertDialog', () => {
 	});
 
 	it('stays open when the action returns false', async () => {
-		render(AlertDialogTest, { onAction: () => false });
+		await render(AlertDialogTest, { onAction: () => false });
 		await openDialog();
 		await userEvent.click(button('Confirm'));
 		await frame();
@@ -151,7 +151,7 @@ describe('AlertDialog', () => {
 	it('stays open while the action runs, and blocks the other ways out', async () => {
 		const { action, resolve } = deferred();
 		const second = vi.fn();
-		render(AlertDialogTest, {
+		await render(AlertDialogTest, {
 			onAction: action,
 			onSecond: second,
 			content: { shouldCloseOnInteractOutside: true }
@@ -183,11 +183,11 @@ describe('AlertDialog', () => {
 
 	it('stays open when the action fails, gives the error, and can run again', async () => {
 		const { action, reject, resolve } = deferred();
-		render(AlertDialogTest, { onAction: action });
+		await render(AlertDialogTest, { onAction: action });
 		await openDialog();
 		await userEvent.click(button('Confirm'));
 		reject(new Error('No network'));
-		await expect.element(page.getByTestId('error')).toHaveTextContent('No network');
+		await expect.element(page.getByTestId('error')).toMatchTextContent('No network');
 		expect(dialog()!.hasAttribute('data-pending')).toBe(false);
 		await userEvent.click(button('Confirm'));
 		expect(page.getByTestId('error').element().textContent).toBe('');
@@ -199,7 +199,7 @@ describe('AlertDialog', () => {
 
 	it('drops the answer of an action when it closed before it', async () => {
 		const { action, resolve } = deferred();
-		render(AlertDialogTest, { onAction: action });
+		await render(AlertDialogTest, { onAction: action });
 		await openDialog();
 		await userEvent.click(button('Confirm'));
 		await userEvent.click(button('Stop'));
@@ -212,7 +212,7 @@ describe('AlertDialog', () => {
 	});
 
 	it('follows the `pending` prop', async () => {
-		const screen = render(AlertDialogTest, { pending: true });
+		const screen = await render(AlertDialogTest, { pending: true });
 		await openDialog();
 		await userEvent.keyboard('{Escape}');
 		expect(dialog()).not.toBeNull();
@@ -226,14 +226,21 @@ describe('AlertDialog', () => {
 		const locked = () => getComputedStyle(document.body).overflow === 'hidden';
 
 		it('gives the focus back at the start of the exit, and the scroll at its end', async () => {
-			render(AlertDialogTest, slow);
+			await render(AlertDialogTest, slow);
 			await openDialog();
 			expect(locked()).toBe(true);
+			// A close in the middle of the enter would turn the transition back, and end too soon.
+			await Promise.all(
+				dialog()!
+					.getAnimations()
+					.map((animation) => animation.finished)
+			);
 			await userEvent.keyboard('{Escape}');
 			await tick();
 			expect(dialog()?.hasAttribute('data-exiting')).toBe(true);
+			// The page comes back after the first frame of the exit, and the focus with it.
+			await expect.poll(focused).toBe('Delete');
 			expect(dialog()?.inert).toBe(true);
-			expect(focused()).toBe('Delete');
 			expect(locked()).toBe(true);
 			await expect.poll(dialog).toBeNull();
 			expect(focused()).toBe('Delete');
@@ -241,7 +248,7 @@ describe('AlertDialog', () => {
 		});
 
 		it('turns back when it opens during the exit, and closes during the entry', async () => {
-			render(AlertDialogTest, { content: { class: 'slow slower' } });
+			await render(AlertDialogTest, { content: { class: 'slow slower' } });
 			const trigger = button('Delete').element() as HTMLElement;
 			trigger.focus();
 			await userEvent.keyboard('{Enter}');
@@ -272,7 +279,7 @@ describe('AlertDialog', () => {
 		});
 
 		it('opens a new panel, and only one, when the exit ended before the open', async () => {
-			render(AlertDialogTest, slow);
+			await render(AlertDialogTest, slow);
 			(button('Delete').element() as HTMLElement).focus();
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(dialog).not.toBeNull();
@@ -288,7 +295,7 @@ describe('AlertDialog', () => {
 
 	it('works by touch', async () => {
 		const onAction = vi.fn();
-		render(AlertDialogTest, { onAction });
+		await render(AlertDialogTest, { onAction });
 		const tap = (element: Element) => {
 			for (const type of ['pointerdown', 'pointerup'])
 				element.dispatchEvent(

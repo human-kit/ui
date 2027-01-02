@@ -33,7 +33,7 @@ describe('Tabs.Indicator on a list with a border', () => {
 			{ listStyle: BORDER, orientation: 'vertical' as const, dir: 'rtl' as const }
 		]
 	])('lies on the active tab: %s', async (_name, props) => {
-		render(TabsIndicatorTest, props);
+		await render(TabsIndicatorTest, props);
 		await expect.poll(() => distance('two')).toBeLessThan(0.5);
 
 		tab('four').click();
@@ -51,7 +51,7 @@ describe('Tabs.Indicator on a list with a border', () => {
 			{ top: 40 }
 		]
 	])('lies on the active tab of a list that scrolls: %s', async (_name, props, scroll) => {
-		render(TabsIndicatorTest, {
+		await render(TabsIndicatorTest, {
 			...props,
 			listStyle: `${BORDER} width: 200px; height: 90px; overflow: auto;`
 		});
@@ -63,7 +63,7 @@ describe('Tabs.Indicator on a list with a border', () => {
 });
 
 it('follows a direction that changes, with the same sizes', async () => {
-	const screen = render(TabsIndicatorTest, { listStyle: BORDER });
+	const screen = await render(TabsIndicatorTest, { listStyle: BORDER });
 	await expect.poll(() => distance('two')).toBeLessThan(0.5);
 	await screen.rerender({ dir: 'rtl' });
 	await expect.poll(() => distance('two')).toBeLessThan(0.5);

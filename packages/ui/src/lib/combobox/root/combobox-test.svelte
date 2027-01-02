@@ -78,9 +78,9 @@
 	</ComboBox.Popover>
 </ComboBox.Root>
 
-<output data-selected-value
-	>{selectedValue === undefined ? 'undefined' : String(selectedValue)}</output
->
+<output data-selected-value>
+	{selectedValue === undefined ? 'undefined' : String(selectedValue)}
+</output>
 
 <!-- Button outside the combobox for testing blur behavior -->
 <button type="button" data-testid="outside-button">Outside</button>

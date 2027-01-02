@@ -10,7 +10,7 @@ import '../../../app.css';
 
 describe('Toolbar demos', () => {
 	it('hero: formats the text, and Undo and Redo go through the steps', async () => {
-		const screen = render(Hero);
+		const screen = await render(Hero);
 		const text = () => getComputedStyle(screen.getByText('One tab stop').element());
 		const font = text().fontFamily;
 
@@ -33,7 +33,7 @@ describe('Toolbar demos', () => {
 
 	it('hero: stays on one line on a phone', async () => {
 		await page.viewport(390, 844);
-		const { container } = render(Hero);
+		const { container } = await render(Hero);
 		// The box of a demo on the page.
 		container.style.width = '284px';
 		const toolbar = container.querySelector<HTMLElement>('[role=toolbar]')!;
@@ -46,7 +46,7 @@ describe('Toolbar demos', () => {
 	});
 
 	it('disabled: the switch moves and enables the group', async () => {
-		const screen = render(Disabled);
+		const screen = await render(Disabled);
 		const thumb = screen.container.querySelector('[data-switch-thumb]')!;
 		const start = thumb.getBoundingClientRect().left;
 		await screen.getByRole('switch').click();
@@ -56,7 +56,7 @@ describe('Toolbar demos', () => {
 	});
 
 	it('vertical: draws the shape and deletes it', async () => {
-		const screen = render(Vertical);
+		const screen = await render(Vertical);
 		const shapes = () => screen.container.querySelectorAll('svg.size-20').length;
 		await screen.getByRole('button', { name: 'Circle' }).click();
 		expect(shapes()).toBe(1);

@@ -18,7 +18,7 @@ function openTriggerValues() {
 
 describe('Accordion', () => {
 	it('links triggers and panels with accessible roles and ARIA attributes', async () => {
-		const screen = render(AccordionTest, { defaultValue: ['overview'] });
+		const screen = await render(AccordionTest, { defaultValue: ['overview'] });
 		const overviewTrigger = screen.getByRole('button', { name: 'Overview' });
 		const overviewPanel = screen.getByRole('region', { name: 'Overview' });
 
@@ -37,7 +37,7 @@ describe('Accordion', () => {
 	});
 
 	it('drops the region landmark when region={false} while keeping the panel wired to its trigger', async () => {
-		render(AccordionTest, { defaultValue: ['overview'], panelRegion: false });
+		await render(AccordionTest, { defaultValue: ['overview'], panelRegion: false });
 
 		const overviewPanel = document.querySelector<HTMLElement>('[data-testid="panel-overview"]');
 		const overviewTrigger = document.querySelector<HTMLElement>('[data-testid="trigger-overview"]');
@@ -56,7 +56,7 @@ describe('Accordion', () => {
 	});
 
 	it('keeps a closed panel mounted (hidden) at rest when forceMount is set', async () => {
-		render(AccordionTest, { defaultValue: ['overview'], securityForceMount: true });
+		await render(AccordionTest, { defaultValue: ['overview'], securityForceMount: true });
 		const securityPanel = document.querySelector<HTMLElement>('[data-testid="panel-security"]');
 
 		expect(securityPanel).toBeTruthy();
@@ -69,14 +69,14 @@ describe('Accordion', () => {
 	});
 
 	it('renders each trigger inside a heading element', async () => {
-		render(AccordionTest, { defaultValue: ['overview'] });
+		await render(AccordionTest, { defaultValue: ['overview'] });
 		const header = document.querySelector('[data-testid="header-overview"]');
 		expect(header?.tagName).toBe('H3');
 		expect(header?.querySelector('[data-accordion-trigger="true"]')).toBeTruthy();
 	});
 
 	it('toggles a single panel open and closed in single mode', async () => {
-		const screen = render(AccordionTest, { defaultValue: ['overview'] });
+		const screen = await render(AccordionTest, { defaultValue: ['overview'] });
 
 		await userEvent.click(screen.getByRole('button', { name: 'Billing' }));
 		await expect.poll(() => openTriggerValues()).toEqual(['billing']);
@@ -86,7 +86,7 @@ describe('Accordion', () => {
 	});
 
 	it('keeps multiple panels open in multiple mode', async () => {
-		const screen = render(AccordionTest, {
+		const screen = await render(AccordionTest, {
 			selectionMode: 'multiple',
 			defaultValue: ['overview']
 		});
@@ -99,7 +99,7 @@ describe('Accordion', () => {
 	});
 
 	it('prevents closing the last open panel when disallowEmptySelection is set', async () => {
-		const screen = render(AccordionTest, {
+		const screen = await render(AccordionTest, {
 			defaultValue: ['overview'],
 			disallowEmptySelection: true
 		});
@@ -109,7 +109,7 @@ describe('Accordion', () => {
 	});
 
 	it('does not toggle disabled items', async () => {
-		const screen = render(AccordionTest, { billingDisabled: true });
+		const screen = await render(AccordionTest, { billingDisabled: true });
 		const billingTrigger = screen.getByRole('button', { name: 'Billing' });
 
 		await expect.element(billingTrigger).toBeDisabled();
@@ -118,7 +118,7 @@ describe('Accordion', () => {
 	});
 
 	it('supports controlled value, bind:value updates, and onChange', async () => {
-		const screen = render(AccordionTest, {
+		const screen = await render(AccordionTest, {
 			controlled: true,
 			value: ['overview'],
 			showControls: true
@@ -136,7 +136,7 @@ describe('Accordion', () => {
 	});
 
 	it('keeps a disabled item open in controlled mode without emitting onChange', async () => {
-		render(AccordionTest, {
+		await render(AccordionTest, {
 			controlled: true,
 			value: ['billing'],
 			billingDisabled: true
@@ -147,7 +147,7 @@ describe('Accordion', () => {
 	});
 
 	it('closes an open item and emits onChange when it becomes disabled in uncontrolled mode', async () => {
-		const screen = render(AccordionTest, { defaultValue: ['billing'] });
+		const screen = await render(AccordionTest, { defaultValue: ['billing'] });
 
 		await expect.poll(() => openTriggerValues()).toEqual(['billing']);
 
@@ -160,7 +160,7 @@ describe('Accordion', () => {
 	});
 
 	it('keeps the UI unchanged in controlled mode when the parent ignores onChange', async () => {
-		const screen = render(AccordionTest, {
+		const screen = await render(AccordionTest, {
 			controlled: true,
 			value: ['overview'],
 			applyChanges: false
@@ -175,7 +175,7 @@ describe('Accordion', () => {
 	});
 
 	it('moves focus between triggers with vertical arrow keys, Home and End', async () => {
-		const screen = render(AccordionTest, { defaultValue: ['overview'] });
+		const screen = await render(AccordionTest, { defaultValue: ['overview'] });
 		const overviewTrigger = screen.getByRole('button', { name: 'Overview' });
 
 		overviewTrigger.element()?.focus();
@@ -200,7 +200,7 @@ describe('Accordion', () => {
 		document.documentElement.dir = 'rtl';
 
 		try {
-			const screen = render(AccordionTest, { orientation: 'horizontal' });
+			const screen = await render(AccordionTest, { orientation: 'horizontal' });
 			const overviewTrigger = screen.getByRole('button', { name: 'Overview' });
 
 			overviewTrigger.element()?.focus();
@@ -219,7 +219,7 @@ describe('Accordion', () => {
 	});
 
 	it('wraps focus at the ends when loop is enabled', async () => {
-		const screen = render(AccordionTest, { defaultValue: ['overview'] });
+		const screen = await render(AccordionTest, { defaultValue: ['overview'] });
 		const overviewTrigger = screen.getByRole('button', { name: 'Overview' });
 
 		overviewTrigger.element()?.focus();
@@ -230,7 +230,7 @@ describe('Accordion', () => {
 	});
 
 	it('stops at the ends when loop is disabled', async () => {
-		const screen = render(AccordionTest, { defaultValue: ['overview'], loop: false });
+		const screen = await render(AccordionTest, { defaultValue: ['overview'], loop: false });
 		const overviewTrigger = screen.getByRole('button', { name: 'Overview' });
 
 		overviewTrigger.element()?.focus();
@@ -239,7 +239,7 @@ describe('Accordion', () => {
 	});
 
 	it('keeps number and string values distinct', async () => {
-		const screen = render(NumericStringAccordionTest);
+		const screen = await render(NumericStringAccordionTest);
 
 		await userEvent.click(screen.getByRole('button', { name: 'String' }));
 		await expect
@@ -256,7 +256,7 @@ describe('Accordion', () => {
 
 		it('mounts an item open at its full height, with nothing to animate', async () => {
 			removeStyles = installCollapseStyles('accordion', 300);
-			render(AccordionTest, { defaultValue: ['billing'] });
+			await render(AccordionTest, { defaultValue: ['billing'] });
 			await expectOpenWithoutMotion(panel('billing'), 'accordion');
 		});
 
@@ -265,7 +265,7 @@ describe('Accordion', () => {
 
 			it(`opens one item to its content, closes it and opens it again (single, ${mode})`, async () => {
 				removeStyles = installCollapseStyles('accordion');
-				const screen = render(AccordionTest, { controlled, value: [], defaultValue: [] });
+				const screen = await render(AccordionTest, { controlled, value: [], defaultValue: [] });
 				const billing = screen.getByRole('button', { name: 'Billing' });
 				await expectSettledClosed(panel('billing'));
 
@@ -287,7 +287,7 @@ describe('Accordion', () => {
 
 			it(`opens several items to their content (multiple, ${mode})`, async () => {
 				removeStyles = installCollapseStyles('accordion');
-				const screen = render(AccordionTest, {
+				const screen = await render(AccordionTest, {
 					controlled,
 					selectionMode: 'multiple',
 					value: [],

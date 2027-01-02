@@ -1,4 +1,4 @@
-import type { Action } from 'svelte/action';
+import type { Attachment } from 'svelte/attachments';
 
 /**
  * Makes a box that is wider than its parent scroll inside itself, and shows it.
@@ -10,9 +10,9 @@ import type { Action } from 'svelte/action';
  * edge and 0 otherwise. `.scroll-fade-x` in theme.css draws a fade from them, so a
  * reader sees that the box scrolls and in which direction.
  *
- * Put `class="scroll-fade-x"` on the parent and use the action on the scroller.
+ * Put `class="scroll-fade-x"` on the parent and the attachment on the scroller.
  */
-export const scrollEdgesX: Action<HTMLElement> = (node) => {
+export const scrollEdgesX: Attachment<HTMLElement> = (node) => {
 	const parent = node.parentElement;
 
 	const update = () => {
@@ -47,12 +47,10 @@ export const scrollEdgesX: Action<HTMLElement> = (node) => {
 	});
 	mutationObserver.observe(node, { childList: true, subtree: true, attributes: true });
 
-	return {
-		destroy() {
-			node.removeEventListener('scroll', update);
-			resizeObserver.disconnect();
-			mutationObserver.disconnect();
-			clearTimeout(timer);
-		}
+	return () => {
+		node.removeEventListener('scroll', update);
+		resizeObserver.disconnect();
+		mutationObserver.disconnect();
+		clearTimeout(timer);
 	};
 };

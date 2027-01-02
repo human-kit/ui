@@ -10,8 +10,8 @@ const texts = (selector: string) =>
 	[...document.querySelectorAll(selector)].map((element) => element.textContent?.trim());
 
 describe('Chart.Arc', () => {
-	it('makes a slice per row, clockwise from the top, with the share in the name', () => {
-		render(ArcTest);
+	it('makes a slice per row, clockwise from the top, with the share in the name', async () => {
+		await render(ArcTest);
 		expect(names()).toEqual([
 			'North, Sales 50, 50%',
 			'East, Sales 25, 25%',
@@ -31,15 +31,15 @@ describe('Chart.Arc', () => {
 		);
 	});
 
-	it('makes a hole with inner', () => {
-		render(ArcTest, { inner: 0.5 });
+	it('makes a hole with inner', async () => {
+		await render(ArcTest, { inner: 0.5 });
 		expect(slices()[0].getAttribute('d')).toBe(
 			'M0,-100A100,100 0 0 1 0,100L0,50A50,50 0 0 0 0,-50Z'
 		);
 	});
 
 	it('moves to the next slice with ArrowRight and ArrowDown, and does not wrap', async () => {
-		render(ArcTest);
+		await render(ArcTest);
 		slices()[0].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(document.activeElement).toBe(slices()[1]);
@@ -53,8 +53,8 @@ describe('Chart.Arc', () => {
 		expect(document.activeElement).toBe(slices()[3]);
 	});
 
-	it('lists the categories in the legend, in the order of the slices', () => {
-		render(ArcTest);
+	it('lists the categories in the legend, in the order of the slices', async () => {
+		await render(ArcTest);
 		const items = [...document.querySelectorAll('[data-legend-item]')];
 		expect(items.map((item) => item.getAttribute('data-category'))).toEqual([
 			'North',
@@ -67,7 +67,7 @@ describe('Chart.Arc', () => {
 	});
 
 	it('opens the tooltip in a slice, and not in the hole', async () => {
-		render(ArcTest, { inner: 0.5 });
+		await render(ArcTest, { inner: 0.5 });
 		const plot = document.querySelector('svg')!;
 		// The middle of the hole.
 		await userEvent.hover(plot, { position: { x: 100, y: 100 } });
@@ -80,7 +80,7 @@ describe('Chart.Arc', () => {
 	});
 
 	it('shows a label only when it fits in its slice', async () => {
-		render(ArcTest, { labels: true });
+		await render(ArcTest, { labels: true });
 		await tick();
 		await tick();
 		const labels = [...document.querySelectorAll<SVGTextElement>('[data-arc-label]')];
@@ -95,18 +95,25 @@ describe('Chart.Arc', () => {
 	});
 
 	it('selects a slice, and marks its row in the data table', async () => {
-		render(ArcTest);
+		await render(ArcTest);
 		slices()[1].focus();
 		await userEvent.keyboard('{Enter}');
 		expect(slices()[1].getAttribute('aria-current')).toBe('true');
 		const rows = [...document.querySelectorAll('tbody tr')];
-		expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual([null, 'true', null, null]);
+		// The last row is a negative value: it has no slice.
+		expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual([
+			null,
+			'true',
+			null,
+			null,
+			null
+		]);
 	});
 });
 
 describe('Chart.DataTable with slices', () => {
-	it('adds the share column', () => {
-		render(ArcTest);
+	it('adds the share column', async () => {
+		await render(ArcTest);
 		expect(texts('thead th')).toEqual(['region', 'Sales', '%']);
 		const rows = [...document.querySelectorAll('tbody tr')].map((row) =>
 			[...row.children].map((cell) => cell.textContent)
@@ -115,23 +122,24 @@ describe('Chart.DataTable with slices', () => {
 			['North', '50', '50%'],
 			['East', '25', '25%'],
 			['South', '0', '0%'],
-			['West', '25', '25%']
+			['West', '25', '25%'],
+			['Lost', '-5', '']
 		]);
 	});
 
-	it('gives no share when the total is 0', () => {
-		render(ArcTest, { data: [{ region: 'North', sales: 0 }] });
+	it('gives no share when the total is 0', async () => {
+		await render(ArcTest, { data: [{ region: 'North', sales: 0 }] });
 		expect(names()).toEqual(['North, Sales 0']);
 		expect(texts('tbody td')).toEqual(['0', '']);
 	});
 
-	it('does not give a small slice a share of 0%', () => {
+	it('does not give a small slice a share of 0%', async () => {
 		const data = [
 			{ region: 'North', sales: 99_990 },
 			{ region: 'East', sales: 10 },
 			{ region: 'South', sales: 0 }
 		];
-		render(ArcTest, { data });
+		await render(ArcTest, { data });
 		const shares = [...document.querySelectorAll('tbody tr')].map(
 			(row) => row.querySelector('td:last-child')!.textContent
 		);

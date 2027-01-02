@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DatePickerCalendarViewTest from './date-picker-calendar-view-test.svelte';
@@ -32,8 +32,12 @@ async function open() {
 }
 
 describe('DatePicker with the month and year views', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('picks the year and the month without closing the popover or changing the value', async () => {
-		render(DatePickerCalendarViewTest);
+		await render(DatePickerCalendarViewTest);
 		await open();
 		await userEvent.click(trigger());
 		await expect.poll(() => calendarView()).toBe('years');
@@ -54,7 +58,7 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('closes the view with the first Escape and the popover with the second', async () => {
-		render(DatePickerCalendarViewTest);
+		await render(DatePickerCalendarViewTest);
 		await open();
 		await userEvent.click(trigger());
 		await expect.poll(() => active()).toBe(yearCell(2026));
@@ -69,7 +73,7 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('keeps the focus in the calendar after a click on the buttons of the year, so Escape works', async () => {
-		render(DatePickerCalendarViewTest);
+		await render(DatePickerCalendarViewTest);
 		await open();
 		await userEvent.click(trigger());
 		await userEvent.click(yearCell(2026));
@@ -88,7 +92,7 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('closes from the month view in three Escape presses at most', async () => {
-		render(DatePickerCalendarViewTest);
+		await render(DatePickerCalendarViewTest);
 		await open();
 		await userEvent.click(trigger());
 		await userEvent.keyboard('{Enter}');
@@ -101,7 +105,7 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('starts in the day view each time the popover opens, also after a close from the year view', async () => {
-		render(DatePickerCalendarViewTest);
+		await render(DatePickerCalendarViewTest);
 		await open();
 		await userEvent.click(trigger());
 		await expect.poll(() => calendarView()).toBe('years');
@@ -112,7 +116,7 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('limits the years and the months to the bounds of the picker', async () => {
-		render(DatePickerCalendarViewTest, { minValue: '2024-05-10', maxValue: '2027-09-20' });
+		await render(DatePickerCalendarViewTest, { minValue: '2024-05-10', maxValue: '2027-09-20' });
 		await open();
 		await userEvent.click(trigger());
 		const years = Array.from(document.querySelectorAll<HTMLElement>('[data-year]')).map((cell) =>
@@ -127,8 +131,11 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('reaches a birth date in a few presses with the keyboard', async () => {
-		const year = new Date().getFullYear();
-		render(DatePickerCalendarViewTest, {
+		// A fixed date: the count of presses to 1990 changes with the distance from today. Only
+		// `Date` is fixed, and the timers run as usual.
+		vi.setSystemTime(new Date(2026, 0, 15, 12));
+		const year = 2026;
+		await render(DatePickerCalendarViewTest, {
 			defaultValue: `${year}-01-15`,
 			maxValue: `${year}-12-31`
 		});
@@ -143,7 +150,7 @@ describe('DatePicker with the month and year views', () => {
 		trigger().focus();
 		await press('{Enter}');
 		await expect.poll(() => active().dataset.year).toBe(String(year));
-		// The years go back by the rows in view: two presses reach 1990 from this year.
+		// The years go back by the rows in view: three presses reach 1990 from this year.
 		while (Number(active().dataset.year) > 1990) await press('{PageUp}');
 		while (Number(active().dataset.year) < 1990) await press('{ArrowRight}');
 		await press('{Enter}');
@@ -155,7 +162,7 @@ describe('DatePicker with the month and year views', () => {
 	});
 
 	it('shows the labels in the language of the locale inside the popover', async () => {
-		render(DatePickerCalendarViewTest, { locale: 'es-CO', triggers: 'split' });
+		await render(DatePickerCalendarViewTest, { locale: 'es-CO', triggers: 'split' });
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
 		expect(triggers().map((item) => item.getAttribute('aria-label'))).toEqual([

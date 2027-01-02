@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { localize } from './localized-strings.js';
+import { localize, type LocalizedTable } from './localized-strings.js';
 
-const table = {
-	en: '{item} is now at {time}. It stays.',
-	es: '',
+const MOVED: LocalizedTable = {
+	en: '{label} moved to {list}',
+	es: '{label} movido a {list}',
 	pt: '',
 	fr: '',
 	de: '',
@@ -11,16 +11,20 @@ const table = {
 };
 
 describe('localize', () => {
-	it('puts a value as it is written, also with the signs of a replacement', () => {
-		expect(localize('en', table, { item: "Win $$$ $& $' now", time: 9 })).toBe(
-			"Win $$$ $& $' now is now at 9. It stays."
-		);
+	it.each(['a$&b', 'US$$', "$'", '$`', '$1', '{list}'])('writes the value %s as it is', (label) => {
+		expect(localize('en', MOVED, { label, list: 'Done' })).toBe(`${label} moved to Done`);
 	});
 
 	it.each(['10:00 p. m.', '9 sept.', 'Wait...'])(
 		'adds no period after a value that ends with one (%s)',
 		(time) => {
-			expect(localize('en', table, { item: 'A', time })).toBe(`A is now at ${time} It stays.`);
+			const table: LocalizedTable = { ...MOVED, en: 'It is now at {time}. It stays.' };
+			expect(localize('en', table, { time })).toBe(`It is now at ${time} It stays.`);
+			expect(localize('en', table, { time: '9:00' })).toBe('It is now at 9:00. It stays.');
 		}
 	);
+
+	it('leaves a placeholder with no value', () => {
+		expect(localize('es-AR', MOVED, { label: 'Ana' })).toBe('Ana movido a {list}');
+	});
 });

@@ -27,7 +27,9 @@ export const TEMPLATE_STATE: Readonly<Record<string, unknown>> = {
 };
 
 /** A part of a progress bar. The root is its own context. */
-export class ProgressPart extends ElementPart {
+export class ProgressPart<
+	Props extends Record<string | symbol, unknown> = Record<string | symbol, unknown>
+> extends ElementPart<Props> {
 	readonly progress: ProgressContext;
 	/** The root that syncs the element; without one, the part syncs it from its own template. */
 	readonly registry: PartRegistry | undefined;

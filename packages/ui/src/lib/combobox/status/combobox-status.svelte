@@ -38,9 +38,14 @@
 		return localize($localeStore, COMBOBOX_MULTIPLE_RESULTS, { count });
 	});
 
-	const message = $derived(
-		ctx.isOpen ? (formatMessage ? formatMessage(ctx.visibleCount) : defaultMessage) : ''
-	);
+	// After a removed tag the region keeps its text: no new text, thus nothing on top of the tag.
+	let spoken = '';
+	const message = $derived.by(() => {
+		if (!ctx.isStatusQuiet) {
+			spoken = ctx.isOpen ? (formatMessage ? formatMessage(ctx.visibleCount) : defaultMessage) : '';
+		}
+		return spoken;
+	});
 </script>
 
 <span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>

@@ -41,8 +41,9 @@
 											<Dialog.Overlay data-testid="overlay-3" />
 											<Dialog.Content data-testid="content-3" class="dialog-3">
 												<h3>Dialog 3</h3>
-												<button type="button" data-testid="close-3" onclick={close3}>Close 3</button
-												>
+												<button type="button" data-testid="close-3" onclick={close3}>
+													Close 3
+												</button>
 											</Dialog.Content>
 										</Dialog.Portal>
 									{/snippet}
