@@ -363,7 +363,7 @@
 					"name": "placement",
 					"type": "ExtendedPlacement",
 					"required": false,
-					"default": "'bottom'",
+					"default": "'bottom-start'",
 					"description": "The position against the anchor element."
 				},
 				{
@@ -445,10 +445,10 @@
 				},
 				{
 					"name": "anchorRef",
-					"type": "HTMLElement | null",
+					"type": "HTMLElement | VirtualElement | null",
 					"required": false,
 					"default": "null",
-					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
+					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field. An object that has a\n`getBoundingClientRect` method is also an anchor."
 				},
 				{
 					"name": "triggerRef",
