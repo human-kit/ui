@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import AccordionTest from './accordion-test.svelte';
+import AccordionValueTest from './accordion-value-test.svelte';
 
 function getTag(source: string, marker: string) {
 	const markerIndex = source.indexOf(marker);
@@ -32,6 +33,28 @@ describe('Accordion SSR', () => {
 		expect(billingPanel).toContain('hidden');
 		expect(billingPanel).toContain('inert');
 		expect(body).not.toContain('Billing panel');
+	});
+
+	describe.each([
+		{ name: '`value`', bound: false },
+		{ name: '`bind:value`', bound: true }
+	])('with $name', ({ bound }) => {
+		it.each([
+			{ selectionMode: 'single' as const, initial: ['billing'] },
+			{ selectionMode: 'multiple' as const, initial: ['billing', 'security'] }
+		])('renders the open panels of a $selectionMode accordion', ({ selectionMode, initial }) => {
+			const { body } = render(AccordionValueTest, { props: { bound, selectionMode, initial } });
+
+			for (const name of ['overview', 'billing', 'security']) {
+				const open = initial.includes(name);
+				const trigger = getTag(body, `data-testid="trigger-${name}"`);
+				const panel = getTag(body, `data-testid="panel-${name}"`);
+
+				expect(trigger).toContain(`aria-expanded="${open}"`);
+				expect(panel.includes('hidden')).toBe(!open);
+				expect(body.includes(`${name} panel`)).toBe(open);
+			}
+		});
 	});
 
 	it('renders headings around the triggers', () => {

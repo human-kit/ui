@@ -63,7 +63,8 @@
 			instanceId,
 			isControlled,
 			// `value` seeds the initial state whenever it is supplied, bound or not.
-			initialValue: untrack(() => own.value ?? own.defaultValue),
+			// On the server, `own` has no prop that the `$props` line names.
+			initialValue: untrack(() => (browser ? own.value : value) ?? own.defaultValue),
 			selectionMode: untrack(() => own.selectionMode),
 			isDisabled: untrack(() => own.disabled),
 			orientation: untrack(() => own.orientation),
@@ -93,7 +94,7 @@
 	// that supplies `value` drives the accordion, bound or not. Latched, not reactive —
 	// re-checking `value !== undefined` would switch this on the moment our own write-back
 	// defines it, and the component would then re-adopt the echo of its own change.
-	const adoptsValueProp = untrack(() => own.value !== undefined);
+	const adoptsValueProp = untrack(() => (browser ? own.value : value) !== undefined);
 
 	// Made only when it has something to do: an accordion without `value` saves the effect.
 	if (adoptsValueProp) {
