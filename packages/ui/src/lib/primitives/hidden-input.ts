@@ -64,23 +64,22 @@ function labelIdsOf(labels: HTMLLabelElement[], fallbackId: string): string | un
 function resolveLabelRequests() {
 	const requests = labelRequests;
 	labelRequests = [];
-	// One query per document for every control mounted in the same turn. `input.labels` walks the
-	// whole document on each call, and a page of a thousand checkboxes paid it a thousand times.
-	const byDocument = new Map<Document, Map<string, HTMLLabelElement[]>>();
+	// One query per document or shadow root for every control mounted in the same turn. `input.labels`
+	// walks the whole document on each call, and a page of a thousand checkboxes paid it a thousand
+	// times.
+	const byRoot = new Map<Node, Map<string, HTMLLabelElement[]>>();
 	for (const { input, fallbackId, set } of requests) {
 		if (!input.isConnected) continue;
-		const ownerDocument = input.ownerDocument;
-		let byFor = byDocument.get(ownerDocument);
+		const root = input.getRootNode() as Document | ShadowRoot;
+		let byFor = byRoot.get(root);
 		if (!byFor) {
 			byFor = new Map();
-			for (const label of Array.from(
-				ownerDocument.querySelectorAll<HTMLLabelElement>('label[for]')
-			)) {
+			for (const label of Array.from(root.querySelectorAll<HTMLLabelElement>('label[for]'))) {
 				const list = byFor.get(label.htmlFor);
 				if (list) list.push(label);
 				else byFor.set(label.htmlFor, [label]);
 			}
-			byDocument.set(ownerDocument, byFor);
+			byRoot.set(root, byFor);
 		}
 		const labels = [...(byFor.get(input.id) ?? [])];
 		const wrapping = input.closest('label');
