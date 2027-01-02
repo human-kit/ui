@@ -309,13 +309,16 @@ describe('FileUpload', () => {
 		expect(names()).toEqual(['new.pdf']);
 	});
 
-	it('goes back to the first files on a reset', async () => {
+	it('goes back to the first files on a reset, and tells them', async () => {
 		const defaultFiles = [{ id: '1', name: 'old.pdf', url: '/old.pdf' }];
-		await render(FileUploadTest, { name: 'doc', defaultFiles });
+		const onFilesChange = vi.fn();
+		await render(FileUploadTest, { name: 'doc', defaultFiles, onFilesChange });
 		await pick(file('a.txt'));
+		onFilesChange.mockClear();
 		await userEvent.click(button('Reset'));
 		await expect.poll(names).toEqual(['old.pdf']);
 		expect(form().getAll('doc')).toEqual(['/old.pdf']);
+		expect(onFilesChange.mock.calls).toEqual([[defaultFiles]]);
 	});
 
 	it('keeps the files when a handler stops the reset', async () => {

@@ -120,12 +120,9 @@
 	$effect(() => {
 		if (!root) return;
 		onFormReset(root, () => {
-			uploads.clear();
+			uploads.destroy();
+			uploads.source.files = defaultFiles ?? [];
 			uploads.clearRejections();
-			if (defaultFiles?.length) {
-				own = defaultFiles;
-				keptFiles.value = defaultFiles;
-			}
 		});
 	});
 
