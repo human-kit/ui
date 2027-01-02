@@ -5,6 +5,7 @@
 	import { isComposingKey } from '../../internal/composition.js';
 	import { segmentText, toDigit } from '../../internal/segment-text.js';
 	import { useTimePickerContext } from '../root/context.js';
+	import { getDayPeriodOfLetter } from '../../clock/root/time-utils.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -170,10 +171,9 @@
 	function insertText(data: string) {
 		if (segment.type === 'literal' || timePicker.isDisabled || timePicker.isReadOnly) return;
 		if (segment.type === 'dayPeriod') {
-			const character = data.toLowerCase();
-			if (character === 'a') timePicker.setSegmentValue('dayPeriod', 'AM');
-			if (character === 'p') timePicker.setSegmentValue('dayPeriod', 'PM');
-			return character === 'a' || character === 'p';
+			const period = getDayPeriodOfLetter(timePicker.locale, data);
+			if (period) timePicker.setSegmentValue('dayPeriod', period);
+			return !!period;
 		}
 		const digit = toDigit(data);
 		if (!digit) return;
@@ -194,14 +194,10 @@
 		timePicker.setFocusVisible(true);
 
 		if (segment.type === 'dayPeriod') {
-			if (event.key.toLowerCase() === 'a') {
+			const period = getDayPeriodOfLetter(timePicker.locale, event.key);
+			if (period) {
 				event.preventDefault();
-				timePicker.setSegmentValue('dayPeriod', 'AM');
-				return;
-			}
-			if (event.key.toLowerCase() === 'p') {
-				event.preventDefault();
-				timePicker.setSegmentValue('dayPeriod', 'PM');
+				timePicker.setSegmentValue('dayPeriod', period);
 				return;
 			}
 		}

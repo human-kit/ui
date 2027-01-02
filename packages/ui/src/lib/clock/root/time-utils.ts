@@ -141,6 +141,21 @@ export function getLocalizedDayPeriod(locale: string, period: 'AM' | 'PM'): stri
 	return dayPeriod ? dayPeriod.replace(/\s+/g, ' ') : period;
 }
 
+/**
+ * The half of the day that a letter of the keyboard chooses: the first letter that is not the same
+ * in the two names of the locale (`π.μ.` and `μ.μ.`, `午前` and `午後`), or `a` and `p`.
+ */
+export function getDayPeriodOfLetter(locale: string, letter: string): 'AM' | 'PM' | undefined {
+	const typed = letter.toLowerCase();
+	const am = getLocalizedDayPeriod(locale, 'AM').toLowerCase();
+	const pm = getLocalizedDayPeriod(locale, 'PM').toLowerCase();
+	let index = 0;
+	while (index < am.length && am[index] === pm[index]) index++;
+	if (typed === am[index]) return 'AM';
+	if (typed === pm[index]) return 'PM';
+	return typed === 'a' ? 'AM' : typed === 'p' ? 'PM' : undefined;
+}
+
 function getDayPeriodPlaceholder(locale: string): string {
 	return getLocalizedDayPeriod(locale, 'AM');
 }

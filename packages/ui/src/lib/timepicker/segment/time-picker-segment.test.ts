@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import TimePickerTest from '../root/time-picker-test.svelte';
 import TimePickerEmptyTest from '../root/time-picker-empty-test.svelte';
 import TimePicker12hTest from '../root/time-picker-12h-test.svelte';
+import TimePickerLocaleTest from '../root/time-picker-locale-test.svelte';
 
 function getSegment(type: 'hour' | 'minute' | 'second' | 'dayPeriod') {
 	const elements = document.querySelectorAll<HTMLElement>(
@@ -194,6 +195,23 @@ describe('TimePicker.Segment', () => {
 		await userEvent.keyboard('a');
 
 		await expect.poll(() => getLatestTestIdText('bind-value')).toBe('02:30');
+	});
+
+	it.each([
+		['el', 'π', 'μ'],
+		['ar-EG', 'ص', 'م'],
+		['ja-JP', '前', '後'],
+		['zh-TW', '上', '下'],
+		// A Latin keyboard works in each locale.
+		['el', 'a', 'p']
+	])('takes the letters of the day period in %s: %s and %s', async (locale, am, pm) => {
+		await render(TimePickerLocaleTest, { locale });
+		const value = () => getLatestTestIdText('time-picker-value');
+		getSegment('dayPeriod').element().focus();
+		await userEvent.keyboard(am);
+		await expect.poll(value).toBe('02:30');
+		await userEvent.keyboard(pm);
+		await expect.poll(value).toBe('14:30');
 	});
 
 	it('clears dayPeriod on backspace and auto-sets AM when editing hour again', async () => {
