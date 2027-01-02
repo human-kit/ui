@@ -1836,6 +1836,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function suppressHeaderClickOnce() {
 		suppressNextHeaderClick = true;
+		// That click comes at once or not at all: the handle can take it, and then the flag took the
+		// next click of the user.
+		setTimeout(() => (suppressNextHeaderClick = false));
 	}
 
 	function consumeHeaderClickSuppression() {
