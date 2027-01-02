@@ -89,7 +89,6 @@
 	// cleanup writes it to null and the body back to the node, which would otherwise loop.
 	$effect(() => {
 		const node = triggerRef;
-		element = node;
 		if (node) {
 			untrack(() => submenuCtx.setTriggerRef(node));
 		}
@@ -187,7 +186,7 @@
 </script>
 
 <div
-	bind:this={triggerRef}
+	bind:this={() => triggerRef, (node) => (element = triggerRef = node)}
 	id={generatedId}
 	class={className}
 	role="menuitem"

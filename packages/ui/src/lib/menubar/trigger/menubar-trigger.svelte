@@ -91,7 +91,6 @@
 	// `untrack` keeps the trigger of the menu out of the dependencies: the cleanup writes it.
 	$effect(() => {
 		const node = buttonRef;
-		element = node;
 		untrack(() => menu.setTriggerRef(node));
 		return () => untrack(() => menu.setTriggerRef(null));
 	});
@@ -99,7 +98,7 @@
 
 <ButtonRoot
 	{...restProps}
-	bind:element={buttonRef}
+	bind:element={() => buttonRef, (node) => (element = buttonRef = node ?? null)}
 	id={triggerId}
 	class={className}
 	type="button"

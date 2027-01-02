@@ -170,7 +170,6 @@
 	// cleanup writes it to null and the body back to the node, which would otherwise loop.
 	$effect(() => {
 		const node = surfaceRef;
-		element = node;
 		if (node) {
 			untrack(() => {
 				ctx.setTriggerRef(node);
@@ -191,7 +190,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
-	bind:this={surfaceRef}
+	bind:this={() => surfaceRef, (node) => (element = surfaceRef = node)}
 	class={className}
 	{tabindex}
 	data-menu-trigger="true"

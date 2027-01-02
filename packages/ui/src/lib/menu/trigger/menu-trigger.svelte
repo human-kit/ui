@@ -63,7 +63,6 @@
 	// cleanup writes it to null and the body back to the node, which would otherwise loop.
 	$effect(() => {
 		const node = buttonRef;
-		element = node;
 		if (node) {
 			untrack(() => menuCtx.setTriggerRef(node));
 		}
@@ -80,7 +79,7 @@
 
 <ButtonRoot
 	{...restProps}
-	bind:element={buttonRef}
+	bind:element={() => buttonRef, (node) => (element = buttonRef = node ?? null)}
 	id={id ?? generatedId}
 	class={className}
 	type="button"
