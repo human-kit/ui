@@ -47,12 +47,11 @@
 		event.preventDefault();
 	}
 
-	// On a touch screen the input must have the focus before the press ends, or the virtual
-	// keyboard closes and opens again.
+	// The input takes the focus at the `click`: a touch can be the start of a scroll, and the focus
+	// opens the keyboard of a phone.
 	function handlePointerDown(event: PointerEvent) {
 		if (isClearDisabled || event.button !== 0) return;
 		trackInteractionModality(event, ctx.inputRef);
-		ctx.inputRef?.focus();
 	}
 
 	function handleClick() {
