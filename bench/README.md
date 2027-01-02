@@ -12,6 +12,7 @@ pnpm run bench:report      # bench/out/report.html and report.md
 pnpm run bench:check       # each export has a demo or a waiver (part of `pnpm run lint`)
 pnpm run bench:test        # the unit tests
 node bench/check-release.mjs <version>
+pnpm run bench budgets --from 1.23.2   # the budgets that this version would give
 ```
 
 A build is `npm:<version>`, `npm:latest`, a `.tgz` of `pnpm pack`, or a package folder with
@@ -68,27 +69,36 @@ measurement says the same, and is a warning otherwise. The test is an exact Mann
 `budgets.json` holds the largest net gzip weight of a component, in bytes:
 `{ "button": 5500 }`. The owner of the project writes it.
 
+```bash
+pnpm run bench budgets --from <version in history/ or result file> --slack 2%
+```
+
+It prints each budget as the measured weight plus the slack (2 % without the option), and writes
+nothing without `--write`. It lowers an existing budget, and raises one only with `--raise`.
+
 ### Accepted regressions
 
-`accepted.json` is how the owner accepts a loss. An entry covers one component, one metric, one
-version and one amount:
+`accepted.json` is how the owner accepts a loss. An entry covers one component, one metric or
+the whole weight, one version and one amount:
 
 ```json
 {
 	"component": "button",
-	"metric": "weight.gzip",
+	"metric": "weight",
 	"version": "1.24.0",
-	"upTo": 300,
+	"upTo": "8%",
 	"reason": "The button got a loading state.",
 	"approvedBy": "<owner>"
 }
 ```
 
-`upTo` is a growth in the unit of the metric (bytes, milliseconds, elements) or a percent such
-as `"8%"`. A timing takes a percent. The three weight metrics are separate: accept each one that
-failed.
+`metric` is the id of one metric, such as `weight.gzip`, or `weight` for the net gzip, the net
+brotli and the own code together. `upTo` is a growth in the unit of the metric (bytes,
+milliseconds, elements) or a percent such as `"8%"`. A timing takes a percent. With `weight`,
+each of the three must be within `upTo` on its own. A number is bytes for each of them, and the
+growth of the own code is usually the largest.
 
-**Agents must never add entries to `accepted.json` or raise a budget on their own.** An agent
+**Agents must never add entries to `accepted.json`, or write `budgets.json`, on their own.** An agent
 reports the regression, and the owner decides.
 
 ## A new component
@@ -102,6 +112,13 @@ reports the regression, and the owner decides.
 benchmark. A version on npm that does not have a component, or a part of it that the demo uses,
 stores it as `absent`, never as zero. An old version ignores a prop that it does not know: set
 `since` in the entry when that makes its result wrong.
+
+## Growth that no release fails
+
+The gate compares with the version before, so 1.9 % in each release never fails it. The report
+has a column "best so far": the lowest value of each component in the history, its version, and
+the distance of the latest version. `report.md` lists the components that are above it by more
+than the weight rule. Budgets are how the owner stops this growth.
 
 ## History and releases
 

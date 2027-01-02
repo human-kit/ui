@@ -15,10 +15,14 @@
 				"additionalProperties": false,
 				"properties": {
 					"component": { "type": "string", "minLength": 1 },
-					"metric": { "type": "string", "minLength": 1 },
+					"metric": {
+						"description": "The id of one metric, such as weight.gzip, or weight for the three weight metrics. Each one must be within upTo.",
+						"type": "string",
+						"minLength": 1
+					},
 					"version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
 					"upTo": {
-						"description": "The largest growth that is accepted: an amount in the unit of the metric, or a percent such as \"15%\". A timing takes a percent.",
+						"description": "The largest growth that is accepted: an amount in the unit of the metric, or a percent such as \"15%\". A timing takes a percent. With weight, it applies to each of the three metrics: an amount is in bytes.",
 						"oneOf": [
 							{ "type": "number", "exclusiveMinimum": 0 },
 							{ "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?%$" }

@@ -5,8 +5,9 @@
 //   node bench/run.mjs backfill --versions all --metrics weight,dom,ram
 //   node bench/run.mjs merge --in <folder of partial results> --out <file> --summary <file>
 //   node bench/run.mjs merge-history --in <folder of history files>
+//   node bench/run.mjs budgets --from <version or result file> [--slack 2%] [--raise] [--write]
 //
-// See bench/README.md. The two merge commands need no installed package: the jobs of CI that
+// See bench/README.md. The two merge commands and `budgets` need no installed package: the jobs of CI that
 // run them do not install.
 
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -16,11 +17,16 @@ import {
 	assess,
 	compareVersions,
 	emptyHistory,
+	isStable,
 	judge,
 	listHistory,
+	loadBudgets,
 	median,
 	mergeHistory,
+	parseSlack,
+	proposeBudgets,
 	readHistory,
+	serializeBudgets,
 	serializeHistory,
 	verdictMarkdown,
 	writeHistory
@@ -37,7 +43,7 @@ import {
 	tagCommit,
 	toolchain
 } from './lib/meta.mjs';
-import { HISTORY, PACKAGE_DIR, ROOT } from './lib/paths.mjs';
+import { BENCH, HISTORY, PACKAGE_DIR, ROOT } from './lib/paths.mjs';
 import { judgeStored } from './lib/release.mjs';
 import { defaultJobs } from './lib/pool.mjs';
 import { published, resolveSubject } from './lib/subject.mjs';
@@ -59,7 +65,11 @@ const { values: options, positionals } = parseArgs({
 		out: { type: 'string' },
 		summary: { type: 'string' },
 		history: { type: 'string', default: HISTORY },
-		'no-gate': { type: 'boolean', default: false }
+		'no-gate': { type: 'boolean', default: false },
+		from: { type: 'string' },
+		slack: { type: 'string', default: '2%' },
+		raise: { type: 'boolean', default: false },
+		write: { type: 'boolean', default: false }
 	}
 });
 
@@ -374,7 +384,49 @@ function mergeShards() {
 	log(`${files.length} files merged`);
 }
 
-const commands = { compare, merge, backfill, 'merge-history': mergeShards };
+// ------------------------------------------------------------------------------------ budgets
+
+// The budgets that a measurement would give. Only the owner of the project writes them.
+function budgets() {
+	if (!options.from) throw new Error('budgets needs --from <version or result file>');
+	const source = isStable(options.from)
+		? readHistory(options.history, options.from)
+		: JSON.parse(readFileSync(options.from, 'utf8'));
+	if (!source?.components) throw new Error(`there is no result in ${options.from}`);
+	const file = join(BENCH, 'budgets.json');
+	const result = proposeBudgets({
+		components: source.components,
+		metrics,
+		budgets: loadBudgets(file),
+		slack: parseSlack(options.slack),
+		raise: options.raise
+	});
+
+	console.log(`Budgets of ${result.metric} in bytes, from ${options.from} plus ${options.slack}\n`);
+	console.log('| component | measured | budget now | budget | |');
+	console.log('|---|---:|---:|---:|---|');
+	for (const change of result.changes) {
+		const note = {
+			new: 'new',
+			same: '',
+			lowered: 'lower',
+			raised: 'higher',
+			kept: `kept: ${change.proposed} needs --raise`
+		}[change.status];
+		console.log(
+			`| ${change.component} | ${change.value} | ${change.current ?? ''} | ${change.budget} | ${[note, change.over ? 'OVER' : ''].filter(Boolean).join(', ')} |`
+		);
+	}
+
+	if (!options.write) {
+		log('\nNothing was written. --write writes bench/budgets.json.');
+		return;
+	}
+	writeFileSync(file, serializeBudgets(result.budgets, './budgets.schema.json'));
+	log(`\n${relative(ROOT, file)} written`);
+}
+
+const commands = { compare, merge, backfill, budgets, 'merge-history': mergeShards };
 const command = commands[positionals[0]];
 if (!command) {
 	console.error(`usage: node bench/run.mjs ${Object.keys(commands).join(' | ')} [options]`);

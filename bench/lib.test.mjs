@@ -210,4 +210,16 @@ test('a release stops on a regression until the owner accepts it, and on a budge
 	];
 	assert.equal(check(history, { accepted }).ok, true);
 	assert.equal(check(history, { accepted, budgets: { button: 1400 } }).ok, false);
+
+	// One entry for the weight covers the three metrics of one loss.
+	const three = ['weight.gzip', 'weight.brotli', 'weight.own'].map((metric) => ({
+		...cell,
+		metric
+	}));
+	const all = historyWith(
+		{ against: '1.9.0', complete: true, sourceTree: 'abc', cells: three },
+		{ 'weight.gzip': 1500 }
+	);
+	assert.equal(check(all, { accepted }).ok, false);
+	assert.equal(check(all, { accepted: [{ ...accepted[0], metric: 'weight' }] }).ok, true);
 });
