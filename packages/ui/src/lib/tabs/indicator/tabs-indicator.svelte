@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { restingRectOf } from '../../internal/resting-rect.js';
 	import { trackDirection } from '../../internal/rtl.js';
 	import type { TabsIndicatorProps } from '../types.js';
 	import { useTabsContext } from '../root/context.svelte.js';
@@ -53,7 +54,7 @@
 		const measure = () => {
 			frame = 0;
 			const listRect = listElement.getBoundingClientRect();
-			const tabRect = tabElement.getBoundingClientRect();
+			const tabRect = restingRectOf(tabElement);
 			// An absolute child starts at the padding box of the list, inside its border.
 			measurement = {
 				left: tabRect.left - listRect.left - listElement.clientLeft + listElement.scrollLeft,

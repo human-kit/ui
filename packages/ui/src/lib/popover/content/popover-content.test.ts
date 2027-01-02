@@ -149,7 +149,12 @@ describe('Popover.Content', () => {
 		});
 
 		/** Opens the popover in a scroller of its own, or in a page that scrolls. */
-		async function openInScroller(scrolled: 'page' | 'holder', scrollTop = 0, position = '') {
+		async function openInScroller(
+			scrolled: 'page' | 'holder',
+			scrollTop = 0,
+			position = '',
+			pressed = ''
+		) {
 			const { vi } = await import('vitest');
 			const onOpenChange = vi.fn();
 			const screen = await render(PopoverContentTest, { nonModal: true, onOpenChange });
@@ -167,8 +172,11 @@ describe('Popover.Content', () => {
 			const scroller = scrolled === 'page' ? document.scrollingElement! : holder;
 			scroller.scrollTop = scrollTop;
 			await new Promise((resolve) => setTimeout(resolve, 100));
+			// The scale that a press gives the trigger while it opens the popover.
+			trigger.style.scale = pressed;
 			trigger.click();
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+			trigger.style.scale = '';
 			await new Promise((resolve) => setTimeout(resolve, 100));
 			return { screen, onOpenChange, trigger, above, scroller };
 		}
@@ -190,8 +198,16 @@ describe('Popover.Content', () => {
 		);
 
 		// The browser scrolls to keep the content in place when something above it changes its height.
-		it('stays open for a scroll that keeps the trigger in its place', async () => {
-			const { screen, onOpenChange, trigger, above, scroller } = await openInScroller('holder', 60);
+		it.each([
+			['', ''],
+			[', opened while a press had the trigger scaled', '0.8']
+		])('stays open for a scroll that keeps the trigger in its place%s', async (_name, pressed) => {
+			const { screen, onOpenChange, trigger, above, scroller } = await openInScroller(
+				'holder',
+				60,
+				'',
+				pressed
+			);
 			const { top } = trigger.getBoundingClientRect();
 			let scrolls = 0;
 			scroller.addEventListener('scroll', () => scrolls++);
