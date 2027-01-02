@@ -12,6 +12,7 @@ const t = (
 		node.marks = marks.map((mark) => (typeof mark === 'string' ? { type: mark } : mark));
 	return node;
 };
+const link = { type: 'link', attrs: { href: '/b', title: null } };
 const doc = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'doc', content });
 const item = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'listItem', content });
 
@@ -100,6 +101,9 @@ describe('toMarkdown and fromMarkdown', () => {
 			'1\\. not a list \\*or\\* \\[link\\] # x'
 		],
 		['a line that starts like a quote', doc(p(t('> no'))), '\\> no'],
+		['a line that starts with `>` and no space', doc(p(t('>100 people'))), '\\>100 people'],
+		['a link right after an exclamation mark', doc(p(t('Look!'), t('a', link))), 'Look\\![a](/b)'],
+		['a link right after a trigger', doc(p(t('by @'), t('a', link))), 'by \\@[a](/b)'],
 		['a snake_case word', doc(p(t('a snake_case word'))), 'a snake_case word']
 	];
 

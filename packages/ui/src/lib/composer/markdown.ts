@@ -63,7 +63,7 @@ function escapeText(text: string): string {
 /** Escapes what would start a block at the start of a line. */
 function escapeLineStart(line: string): string {
 	return line
-		.replace(/^(\s*)([>#+-])(?=\s|$)/, '$1\\$2')
+		.replace(/^(\s*)(>|[#+-](?=\s|$))/, '$1\\$2')
 		.replace(/^(\s*)(\d+)([.)])(?=\s|$)/, '$1$2\\$3');
 }
 
@@ -179,6 +179,8 @@ function serializeInline(nodes: MarkdownNode[], options: ToMarkdownOptions): str
 			space = text.slice(text.trimEnd().length);
 		}
 		for (let i = keep; i < marks.length; i++) {
+			// `![a](b)` is an image, and `@[a](b)` a mention: a link after such a character stays one.
+			if (marks[i].type === 'link') out = out.replace(/[!@#]$/, '\\$&');
 			out += openMark(marks[i]);
 			active.push(marks[i]);
 		}
