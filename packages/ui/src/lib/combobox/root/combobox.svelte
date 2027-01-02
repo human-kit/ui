@@ -230,8 +230,8 @@
 	// Persistent label of the selected item (for restore on blur/escape)
 	let selectedLabel: string = $state('');
 
-	// The text of each option that was in the DOM, for the tags: a closed or filtered list has no
-	// option to ask. `itemName` is what `items` called it then, thus a new name there replaces it.
+	// The text of each option that was in the DOM: a closed or filtered list has no option to ask.
+	// `itemName` is what `items` called it then, thus a new name there replaces it.
 	const optionTexts = new VersionedMap<string | number, { text: string; itemName?: string }>();
 
 	// Virtual focus for tag navigation in multiple mode
@@ -385,13 +385,13 @@
 			: selectedInternal
 	);
 
-	/** The names that `items` gives the selected values, for the tags. */
+	/** The names that `items` gives the selected values. */
 	const itemNames = $derived.by(() => {
 		// A plain map: it is made here, and nothing changes it after.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const names = new Map<string | number, string>();
-		if (selectionMode === 'single' || !currentSelection.size) return names;
 		for (const item of items ?? []) {
+			if (names.size === currentSelection.size) break;
 			const id = getInternalItemValue(item);
 			if (id === undefined || !currentSelection.has(id) || names.has(id)) continue;
 			names.set(id, getInternalItemTextValue(item)!);
@@ -531,13 +531,6 @@
 		}
 	}
 
-	function getSelectedItemLabel(selectedId: string | number) {
-		const registeredLabel = navigation.itemLabels.get(selectedId);
-		if (registeredLabel) return registeredLabel;
-
-		return getItemLabelByValue(selectedId);
-	}
-
 	$effect(() => {
 		if (selectionMode !== 'single') return;
 
@@ -557,8 +550,12 @@
 			return;
 		}
 
-		const label = getSelectedItemLabel(selectedId);
-		if (!label) return;
+		// A value of the parent can have no name here. The one of the last value is not its name.
+		const label =
+			navigation.itemLabels.get(selectedId) ||
+			itemNames.get(selectedId) ||
+			optionTexts.get(selectedId)?.text ||
+			'';
 
 		const previousSelectedLabel = selectedLabel;
 		const shouldSyncInput =
@@ -593,6 +590,7 @@
 			shouldFilter = false;
 			// Save the label persistently for restore on blur/escape
 			selectedLabel = label;
+			keepText(id, label);
 			// Keep the selected label visible in the input without re-triggering
 			// external filtering during the popover close animation.
 			syncInputValue(label, { notifyInputChange: false });
@@ -1134,7 +1132,7 @@
 		},
 		registerVisibleItem: (id, label) => {
 			visibleItemIds.add(id);
-			if (label !== undefined && selectionMode === 'multiple') keepText(id, label);
+			if (label !== undefined) keepText(id, label);
 		},
 		unregisterVisibleItem: (id) => {
 			visibleItemIds.delete(id);
