@@ -182,6 +182,8 @@
 			isFocusVisibleWithin = false;
 			return;
 		}
+		// The arrow keys that the control does not use go on from this cell.
+		table.setFocusedCell(key);
 		isFocusWithin = true;
 		isFocusVisibleWithin = shouldShowFocusVisible(event.target as HTMLElement | null);
 	}
@@ -214,6 +216,8 @@
 		// A drag-resize that just ended emits a residual click on the header;
 		// consume the one-shot suppression flag BEFORE focusing the cell.
 		if (table.consumeHeaderClickSuppression()) return;
+		// A control of the consumer that took the focus with the press keeps it.
+		if (getFocusedDescendant(element)?.contains(event.target as Node)) return;
 		table.focusCellByKey(key);
 	}
 
@@ -225,8 +229,21 @@
 		table.setFocusVisible(false);
 	}
 
+	/** A key for a control of the consumer in the cell: a field, or a control that used the key. */
+	function isForControl(event: KeyboardEvent) {
+		const target = event.target as Element;
+		if (target === element) return false;
+		return (
+			event.defaultPrevented ||
+			target.matches(
+				'input:not([type="checkbox"], [type="button"]), textarea, select, [contenteditable]'
+			)
+		);
+	}
+
 	function handleKeyDown(event: KeyboardEvent) {
 		if (consumerPrevents(restProps.onkeydown, event)) return;
+		if (isForControl(event)) return;
 		trackInteractionModality(event, element ?? null);
 
 		if ((event.ctrlKey || event.metaKey) && event.key === 'Home') {
