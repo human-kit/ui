@@ -64,7 +64,7 @@ export function move(
 	const points = series[from.series];
 	if (!points?.length) return null;
 	let [along, step] = KEYS[key] ?? [0, 0];
-	if (share ? step : horizontal && key.startsWith('A')) [along, step] = [step, along];
+	if (share ? step : horizontal && key.startsWith('Arrow')) [along, step] = [step, along];
 	if (step) {
 		// Skip the series without points.
 		for (let s = from.series + step; series[s]; s += step) {

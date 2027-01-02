@@ -33,7 +33,9 @@
 	// No `fromStore`: it takes all of `svelte/store` into a chart without a provider.
 	let provided = $state.raw<string>();
 	const stop = getLocaleContext()?.locale.subscribe((value) => (provided = value));
-	if (stop) onDestroy(stop);
+	// A server has no effects, and a browser build leaves out the code of `onDestroy`.
+	if (browser) $effect(() => stop);
+	else if (stop) onDestroy(stop);
 
 	let {
 		id: idProp,
@@ -213,7 +215,7 @@
 	let earlier: ChartRule[] = [];
 	const noting = () => {
 		const now = [...rules.all.keys()];
-		return now.concat(earlier.slice(now.length));
+		return browser ? now : now.concat(earlier.slice(now.length));
 	};
 
 	const entries = live(() => {
@@ -322,9 +324,6 @@
 		// cost no signal read.
 		const toNumber = (value: ChartValue) =>
 			typeof value === 'string' ? (categories().index.get(value) ?? NaN) : +value;
-		// A function, not a signal: only the scale and the format read these, when the chart makes
-		// them. To keep a second copy of the values is much of the memory of a long line.
-		const values = () => raw().map(toNumber);
 		const countOf = ([from, to]: readonly [number, number], space: number) =>
 			Math.max(2, Math.round(Math.abs(to - from) / space));
 
@@ -340,15 +339,20 @@
 				nice = ofValues
 			} = getOptions() ?? {};
 			// Without values there is no domain, thus the axis has no ticks: a scale has none from NaN.
-			const all = raw().length ? values() : [NaN];
-			const domain: [number, number] = given
-				? [+given[0], +given[1]]
-				: [all.reduce((a, b) => Math.min(a, b)), all.reduce((a, b) => Math.max(a, b))];
+			let [low, high] = (given ?? [NaN, NaN]).map(Number);
+			if (!given && raw().length) {
+				[low, high] = [Infinity, -Infinity];
+				for (const value of raw()) {
+					const at = toNumber(value);
+					low = Math.min(low, at);
+					high = Math.max(high, at);
+				}
+			}
 			const settings = { categories: categories().names, padding };
-			let made = type(domain, range, settings);
+			let made = type([low, high], range, settings);
 			// The zero of a time scale is the year 1970: only a consumer can ask for it.
 			if (!given && (zero ?? (ofValues && made.kind !== 'time'))) {
-				made = type([Math.min(0, domain[0]), Math.max(0, domain[1])], range, settings);
+				made = type([Math.min(0, low), Math.max(0, high)], range, settings);
 			}
 			// Along x, the round values of the domain of a chart without `width` do not depend on the
 			// width: a server, which does not know it, then draws the marks of the browser.
@@ -383,7 +387,7 @@
 			const format = getFormat();
 			const { names } = categories();
 			if (typeof format !== 'function') {
-				return made.valueFormat(values(), shownLocale, format) as AxisState['format'];
+				return made.valueFormat(raw().map(toNumber), shownLocale, format) as AxisState['format'];
 			}
 			return (value) =>
 				format(
@@ -706,8 +710,7 @@
 			const next = move(places(), position, key, position.entry);
 			if (!next) return;
 			const entry = entries()[next.series];
-			activeId = pointId(entry.mark, entry.series, next.index);
-			elementOf(activeId)?.focus();
+			elementOf(pointId(entry.mark, entry.series, next.index))?.focus();
 		},
 		onfocusin(event) {
 			const id = targetId(event);
