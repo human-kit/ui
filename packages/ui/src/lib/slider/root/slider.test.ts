@@ -750,6 +750,31 @@ describe('Slider', () => {
 			expect(data.has('price')).toBe(false);
 		});
 
+		it('sends a value that is not on a step as it is', async () => {
+			const screen = await render(SliderFormTest, { defaultValue: 33, max: 99, step: 10 });
+			const form = document.querySelector('form') as HTMLFormElement;
+			const slider = screen.getByRole('slider', { name: 'Price' });
+
+			expect(new FormData(form).get('price')).toBe('33');
+
+			slider.element().focus();
+			await userEvent.keyboard('{End}');
+			await expect.element(slider).toHaveAttribute('aria-valuenow', '99');
+			expect(new FormData(form).get('price')).toBe('99');
+
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.element(slider).toHaveAttribute('aria-valuenow', '90');
+			expect(new FormData(form).get('price')).toBe('90');
+		});
+
+		it('sends the value that comes before its max', async () => {
+			const screen = await render(SliderFormTest, { defaultValue: 250 });
+			const form = document.querySelector('form') as HTMLFormElement;
+
+			await screen.rerender({ max: 500 });
+			expect(new FormData(form).get('price')).toBe('250');
+		});
+
 		it('returns to the default on a form reset', async () => {
 			const changes: Array<[SliderValue, SliderChangeDetails['reason']]> = [];
 			await render(SliderFormTest, {

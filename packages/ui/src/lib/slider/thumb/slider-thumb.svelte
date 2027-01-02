@@ -243,6 +243,24 @@
 		focused: focused()
 	});
 
+	// A native range rounds its value to `step` and keeps it under `max`, and a form sends what the
+	// native input has. Getters, for the reason of `host.sync` below.
+	const native = {
+		/** `any` for a value between two steps: one of the consumer, or a `max` that is not a step. */
+		get step() {
+			const steps = (value - ctx.min) / ctx.step;
+			return Math.abs(steps - Math.round(steps)) < 1e-6 ? ctx.step : 'any';
+		},
+		/** Writes the value again after a new `min` or `max`, which can have changed it. */
+		get sync(): undefined {
+			void ctx.min;
+			void ctx.max;
+			const input = getInput();
+			if (input && Number(input.value) !== value) input.value = `${value}`;
+			return undefined;
+		}
+	};
+
 	// The client renders the thumb without a spread or a binding (see `ElementPart`); the server
 	// renders a spread. `browser` is a constant of the build, read here so that a bundler drops
 	// the server copy.
@@ -272,10 +290,10 @@
 		form={ctx.form}
 		min={ctx.min}
 		max={ctx.max}
-		step={ctx.step}
+		step={native.step}
 		value={`${value}`}
 		disabled={ctx.isDisabled}
-		aria-orientation={ctx.orientation}
+		aria-orientation={native.sync ?? ctx.orientation}
 		aria-valuenow={value}
 		aria-valuetext={valueText()}
 		aria-label={inputAriaLabel()}

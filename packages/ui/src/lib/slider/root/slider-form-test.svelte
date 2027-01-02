@@ -5,16 +5,18 @@
 	type Props = {
 		defaultValue?: SliderValue;
 		thumbNames?: string[];
+		max?: number;
+		step?: number;
 		onChange?: (value: SliderValue, details: SliderChangeDetails) => void;
 	};
 
-	let { defaultValue = 0, thumbNames, onChange }: Props = $props();
+	let { defaultValue = 0, thumbNames, max, step, onChange }: Props = $props();
 
 	const thumbCount = $derived(Array.isArray(defaultValue) ? defaultValue.length : 1);
 </script>
 
 <form>
-	<Slider.Root name="price" {defaultValue} {onChange} aria-label="Price">
+	<Slider.Root name="price" {defaultValue} {max} {step} {onChange} aria-label="Price">
 		<Slider.Track data-testid="track" style="width: 200px; height: 8px;">
 			<Slider.Fill />
 			{#each { length: thumbCount } as _, i (i)}
