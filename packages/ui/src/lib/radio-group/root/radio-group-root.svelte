@@ -7,6 +7,7 @@
 	import { isNativeDisabled } from '../../primitives/hidden-input.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isShortcut } from '../../internal/shortcut.js';
 	import type { RadioGroupContext, RadioGroupOrientation } from './context.svelte.js';
 
 	// The props that the group renders or handles itself; the others go to the element as they
@@ -130,7 +131,7 @@
 
 		keydown(event: KeyboardEvent) {
 			(this.props.onkeydown as ((event: KeyboardEvent) => void) | undefined)?.(event);
-			if (event.defaultPrevented) return;
+			if (event.defaultPrevented || isShortcut(event)) return;
 
 			const group = this.group;
 			const radio = radioOf(event);

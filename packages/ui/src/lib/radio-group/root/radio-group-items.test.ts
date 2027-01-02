@@ -89,6 +89,19 @@ it('keeps its value in a disabled fieldset, as a native radio does', async () =>
 	expect(changes).toEqual(['b']);
 });
 
+it('leaves a shortcut of the browser alone, such as Alt and an arrow', async () => {
+	await render(RadioGroupItemsTest, { items: ['a', 'b'], value: 'a' });
+	const prevented: boolean[] = [];
+	const onKeyDown = (event: KeyboardEvent) => prevented.push(event.defaultPrevented);
+	window.addEventListener('keydown', onKeyDown);
+	await userEvent.tab();
+	await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}{Control>}{End}{/Control}');
+	window.removeEventListener('keydown', onKeyDown);
+
+	expect(checked()).toEqual(['a']);
+	expect(prevented).not.toContain(true);
+});
+
 describe('a radio that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value and the keyboard: %s', async (kind) => {
 		const screen = await render(RadioGroupReplaceTest, { kind });
