@@ -18,6 +18,7 @@
 	import { readable } from 'svelte/store';
 	import { getActiveElement, getFocusedDescendant } from '../../internal/element-focus.js';
 	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { createPendingWrite } from '../../internal/pending-write.svelte.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -107,12 +108,10 @@
 	let tableElement = $state<HTMLDivElement | undefined>(undefined);
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
-	let pendingControlledHiddenColumns = $state<string[] | null>(null);
-	let pendingControlledSelection = $state<Set<DataGridSelectionKey> | null>(null);
-	let pendingControlledColumnWidths = $state<Map<string, DataGridColumnWidth> | null>(null);
-	let pendingControlledSortDescriptor = $state<{
-		descriptor: DataGridSortDescriptor | undefined;
-	} | null>(null);
+	const writtenHiddenColumns = createPendingWrite<string[]>();
+	const writtenSelection = createPendingWrite<Set<DataGridSelectionKey>>();
+	const writtenColumnWidths = createPendingWrite<Map<string, DataGridColumnWidth>>();
+	const writtenSortDescriptor = createPendingWrite<DataGridSortDescriptor | undefined>();
 	let sortAnnouncement = $state('');
 	// Plain, not state, as `hasControlledColumnWidths` below: each effect that reads one of these
 	// also writes it, and state would run that effect again.
@@ -139,22 +138,22 @@
 			disabledKeys: (() => disabledKeys)(),
 			onRowAction: (() => onRowAction)(),
 			onHiddenColumnsChange: (columnIds) => {
-				pendingControlledHiddenColumns = [...columnIds];
+				writtenHiddenColumns.set([...columnIds]);
 				keptHiddenColumns.value = [...columnIds];
 				onHiddenColumnsChange?.([...columnIds]);
 			},
 			onSelectionChange: (keys) => {
-				pendingControlledSelection = keys;
+				writtenSelection.set(keys);
 				keptSelectedKeys.value = new Set(keys);
 				onSelectionChange?.(new Set(keys));
 			},
 			onSortChange: (descriptor) => {
-				pendingControlledSortDescriptor = { descriptor };
+				writtenSortDescriptor.set(descriptor);
 				keptSortDescriptor.value = descriptor;
 				onSortChange?.(descriptor);
 			},
 			onColumnWidthsChange: (widths) => {
-				pendingControlledColumnWidths = new Map(widths);
+				writtenColumnWidths.set(new Map(widths));
 				keptColumnWidths.value = new Map(widths);
 				// During an active resize drag, skip the external consumer callback
 				// to avoid firing it at ~60 fps. The final widths are reported via
@@ -493,14 +492,8 @@
 	$effect(() => {
 		if (keptHiddenColumns.value !== undefined) {
 			const nextHiddenColumns = parseHiddenColumns(keptHiddenColumns.value);
-			if (
-				pendingControlledHiddenColumns &&
-				hasSameHiddenColumns(pendingControlledHiddenColumns, nextHiddenColumns)
-			) {
-				pendingControlledHiddenColumns = null;
-				return;
-			}
-			pendingControlledHiddenColumns = null;
+			const written = writtenHiddenColumns.take();
+			if (written && hasSameHiddenColumns(written.value, nextHiddenColumns)) return;
 			ctx.setHiddenColumns(nextHiddenColumns);
 			return;
 		}
@@ -531,14 +524,8 @@
 	$effect(() => {
 		if (keptSelectedKeys.value !== undefined) {
 			const nextSelection = parseSelection(keptSelectedKeys.value);
-			if (
-				pendingControlledSelection &&
-				hasSameSelection(pendingControlledSelection, nextSelection)
-			) {
-				pendingControlledSelection = null;
-				return;
-			}
-			pendingControlledSelection = null;
+			const written = writtenSelection.take();
+			if (written && hasSameSelection(written.value, nextSelection)) return;
 			ctx.setSelection(nextSelection);
 		}
 	});
@@ -549,14 +536,8 @@
 		if (keptSortDescriptor.value !== undefined) hasControlledSortDescriptor = true;
 		else if (!hasControlledSortDescriptor) return;
 
-		if (
-			pendingControlledSortDescriptor &&
-			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, keptSortDescriptor.value)
-		) {
-			pendingControlledSortDescriptor = null;
-			return;
-		}
-		pendingControlledSortDescriptor = null;
+		const written = writtenSortDescriptor.take();
+		if (written && hasSameSortDescriptor(written.value, keptSortDescriptor.value)) return;
 		ctx.setSortDescriptor(keptSortDescriptor.value);
 	});
 
@@ -564,14 +545,8 @@
 		if (keptColumnWidths.value !== undefined) {
 			hasControlledColumnWidths = true;
 			const nextWidths = new Map(keptColumnWidths.value);
-			if (
-				pendingControlledColumnWidths &&
-				hasSameColumnWidths(pendingControlledColumnWidths, nextWidths)
-			) {
-				pendingControlledColumnWidths = null;
-				return;
-			}
-			pendingControlledColumnWidths = null;
+			const written = writtenColumnWidths.take();
+			if (written && hasSameColumnWidths(written.value, nextWidths)) return;
 			ctx.setColumnWidths(nextWidths);
 			return;
 		}
