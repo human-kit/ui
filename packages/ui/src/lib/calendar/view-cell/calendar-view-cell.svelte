@@ -85,7 +85,9 @@
 	function handleKeydown(event: KeyboardEvent) {
 		trackInteractionModality(event, element ?? null);
 		if (!isPressKey(event)) {
-			onnavigate(event);
+			// `Alt` or `Command` and an arrow go back in the history of the browser.
+			const isHistory = (event.altKey || event.metaKey) && event.key.startsWith('Arrow');
+			if (!isHistory) onnavigate(event);
 			return;
 		}
 		event.preventDefault();

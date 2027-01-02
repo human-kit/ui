@@ -77,6 +77,21 @@ describe('Clock.WheelColumn', () => {
 		await expect.poll(() => document.activeElement).toBe(hourColumn);
 	});
 
+	it('leaves an arrow with Alt or Command to the browser', async () => {
+		await render(ClockRootTest);
+		const column = getClockColumns()[1];
+		column.focus();
+		const arrow = (init: KeyboardEventInit) =>
+			new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true, ...init });
+		for (const event of [arrow({ altKey: true }), arrow({ metaKey: true })]) {
+			column.dispatchEvent(event);
+			expect(event.defaultPrevented).toBe(false);
+		}
+		const plain = arrow({});
+		column.dispatchEvent(plain);
+		expect(plain.defaultPrevented).toBe(true);
+	});
+
 	it('renders top and bottom spacers', async () => {
 		await render(ClockRootTest);
 

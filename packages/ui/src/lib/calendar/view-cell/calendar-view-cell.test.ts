@@ -31,6 +31,21 @@ describe.each([
 		expect(cell.hasAttribute('data-pressed')).toBe(false);
 	});
 
+	it('leaves an arrow with Alt or Command to the browser', async () => {
+		await render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
+		const cell = find(target);
+		cell.focus();
+		const arrow = (init: KeyboardEventInit) =>
+			new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true, ...init });
+		for (const event of [arrow({ altKey: true }), arrow({ metaKey: true })]) {
+			cell.dispatchEvent(event);
+			expect(event.defaultPrevented).toBe(false);
+		}
+		const plain = arrow({});
+		cell.dispatchEvent(plain);
+		expect(plain.defaultPrevented).toBe(true);
+	});
+
 	it('ends the press when the browser takes the finger for a scroll', async () => {
 		await render(CalendarViewTest, { defaultValue: '2026-05-10', initialView });
 		const cell = find(first);
