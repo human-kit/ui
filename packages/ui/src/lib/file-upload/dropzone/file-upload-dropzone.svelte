@@ -14,7 +14,8 @@
 
 	function add(files: File[], data?: DataTransfer) {
 		const all = uploads.source.maxFiles > 1 ? filesInFolders(data) : undefined;
-		if (all) void all.then(uploads.add);
+		// The component can go away while the browser reads the folders.
+		if (all) void all.then((found) => uploads.source.root && uploads.add(found));
 		else uploads.add(files);
 	}
 </script>

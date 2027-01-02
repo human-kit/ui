@@ -408,6 +408,36 @@ describe('FileUpload', () => {
 		expect(document.querySelector('[data-file-upload-rejections]')).toBeNull();
 	});
 
+	it('sends nothing when it goes away before the browser read the folder', async () => {
+		const { upload } = server();
+		const { unmount: leave } = await render(FileUploadTest, { upload });
+		let give = (_files: File) => {};
+		const entry = {
+			isFile: true,
+			name: 'a.txt',
+			fullPath: '/docs/a.txt',
+			file: (done: typeof give) => (give = done)
+		};
+		const rest = [entry];
+		const folder = {
+			isDirectory: true,
+			name: 'docs',
+			createReader: () => ({
+				readEntries: (done: (part: unknown[]) => void) => done(rest.splice(0))
+			})
+		};
+		const items = [{ kind: 'file', webkitGetAsEntry: () => folder, getAsFile: () => null }];
+		const event = new DragEvent('drop', { bubbles: true, cancelable: true });
+		Object.defineProperty(event, 'dataTransfer', { value: { items, types: ['Files'], files: [] } });
+		button('Drop files here').element().dispatchEvent(event);
+		await new Promise((resolve) => setTimeout(resolve));
+
+		await leave();
+		give(file('a.txt'));
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(upload).not.toHaveBeenCalled();
+	});
+
 	it('does nothing while it is disabled', async () => {
 		await render(FileUploadTest, { disabled: true, defaultFiles: [{ id: '1', name: 'a' }] });
 		expect((button('Choose files').element() as HTMLButtonElement).disabled).toBe(true);
