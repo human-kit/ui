@@ -231,6 +231,29 @@ describe('PreviewCard keyboard', () => {
 		expect(reasons(onOpenChange)).toEqual(['focus', 'escape-key']);
 	});
 
+	it('leaves the Escape key to the page when the page keeps the card open', async () => {
+		let keep = true;
+		await render(PreviewCardTest, {
+			defaultOpen: true,
+			onOpenChange: (_, details) => keep && details.cancel()
+		});
+		await expect.poll(shownName).toBe('Ada');
+		const escape = () => {
+			const event = new KeyboardEvent('keydown', {
+				key: 'Escape',
+				bubbles: true,
+				cancelable: true
+			});
+			document.body.dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+		expect(escape()).toBe(false);
+		expect(shownName()).toBe('Ada');
+		keep = false;
+		expect(escape()).toBe(true);
+		await expect.poll(card).toBeNull();
+	});
+
 	// The pointer can rest on a link while the user types: that `Escape` is for the text.
 	it('stays open for the Escape of an IME composition', async () => {
 		await render(PreviewCardTest, { delay: 0 });

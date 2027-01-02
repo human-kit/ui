@@ -425,6 +425,22 @@ describe('Tooltip', () => {
 			expect(content()).toBeNull();
 			expect(changes).toEqual([]);
 		});
+
+		// A computer with a mouse and a touch screen: the touch leaves no hover behind to end.
+		it('opens for the mouse after a tap', async () => {
+			await render(TooltipTest, { openOnLongPress: false, delay: 0 });
+			const trigger = byTestId('trigger');
+			await pointer(trigger, 'pointerenter', 'touch');
+			touch(trigger, 'pointerdown');
+			touch(trigger, 'pointerup');
+			await pointer(trigger, 'pointerleave', 'touch');
+			await advance(100);
+			expect(content()).toBeNull();
+
+			await pointer(trigger, 'pointerenter', 'mouse');
+			await advance(20);
+			expect(content()).not.toBeNull();
+		});
 	});
 
 	describe('keyboard', () => {

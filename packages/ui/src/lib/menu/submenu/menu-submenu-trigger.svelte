@@ -52,8 +52,7 @@
 	const itemId = $derived(value ?? generatedId);
 	const idType = $derived(typeof itemId === 'number' ? 'number' : undefined);
 
-	const focusedId = parentCtx.keyboardNav.state.focusedId;
-	const isHighlighted = $derived($focusedId !== null && String($focusedId) === String(itemId));
+	let isHighlighted = $state(false);
 
 	let triggerRef: HTMLElement | null = $state(null);
 
@@ -90,7 +89,6 @@
 	// cleanup writes it to null and the body back to the node, which would otherwise loop.
 	$effect(() => {
 		const node = triggerRef;
-		element = node;
 		if (node) {
 			untrack(() => submenuCtx.setTriggerRef(node));
 		}
@@ -108,16 +106,17 @@
 	// Activating it (Enter/Space via parent nav) opens the submenu instead of closing.
 	$effect(() => {
 		const id = itemId;
-		parentCtx.registerItem(id, {
+		const data = {
 			textValue,
 			element: triggerRef ?? undefined,
 			disabled,
 			closeOnSelect: false,
-			onSelect: () => openSubmenu('first')
-		});
-		parentCtx.keyboardNav.updateItems();
+			onSelect: () => openSubmenu('first'),
+			onHighlight: (is: boolean) => (isHighlighted = is)
+		};
+		parentCtx.registerItem(id, data);
 		return () => {
-			untrack(() => parentCtx.unregisterItem(id));
+			untrack(() => parentCtx.unregisterItem(id, data));
 		};
 	});
 
@@ -187,7 +186,8 @@
 </script>
 
 <div
-	bind:this={triggerRef}
+	bind:this={() => triggerRef, (node) => (element = triggerRef = node)}
+	id={generatedId}
 	class={className}
 	role="menuitem"
 	tabindex={isHighlighted ? 0 : -1}

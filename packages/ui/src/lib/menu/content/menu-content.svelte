@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import {
@@ -30,6 +30,7 @@
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { isComposingKey } from '../../internal/composition.js';
+	import { onFocusMove } from '../../internal/focus-move.js';
 
 	/**
 	 * Menu.Content - The floating menu panel (role="menu").
@@ -132,8 +133,14 @@
 		anchorPoint ? createPointAnchor(anchorPoint.x, anchorPoint.y, triggerRef) : triggerRef
 	);
 
+	// The name of the panel. The surface of a context menu can hold a full page.
+	const labelledby = $derived(
+		restProps['aria-labelledby'] ??
+			(restProps['aria-label'] || ctx.isContextMenu ? undefined : triggerRef?.id || undefined)
+	);
+
 	let menuRef: HTMLElement | undefined = $state();
-	let previousOpen = $state(false);
+	let previousOpen = false;
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
 	let hasAppliedOpenFocus = false;
 	let layerId: symbol | null = null;
@@ -258,10 +265,9 @@
 		if (shouldCloseOnEscape) ctx.close('escape-key', event);
 	}
 
-	function handleDocumentFocusIn(event: FocusEvent) {
+	function handleFocusMove(target: Node, event: FocusEvent) {
 		// Only the topmost menu arbitrates focus-out, then closes the whole chain.
 		if (!isOpen || !isTopmost()) return;
-		const target = event.target as Node;
 
 		// Transient focus loss: when a focused element is removed from the DOM (e.g. swapping
 		// the menu's own content between panels) the browser hands focus to <body>. That isn't
@@ -329,10 +335,10 @@
 	$effect(() => {
 		if (!isOpen) return;
 		document.addEventListener('keydown', handleKeydown);
-		document.addEventListener('focusin', handleDocumentFocusIn);
+		const stopFocusMoves = onFocusMove(handleFocusMove);
 		return () => {
+			stopFocusMoves();
 			document.removeEventListener('keydown', handleKeydown);
-			document.removeEventListener('focusin', handleDocumentFocusIn);
 		};
 	});
 
@@ -354,8 +360,14 @@
 			// that writes `false` to `open`. It returns the focus to the trigger as `Escape` does,
 			// when the focus was still in the menu.
 			const active = document.activeElement;
-			const refocus =
-				ctx.closeReason === 'none' && !!menuRef && !!active && menuRef.contains(active);
+			let refocus = false;
+			if (ctx.closeReason === 'none') {
+				// The focus can be in a submenu, which is not in this panel.
+				for (let menu: typeof ctx | null = ctx; menu; menu = menu.activeChild) {
+					refocus ||= !!menu.contentRef?.contains(active);
+				}
+				untrack(() => ctx.closeActiveChild());
+			}
 			releaseFocusedDescendant(menuRef, triggerRef);
 			const trigger = triggerRef;
 			if (refocus && trigger) {
@@ -385,6 +397,8 @@
 					holdHover();
 					layerId = pushMenuLayer(() => closeOnRequest);
 					zIndex = getFloatingLayerZIndex();
+					// The page can open the menu itself, and the reason of the last close is over.
+					ctx.closeReason = 'none';
 				}
 			},
 			onClose: () => {
@@ -500,6 +514,9 @@
 					// (focusing the clicked element, placing the caret). `clickOutside` takes
 					// only its `click`, so the press does not also activate what is under it.
 					closeMenuChain(ctx, 'outside-press', event);
+					// A menu that refused to close leaves the press to the page. A menu bar takes the press
+					// on a different trigger.
+					return !ctx.isOpen || event.defaultPrevented;
 				},
 				enabled: isOpen && shouldCloseOnInteractOutside,
 				ignore: [triggerRef, getEnclosingLayer()]
@@ -508,6 +525,7 @@
 			use(ctx.keyboardNav.action);
 		})}
 		{...restProps}
+		aria-labelledby={labelledby}
 		onpointerenter={handlePointerEnter}
 		style={panelStyle}
 	>

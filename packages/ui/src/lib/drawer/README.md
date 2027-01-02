@@ -114,9 +114,7 @@ With reduced motion, leave `--closed` unset and fade the panel where it is.
 - Closing returns focus to the trigger that opened it — with a detached handle, the specific trigger, not whichever registered last.
 - Page scroll is locked while a modal drawer is open, using the `position: fixed` body pin that also stops iOS Safari touch scrolling.
 
-## Notes on Base UI parity
+## Names and structure
 
-This drawer is modelled on Base UI's, with two deliberate differences:
-
-- The panel part is `Drawer.Content`, and Base UI calls it `Popup`. The region that scrolls is `Drawer.Body`, and Base UI calls that one `Content`. Thus the names agree with `Dialog` and `Popover` in this library.
+- The panel part is `Drawer.Content`, and the region that scrolls is `Drawer.Body`. Thus the names agree with `Dialog` and `Popover` in this library.
 - There is no `Drawer.Provider`. The drawer stack is module-global here, so a provider would have nothing left to coordinate; `Drawer.Indent` reads the stack directly.

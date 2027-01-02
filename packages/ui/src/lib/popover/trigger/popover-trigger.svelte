@@ -35,6 +35,8 @@
 	const popoverCtx = ctx;
 
 	function handleClick(event: PopoverTriggerMouseEvent) {
+		// A root can have more triggers: the panel goes at this one.
+		popoverCtx.setTriggerRef(event.currentTarget);
 		popoverCtx.toggle('trigger-press', event);
 		onClickExternal?.(event);
 	}

@@ -46,6 +46,8 @@ export type MenuItemData = {
 	onSelect?: (event?: Event) => void;
 	/** Per-item override for the Root `closeOnSelect` default. */
 	closeOnSelect?: boolean;
+	/** Tells the item that it gets the highlight, or that it loses it. */
+	onHighlight?: (isHighlighted: boolean) => void;
 };
 
 /**
@@ -116,14 +118,14 @@ export type MenuContext = {
 	/** Registers (or updates) an item. */
 	registerItem: (id: string | number, data: MenuItemData) => void;
 	/** Unregisters an item. */
-	unregisterItem: (id: string | number) => void;
+	unregisterItem: (id: string | number, data?: MenuItemData) => void;
 	/**
 	 * Whether the given item is currently highlighted (virtually focused).
 	 *
 	 * NOTE: this is a one-off, NON-reactive snapshot of `keyboardNav.state.focusedId` at call
 	 * time — calling it inside a `$derived`/`$effect` will not re-run when the highlight moves.
-	 * For reactive highlighting, subscribe to the `keyboardNav.state.focusedId` store instead
-	 * (as `Menu.Item` does).
+	 * For reactive highlighting, give an `onHighlight` to `registerItem` (as `Menu.Item` does), or
+	 * subscribe to the `keyboardNav.state.focusedId` store.
 	 */
 	isHighlighted: (id: string | number) => boolean;
 	/** Activates an item: runs its `onSelect` and closes unless overridden. */

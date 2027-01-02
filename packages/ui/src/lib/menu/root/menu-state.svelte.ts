@@ -1,4 +1,3 @@
-import { SvelteMap } from 'svelte/reactivity';
 import {
 	focusWithModality,
 	resolveCloseInteractionModality
@@ -10,6 +9,7 @@ import {
 	applyTriggerCloseFocusState,
 	clearTriggerFocusState
 } from './focus-state.js';
+import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 import { closeMenuChain } from './context.js';
 import type {
 	MenuAnchorPoint,
@@ -70,7 +70,8 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 	const isControlled = $derived(options.getOpen() !== undefined);
 	const isOpen = $derived(isControlled ? options.getOpen()! : isOpenInternal);
 
-	const items = new SvelteMap<string | number, MenuItemData>();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only the handlers read it
+	const items = new Map<string | number, MenuItemData>();
 
 	function selectItem(id: string | number, event?: Event) {
 		const data = items.get(id);
@@ -93,6 +94,15 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		onSelect: (id, element) => {
 			selectItem(id, new CustomEvent('menuitemselect', { detail: { element } }));
 		}
+	});
+
+	// Only the item that loses the highlight and the one that gets it run. When each item reads the
+	// store, all of them run, for each key and for each row that the pointer goes over.
+	let highlighted: string | number | null = null;
+	keyboardNav.state.focusedId.subscribe((id) => {
+		if (highlighted !== null) items.get(highlighted)?.onHighlight?.(false);
+		highlighted = id;
+		if (id !== null) items.get(id)?.onHighlight?.(true);
 	});
 
 	function setOpenWithDetails(
@@ -174,10 +184,10 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		// 'sibling-open' / 'submenu-back' are internal-only; consumers observe the canonical reason.
 		const canonicalReason: MenuCanonicalCloseReason =
 			reason === 'sibling-open' || reason === 'submenu-back' ? 'imperative-action' : reason;
-		closeReason = canonicalReason;
 		const wasOpen = isOpen;
 		setOpenWithDetails(false, { reason: canonicalReason, event });
 		if (isOpen) return;
+		closeReason = canonicalReason;
 		// The page can close this menu itself during a selection, in `onAction` or in the
 		// `onOpenChange` of a submenu. The selection still gives the focus back.
 		if (!wasOpen && reason !== 'item-select') return;
@@ -257,10 +267,25 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 
 	function registerItem(id: string | number, data: MenuItemData) {
 		items.set(id, data);
+		data.onHighlight?.(isHighlighted(id));
 	}
 
-	function unregisterItem(id: string | number) {
+	function unregisterItem(id: string | number, data?: MenuItemData) {
+		// A value can move from one item to another one in the same update. The item that has it now
+		// keeps it.
+		if (data && items.get(id) !== data) return;
 		items.delete(id);
+		if (isOpen && isHighlighted(id)) queueMicrotask(() => keepFocus(id));
+	}
+
+	/**
+	 * The item with the focus went away, and the browser gave the focus to the page: no key would
+	 * reach the open menu. An item with the same identifier takes its place, or else the panel.
+	 */
+	function keepFocus(id: string | number) {
+		if (!isOpen || !contentRef?.isConnected || !focusFellToBody()) return;
+		if (items.has(id)) keyboardNav.focusById(id);
+		else keyboardNav.focusContainer();
 	}
 
 	let activeChild: MenuContext | null = null;
@@ -318,14 +343,15 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 	}
 
 	function isHighlighted(id: string | number) {
-		let current: string | number | null = null;
-		keyboardNav.state.focusedId.subscribe((value) => (current = value))();
-		return current !== null && (current === id || String(current) === String(id));
+		return highlighted !== null && String(highlighted) === String(id);
 	}
 
 	const ctx: MenuContext = {
 		get closeReason() {
 			return closeReason;
+		},
+		set closeReason(reason) {
+			closeReason = reason;
 		},
 		get isOpen() {
 			return isOpen;

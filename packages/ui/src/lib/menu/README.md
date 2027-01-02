@@ -78,6 +78,12 @@ does not claim them. That is a real limit, not an oversight — **a context menu
 only route to an action.** Give the same `Menu.Root` a visible `Menu.Trigger`, or expose the same
 actions elsewhere in the UI.
 
+## The name of the panel
+
+The trigger gives the panel its name, and a submenu trigger gives the name of its submenu. Set
+`aria-label` on `Menu.Content` to give a different name. Do this for a context menu, because its
+surface gives no name.
+
 ## Checkbox and radio items
 
 The checkable items use the same keyboard, typeahead, pointer, and submenu operation as `Menu.Item`.

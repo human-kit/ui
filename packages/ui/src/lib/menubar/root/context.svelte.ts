@@ -83,6 +83,7 @@ export class MenubarContext {
 	/** The trigger that had the focus last. */
 	#current = $state<MenubarValue | null>(null);
 	#switching = false;
+	#isDestroyed = false;
 	/** The last move between two open menus. */
 	#move = $state.raw<{ from: MenubarValue; to: MenubarValue } | null>(null);
 	readonly #typeaheadBuffer = createTypeaheadBuffer();
@@ -114,10 +115,24 @@ export class MenubarContext {
 	});
 
 	register(entry: MenubarEntry) {
-		this.#entries.set(entry.value, entry);
+		const { value } = entry;
+		this.#entries.set(value, entry);
 		return () => {
-			if (this.#entries.get(entry.value) === entry) this.#entries.delete(entry.value);
+			if (this.#entries.get(value) !== entry) return;
+			this.#entries.delete(value);
+			if (this.value === value) queueMicrotask(() => this.#closeRemoved(value));
 		};
+	}
+
+	/**
+	 * Closes the bar when its open menu left the page. Later than the update, because a new part can
+	 * take its place. Without the close, the pointer would still open the menus that it goes over.
+	 */
+	#closeRemoved(value: MenubarValue) {
+		if (this.#isDestroyed || this.value !== value || this.#entries.has(value)) return;
+		const details = createDetails('imperative-action');
+		this.#options.onChange(null, details);
+		if (!details.isCanceled) this.#options.setValue(null);
 	}
 
 	setCurrent(value: MenubarValue) {
@@ -312,6 +327,7 @@ export class MenubarContext {
 	}
 
 	destroy() {
+		this.#isDestroyed = true;
 		this.#typeaheadBuffer.clear();
 	}
 }

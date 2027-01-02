@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	// The events that opened a menu. A surface can be in a different one, such as a file in a folder,
+	// and only the inner one answers.
+	const answered = new WeakSet<Event>();
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -98,7 +104,18 @@
 			.join(' ')
 	);
 
+	/** Whether a surface in this one answered the event. The menu of this one then goes away. */
+	function isAnswered(event: Event) {
+		if (answered.has(event)) {
+			ctx.close('outside-press', event);
+			return true;
+		}
+		answered.add(event);
+		return false;
+	}
+
 	function openAtPoint(x: number, y: number, event: Event) {
+		if (isAnswered(event)) return;
 		ctx.setAnchorPoint({ x, y });
 		// Already open (a second right click elsewhere on the surface): the point above
 		// re-anchors it, and `open` is a no-op that reports nothing to the consumer.
@@ -122,7 +139,7 @@
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		// Shift+F10 everywhere, plus the dedicated key on keyboards that have one.
 		const isContextMenuKey = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
-		if (!disabled && isContextMenuKey && !ctx.isOpen) {
+		if (!disabled && isContextMenuKey && !ctx.isOpen && !isAnswered(event)) {
 			event.preventDefault();
 			ignoreSyntheticContextMenu();
 			// Anchor to the surface itself: there is no pointer, and a stale cursor
@@ -153,7 +170,6 @@
 	// cleanup writes it to null and the body back to the node, which would otherwise loop.
 	$effect(() => {
 		const node = surfaceRef;
-		element = node;
 		if (node) {
 			untrack(() => {
 				ctx.setTriggerRef(node);
@@ -174,7 +190,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
-	bind:this={surfaceRef}
+	bind:this={() => surfaceRef, (node) => (element = surfaceRef = node)}
 	class={className}
 	{tabindex}
 	data-menu-trigger="true"

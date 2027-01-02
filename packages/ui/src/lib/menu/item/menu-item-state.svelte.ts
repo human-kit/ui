@@ -1,6 +1,5 @@
 import { onDestroy, untrack } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
-import { storeReader } from '../../internal/store-reader.js';
 import { followKeyPress, followPress, isPressKey } from '../../primitives/press.js';
 import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 import { useMenuContext } from '../root/context.js';
@@ -37,11 +36,7 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	const itemId = $derived(options.getValue() ?? options.generatedId);
 	const idType = $derived(typeof itemId === 'number' ? 'number' : undefined);
 
-	const readFocusedId = storeReader(ctx.keyboardNav.state.focusedId);
-	const isHighlighted = $derived.by(() => {
-		const focusedId = readFocusedId();
-		return focusedId !== null && focusedId !== undefined && String(focusedId) === String(itemId);
-	});
+	let isHighlighted = $state(false);
 
 	let isPressed = $state(false);
 	// The pointer went down on this item and is still down. Not state: only the handlers read it.
@@ -62,16 +57,17 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	$effect(() => {
 		const id = itemId;
 		const element = options.getElement();
-		ctx.registerItem(id, {
+		const data = {
 			textValue: options.getTextValue(),
 			element: element ?? undefined,
 			disabled: options.getDisabled(),
 			onSelect: options.getOnAction(),
-			closeOnSelect: options.getCloseOnSelect()
-		});
-		ctx.keyboardNav.updateItems();
+			closeOnSelect: options.getCloseOnSelect(),
+			onHighlight: (is: boolean) => (isHighlighted = is)
+		};
+		ctx.registerItem(id, data);
 		return () => {
-			untrack(() => ctx.unregisterItem(id));
+			untrack(() => ctx.unregisterItem(id, data));
 		};
 	});
 

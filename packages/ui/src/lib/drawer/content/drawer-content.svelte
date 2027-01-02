@@ -537,9 +537,14 @@
 	}
 
 	/** Outside presses only dismiss the topmost layer of the whole stack. */
-	function closeIfTopmost(event: MouseEvent) {
+	function handleOutsidePress(event: MouseEvent) {
 		if (!layerId || !isTopmostLayer(layerId)) return false;
-		close('outside-press', event);
+		if (ctx.shouldCloseOnInteractOutside) close('outside-press', event);
+		if (!isOpen) return;
+		// The drawer stays. In an inert page, the press would take the focus to the body. In a page
+		// that works, the press is for the page.
+		if (isModal) event.preventDefault();
+		return false;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -640,13 +645,19 @@
 	{style}
 	{@attach attachActions((use) => {
 		use(clickOutside, () => ({
-			handler: closeIfTopmost,
-			enabled: isOpen && ctx.shouldCloseOnInteractOutside,
+			handler: handleOutsidePress,
+			enabled: isOpen,
 			ignore: [ctx.triggerRef],
 			// A non-modal drawer lets the user operate the page, thus the press goes through.
 			consumePress: ctx.modal !== false
 		}));
-		use(focusTrap, () => ({ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }));
+		use(focusTrap, () => ({
+			enabled: shouldTrapFocus,
+			initialFocus,
+			trigger: ctx.triggerRef,
+			// An open drawer that stops to be modal keeps the focus.
+			restoreFocus: shouldTrapFocus || !isOpen
+		}));
 		use(scrollLock, () => shouldLockScroll);
 		use(ariaHideOutside, () => isOpen && isModal);
 		use(swipeGesture, () => swipeOptions);

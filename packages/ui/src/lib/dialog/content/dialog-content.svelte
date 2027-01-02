@@ -100,7 +100,10 @@
 	 * `clickOutside` that nothing closed, so the press keeps its `click`.
 	 */
 	function closeIfTopmost(event: MouseEvent) {
-		return isTopmostDialog(dialogId) && dialogCtx.close('outside-press', event);
+		if (!isTopmostDialog(dialogId)) return false;
+		dialogCtx.close('outside-press', event);
+		// The parent can refuse. The page is inert, and the press would take the focus to the body.
+		if (isOpen) event.preventDefault();
 	}
 
 	function handleKeydown(event: KeyboardEvent) {

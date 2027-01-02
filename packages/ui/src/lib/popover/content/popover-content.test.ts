@@ -481,7 +481,7 @@ describe('Popover.Content', () => {
 				await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 				// INVERTED (previously asserted focus returned to the trigger): a
 				// 'focus-out' close must not yank focus back — the element the user
-				// just focused keeps it (APG/React Aria/Radix behavior).
+				// just focused keeps it.
 				await expect.poll(() => document.activeElement).toBe(externalButton);
 			} finally {
 				externalButton.remove();

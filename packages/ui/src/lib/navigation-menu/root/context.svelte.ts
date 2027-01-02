@@ -1,7 +1,9 @@
 import { getContext, setContext, tick } from 'svelte';
 import { isRtl } from '../../internal/rtl.js';
+import { isTargetInTopLayerAbove } from '../../primitives/click-outside.js';
 import { getFocusableElements } from '../../primitives/focus-trap.js';
 import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
+import { getLayerCount } from '../../primitives/layer-stack.js';
 import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
 import {
 	buildSafePolygon,
@@ -108,6 +110,8 @@ export class NavigationMenuContext {
 	#gap: { polygon: Point[]; event: Event } | null = null;
 	/** The trigger that the pointer crosses on its way to the open panel. */
 	#crossed: NavigationMenuItemState | null = null;
+	#layersBelow = 0;
+	#isDestroyed = false;
 
 	constructor(options: NavigationMenuOptions, parent: NavigationMenuContext | null) {
 		this.#options = options;
@@ -133,11 +137,29 @@ export class NavigationMenuContext {
 		return this.#move && this.#move.to === this.value ? this.#move.direction : null;
 	}
 
+	/** Call it when the first panel opens: what opens later is above the menu. */
+	countLayers() {
+		this.#layersBelow = getLayerCount();
+	}
+
+	/** Whether an overlay is open above the panel, such as a menu or a dialog that opened from it. */
+	get isCovered() {
+		return getLayerCount() > this.#layersBelow;
+	}
+
 	register(item: NavigationMenuItemState) {
 		const { value } = item;
 		this.#items.set(value, item);
 		return () => {
-			if (this.#items.get(value) === item) this.#items.delete(value);
+			if (this.#items.get(value) !== item) return;
+			this.#items.delete(value);
+			// The menu closes when its open item leaves the page. Later than the update, because a new
+			// part can take its place.
+			if (this.value !== value) return;
+			queueMicrotask(() => {
+				if (this.#isDestroyed || this.value !== value || this.#items.has(value)) return;
+				this.set(null, 'hover-out');
+			});
 		};
 	}
 
@@ -238,7 +260,9 @@ export class NavigationMenuContext {
 
 	leavePanel(event: PointerEvent) {
 		if (event.pointerType === 'touch' || this.#isPinned || this.value === null) return;
-		this.#scheduleClose(event);
+		// The user works with an overlay of the panel, which can be far from it.
+		if (this.isCovered) this.#isPinned = true;
+		else this.#scheduleClose(event);
 	}
 
 	#scheduleClose(event: Event) {
@@ -287,12 +311,16 @@ export class NavigationMenuContext {
 		const root = this.#options.getElement();
 		const isPressInside = root?.contains(target) || target.contains(root);
 		if (isPressInside && getInteractionModality() !== 'keyboard') return;
+		// An overlay that opens from the panel takes the focus, and gives it back.
+		if (root && isTargetInTopLayerAbove(root, target)) return;
 		this.set(null, 'focus-out', event);
 	}
 
 	handleEscape(event: KeyboardEvent) {
 		if (!isDismissKey(event) || event.defaultPrevented || this.value === null) return;
-		// One `Escape` closes one thing: the innermost menu, or the overlay around the menu.
+		// One `Escape` closes one thing: the overlay above the panel, the innermost menu, or the
+		// overlay around the menu.
+		if (this.isCovered) return;
 		if (this.set(null, 'escape-key', event)) event.preventDefault();
 	}
 
@@ -368,6 +396,7 @@ export class NavigationMenuContext {
 	}
 
 	destroy() {
+		this.#isDestroyed = true;
 		this.#clearIntent();
 	}
 }

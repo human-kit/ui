@@ -355,7 +355,8 @@
 			closeTooltip('trigger-press', event);
 			return;
 		}
-		pressSuppressed = true;
+		// A touch has no hover that ends, and the mouse can come next.
+		pressSuppressed = event.pointerType !== 'touch';
 		closeTooltip('trigger-press', event);
 	}
 
@@ -387,9 +388,10 @@
 	function handleDocumentKeyDown(event: KeyboardEvent) {
 		if (!isDismissKey(event) || !isOpen || event.defaultPrevented) return;
 		// One Escape dismisses one thing. The tooltip is above everything, thus it goes first,
-		// and the layers under it read `defaultPrevented` and stay.
-		event.preventDefault();
+		// and the layers under it read `defaultPrevented` and stay. A tooltip that its parent keeps
+		// open dismissed nothing.
 		closeTooltip('escape-key', event);
+		if (!isOpen) event.preventDefault();
 	}
 
 	function handleContentPointerEnter(event: PointerEvent) {

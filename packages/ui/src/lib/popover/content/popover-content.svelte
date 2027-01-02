@@ -58,6 +58,7 @@
 	} from '../root/focus-state.js';
 	import { getInteractionModality } from '../../primitives/input-modality.js';
 	import { isDismissKey } from '../../internal/composition.js';
+	import { onFocusMove } from '../../internal/focus-move.js';
 
 	/**
 	 * Popover.Content - The floating content panel.
@@ -197,7 +198,7 @@
 	let pendingStandaloneTriggerCloseFocusFrame: number | undefined;
 	let trackedStandaloneTrigger: HTMLElement | null = null;
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
-	let previousOpen = $state(false);
+	let previousOpen = false;
 	let closeHandledInternally = false;
 	let layerId: symbol | null = null;
 	// Resolved when the popover opens so it stacks above whatever dialog (if any) it
@@ -281,9 +282,9 @@
 			};
 
 			// Notify (and allow cancel) BEFORE blurring the focused descendant —
-			// a canceled close must leave the user's focus untouched.
+			// a refused close must leave the user's focus untouched.
 			onOpenChangeProp?.(false, details);
-			if (details.isCanceled) return;
+			if (details.isCanceled || isOpen) return;
 			closeHandledInternally = true;
 			releaseFocusedDescendant(popoverRef, triggerRef);
 			if (triggerRefProp) {
@@ -317,15 +318,14 @@
 		if (shouldCloseOnEscape ?? true) close('escape-key', event);
 	}
 
-	function handleDocumentFocusIn(event: FocusEvent) {
+	function handleFocusMove(target: Node, event: FocusEvent) {
 		if (!shouldCloseOnBlurResolved || !isOpen || !isTopmost()) return;
 
-		const target = event.target as Node;
-
-		const focusInPopover = popoverRef?.contains(target) || target === popoverRef;
-		const focusInTrigger = triggerRef?.contains(target) || target === triggerRef;
-
-		if (!focusInPopover && !focusInTrigger && !isInExemptElement(target)) {
+		if (
+			!popoverRef?.contains(target) &&
+			!triggerRef?.contains(target) &&
+			!isInExemptElement(target)
+		) {
 			close('focus-out', event);
 		}
 	}
@@ -419,16 +419,16 @@
 	$effect(() => {
 		if (!isOpen) return;
 		document.addEventListener('keydown', handleKeydown);
-		document.addEventListener('focusin', handleDocumentFocusIn);
 		document.addEventListener('scroll', handleScroll, true);
 		const viewport = window.visualViewport;
 		viewportResizedAt = Number.NEGATIVE_INFINITY;
 		restingPlace = triggerPlace();
 		viewport?.addEventListener('resize', handleViewportResize);
+		const stopFocusMoves = onFocusMove(handleFocusMove);
 		return () => {
+			stopFocusMoves();
 			viewport?.removeEventListener('resize', handleViewportResize);
 			document.removeEventListener('keydown', handleKeydown);
-			document.removeEventListener('focusin', handleDocumentFocusIn);
 			document.removeEventListener('scroll', handleScroll, true);
 		};
 	});
@@ -566,9 +566,14 @@
 					// selection) — suppressing it left the first click on an outside
 					// input closing the popover without ever focusing the input.
 					// `clickOutside` takes only the `click` of the press.
-					close('outside-press', event);
+					if (closesOnInteractOutside) close('outside-press', event);
+					if (!isOpen) return;
+					// The panel stays. The page of a modal one is inert, and the press would take the
+					// focus to the body.
+					if (holdsFocus) event.preventDefault();
+					return false;
 				},
-				enabled: isOpen && closesOnInteractOutside,
+				enabled: isOpen,
 				ignore: [triggerRef, getEnclosingLayer()],
 				// A non-modal popover lets the user operate the page, thus its press goes through.
 				// A select list closes like a native select and takes the press all the same.

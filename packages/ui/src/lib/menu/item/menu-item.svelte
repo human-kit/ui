@@ -62,14 +62,10 @@
 	});
 
 	let itemRef: HTMLElement | null = $state(null);
-
-	$effect(() => {
-		element = itemRef;
-	});
 </script>
 
 <div
-	bind:this={itemRef}
+	bind:this={() => itemRef, (node) => (element = itemRef = node)}
 	class={className}
 	role="menuitem"
 	tabindex={item.isHighlighted ? 0 : -1}
