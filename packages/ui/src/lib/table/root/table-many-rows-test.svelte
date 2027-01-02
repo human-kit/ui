@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Table } from '../index.js';
+	import type { TableContext } from './context.svelte.js';
 	import type { TableRootProps } from '../types.js';
 
 	type Props = Omit<TableRootProps, 'children'> & {
@@ -13,6 +14,7 @@
 		virtual?: boolean;
 		/** A checkbox for all the rows in the first header cell. */
 		checkbox?: boolean;
+		onContext?: (context: TableContext) => void;
 	};
 	let {
 		count = 3,
@@ -23,10 +25,16 @@
 		resizer = false,
 		virtual = false,
 		checkbox = false,
+		onContext,
 		...root
 	}: Props = $props();
 
 	// Raw: a row that changes its place keeps its object, as in most tables.
+	let context = $state.raw<TableContext>();
+	$effect(() => {
+		if (context) onContext?.(context);
+	});
+
 	let rows = $state.raw(
 		Array.from({ length: (() => count)() }, (_, index) => ({ id: index + firstId }))
 	);
@@ -44,7 +52,7 @@
 	</Table.Row>
 {/snippet}
 
-<Table.Root aria-label="Many rows" selectionMode="multiple" {...root}>
+<Table.Root aria-label="Many rows" selectionMode="multiple" bind:context {...root}>
 	{#if header}
 		<Table.Header>
 			<Table.Row>

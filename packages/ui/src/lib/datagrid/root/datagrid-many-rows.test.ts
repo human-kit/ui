@@ -1,12 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import type { DataGridContext } from './context.svelte.js';
 import ManyRowsTest from './datagrid-many-rows-test.svelte';
 
 const row = (id: number) => document.querySelector<HTMLElement>(`[data-testid="row-${id}"]`)!;
 const rowIndexes = () =>
 	Array.from(document.querySelectorAll('[data-datagrid-body] [role="row"]')).map((element) =>
 		Number(element.getAttribute('aria-rowindex'))
+	);
+
+const tabStops = () =>
+	Array.from(document.querySelectorAll('[role="grid"] [tabindex="0"]')).map((element) =>
+		element.textContent?.trim()
 	);
 
 describe('DataGrid with many rows', () => {
@@ -44,5 +50,24 @@ describe('DataGrid with many rows', () => {
 		await userEvent.click(screen.getByText('Remove first'));
 		await expect.poll(() => row(2).tabIndex).toBe(0);
 		expect(document.querySelectorAll('[role="grid"] [tabindex="0"]')).toHaveLength(1);
+	});
+
+	it('asks only the cells of two rows for a move of the focus', async () => {
+		let context!: DataGridContext;
+		await render(ManyRowsTest, { count: 100, onContext: (value) => (context = value) });
+		await expect.poll(() => row(100)?.getAttribute('aria-rowindex')).toBe('101');
+		await userEvent.click(row(50).children[1]);
+
+		const asked = [vi.spyOn(context, 'isCellFocused'), vi.spyOn(context, 'isCellTabStop')];
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement?.textContent).toBe('city 51');
+		await expect.poll(() => row(51).children[1].getAttribute('data-focused')).toBe('true');
+		expect(row(50).children[1].getAttribute('data-focused')).toBeNull();
+		expect(tabStops()).toEqual(['name', 'city 51']);
+
+		// Two rows of six cells, two questions each. All the 100 rows were asked before.
+		const questions = asked.reduce((total, spy) => total + spy.mock.calls.length, 0);
+		expect(questions).toBeGreaterThan(0);
+		expect(questions).toBeLessThanOrEqual(24);
 	});
 });

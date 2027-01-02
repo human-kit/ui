@@ -23,6 +23,8 @@ const SKIPPED: Record<string, string> = {
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'checkbox-group/root/checkbox-group-duplicate-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
+	'datagrid/root/datagrid-own-row-test.svelte':
+		'A row without its grid: `datagrid-own-rows-test.svelte` renders it in one.',
 	'primitives/older-rows-probe-test.svelte':
 		'A part of the harnesses with server results: it throws outside their root.',
 	'progress/label/progress-label-orphan-test.svelte':
@@ -35,6 +37,8 @@ const SKIPPED: Record<string, string> = {
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'search-field/search-field-orphan-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
+	'table/root/table-own-row-test.svelte':
+		'A row without its table: `table-own-rows-test.svelte` renders it in one.',
 	'toast/provider/toast-hook-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'toggle-group/root/toggle-group-duplicate-test.svelte':

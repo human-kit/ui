@@ -101,11 +101,12 @@
 	// of every cell of the table. Bits: 0-1 tabindex (0 none, 1 = -1, 2 = 0), 4 focused, 8 visible.
 	const focusState = $derived.by(() => {
 		if (!isFocusTarget()) return 0;
-		const focused = table.isCellFocused(key);
+		const isInRow = row.rowState.holdsTabStop !== false;
+		const focused = isInRow && table.isCellFocused(key);
 		let state = focused ? 4 : 0;
 		if (focused && table.focusVisible) state |= 8;
 		if (column?.isHidden || row.rowState.isAriaDisabled || focusDelegate) return state;
-		return state | (table.isCellTabStop(key) ? 2 : 1);
+		return state | (isInRow && table.isCellTabStop(key) ? 2 : 1);
 	});
 
 	// One object for everything the cell shows, so the element is written in one pass.

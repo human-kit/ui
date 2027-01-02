@@ -107,7 +107,9 @@
 	});
 	// Focus/selection/disabled state is fine-grained `$state` in the context —
 	// the reads below track it directly, no version counters needed.
-	const isFocused = $derived(isFocusTarget ? table.isCellFocused(key) : false);
+	const isFocused = $derived(
+		isFocusTarget && row.rowState.holdsTabStop !== false && table.isCellFocused(key)
+	);
 	const isFocusVisible = $derived(isFocusTarget ? isFocused && table.focusVisible : false);
 	const isRowSelected = $derived(row.section === 'body' ? row.rowState.isSelected : false);
 	const isRowDisabled = $derived(
@@ -133,7 +135,7 @@
 		if (isColumnHidden) return undefined;
 		if (!isCellFocusable) return undefined;
 		if (focusDelegate) return undefined;
-		return table.isCellTabStop(key) ? 0 : -1;
+		return row.rowState.holdsTabStop !== false && table.isCellTabStop(key) ? 0 : -1;
 	});
 
 	function isCellTarget(event: Event) {

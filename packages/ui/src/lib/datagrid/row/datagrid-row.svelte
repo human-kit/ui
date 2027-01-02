@@ -36,6 +36,12 @@
 	// (`rowElement.children`), so order changes are event-like (registration /
 	// MutationObserver) and cannot be tracked fine-grained.
 	let cellOrderEpoch = $state(0);
+	let holdsTabStop = $state(false);
+
+	function setHoldsTabStop(holds: boolean) {
+		holdsTabStop = holds;
+	}
+
 	const isBodyRow = section.section === 'body';
 	const shouldSeedInitialRegistration = true;
 	let bodyCellOrderSealed = !isBodyRow;
@@ -175,6 +181,9 @@
 			get isActionable() {
 				return isActionable;
 			},
+			get holdsTabStop() {
+				return holdsTabStop;
+			},
 			get isSelectionUnavailable() {
 				return isSelectionUnavailable;
 			}
@@ -193,7 +202,8 @@
 			section: section.section,
 			id,
 			disabled,
-			element: rowElement
+			element: rowElement,
+			setHoldsTabStop
 		});
 	}
 

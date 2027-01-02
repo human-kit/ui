@@ -198,6 +198,8 @@ type TableRowRegistration = {
 	 * focus navigation but never in selection or in `onRowAction`.
 	 */
 	isSection?: boolean;
+	/** Tells the row that one of its cells is the tab stop of the table, or no longer. */
+	setHoldsTabStop?: (holds: boolean) => void;
 	element?: HTMLTableRowElement;
 };
 
@@ -435,6 +437,12 @@ export type TableRowContext = {
 		readonly isAriaDisabled: boolean;
 		readonly isSelectionDisabled: boolean;
 		readonly isActionable: boolean;
+		/**
+		 * A cell asks the table for its focus only in the row that holds it. When each cell asked, a
+		 * move of the focus ran again in all the cells of the table. In a row that does not say it,
+		 * the cells always ask.
+		 */
+		readonly holdsTabStop?: boolean;
 	};
 	/**
 	 * Counter bumped when the row's cell order changes (cells register /
@@ -1677,8 +1685,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return;
 		}
 
-		focusedCellKey = null;
-		focusedRowTarget = null;
+		setFocus(null);
 	}
 
 	/** A row that becomes disabled takes no focus: it goes to the next one that does. */
@@ -2131,18 +2138,14 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (row?.isSection && row.id !== undefined && logicalBodyRowIds === null) {
 			registeredSectionRowKeys.delete(row.id);
 		}
-		if (focusedRowTarget?.rowToken === token) {
-			focusedRowTarget = null;
-		}
+		if (focusedRowTarget?.rowToken === token) setFocus(focusedCellKey);
 		headerRowOrder.delete(token);
 		bodyRowOrder.delete(token);
 		for (const key of cellKeysByRowToken.get(token) ?? []) cells.delete(key);
 		cellKeysByRowToken.delete(token);
 		if (row && focusedCellKey) {
 			const focusedCell = resolveCellTargetByKey(focusedCellKey);
-			if (!focusedCell || focusedCell.rowToken === token) {
-				focusedCellKey = null;
-			}
+			if (!focusedCell || focusedCell.rowToken === token) setFocus(null, focusedRowTarget);
 		}
 		if (
 			(selectedKeys.size > 0 && logicalBodyRowIds === null && row?.section === 'body') ||
@@ -2360,6 +2363,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			const row = rows.get(cell.rowToken);
 			if (cell.section === 'header' || (row && !isRowDisabled(row.id, row.disabled))) {
 				defaultFocusKey = cell.key;
+				syncTabStopRow();
 			}
 		}
 		if (cell.section === 'header') {
@@ -2394,9 +2398,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		const cell = cells.get(key);
 		unindexCellByRow(cell);
 		cells.delete(key);
-		if (focusedCellKey === key) {
-			focusedCellKey = null;
-		}
+		if (focusedCellKey === key) setFocus(null, focusedRowTarget);
 		if (cell?.section === 'header') {
 			notifyLayout();
 			notifyWidth();
@@ -2424,6 +2426,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function syncDefaultFocus() {
 		defaultFocusKey = findDefaultFocusKey();
+		syncTabStopRow();
 		// Row navigation needs its own way into the body, but only when the header does not
 		// already provide the grid's single tab stop.
 		defaultFocusRow =
@@ -2435,6 +2438,26 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	function isCellTabStop(key: string) {
 		if (focusedCellKey) return focusedCellKey === key;
 		return focusedRowTarget === null && defaultFocusKey === key;
+	}
+
+	function setFocus(cellKey: string | null, rowTarget: typeof focusedRowTarget = null) {
+		focusedCellKey = cellKey;
+		focusedRowTarget = rowTarget;
+		syncTabStopRow();
+	}
+
+	/** The row with the cell that has the focus, or that is the tab stop of a table without it. */
+	let tabStopRow: string | undefined;
+
+	// Told to the two rows that change, and not asked by each of them: a signal that all the rows read
+	// marks all the cells of the table for each move of the focus.
+	function syncTabStopRow() {
+		const key = focusedCellKey ?? (focusedRowTarget ? null : defaultFocusKey);
+		const next = resolveCellTargetByKey(key)?.rowToken;
+		if (next === tabStopRow) return;
+		if (tabStopRow) rows.get(tabStopRow)?.setHoldsTabStop?.(false);
+		if (next) rows.get(next)?.setHoldsTabStop?.(true);
+		tabStopRow = next;
 	}
 
 	function isDefaultTabStop(key: string) {
@@ -2541,8 +2564,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		) {
 			return;
 		}
-		focusedRowTarget = null;
-		focusedCellKey = key;
+		setFocus(key);
 		const isPinned = getCellColumn(cell)?.pin !== undefined;
 		focusInView(
 			cell.focusDelegate?.() ?? cell.element,
@@ -2590,22 +2612,19 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			if (cell) focusCellByKey(cell.key);
 			return;
 		}
-		focusedCellKey = null;
-		focusedRowTarget = { rowToken: token, edge };
+		setFocus(null, { rowToken: token, edge });
 		focusInView(row.element, true);
 	}
 
 	function setFocusedCell(key: string | null) {
 		if (focusedCellKey === key && focusedRowTarget === null) return;
-		focusedCellKey = key;
-		focusedRowTarget = null;
+		setFocus(key);
 	}
 
 	function setFocusedRow(token: string | null, edge: TableRowFocusEdge = 'start') {
 		if (token === null) {
 			if (focusedCellKey === null && focusedRowTarget === null) return;
-			focusedCellKey = null;
-			focusedRowTarget = null;
+			setFocus(null);
 			return;
 		}
 
@@ -2617,8 +2636,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return;
 		}
 
-		focusedCellKey = null;
-		focusedRowTarget = { rowToken: token, edge };
+		setFocus(null, { rowToken: token, edge });
 	}
 
 	function setFocusVisible(visible: boolean) {
@@ -3430,9 +3448,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 				unregisterCell(cell.key);
 			}
 		}
-		if (navigation === 'none') {
-			focusedRowTarget = null;
-		}
+		if (navigation === 'none') setFocus(focusedCellKey);
 	}
 
 	function setSelectionBehavior(behavior: TableSelectionBehavior) {
