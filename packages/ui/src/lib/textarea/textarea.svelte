@@ -256,8 +256,19 @@
 		focusVisible = false;
 	}
 
-	function handleInput(event: Event) {
-		keptValue.value = (event.currentTarget as HTMLTextAreaElement).value;
+	// In the middle of the text, the binding gives the key to the owner. It then compares the text that
+	// the owner made of it, such as the same one in capitals, and puts the caret back. At the end the
+	// caret stays at the end: an old Svelte puts it back in front of a longer text.
+	function adopt(value: unknown) {
+		typed.adopt(value);
+		// A letter after the caret.
+		if ((value as string)[textAreaRef?.selectionEnd as number]) keptValue.value = value as string;
+	}
+
+	function handleInput() {
+		const text = textAreaRef!.value;
+		// The binding can have given this text to the owner.
+		if (text !== keptValue.value) keptValue.value = text;
 		resizeTextArea();
 	}
 
@@ -286,7 +297,7 @@
 	style={serverSize?.style ?? attributes.style}
 	bind:this={textAreaRef}
 	id={resolvedId}
-	bind:value={() => typed.read(keptValue.value), typed.adopt}
+	bind:value={() => typed.read(keptValue.value), adopt}
 	{disabled}
 	{readonly}
 	{required}
