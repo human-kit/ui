@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartPlotProps } from '../types.js';
@@ -56,6 +57,14 @@
 		const { style } = node;
 		// A finger that stays on a point must not select the text of a label near it.
 		style.userSelect ||= style.webkitUserSelect ||= 'none';
+		// The same style sheet as the one of a server. The code of `svelte:element` is larger.
+		$effect(() => {
+			if (!mode) return;
+			const sheet = document.createElementNS(node.namespaceURI, 'style');
+			sheet.textContent = measures();
+			node.append(sheet);
+			return () => sheet.remove();
+		});
 		return () => {
 			element = ctx.plotElement = null;
 		};
@@ -88,7 +97,7 @@
 >
 	{@render children?.()}
 	<!-- After the children: a server knows the margins only when all of the parts are there. -->
-	{#if mode}
+	{#if !browser && mode}
 		<svelte:element this={'style'}>{measures()}</svelte:element>
 	{/if}
 </svg>
