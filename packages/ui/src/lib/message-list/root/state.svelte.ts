@@ -126,6 +126,8 @@ export class MessageListState implements MessageListContext {
 	#joint = -1;
 
 	#appended: number[] = [];
+	/** The messages before some of them went away, until `settle` counts the unread ones again. */
+	#before: MessageKey[] | null = null;
 	/** The messages that came live, until their rows are in the page. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #arriving = new Set<MessageKey>();
@@ -228,6 +230,7 @@ export class MessageListState implements MessageListContext {
 	/** Messages went away, or moved: each one that stays keeps its height. */
 	#rebuild(items: readonly unknown[]) {
 		const before = this.#keys;
+		this.#before ??= before;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const known = new Map(before.map((key, index) => [key, this.#heights[index]]));
 		const top = before[this.#top];
@@ -655,6 +658,15 @@ export class MessageListState implements MessageListContext {
 		this.#settled = count ? 'yes' : 'empty';
 		const appended = this.#appended;
 		this.#appended = [];
+		const before = this.#before ?? [];
+		this.#before = null;
+		const first = before.indexOf(this.firstUnreadKey!);
+		if (first >= 0) {
+			const left = before.slice(first).map((key) => this.#keyNow(before, key));
+			const seen = left.length - this.unread;
+			this.unread = left.filter((key, i) => key !== undefined && i >= seen).length;
+			this.firstUnreadKey = left.find((key) => key !== undefined);
+		}
 
 		const own = appended.findLast((index) => this.isOwn(items[index]));
 		if (own !== undefined && anchor === 'start') this.#anchor = this.#keys[own];

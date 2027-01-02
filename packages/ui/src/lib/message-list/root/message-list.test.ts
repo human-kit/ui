@@ -104,6 +104,31 @@ describe('MessageList.Root', () => {
 		expect(context.firstUnreadKey).toBeUndefined();
 	});
 
+	it('does not count an unread message that goes away', async () => {
+		const list = makeMessages(50);
+		const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id, from: 'agent' as const, text: id }));
+		const { rerender, context } = await setup({ items: list });
+		const unread = () => [context.unread, context.firstUnreadKey];
+		await scrollTo(1000);
+		await rerender({ items: [...list, a, b, c] });
+		await frames();
+		expect(unread()).toEqual([3, 'a']);
+		// The first one goes away, and one of them gets another id.
+		await rerender({ items: [...list, b, c] });
+		await rerender({ items: [...list, b, { ...c, id: 'server' }] });
+		await frames();
+		expect(unread()).toEqual([2, 'b']);
+		expect(byId('latest')!.textContent).toContain('2 new messages');
+		// An older message goes away: nothing changes for the unread ones.
+		await rerender({ items: [...list.slice(0, -1), b, { ...c, id: 'server' }] });
+		await frames();
+		expect(unread()).toEqual([2, 'b']);
+		await rerender({ items: list.slice(0, -1) });
+		await frames();
+		expect(unread()).toEqual([0, undefined]);
+		expect(byId('latest')!.textContent).toContain('Scroll to the latest message');
+	});
+
 	it('forgets the first unread message in another conversation', async () => {
 		const { rerender, context } = await setup({ items: makeMessages(50), isOwn: undefined });
 		await scrollTo(500);
