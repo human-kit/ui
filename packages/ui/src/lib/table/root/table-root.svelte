@@ -16,7 +16,9 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { readable } from 'svelte/store';
+	import { getActiveElement, getFocusedDescendant } from '../../internal/element-focus.js';
 	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { createPendingWrite } from '../../internal/pending-write.svelte.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -104,12 +106,10 @@
 	let tableElement = $state<HTMLTableElement | undefined>(undefined);
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
-	let pendingControlledHiddenColumns = $state<string[] | null>(null);
-	let pendingControlledSelection = $state<Set<TableSelectionKey> | null>(null);
-	let pendingControlledColumnWidths = $state<Map<string, TableColumnWidth> | null>(null);
-	let pendingControlledSortDescriptor = $state<{
-		descriptor: TableSortDescriptor | undefined;
-	} | null>(null);
+	const writtenHiddenColumns = createPendingWrite<string[]>();
+	const writtenSelection = createPendingWrite<Set<TableSelectionKey>>();
+	const writtenColumnWidths = createPendingWrite<Map<string, TableColumnWidth>>();
+	const writtenSortDescriptor = createPendingWrite<TableSortDescriptor | undefined>();
 	let sortAnnouncement = $state('');
 	// Plain, not state, as `hasControlledColumnWidths` below: each effect that reads one of these
 	// also writes it, and state would run that effect again.
@@ -118,8 +118,12 @@
 	// Plain, not state: the effect that reads it also writes it, and state would run it again.
 	let hasControlledColumnWidths = false;
 
+	// An id of the page, the same on the server and on hydration, so the ids of each table stay its
+	// own.
+	const instanceId = $props.id();
 	const ctx = setTableContext(
 		createTableContext({
+			instanceId,
 			selectionMode: (() => selectionMode)(),
 			keyboardNavigation: (() => keyboardNavigation)(),
 			selectionBehavior: (() => selectionBehavior)(),
@@ -133,22 +137,22 @@
 			disabledKeys: (() => disabledKeys)(),
 			onRowAction: (() => onRowAction)(),
 			onHiddenColumnsChange: (columnIds) => {
-				pendingControlledHiddenColumns = [...columnIds];
+				writtenHiddenColumns.set([...columnIds]);
 				keptHiddenColumns.value = [...columnIds];
 				onHiddenColumnsChange?.([...columnIds]);
 			},
 			onSelectionChange: (keys) => {
-				pendingControlledSelection = new Set(keys);
+				writtenSelection.set(keys);
 				keptSelectedKeys.value = new Set(keys);
 				onSelectionChange?.(new Set(keys));
 			},
 			onSortChange: (descriptor) => {
-				pendingControlledSortDescriptor = { descriptor };
+				writtenSortDescriptor.set(descriptor);
 				keptSortDescriptor.value = descriptor;
 				onSortChange?.(descriptor);
 			},
 			onColumnWidthsChange: (widths) => {
-				pendingControlledColumnWidths = new Map(widths);
+				writtenColumnWidths.set(new Map(widths));
 				keptColumnWidths.value = new Map(widths);
 				// During an active resize drag, skip the external consumer callback
 				// to avoid firing it at ~60 fps. The final widths are reported via
@@ -424,14 +428,8 @@
 	$effect(() => {
 		if (keptHiddenColumns.value !== undefined) {
 			const nextHiddenColumns = parseHiddenColumns(keptHiddenColumns.value);
-			if (
-				pendingControlledHiddenColumns &&
-				hasSameHiddenColumns(pendingControlledHiddenColumns, nextHiddenColumns)
-			) {
-				pendingControlledHiddenColumns = null;
-				return;
-			}
-			pendingControlledHiddenColumns = null;
+			const written = writtenHiddenColumns.take();
+			if (written && hasSameHiddenColumns(written.value, nextHiddenColumns)) return;
 			ctx.setHiddenColumns(nextHiddenColumns);
 			return;
 		}
@@ -462,14 +460,8 @@
 	$effect(() => {
 		if (keptSelectedKeys.value !== undefined) {
 			const nextSelection = parseSelection(keptSelectedKeys.value);
-			if (
-				pendingControlledSelection &&
-				hasSameSelection(pendingControlledSelection, nextSelection)
-			) {
-				pendingControlledSelection = null;
-				return;
-			}
-			pendingControlledSelection = null;
+			const written = writtenSelection.take();
+			if (written && hasSameSelection(written.value, nextSelection)) return;
 			ctx.setSelection(nextSelection);
 		}
 	});
@@ -480,14 +472,8 @@
 		if (keptSortDescriptor.value !== undefined) hasControlledSortDescriptor = true;
 		else if (!hasControlledSortDescriptor) return;
 
-		if (
-			pendingControlledSortDescriptor &&
-			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, keptSortDescriptor.value)
-		) {
-			pendingControlledSortDescriptor = null;
-			return;
-		}
-		pendingControlledSortDescriptor = null;
+		const written = writtenSortDescriptor.take();
+		if (written && hasSameSortDescriptor(written.value, keptSortDescriptor.value)) return;
 		ctx.setSortDescriptor(keptSortDescriptor.value);
 	});
 
@@ -495,14 +481,8 @@
 		if (keptColumnWidths.value !== undefined) {
 			hasControlledColumnWidths = true;
 			const nextWidths = new Map(keptColumnWidths.value);
-			if (
-				pendingControlledColumnWidths &&
-				hasSameColumnWidths(pendingControlledColumnWidths, nextWidths)
-			) {
-				pendingControlledColumnWidths = null;
-				return;
-			}
-			pendingControlledColumnWidths = null;
+			const written = writtenColumnWidths.take();
+			if (written && hasSameColumnWidths(written.value, nextWidths)) return;
 			ctx.setColumnWidths(nextWidths);
 			return;
 		}
@@ -533,17 +513,19 @@
 	}
 
 	function syncFocusWithin() {
-		focusWithin =
-			!!tableElement && !!document.activeElement && tableElement.contains(document.activeElement);
+		ctx.settleFocus();
+		focusWithin = tableElement?.contains(getActiveElement(tableElement)) === true;
 		if (!focusWithin) {
 			setFocusVisible(false);
 			ctx.setFocusedCell(null);
+			ctx.setFocusedElement(null);
 		}
 	}
 
 	function handleFocusIn(event: FocusEvent) {
 		if (consumerPrevents(restProps.onfocusin, event)) return;
 		focusWithin = true;
+		ctx.setFocusedElement(event.target as HTMLElement);
 		setFocusVisible(shouldShowFocusVisible(event.target as HTMLElement | null));
 	}
 
@@ -551,13 +533,6 @@
 	// focus handler. One watch on the focused descendant therefore serves them all: a key press
 	// that follows a pointer press brings the ring back on the cell, the row and the checkbox
 	// at once.
-	function getFocusedDescendant() {
-		if (!tableElement) return null;
-		const active = tableElement.ownerDocument.activeElement;
-		if (!(active instanceof HTMLElement)) return null;
-		return tableElement.contains(active) ? active : null;
-	}
-
 	function setFocusVisible(visible: boolean) {
 		focusVisible = visible;
 		ctx.setFocusVisible(visible);
@@ -565,7 +540,7 @@
 
 	watchFocusVisible({
 		isFocused: () => focusWithin,
-		element: getFocusedDescendant,
+		element: () => getFocusedDescendant(tableElement),
 		set: setFocusVisible
 	});
 

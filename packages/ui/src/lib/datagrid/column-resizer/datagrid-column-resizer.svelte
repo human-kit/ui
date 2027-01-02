@@ -15,7 +15,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { isRtl, trackDirection } from '../../internal/rtl.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
@@ -40,11 +40,7 @@
 	let element = $state<HTMLDivElement | undefined>(undefined);
 	// The handle sits on the column's inline-end edge and is shifted half of
 	// its width outwards; the physical shift direction depends on the layout
-	// direction, resolved once the element mounts.
-	const handleRtl = $derived.by(() => {
-		trackDirection();
-		return element ? isRightToLeft() : false;
-	});
+	// direction, resolved once the table mounts.
 	// A column pinned to the inline end is held by that edge: it is the table's, or the next
 	// pinned column's, which paints over it — half the handle was covered and the drag found
 	// nothing there. Its free edge is the inline start, so the handle moves there and the drag
@@ -52,13 +48,12 @@
 	const atInlineStart = $derived(column.pin === 'right');
 	// Centred on the edge it sits on: half inside the column, half over its neighbour.
 	const handleTransform = $derived(
-		atInlineStart !== handleRtl ? 'translateX(-50%)' : 'translateX(50%)'
+		atInlineStart !== table.isRightToLeft ? 'translateX(-50%)' : 'translateX(50%)'
 	);
 
 	let isFocused = $state(false);
 	let isFocusVisible = $state(false);
 	let keyboardResizeActive = $state(false);
-	let keyboardResizeStartWidth = $state<number | null>(null);
 	let removeListeners: (() => void) | null = null;
 	let resizeAnnouncement = $state('');
 	let announceTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -91,9 +86,14 @@
 	});
 	const currentWidth = $derived.by(() => {
 		void table.widthEpoch;
-		// A fill column has no px width until the browser measures it. Before the element is
-		// there (on the server) its floor is the nearest true value, not the 0 of no header.
-		return table.getColumnWidth(column.id) ?? (element ? getHeaderWidth() : minWidth);
+		// A fill column has no px width of its own: the table shares out its width one time for all
+		// of them. To read each header cell laid out the page once for each column. Before the element
+		// is there (on the server) its floor is the nearest true value, not the 0 of no header.
+		return (
+			table.getColumnWidth(column.id) ??
+			table.getResolvedVisibleColumnWidths().get(column.id) ??
+			(element ? getHeaderWidth() : minWidth)
+		);
 	});
 	const maxWidth = $derived.by(() => {
 		void table.widthEpoch;
@@ -127,10 +127,10 @@
 		return isRtl(target);
 	}
 
-	function cleanupPointerListeners() {
+	function cleanupPointerListeners(restoreWidths = false) {
 		removeListeners?.();
 		removeListeners = null;
-		table.endColumnResize();
+		table.endColumnResize(restoreWidths);
 	}
 
 	function cleanupAnnouncementTimeout() {
@@ -156,20 +156,18 @@
 		element?.focus({ preventScroll: true });
 	}
 
-	function focusAdjacentHeaderCell(direction: 'left' | 'right') {
+	function focusNextHeaderCell() {
 		const headerCell = element?.closest('[role="columnheader"]') as HTMLElement | null;
 		const headerRow = headerCell?.closest('[role="row"]');
-		if (!headerCell || !headerRow) return false;
+		if (!headerCell || !headerRow) return;
 
 		const headerCells = Array.from(
-			headerRow.querySelectorAll<HTMLElement>('[role="columnheader"]')
+			headerRow.querySelectorAll<HTMLElement>('[role="columnheader"]:not([aria-hidden])')
 		);
 		const currentIndex = headerCells.indexOf(headerCell);
-		if (currentIndex < 0) return false;
+		if (currentIndex < 0) return;
 
-		const target = headerCells[currentIndex + (direction === 'left' ? -1 : 1)] ?? null;
-		target?.focus();
-		return document.activeElement === target;
+		headerCells[currentIndex + 1]?.focus();
 	}
 
 	function updateWidth(nextWidth: number) {
@@ -205,21 +203,15 @@
 	function startKeyboardResizeMode() {
 		if (keyboardResizeActive) return;
 		keyboardResizeActive = true;
-		keyboardResizeStartWidth = getResolvedWidth();
 		table.startColumnResize(column.id);
 	}
 
 	function stopKeyboardResizeMode(options?: { restoreWidth?: boolean; focusHeader?: boolean }) {
-		if (options?.restoreWidth && keyboardResizeStartWidth !== null) {
-			updateWidth(keyboardResizeStartWidth);
-		}
-
 		const wasActive = keyboardResizeActive;
 		keyboardResizeActive = false;
-		keyboardResizeStartWidth = null;
 
 		if (wasActive) {
-			table.endColumnResize();
+			table.endColumnResize(options?.restoreWidth);
 		}
 
 		if (options?.focusHeader) {
@@ -415,12 +407,9 @@
 				cancelAnimationFrame(animationFrameId);
 				animationFrameId = null;
 			}
-			// Treat system-initiated cancellation the same as Escape:
-			// restore the width the column had before the drag started.
-			if (didStartResize) {
-				updateWidth(startWidth);
-			}
-			cleanupPointerListeners();
+			// Treat system-initiated cancellation the same as Escape: the
+			// columns go back to the widths they had before the drag started.
+			cleanupPointerListeners(true);
 		}
 
 		const handleWindowKeyDown = (keyEvent: KeyboardEvent) => {
@@ -437,16 +426,19 @@
 			cancelPointerResize();
 		};
 
+		// The window of the handle: a table in an iframe gets its pointer events there.
+		const view = element?.ownerDocument.defaultView ?? window;
+
 		// With pointer capture active the browser routes all pointer events for
 		// this pointerId to the capturing element. Those events then bubble up
 		// to window, so we keep using window listeners — this also works in test
 		// environments that dispatch synthetic events directly on window.
-		window.addEventListener('pointermove', handlePointerMove);
-		window.addEventListener('pointerup', handlePointerUp);
-		window.addEventListener('pointercancel', handlePointerCancel);
-		window.addEventListener('keydown', handleWindowKeyDown, true);
-		window.addEventListener('contextmenu', handleContextMenu, true);
-		window.addEventListener('blur', handleWindowBlur);
+		view.addEventListener('pointermove', handlePointerMove);
+		view.addEventListener('pointerup', handlePointerUp);
+		view.addEventListener('pointercancel', handlePointerCancel);
+		view.addEventListener('keydown', handleWindowKeyDown, true);
+		view.addEventListener('contextmenu', handleContextMenu, true);
+		view.addEventListener('blur', handleWindowBlur);
 		removeListeners = () => {
 			if (animationFrameId !== null) {
 				cancelAnimationFrame(animationFrameId);
@@ -457,12 +449,12 @@
 			} catch {
 				/* already released */
 			}
-			window.removeEventListener('pointermove', handlePointerMove);
-			window.removeEventListener('pointerup', handlePointerUp);
-			window.removeEventListener('pointercancel', handlePointerCancel);
-			window.removeEventListener('keydown', handleWindowKeyDown, true);
-			window.removeEventListener('contextmenu', handleContextMenu, true);
-			window.removeEventListener('blur', handleWindowBlur);
+			view.removeEventListener('pointermove', handlePointerMove);
+			view.removeEventListener('pointerup', handlePointerUp);
+			view.removeEventListener('pointercancel', handlePointerCancel);
+			view.removeEventListener('keydown', handleWindowKeyDown, true);
+			view.removeEventListener('contextmenu', handleContextMenu, true);
+			view.removeEventListener('blur', handleWindowBlur);
 		};
 	}
 
@@ -525,7 +517,7 @@
 						? event.key === 'ArrowLeft'
 						: event.key === 'ArrowRight';
 					if (movesToNextHeader) {
-						focusAdjacentHeaderCell('right');
+						focusNextHeaderCell();
 					} else {
 						focusHeaderCell();
 					}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import {
 		setDataGridCellContext,
 		useDataGridColumnContext,
@@ -13,6 +13,7 @@
 	} from '../../primitives/input-modality.js';
 
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { getActiveElement, getFocusedDescendant } from '../../internal/element-focus.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
@@ -97,10 +98,10 @@
 	});
 	const headerTabIndex = $derived.by(() => {
 		if (isHidden || focusDelegate) return undefined;
-		// `untrack` keeps the pre-runes contract: the header roving tab stop is
-		// intentionally NOT focus-reactive (focusing a non-default header must
-		// not steal the grid's Tab stop) — see the sort-trigger tab-stop test.
-		return untrack(() => table.isCellTabStop(key)) ? 0 : -1;
+		// The focus does not move the tab stop of the header (focusing a non-default header must
+		// not steal the grid's Tab stop) — see the sort-trigger tab-stop test. It moves when the
+		// first column hides or comes back.
+		return table.isDefaultTabStop(key) ? 0 : -1;
 	});
 	// A pinned header cell stays put while the rest scroll under it. Its z-index (3)
 	// sits above the column resizers (z-index 2) so their handles slide underneath
@@ -115,7 +116,7 @@
 		const resizer = target?.querySelector<HTMLElement>('[data-datagrid-column-resizer="true"]');
 		if (!resizer) return false;
 		resizer.focus();
-		return document.activeElement === resizer;
+		return getActiveElement(resizer) === resizer;
 	}
 
 	function getSiblingHeaderCell(direction: 'left' | 'right') {
@@ -123,7 +124,7 @@
 		if (!headerRow || !element) return null;
 
 		const headerCells = Array.from(
-			headerRow.querySelectorAll<HTMLElement>('[role="columnheader"]')
+			headerRow.querySelectorAll<HTMLElement>('[role="columnheader"]:not([aria-hidden])')
 		);
 		const currentIndex = headerCells.indexOf(element);
 		if (currentIndex < 0) return null;
@@ -160,6 +161,8 @@
 			isFocusVisibleWithin = false;
 			return;
 		}
+		// The arrow keys that the control does not use go on from this cell.
+		table.setFocusedCell(key);
 		isFocusWithin = true;
 		isFocusVisibleWithin = shouldShowFocusVisible(event.target as HTMLElement | null);
 	}
@@ -170,13 +173,6 @@
 		if (nextFocused instanceof Node && element?.contains(nextFocused)) return;
 		isFocusWithin = false;
 		isFocusVisibleWithin = false;
-	}
-
-	function getFocusedDescendant() {
-		if (!element) return null;
-		const active = element.ownerDocument.activeElement;
-		if (!(active instanceof HTMLElement) || active === element) return null;
-		return element.contains(active) ? active : null;
 	}
 
 	watchFocusVisible({
@@ -190,7 +186,7 @@
 
 	watchFocusVisible({
 		isFocused: () => isFocusWithin,
-		element: getFocusedDescendant,
+		element: () => getFocusedDescendant(element),
 		set: (visible) => (isFocusVisibleWithin = visible)
 	});
 
@@ -199,6 +195,8 @@
 		// A drag-resize that just ended emits a residual click on the header;
 		// consume the one-shot suppression flag BEFORE focusing the cell.
 		if (table.consumeHeaderClickSuppression()) return;
+		// A control of the consumer that took the focus with the press keeps it.
+		if (getFocusedDescendant(element)?.contains(event.target as Node)) return;
 		table.focusCellByKey(key);
 	}
 
@@ -210,8 +208,21 @@
 		table.setFocusVisible(false);
 	}
 
+	/** A key for a control of the consumer in the cell: a field, or a control that used the key. */
+	function isForControl(event: KeyboardEvent) {
+		const target = event.target as Element;
+		if (target === element) return false;
+		return (
+			event.defaultPrevented ||
+			target.matches(
+				'input:not([type="checkbox"], [type="button"]), textarea, select, [contenteditable]'
+			)
+		);
+	}
+
 	function handleKeyDown(event: KeyboardEvent) {
 		if (consumerPrevents(restProps.onkeydown, event)) return;
+		if (isForControl(event)) return;
 		trackInteractionModality(event, element ?? null);
 
 		if ((event.ctrlKey || event.metaKey) && event.key === 'Home') {

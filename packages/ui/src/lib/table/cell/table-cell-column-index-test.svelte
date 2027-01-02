@@ -26,6 +26,12 @@
 			<td colspan="2" aria-hidden="true"></td>
 			<Table.Cell columnIndex={3} data-testid="last">last</Table.Cell>
 		</Table.Row>
+		<Table.Row id="interactive-row" data-row="interactive">
+			<Table.Cell columnIndex={0}>first</Table.Cell>
+			<Table.InteractiveCell columnIndex={3} data-testid="last-interactive">
+				<button type="button">Open</button>
+			</Table.InteractiveCell>
+		</Table.Row>
 		<Table.Row id="plain-row" data-row="plain">
 			<Table.Cell>a</Table.Cell>
 			<Table.Cell>b</Table.Cell>

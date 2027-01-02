@@ -28,6 +28,8 @@
 
 	type CheckboxTestProps = {
 		rows?: DemoRow[];
+		/** Gives each row its email as its text. */
+		namesRows?: boolean;
 		selectionMode?: TableSelectionMode;
 		keyboardNavigation?: TableKeyboardNavigation;
 		selectionBehavior?: TableSelectionBehavior;
@@ -42,6 +44,7 @@
 
 	let {
 		rows = defaultRows,
+		namesRows = false,
 		selectionMode = 'multiple',
 		keyboardNavigation = 'grid',
 		selectionBehavior = 'toggle',
@@ -104,6 +107,7 @@
 				{#snippet children(row)}
 					<Table.Row
 						id={row.id}
+						textValue={namesRows ? row.email : undefined}
 						disabled={disabledKeys ? Array.from(disabledKeys).includes(row.id) : false}
 					>
 						<Table.Cell data-testid={`selection-cell-${row.id}`}>
@@ -135,6 +139,7 @@
 				{#each rows as row (row.id)}
 					<Table.Row
 						id={row.id}
+						textValue={namesRows ? row.email : undefined}
 						disabled={disabledKeys ? Array.from(disabledKeys).includes(row.id) : false}
 					>
 						<Table.Cell data-testid={`selection-cell-${row.id}`}>

@@ -4,6 +4,7 @@
 >
 	import { browser } from '../../internal/environment.js';
 	import { flushSync, tick, type Snippet } from 'svelte';
+	import { getScrollers, readRowViewport, watchRowViewport } from '../../internal/row-viewport.js';
 	import { setDataGridSectionContext, useDataGridContext } from '../root/context.svelte.js';
 	import type { DataGridBodyProps } from '../types.js';
 
@@ -18,6 +19,7 @@
 	}: DataGridBodyProps<T> = $props();
 	const table = useDataGridContext();
 	let bodyElement = $state<HTMLDivElement | undefined>(undefined);
+	/** The top of the viewport, from the top of the rows. */
 	let scrollTop = $state(0);
 	let viewportHeight = $state(0);
 
@@ -27,9 +29,6 @@
 
 	$effect(() => {
 		table.setLogicalBodyRows(items?.map((item) => item.id));
-		return () => {
-			table.setLogicalBodyRows(undefined);
-		};
 	});
 
 	$effect(() => {
@@ -38,9 +37,13 @@
 				? items.filter((item) => isSectionItem(item)).map((item) => item.id)
 				: undefined
 		);
-		return () => {
-			table.setSectionRowKeys(undefined);
-		};
+	});
+
+	// Apart from the two effects above: a change of a cell gives new items with the same keys, and
+	// to forget the keys first made the table work out all its rows again.
+	$effect(() => () => {
+		table.setLogicalBodyRows(undefined);
+		table.setSectionRowKeys(undefined);
 	});
 
 	const itemList = $derived(items ?? []);
@@ -139,7 +142,10 @@
 			: Math.min(rowCount - 1, Math.floor(viewportTop / rowHeight));
 		const endIndex = offsets
 			? findItemIndexAt(offsets, viewportTop + effectiveViewportHeight)
-			: Math.min(rowCount - 1, startIndex + visibleCount - 1);
+			: Math.min(
+					rowCount - 1,
+					Math.max(startIndex, Math.ceil((viewportTop + effectiveViewportHeight) / rowHeight) - 1)
+				);
 
 		// Snap the window edges to a block boundary so scrolling *within* a block
 		// leaves the rendered set identical.
@@ -198,6 +204,16 @@
 		lastVisibleRange = { from, to };
 		return lastVisibleRange;
 	});
+	// The row with the focus, when it is out of the window: it stays in the page. Without it, a wheel
+	// scroll took away the focus, or a field that the user edits in a cell. `-1`: there is no such row.
+	const keptIndex = $derived.by(() => {
+		const id = table.focusedBodyRowId;
+		if (!virtualizerEnabled || id === undefined) return -1;
+		let index = table.getLogicalBodyRowIndex(id);
+		// The table gets new items a moment after the body.
+		if (itemList[index]?.id !== id) index = itemList.findIndex((item) => item.id === id);
+		return index < visibleRange.from || index > visibleRange.to ? index : -1;
+	});
 	/** The height of all the items: rows are placed inside it, not stacked. */
 	const totalHeight = $derived.by(() => {
 		if (!virtualizer || !virtualizerEnabled) return 0;
@@ -205,7 +221,11 @@
 	});
 	const renderedItems = $derived.by(() => {
 		if (!virtualizerEnabled) return itemList;
-		return itemList.slice(visibleRange.from, visibleRange.to + 1);
+		const rendered = itemList.slice(visibleRange.from, visibleRange.to + 1);
+		if (keptIndex >= 0) {
+			rendered.splice(keptIndex < visibleRange.from ? 0 : rendered.length, 0, itemList[keptIndex]);
+		}
+		return rendered;
 	});
 
 	// With `virtualizer.recycle`, each rendered item is drawn by a numbered row slot. An item that
@@ -242,9 +262,10 @@
 		// Built whole on every change and only read, like `slotOf` above.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const tops = new Map<string | number, number>();
-		for (let index = visibleRange.from; index <= visibleRange.to; index += 1) {
+		const place = (index: number) =>
 			tops.set(itemList[index].id, rowOffsets ? rowOffsets[index] : index * virtualizer.rowHeight);
-		}
+		for (let index = visibleRange.from; index <= visibleRange.to; index += 1) place(index);
+		if (keptIndex >= 0) place(keptIndex);
 		return tops;
 	});
 	setDataGridSectionContext({
@@ -259,34 +280,19 @@
 		return table.getLogicalBodyRowCount() === 0;
 	});
 
-	function findScrollContainer(node: HTMLElement) {
-		const tableElement = node.closest('[role="grid"]');
-		let current = tableElement?.parentElement ?? node.parentElement;
+	let scrollers: HTMLElement[] = [];
 
-		while (current) {
-			const style = window.getComputedStyle(current);
-			if (
-				/(auto|scroll|overlay)/.test(style.overflowY) ||
-				/(auto|scroll|overlay)/.test(style.overflow)
-			) {
-				return current;
-			}
-			current = current.parentElement;
-		}
-
-		return null;
+	function setMetrics() {
+		const view = readRowViewport(bodyElement!, scrollers);
+		viewportHeight = view.height;
+		scrollTop = view.top;
+		return view;
 	}
 
 	$effect(() => {
-		if (!bodyElement || !virtualizerEnabled || typeof window === 'undefined') return;
+		if (!bodyElement || !virtualizerEnabled) return;
 
-		const scrollContainer = findScrollContainer(bodyElement);
-		if (!scrollContainer) return;
-
-		const setMetrics = () => {
-			viewportHeight = scrollContainer.clientHeight;
-			scrollTop = scrollContainer.scrollTop;
-		};
+		scrollers = getScrollers(bodyElement);
 
 		// Scrolls and resizes flush at once so the window of rows moves in the same frame.
 		// Not `flushSync(setMetrics)`: before Svelte 5.33.19, a `flushSync` whose function changes
@@ -301,28 +307,21 @@
 		// the effects after it in the same pass run without one (`schedule` of null).
 		setMetrics();
 
-		const resizeObserver =
-			typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateMetrics) : null;
-
-		scrollContainer.addEventListener('scroll', updateMetrics, { passive: true });
-		resizeObserver?.observe(scrollContainer);
-
-		return () => {
-			scrollContainer.removeEventListener('scroll', updateMetrics);
-			resizeObserver?.disconnect();
-		};
+		return watchRowViewport(scrollers, updateMetrics);
 	});
-	/** The height of a header that stays on top of the scroller while the rows pass under it. */
-	function stickyHeaderHeight(container: HTMLElement) {
+	/** The height that a header takes at the top of the scroller, when the rows pass under it. */
+	function getHeaderHeight() {
 		const head = bodyElement
 			?.closest('[role="grid"]')
 			?.querySelector<HTMLElement>('[data-datagrid-header]');
-		if (!head || !container.contains(head)) return 0;
-		const cell = head.querySelector('[role="columnheader"]');
-		const sticky = [head, cell].some(
-			(element) => element && getComputedStyle(element).position === 'sticky'
-		);
-		return sticky ? head.getBoundingClientRect().height : 0;
+		if (!head) return 0;
+		for (const element of [head, head.querySelector('[role="columnheader"]')]) {
+			const style = element && getComputedStyle(element);
+			if (style?.position === 'sticky') {
+				return head.getBoundingClientRect().height + (Number.parseFloat(style.top) || 0);
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -333,42 +332,29 @@
 		if (!virtualizer || !virtualizerEnabled || !bodyElement) return;
 		const index = itemList.findIndex((item) => item.id === id);
 		if (index < 0) return;
-		const container = findScrollContainer(bodyElement);
-		if (!container) return;
 
 		const offsets = rowOffsets;
 		const rowTop = offsets ? offsets[index] : index * virtualizer.rowHeight;
 		const rowBottom = offsets ? offsets[index + 1] : rowTop + virtualizer.rowHeight;
-		// The body's top edge is the first item's, mounted or not.
-		const contentTop =
-			bodyElement.getBoundingClientRect().top -
-			container.getBoundingClientRect().top -
-			container.clientTop +
-			container.scrollTop;
-		const top = contentTop + rowTop;
-		const bottom = contentTop + rowBottom;
-		const header = stickyHeaderHeight(container);
-		const viewTop = container.scrollTop + header;
-		const viewBottom = container.scrollTop + container.clientHeight;
+		const view = readRowViewport(bodyElement, scrollers);
+		const header = getHeaderHeight();
 
-		let next: number | null = null;
-		if (top < viewTop) next = top - header;
-		else if (bottom > viewBottom) next = bottom - container.clientHeight;
-		if (next !== null) container.scrollTop = Math.max(0, next);
+		let distance = 0;
+		if (rowTop < view.top + header) distance = rowTop - header - view.top;
+		else if (rowBottom > view.top + view.height) distance = rowBottom - view.height - view.top;
+		// At once, also with a smooth `scroll-behavior`: the row must be there to take the focus.
+		if (distance) view.scroller.scrollBy({ top: distance, behavior: 'instant' });
 
 		// The scroll event comes a frame later; the window is moved now, so the row is there
 		// when the table looks for it.
-		scrollTop = container.scrollTop;
-		viewportHeight = container.clientHeight;
+		setMetrics();
 		await tick();
 	}
 
 	function getPageSize() {
-		if (!bodyElement || typeof window === 'undefined') return 10;
-		const container = findScrollContainer(bodyElement);
-		const height = container
-			? container.clientHeight - stickyHeaderHeight(container)
-			: window.innerHeight;
+		if (!bodyElement) return 10;
+		const view = readRowViewport(bodyElement, getScrollers(bodyElement));
+		const height = view.height - getHeaderHeight();
 		const rowHeight =
 			virtualizer?.rowHeight ??
 			bodyElement.querySelector<HTMLElement>('[role="row"]')?.offsetHeight ??
@@ -379,7 +365,11 @@
 	}
 
 	$effect(() => {
-		table.setBodyScroller({ scrollToRow, getPageSize });
+		if (bodyElement) return table.observeRowChildren(bodyElement, table.notifyBodyRowsMoved);
+	});
+
+	$effect(() => {
+		table.setBodyScroller({ scrollToRow, getPageSize, getHeaderHeight });
 		return () => table.setBodyScroller(null);
 	});
 </script>

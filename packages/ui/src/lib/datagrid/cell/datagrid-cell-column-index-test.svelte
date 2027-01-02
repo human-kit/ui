@@ -26,6 +26,12 @@
 			<div aria-hidden="true"></div>
 			<DataGrid.Cell columnIndex={3} data-testid="last">last</DataGrid.Cell>
 		</DataGrid.Row>
+		<DataGrid.Row id="interactive-row" data-row="interactive">
+			<DataGrid.Cell columnIndex={0}>first</DataGrid.Cell>
+			<DataGrid.InteractiveCell columnIndex={3} data-testid="last-interactive">
+				<button type="button">Open</button>
+			</DataGrid.InteractiveCell>
+		</DataGrid.Row>
 		<DataGrid.Row id="plain-row" data-row="plain">
 			<DataGrid.Cell>a</DataGrid.Cell>
 			<DataGrid.Cell>b</DataGrid.Cell>

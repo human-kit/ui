@@ -1,7 +1,8 @@
-import { flushSync, getContext, setContext } from 'svelte';
+import { flushSync, getContext, setContext, tick } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { getActiveElement } from '../../internal/element-focus.js';
 import { asCommand } from '../../internal/as-command.js';
-import { isRtl } from '../../internal/rtl.js';
+import { isRtl, trackDirection } from '../../internal/rtl.js';
 
 const TABLE_KEY = Symbol('table');
 const TABLE_SECTION_KEY = Symbol('table-section');
@@ -150,6 +151,9 @@ export type TableGridCoord = {
 
 export type TableRowFocusEdge = 'start' | 'end';
 
+/** What takes the focus in a body row: the cell of a visible column, or with no `col`, the row. */
+type TableFocusTarget = { edge?: TableRowFocusEdge; col?: number };
+
 type TableColumnMetadata = {
 	token: string;
 	id: string;
@@ -180,6 +184,8 @@ export type TableBodyScroller = {
 	scrollToRow: (id: TableSelectionKey) => Promise<void>;
 	/** How many rows one `PageUp` or `PageDown` moves: the rows the viewport shows. */
 	getPageSize: () => number;
+	/** The height of a header that stays on top of the rows, or 0. */
+	getHeaderHeight?: () => number;
 };
 
 type TableRowRegistration = {
@@ -192,6 +198,8 @@ type TableRowRegistration = {
 	 * focus navigation but never in selection or in `onRowAction`.
 	 */
 	isSection?: boolean;
+	/** Tells the row that one of its cells is the tab stop of the table, or no longer. */
+	setHoldsTabStop?: (holds: boolean) => void;
 	element?: HTMLTableRowElement;
 };
 
@@ -212,6 +220,8 @@ type TableCellRegistration = {
 };
 
 export type CreateTableContextOptions = {
+	/** An id of the page for this table. The ids that the table writes start with it. */
+	instanceId?: string;
 	selectionMode?: TableSelectionMode;
 	keyboardNavigation?: TableKeyboardNavigation;
 	selectionBehavior?: TableSelectionBehavior;
@@ -273,6 +283,8 @@ export type TableContext = {
 	focusVisible: boolean;
 	sortDescriptor: TableSortDescriptor | undefined;
 	resizingColumnId: string | null;
+	/** Whether the table is in a right-to-left context. It follows a `dir` that changes. */
+	isRightToLeft: boolean;
 	registerColumn: (column: TableColumnMetadata) => void;
 	unregisterColumn: (token: string) => void;
 	registerColumnResizer: (columnToken: string) => void;
@@ -306,17 +318,29 @@ export type TableContext = {
 	setHiddenColumns: (columnIds?: Iterable<string>) => void;
 	measureColumnContentWidth: (columnId: string) => number | undefined;
 	startColumnResize: (columnId: string) => void;
-	endColumnResize: () => void;
+	/** With `restore`, the widths go back to what they were before the resize. */
+	endColumnResize: (restore?: boolean) => void;
 	suppressHeaderClickOnce: () => void;
 	consumeHeaderClickSuppression: () => boolean;
 	hasResizableColumns: () => boolean;
 	registerRow: (row: TableRowRegistration) => void;
 	unregisterRow: (token: string) => void;
 	/**
-	 * Calls `callback` when the children of `element` (a row) change, and returns the function that
-	 * stops it. Every row shares one `MutationObserver`.
+	 * Calls `callback` when the children of `element` (the body or a row) change, and returns the
+	 * function that stops it. The table has one `MutationObserver` for all of them.
 	 */
 	observeRowChildren: (element: HTMLElement, callback: () => void) => () => void;
+	/** The rows of a body without `items` changed their order, which registers nothing. */
+	notifyBodyRowsMoved: () => void;
+	/** Notes the element that has the focus. `null` when the focus is not in the table. */
+	setFocusedElement: (element: HTMLElement | null) => void;
+	/**
+	 * The key of the body row with the focus, or with a control that has it. A virtualized body
+	 * keeps this row in the page.
+	 */
+	readonly focusedBodyRowId: TableSelectionKey | undefined;
+	/** Gives the focus back when the rows or the columns that just changed took it. */
+	settleFocus: () => void;
 	/**
 	 * Presses the body row that holds `target` as a double click does. `Table.Root` listens once
 	 * for `dblclick` and passes what it hit here, instead of every cell carrying a listener.
@@ -334,7 +358,10 @@ export type TableContext = {
 	getHeaderRowCount: () => number;
 	getBodyRowCount: () => number;
 	getLogicalBodyRowCount: () => number;
-	getRowAriaIndex: (token: string) => number | undefined;
+	/** `id` is the key of the row now: with `recycle`, the registration gets it a moment later. */
+	getRowAriaIndex: (token: string, id?: TableSelectionKey) => number | undefined;
+	/** The place of a key in the `items` of the body, or `-1`. */
+	getLogicalBodyRowIndex: (id: TableSelectionKey) => number;
 	isRowSelected: (id: TableSelectionKey | undefined) => boolean;
 	isRowFocused: (token: string) => boolean;
 	isRowFocusTarget: (token: string) => boolean;
@@ -349,6 +376,8 @@ export type TableContext = {
 	unregisterCell: (key: string) => void;
 	isCellFocused: (key: string) => boolean;
 	isCellTabStop: (key: string) => boolean;
+	/** Whether the cell is the tab stop of a table that does not have the focus. */
+	isDefaultTabStop: (key: string) => boolean;
 	isRowTabStop: (token: string) => boolean;
 	focusCellByKey: (key: string | null) => void;
 	focusRowByToken: (token: string, edge: TableRowFocusEdge) => void;
@@ -401,11 +430,19 @@ export type TableRowContext = {
 	section: TableSectionKind;
 	rowId?: TableSelectionKey;
 	isDisabled: boolean;
+	/** The text that names the row for assistive technology. */
+	textValue?: string;
 	rowState: {
 		readonly isSelected: boolean;
 		readonly isAriaDisabled: boolean;
 		readonly isSelectionDisabled: boolean;
 		readonly isActionable: boolean;
+		/**
+		 * A cell asks the table for its focus only in the row that holds it. When each cell asked, a
+		 * move of the focus ran again in all the cells of the table. In a row that does not say it,
+		 * the cells always ask.
+		 */
+		readonly holdsTabStop?: boolean;
 	};
 	/**
 	 * Counter bumped when the row's cell order changes (cells register /
@@ -449,15 +486,15 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	let disabledBehavior = $state(options.disabledBehavior ?? 'all');
 	let disallowEmptySelection = $state(options.disallowEmptySelection ?? false);
 	let onRowAction = $state(options.onRowAction);
-	let sortDescriptor = $state(options.initialSortDescriptor);
+	let sortDescriptor = $state.raw(options.initialSortDescriptor);
 	let focusedCellKey = $state<string | null>(null);
 	let focusedRowTarget = $state<{ rowToken: string; edge: TableRowFocusEdge } | null>(null);
 	let focusVisible = $state(false);
-	const initialSelectedKeys = new SvelteSet<TableSelectionKey>(options.initialSelectedKeys ?? []);
-	let selectedKeys = $state(initialSelectedKeys);
-	let selectionAnchorKey = $state<TableSelectionKey | null>(
-		initialSelectedKeys.values().next().value ?? null
+	let selectedKeys = $state.raw<ReadonlySet<TableSelectionKey>>(
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see above
+		new Set(options.initialSelectedKeys)
 	);
+	let selectionAnchorKey = $state<TableSelectionKey | null>(null);
 	const disabledKeys = new SvelteSet<TableSelectionKey>(options.disabledKeys ?? []);
 	const hiddenColumnIds = new SvelteSet<string>(options.initialHiddenColumns ?? []);
 	let resizingColumnId = $state<string | null>(null);
@@ -469,6 +506,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		baselineAvailableTableWidth: number;
 		baselineTotalWidth: number;
 	} | null = null;
+	let widthsBeforeResize: Iterable<readonly [string, TableColumnWidth]> = [];
 	let suppressNextHeaderClick = false;
 
 	const columns = new SvelteMap<string, TableColumnMetadata>();
@@ -478,11 +516,19 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	const columnsWithResizers = new SvelteSet<string>();
 	let resizerLayoutReady = false;
 	const columnWidths = new SvelteMap<string, TableColumnWidth>(options.initialColumnWidths ?? []);
-	const rows = new SvelteMap<string, TableRowRegistration>();
-	const headerRowOrder: string[] = [];
-	const headerRowOrderSet = new SvelteSet<string>();
-	const bodyRowOrder: string[] = [];
-	const bodyRowOrderSet = new SvelteSet<string>();
+	// Plain, not reactive: the epochs below say that a row or a cell came, changed or left. As
+	// reactive maps, each registration marked every part of the table that had read one, thus the
+	// time to mount a table grew with the square of its cells.
+	/* eslint-disable svelte/prefer-svelte-reactivity */
+	const rows = new Map<string, TableRowRegistration>();
+	const headerRowOrder = new Set<string>();
+	const bodyRowOrder = new Set<string>();
+	const cells = new Map<string, TableCellRegistration>();
+	// Cell keys grouped by row, so dropping a row does not have to scan every
+	// registered cell. Virtualized scrolling unmounts rows continuously, and a
+	// full scan there costs (rows unmounted x total cells) per frame.
+	const cellKeysByRowToken = new Map<string, Set<string>>();
+	/* eslint-enable svelte/prefer-svelte-reactivity */
 	let bodyRowsInitialized = false;
 	let selectableBodyRowCount = 0;
 	let logicalBodyRowIds: TableSelectionKey[] | null = null;
@@ -492,17 +538,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	// make them selectable again) and the keys `Table.Body` declares up front.
 	const registeredSectionRowKeys = new SvelteSet<TableSelectionKey>();
 	const declaredSectionRowKeys = new SvelteSet<TableSelectionKey>();
-	const cells = new SvelteMap<string, TableCellRegistration>();
-	const cellOrderSet = new SvelteSet<string>();
-	// Cell keys grouped by row, so dropping a row does not have to scan every
-	// registered cell. Virtualized scrolling unmounts rows continuously, and a
-	// full scan there costs (rows unmounted x total cells) per frame.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup index, not state: see the note above on the per-frame cost.
-	const cellKeysByRowToken = new Map<string, Set<string>>();
 	let orderedRowTokensCache: { header: string[] | null; body: string[] | null } = {
 		header: null,
 		body: null
 	};
+	/** The place of each row, the header rows first. */
+	let rowIndexCache: Map<string, number> | null = null;
 	let orderedColumnTokensCache: string[] | null = null;
 	let visibleOrderedColumnTokensCache: string[] | null = null;
 	let visibleColumnIndexByTokenCache: Map<string, number> | null = null;
@@ -516,7 +557,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		null;
 	let rowsWithCellsCache: Map<number, { col: number; key: string; element: HTMLElement }[]> | null =
 		null;
-	let defaultFocusKeyCache: string | undefined;
+	// The tab stop of a table that does not have the focus: a cell, or with row navigation and no
+	// header, a row. State, so that only the two parts that it goes from and to follow it.
+	let defaultFocusKey = $state<string | null>(null);
+	let defaultFocusRow = $state<string | null>(null);
 
 	// Counter-based epochs (deliberately NOT fine-grained): they broadcast that
 	// the plain, performance-critical caches above were invalidated. Layout and
@@ -534,11 +578,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	// those costs a stack capture (`get_stack` was 58% of mount in the profile).
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see the note above: reactive here cost 58% of mount time.
 	const instanceCounters = new Map<string, number>();
-	const selectionUnavailableDescriptionId = createInstanceToken('selection-unavailable');
-	setSelectedKeys(
-		new SvelteSet(initialSelectedKeys),
-		initialSelectedKeys.values().next().value ?? null
-	);
+	const selectionUnavailableDescriptionId = `${options.instanceId ?? createInstanceToken('root')}-selection-unavailable`;
+	setSelectedKeys(selectedKeys);
 
 	function createInstanceToken(prefix: string) {
 		const nextCount = (instanceCounters.get(prefix) ?? 0) + 1;
@@ -548,6 +589,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function invalidateLayoutCaches() {
 		orderedRowTokensCache = { header: null, body: null };
+		rowIndexCache = null;
 		orderedColumnTokensCache = null;
 		visibleOrderedColumnTokensCache = null;
 		visibleColumnIndexByTokenCache = null;
@@ -559,7 +601,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		hasMeasuredTableWidthCache = false;
 		navigableCellsCache = null;
 		rowsWithCellsCache = null;
-		defaultFocusKeyCache = undefined;
 	}
 
 	function invalidateBodyStructureCaches() {
@@ -567,12 +608,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			header: orderedRowTokensCache.header,
 			body: null
 		};
+		rowIndexCache = null;
 		navigableCellsCache = null;
 		rowsWithCellsCache = null;
-		const cachedCell = defaultFocusKeyCache ? cells.get(defaultFocusKeyCache) : undefined;
-		if (cachedCell?.section !== 'header') {
-			defaultFocusKeyCache = undefined;
-		}
 	}
 
 	let layoutNotifyScheduled = false;
@@ -586,22 +624,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		queueMicrotask(() => {
 			bodyStructureInvalidationScheduled = false;
 			invalidateBodyStructureCaches();
+			syncDefaultFocus();
 		});
-	}
-
-	function seedDefaultFocusKeyFromCell(cell: TableCellRegistration) {
-		if (focusedCellKey || focusedRowTarget || defaultFocusKeyCache !== undefined) {
-			return;
-		}
-
-		if (cell.section === 'header') {
-			defaultFocusKeyCache = cell.key;
-			return;
-		}
-
-		const row = rows.get(cell.rowToken);
-		if (!row || isRowDisabled(row.id, row.disabled)) return;
-		defaultFocusKeyCache = cell.key;
 	}
 
 	function syncResizerLayoutReady(nextReady: boolean) {
@@ -612,15 +636,19 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		notifyWidth();
 	}
 
+	function scheduleLayoutEpoch() {
+		if (layoutNotifyScheduled) return;
+		layoutNotifyScheduled = true;
+		queueMicrotask(() => {
+			layoutNotifyScheduled = false;
+			syncDefaultFocus();
+			layoutEpoch += 1;
+		});
+	}
+
 	function notifyLayout() {
 		invalidateLayoutCaches();
-		if (!layoutNotifyScheduled) {
-			layoutNotifyScheduled = true;
-			queueMicrotask(() => {
-				layoutNotifyScheduled = false;
-				layoutEpoch += 1;
-			});
-		}
+		scheduleLayoutEpoch();
 	}
 
 	/**
@@ -636,13 +664,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	 */
 	function notifyBodyLayout() {
 		invalidateBodyStructureCaches();
-		if (!layoutNotifyScheduled) {
-			layoutNotifyScheduled = true;
-			queueMicrotask(() => {
-				layoutNotifyScheduled = false;
-				layoutEpoch += 1;
-			});
-		}
+		scheduleLayoutEpoch();
 	}
 
 	function notifySelection() {
@@ -848,7 +870,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return measuredTableWidthCache;
 		}
 
-		const tableCell = Array.from(cells.values()).find((cell) => cell.element)?.element;
+		const tableCell = getCellElement();
 		const tableElement = tableCell?.closest('table');
 		const tableWidth = tableElement?.getBoundingClientRect().width;
 		const containerElement = tableElement?.parentElement;
@@ -999,18 +1021,21 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return key ? (cells.get(key) ?? null) : null;
 	}
 
-	function getResolvedBodyCellsForRow(rowToken: string) {
-		const rowCellKeys = cellKeysByRowToken.get(rowToken);
-		if (!rowCellKeys) return [];
-
+	function getRowCells(rowToken: string) {
 		const rowCells: ResolvedCellTarget[] = [];
-		for (const key of rowCellKeys) {
+		for (const key of cellKeysByRowToken.get(rowToken) ?? []) {
 			const cell = cells.get(key);
-			if (cell?.section === 'body') {
-				rowCells.push(cell);
-			}
+			if (cell) rowCells.push(cell);
 		}
 		return rowCells;
+	}
+
+	/** The element of any cell: it is the way to the element of the table. */
+	function getCellElement() {
+		for (const { element } of cells.values()) {
+			if (element) return element;
+		}
+		return undefined;
 	}
 
 	function registerColumn(column: TableColumnMetadata) {
@@ -1054,6 +1079,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		notifyLayout();
 	}
 
+	function getHeaderCells() {
+		return [...headerRowOrder].flatMap(getRowCells);
+	}
+
 	function getOrderedColumnTokens() {
 		if (orderedColumnTokensCache) return orderedColumnTokensCache;
 
@@ -1061,8 +1090,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		// O(columns × cells) scanning inside the comparator.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
 		const headerElementByToken = new Map<string, HTMLElement>();
-		for (const cell of cells.values()) {
-			if (cell.section === 'header' && cell.columnToken && cell.element) {
+		for (const cell of getHeaderCells()) {
+			if (cell.columnToken && cell.element) {
 				headerElementByToken.set(cell.columnToken, cell.element);
 			}
 		}
@@ -1110,7 +1139,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	function getVisibleColumnIndexByTokenMap() {
 		if (visibleColumnIndexByTokenCache) return visibleColumnIndexByTokenCache;
 
-		const visibleColumnIndexByToken = new SvelteMap(
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
+		const visibleColumnIndexByToken = new Map(
 			getVisibleOrderedColumnTokens().map((token, index) => [token, index])
 		);
 
@@ -1185,6 +1215,46 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return Number.isInteger(rounded) ? `${rounded}` : `${rounded}`;
 	}
 
+	type ColumnSpecTotals = {
+		widths: Map<string, number>;
+		fixedPxTotal: number;
+		percentTotal: number;
+		totalFr: number;
+		/** What the `fr` and `%` columns take together, once they are in px. */
+		actualRelativeTotal: number;
+	};
+	let columnSpecTotalsCache: ColumnSpecTotals | undefined;
+
+	// The sums that each `fr` column needs for its `calc()`, made one time for a set of widths: each
+	// column went through all the others for them.
+	function getColumnSpecTotals() {
+		const widths = getResolvedVisibleColumnWidths();
+		if (columnSpecTotalsCache?.widths === widths) return columnSpecTotalsCache;
+
+		const totals = { widths, fixedPxTotal: 0, percentTotal: 0, totalFr: 0, actualRelativeTotal: 0 };
+		for (const token of getVisibleOrderedColumnTokens()) {
+			const column = columns.get(token);
+			if (!column) continue;
+			const spec = parseColumnWidth(getEffectiveColumnWidthSpec(column.id));
+			if (!spec) continue;
+			if (spec.unit === 'px') {
+				totals.fixedPxTotal += clampColumnWidth(column.id, spec.value);
+				continue;
+			}
+			totals.actualRelativeTotal += widths.get(column.id) ?? 0;
+			if (spec.unit === '%') {
+				// The server holds a `%` column at its px width, so the `calc()` takes that off.
+				const serverWidth = IS_BROWSER ? undefined : widths.get(column.id);
+				if (serverWidth !== undefined) totals.fixedPxTotal += serverWidth;
+				else totals.percentTotal += spec.value;
+				continue;
+			}
+			totals.totalFr += spec.value;
+		}
+		columnSpecTotalsCache = totals;
+		return totals;
+	}
+
 	function getColumnWidthStyle(columnId: string) {
 		// On the server a px or `%` column already has its px width (see
 		// `getMeasuredTableWidth`). A bare `%` would resolve against a table whose width the
@@ -1215,30 +1285,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return resolvedPercent === undefined ? `${parsed.value}%` : `${resolvedPercent}px`;
 		}
 
-		let fixedPxTotal = 0;
-		let percentTotal = 0;
-		let totalFr = 0;
+		const { fixedPxTotal, percentTotal, totalFr, actualRelativeTotal } = getColumnSpecTotals();
 		const resolvedVisibleWidths = getResolvedVisibleColumnWidths();
 		const tableWidth = getMeasuredTableWidth();
-		for (const token of getVisibleOrderedColumnTokens()) {
-			const column = columns.get(token);
-			if (!column) continue;
-			const spec = parseColumnWidth(getEffectiveColumnWidthSpec(column.id));
-			if (!spec) continue;
-			if (spec.unit === 'px') {
-				fixedPxTotal += clampColumnWidth(column.id, spec.value);
-				continue;
-			}
-			if (spec.unit === '%') {
-				// The server holds a `%` column at its px width, so the `calc()` takes that off.
-				const serverWidth = IS_BROWSER ? undefined : resolvedVisibleWidths.get(column.id);
-				if (serverWidth !== undefined) fixedPxTotal += serverWidth;
-				else percentTotal += spec.value;
-				continue;
-			}
-			totalFr += spec.value;
-		}
-
 		if (totalFr <= 0) return undefined;
 		const frShare = parsed.value / totalFr;
 		const availableWidthTerms: string[] = ['100%'];
@@ -1255,14 +1304,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 				: `(${availableWidthTerms.join(' - ')})`;
 		if (IS_BROWSER && tableWidth !== undefined) {
 			const targetRelativeTotal = Math.max(tableWidth - fixedPxTotal, 0);
-			let actualRelativeTotal = 0;
-			for (const token of getVisibleOrderedColumnTokens()) {
-				const column = columns.get(token);
-				if (!column) continue;
-				const spec = parseColumnWidth(getEffectiveColumnWidthSpec(column.id));
-				if (!spec || spec.unit === 'px') continue;
-				actualRelativeTotal += resolvedVisibleWidths.get(column.id) ?? 0;
-			}
 			if (Math.abs(actualRelativeTotal - targetRelativeTotal) > 1) {
 				const constrainedWidth = resolvedVisibleWidths.get(columnId);
 				if (constrainedWidth !== undefined) {
@@ -1391,8 +1432,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	}
 
 	function getMeasuredHeaderWidth(columnToken: string) {
-		const headerCell = Array.from(cells.values()).find(
-			(cell) => cell.section === 'header' && cell.columnToken === columnToken && cell.element
+		const headerCell = getHeaderCells().find(
+			(cell) => cell.columnToken === columnToken && cell.element
 		);
 		const width = headerCell?.element?.getBoundingClientRect().width;
 		if (width === undefined || width <= 0 || !Number.isFinite(width)) {
@@ -1592,15 +1633,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 					: -1
 				: (targetCell.columnIndex ?? -1);
 
-		const siblingCandidates =
-			targetCell.section === 'header'
-				? Array.from(cells.values()).filter(
-						(candidate) =>
-							candidate.section === 'header' && candidate.rowToken === targetCell.rowToken
-					)
-				: getResolvedBodyCellsForRow(targetCell.rowToken);
-
-		const siblingCells = siblingCandidates
+		const siblingCells = getRowCells(targetCell.rowToken)
 			.filter((candidate) => {
 				if (candidate.key === targetCell.key) return false;
 				if (!candidate.element) return false;
@@ -1652,43 +1685,22 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return;
 		}
 
-		focusedCellKey = null;
-		focusedRowTarget = null;
+		setFocus(null);
 	}
 
+	/** A row that becomes disabled takes no focus: it goes to the next one that does. */
 	function reconcileFocusAfterDisabledStateChange() {
-		if (focusedCellKey) {
-			const focusedCell = resolveCellTargetByKey(focusedCellKey);
-			if (
-				focusedCell &&
-				focusedCell.section === 'body' &&
-				isRowDisabled(rows.get(focusedCell.rowToken)?.id, rows.get(focusedCell.rowToken)?.disabled)
-			) {
-				moveFocus('down');
-				const nextFocusedCell = resolveCellTargetByKey(focusedCellKey);
-				if (
-					nextFocusedCell?.section === 'body' &&
-					isRowDisabled(
-						rows.get(nextFocusedCell.rowToken)?.id,
-						rows.get(nextFocusedCell.rowToken)?.disabled
-					)
-				) {
-					moveFocus('up');
-				}
-			}
-		}
-
-		if (focusedRowTarget) {
-			const focusedRow = rows.get(focusedRowTarget.rowToken);
-			if (focusedRow && isRowDisabled(focusedRow.id, focusedRow.disabled)) {
-				const nextToken = getFocusableBodyRowToken('start');
-				if (nextToken) {
-					setFocusedRow(nextToken, focusedRowTarget.edge);
-				} else {
-					setFocusedRow(null);
-				}
-			}
-		}
+		const cell = resolveCellTargetByKey(focusedCellKey);
+		const token = focusedRowTarget?.rowToken ?? cell?.rowToken;
+		const row = token ? rows.get(token) : undefined;
+		if (!token || row?.section !== 'body' || !isRowDisabled(row.id, row.disabled)) return;
+		// A control of the consumer in the row keeps the focus that it has.
+		// The browser can already have taken the focus from a row that lost its `tabindex`.
+		const active = focusedElement ?? (row.element && getActiveElement(row.element));
+		if (![row.element, cell?.element, cell?.focusDelegate?.()].includes(active || undefined))
+			return;
+		const place = getRowAriaIndex(token, row.id);
+		if (place !== undefined) focusPlace(place - 1, getFocusTarget());
 	}
 
 	function setHiddenColumns(columnIds?: Iterable<string>) {
@@ -1716,15 +1728,15 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		notifyWidth();
 	}
 
-	function measureIntrinsicElementWidth(cell: HTMLElement) {
-		const target = cell;
-		const clone = target.cloneNode(true) as HTMLElement;
+	/** A copy of a cell that takes the width of its content, for a place out of the table. */
+	function cloneForMeasure(cell: HTMLElement) {
+		const clone = cell.cloneNode(true) as HTMLElement;
 		for (const separator of clone.querySelectorAll('[role="separator"]')) {
 			separator.remove();
 		}
 
 		// Copy the cell's computed font so the clone inherits correct text metrics
-		// (the clone is appended to document.body which may have different font styles)
+		// (the clone goes at the end of the page, which may have different font styles)
 		const cellFont = getComputedStyle(cell);
 		clone.style.font = cellFont.font;
 		clone.style.letterSpacing = cellFont.letterSpacing;
@@ -1740,11 +1752,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		clone.style.minWidth = '0';
 		clone.style.overflow = 'visible';
 		clone.style.whiteSpace = 'nowrap';
-		document.body.appendChild(clone);
-
-		const width = Math.ceil(clone.getBoundingClientRect().width);
-		clone.remove();
-		return width;
+		return clone;
 	}
 
 	function measureColumnContentWidth(columnId: string) {
@@ -1754,44 +1762,62 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		const columnIndex = getColumnIndexByToken(registration.token);
 		if (columnIndex < 0) return undefined;
 
-		const measuredWidths: number[] = [];
+		const elements: HTMLElement[] = [];
 		for (const cell of cells.values()) {
-			const matchesHeader =
-				cell.section === 'header' && cell.columnToken === registration.token && cell.element;
-			const matchesBody =
-				cell.section === 'body' && cell.columnIndex === columnIndex && cell.element;
-			if (!matchesHeader && !matchesBody) continue;
-
-			const element = cell.element;
-			if (!element) continue;
-
-			const computedStyle = getComputedStyle(element);
-			const paddingX =
-				parseFloat(computedStyle.paddingLeft || '0') +
-				parseFloat(computedStyle.paddingRight || '0');
-			const borderX =
-				parseFloat(computedStyle.borderLeftWidth || '0') +
-				parseFloat(computedStyle.borderRightWidth || '0');
-			const contentWidth = measureIntrinsicElementWidth(element);
-
-			if (contentWidth <= 0) continue;
-			measuredWidths.push(Math.ceil(contentWidth + paddingX + borderX));
+			const isInColumn =
+				cell.section === 'header'
+					? cell.columnToken === registration.token
+					: cell.columnIndex === columnIndex;
+			if (isInColumn && cell.element) elements.push(cell.element);
 		}
+		if (elements.length === 0) return undefined;
 
-		if (measuredWidths.length === 0) return undefined;
-		return clampColumnWidth(columnId, Math.max(...measuredWidths));
+		const edges = elements.map((element) => {
+			const style = getComputedStyle(element);
+			return [
+				style.paddingLeft,
+				style.paddingRight,
+				style.borderLeftWidth,
+				style.borderRightWidth
+			].reduce((total, edge) => total + parseFloat(edge || '0'), 0);
+		});
+		// All the copies go in the page before the first read. With a read after each of them, the
+		// browser laid out the page once for each row.
+		const clones = elements.map(cloneForMeasure);
+		const root = elements[0].getRootNode();
+		const host = root instanceof ShadowRoot ? root : elements[0].ownerDocument.body;
+		host.append(...clones);
+		const widths = clones.map((clone) => Math.ceil(clone.getBoundingClientRect().width));
+		for (const clone of clones) clone.remove();
+
+		const widest = widths.reduce(
+			(max, width, index) => (width > 0 ? Math.max(max, Math.ceil(width + edges[index])) : max),
+			0
+		);
+		return widest > 0 ? clampColumnWidth(columnId, widest) : undefined;
 	}
 
 	function startColumnResize(columnId: string) {
 		if (!isColumnResizable(columnId) || resizingColumnId === columnId) return;
 		resizeSession = null;
 		preparedResizeColumnId = null;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a copy, not state
+		widthsBeforeResize = new Map(columnWidths);
 		resizingColumnId = columnId;
 		options.onColumnResizeStart?.(columnId);
 	}
 
-	function endColumnResize() {
+	function endColumnResize(restore = false) {
 		if (!resizingColumnId) return;
+		if (restore) {
+			// All of them: a resize also freezes the `fr` and `%` columns at their width in px, and they
+			// did not follow the width of the table any more.
+			columnWidths.clear();
+			for (const [columnId, width] of widthsBeforeResize) columnWidths.set(columnId, width);
+			columnWidthsCache = null;
+			resizeSession = null;
+			options.onColumnWidthsChange?.(getColumnWidths());
+		}
 		let restoredFlexibleTail = false;
 		if (
 			resizeSession?.flexibleTailColumnId !== undefined &&
@@ -1817,6 +1843,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function suppressHeaderClickOnce() {
 		suppressNextHeaderClick = true;
+		// That click comes at once or not at all: the handle can take it, and then the flag took the
+		// next click of the user.
+		setTimeout(() => (suppressNextHeaderClick = false));
 	}
 
 	function consumeHeaderClickSuppression() {
@@ -1828,39 +1857,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	function registerRow(row: TableRowRegistration) {
 		const existing = rows.get(row.token);
 		const previousSelectableBodyRowCount = selectableBodyRowCount;
-		const targetOrder =
-			row.section === 'header' ? headerRowOrder : row.section === 'body' ? bodyRowOrder : null;
-		const targetOrderSet =
-			row.section === 'header'
-				? headerRowOrderSet
-				: row.section === 'body'
-					? bodyRowOrderSet
-					: null;
-		const alreadyOrdered = targetOrderSet ? targetOrderSet.has(row.token) : false;
-		const wasInHeader = headerRowOrderSet.has(row.token);
-		const wasInBody = bodyRowOrderSet.has(row.token);
-		if (
-			existing &&
-			sameRowRegistration(existing, row) &&
-			(targetOrder ? alreadyOrdered : !wasInHeader && !wasInBody)
-		) {
-			return;
-		}
-		if (wasInHeader) {
-			headerRowOrder.splice(headerRowOrder.indexOf(row.token), 1);
-			headerRowOrderSet.delete(row.token);
-		}
-		if (wasInBody) {
-			bodyRowOrder.splice(bodyRowOrder.indexOf(row.token), 1);
-			bodyRowOrderSet.delete(row.token);
-		}
+		if (existing && sameRowRegistration(existing, row)) return;
 		const previousSelectableBodyRow = isSelectableBodyRow(existing);
 		const sectionKeysChanged = syncRegisteredSectionRowKey(row);
 		rows.set(row.token, row);
-		if (targetOrder && targetOrderSet && !targetOrderSet.has(row.token)) {
-			targetOrder.push(row.token);
-			targetOrderSet.add(row.token);
-		}
+		if (row.section === 'header') headerRowOrder.add(row.token);
+		else if (row.section === 'body') bodyRowOrder.add(row.token);
 		const nextSelectableBodyRow = isSelectableBodyRow(row);
 		if (sectionKeysChanged) {
 			recomputeSelectableBodyRowCount();
@@ -1877,11 +1879,30 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		) {
 			notifySelection();
 		}
-		if (row.section === 'body' && logicalBodyRowIds !== null) {
-			scheduleBodyStructureCacheInvalidation();
-		} else {
+		if (row.section !== 'body') {
 			notifyLayout();
+			return;
 		}
+		if (
+			keyboardNavigation === 'row' &&
+			defaultFocusKey === null &&
+			defaultFocusRow === null &&
+			!isRowDisabled(row.id, row.disabled)
+		) {
+			defaultFocusRow = row.token;
+		}
+		if (logicalBodyRowIds !== null) {
+			scheduleBodyStructureCacheInvalidation();
+		} else if (!existing && !row.element && orderedRowTokensCache.body && rowIndexCache) {
+			// A new row goes last until its element tells its place. It asks for its index as it is
+			// made: to sort the rows again for each new one took the square of their number.
+			orderedRowTokensCache.body.push(row.token);
+			rowIndexCache.set(row.token, rowIndexCache.size);
+			scheduleLayoutEpoch();
+		} else {
+			notifyBodyLayout();
+		}
+		if (row.disabled && existing && !existing.disabled) reconcileFocusAfterDisabledStateChange();
 	}
 
 	function hasSameLogicalBodyRows(nextIds: TableSelectionKey[] | null) {
@@ -1949,33 +1970,128 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return declaredSectionRowKeys.has(id) || registeredSectionRowKeys.has(id);
 	}
 
-	let rowChildrenObserver: MutationObserver | undefined;
+	let childrenObserver: MutationObserver | undefined;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain bookkeeping, not state
-	const rowChildrenCallbacks = new Map<Node, () => void>();
+	const childrenCallbacks = new Map<Node, () => void>();
 
 	function observeRowChildren(element: HTMLElement, callback: () => void) {
-		rowChildrenObserver ??= new MutationObserver((records) => {
-			// A row that changed several times in one batch is told once.
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway set, not state
-			const told = new Set<Node>();
-			for (const record of records) {
-				if (told.has(record.target)) continue;
-				told.add(record.target);
-				rowChildrenCallbacks.get(record.target)?.();
-			}
-		});
-		rowChildrenCallbacks.set(element, callback);
-		rowChildrenObserver.observe(element, { childList: true });
+		childrenObserver ??= new MutationObserver(handleChildrenRecords);
+		childrenCallbacks.set(element, callback);
+		childrenObserver.observe(element, { childList: true });
 
 		return () => {
-			rowChildrenCallbacks.delete(element);
+			childrenCallbacks.delete(element);
 			// An observer cannot let go of one node, only of all: a gone row has no callback, so the
 			// records it still queues are dropped, and the observer ends with the last row.
-			if (rowChildrenCallbacks.size === 0) {
-				rowChildrenObserver?.disconnect();
-				rowChildrenObserver = undefined;
+			if (childrenCallbacks.size === 0) {
+				childrenObserver?.disconnect();
+				childrenObserver = undefined;
 			}
 		};
+	}
+
+	function handleChildrenRecords(records: MutationRecord[]) {
+		// A row that changed several times in one batch is told once.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway set, not state
+		for (const target of new Set(records.map((record) => record.target))) {
+			childrenCallbacks.get(target)?.();
+		}
+		keepFocus(records);
+	}
+
+	function notifyBodyRowsMoved() {
+		if (logicalBodyRowIds === null) notifyBodyLayout();
+	}
+
+	/** The element of the table with the focus, also just after it left the page. */
+	let focusedElement: HTMLElement | null = null;
+	/** The key of the body row that holds it. */
+	let focusedBodyRowId = $state.raw<TableSelectionKey>();
+
+	function setFocusedElement(element: HTMLElement | null) {
+		focusedElement = element;
+		let id: TableSelectionKey | undefined;
+		for (const row of element ? rows.values() : []) {
+			if (row.section === 'body' && row.element?.contains(element)) id = row.id;
+		}
+		focusedBodyRowId = id;
+	}
+
+	// A `focusout` comes before or after the observer, or not at all: it depends on the browser.
+	function settleFocus() {
+		handleChildrenRecords(childrenObserver?.takeRecords() ?? []);
+	}
+
+	/**
+	 * A row or a cell that changes its place leaves the page for a moment, and the browser then moves
+	 * the focus to the page. It gets the focus back. When it does not come back, the focus goes to
+	 * the row that took its place.
+	 */
+	function keepFocus(records: MutationRecord[]) {
+		const lost = focusedElement;
+		if (!lost) return;
+		const record = records.find(({ removedNodes }) =>
+			Array.from(removedNodes).some((node) => node.contains(lost))
+		);
+		if (!record) return;
+		// The application can already have put the focus in a different place.
+		const isFocusLost = () => {
+			const active = getActiveElement(record.target as Element);
+			return !active || active === active.ownerDocument.body;
+		};
+		if (!isFocusLost()) return;
+
+		if (lost.isConnected) {
+			lost.focus({ preventScroll: true });
+			return;
+		}
+
+		focusedElement = null;
+		const removedRow = lost.closest('tr');
+		// A virtualized body took the row away, and its item is still in the list.
+		const isScrolledAway =
+			focusedBodyRowId !== undefined && getLogicalBodyRowIndex(focusedBodyRowId) >= 0;
+		if (removedRow && isScrolledAway) return;
+		const row = removedRow ?? (record.target as Element);
+		const cell = lost.closest('[data-column-index]');
+		const focusNearest = () =>
+			focusPlace(
+				Number(row.getAttribute('aria-rowindex')) - 1,
+				lost === row ? { edge: 'start' } : { col: Number(cell?.getAttribute('data-column-index')) }
+			);
+		if (removedRow) focusNearest();
+		// The cells that stay in the row get their new column with the next update.
+		else void tick().then(() => isFocusLost() && focusNearest());
+	}
+
+	/** Focuses the row in a place of the table, or the nearest one that takes the focus. */
+	function focusPlace(index: number, target: TableFocusTarget) {
+		invalidateBodyStructureCaches();
+		const first = getHeaderRowCount();
+		if (index < first) {
+			focusCellByKey(getClosestCellKey(index, target.col ?? 0));
+			return;
+		}
+		if (keyboardNavigation === 'none') return;
+		if (keyboardNavigation === 'row') target = { edge: 'start' };
+
+		const places: unknown[] = logicalBodyRowIds ?? getOrderedRowTokens('body');
+		const canFocus = (place: unknown) => {
+			const token = logicalBodyRowIds ? findBodyRowTokenById(place as TableSelectionKey) : place;
+			const row = rows.get(token as string);
+			return row
+				? !isRowDisabled(row.id, row.disabled)
+				: !isRowDisabled(place as TableSelectionKey);
+		};
+		const next =
+			places.slice(index - first).find(canFocus) ??
+			places
+				.slice(0, index - first)
+				.reverse()
+				.find(canFocus);
+		if (next === undefined) focusCellByKey(defaultFocusKey);
+		else if (logicalBodyRowIds) void focusBodyRowById(next as TableSelectionKey, target);
+		else focusBodyRow(next as string, target);
 	}
 
 	function pressRowFromDoubleClick(target: Element) {
@@ -2011,7 +2127,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	}
 
 	function unregisterRow(token: string) {
-		defaultFocusKeyCache = undefined;
 		const row = rows.get(token);
 		const previousSelectableBodyRowCount = selectableBodyRowCount;
 		rows.delete(token);
@@ -2023,30 +2138,14 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (row?.isSection && row.id !== undefined && logicalBodyRowIds === null) {
 			registeredSectionRowKeys.delete(row.id);
 		}
-		if (focusedRowTarget?.rowToken === token) {
-			focusedRowTarget = null;
-		}
-		for (const order of [headerRowOrder, bodyRowOrder]) {
-			const index = order.indexOf(token);
-			if (index >= 0) {
-				order.splice(index, 1);
-			}
-		}
-		headerRowOrderSet.delete(token);
-		bodyRowOrderSet.delete(token);
-		const rowCellKeys = cellKeysByRowToken.get(token);
-		if (rowCellKeys) {
-			for (const key of rowCellKeys) {
-				cells.delete(key);
-				cellOrderSet.delete(key);
-			}
-			cellKeysByRowToken.delete(token);
-		}
+		if (focusedRowTarget?.rowToken === token) setFocus(focusedCellKey);
+		headerRowOrder.delete(token);
+		bodyRowOrder.delete(token);
+		for (const key of cellKeysByRowToken.get(token) ?? []) cells.delete(key);
+		cellKeysByRowToken.delete(token);
 		if (row && focusedCellKey) {
 			const focusedCell = resolveCellTargetByKey(focusedCellKey);
-			if (!focusedCell || focusedCell.rowToken === token) {
-				focusedCellKey = null;
-			}
+			if (!focusedCell || focusedCell.rowToken === token) setFocus(null, focusedRowTarget);
 		}
 		if (
 			(selectedKeys.size > 0 && logicalBodyRowIds === null && row?.section === 'body') ||
@@ -2055,10 +2154,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		) {
 			notifySelection();
 		}
-		if (row?.section === 'body' && logicalBodyRowIds !== null) {
+		if (row?.section !== 'body') {
+			notifyLayout();
+		} else if (logicalBodyRowIds !== null) {
 			scheduleBodyStructureCacheInvalidation();
 		} else {
-			notifyLayout();
+			notifyBodyLayout();
 		}
 	}
 
@@ -2101,59 +2202,58 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return logicalBodyRowIndexCache.get(id) ?? -1;
 	}
 
-	function getRowAriaIndex(token: string) {
-		const row = rows.get(token);
-		if (row?.section === 'header') {
-			const headerIndex = getOrderedRowTokens('header').indexOf(token);
-			return headerIndex >= 0 ? headerIndex + 1 : undefined;
+	function getRowAriaIndex(token: string, id = rows.get(token)?.id) {
+		if (logicalBodyRowIds !== null && bodyRowOrder.has(token)) {
+			const logicalIndex = id === undefined ? -1 : getLogicalBodyRowIndex(id);
+			return logicalIndex >= 0 ? getHeaderRowCount() + logicalIndex + 1 : undefined;
 		}
-		if (row?.section !== 'body') return undefined;
-		const headerRowCount = getHeaderRowCount();
-		if (logicalBodyRowIds !== null) {
-			if (row.id === undefined) return undefined;
-			const logicalIndex = getLogicalBodyRowIndex(row.id);
-			return logicalIndex >= 0 ? headerRowCount + logicalIndex + 1 : undefined;
-		}
-		const bodyIndex = getOrderedRowTokens('body').indexOf(token);
-		return bodyIndex >= 0 ? headerRowCount + bodyIndex + 1 : undefined;
+		const index = getGlobalRowIndex(token);
+		return index >= 0 ? index + 1 : undefined;
 	}
 
-	function compareRowsByDocumentOrder(leftToken: string, rightToken: string, fallback: string[]) {
-		const leftIndex = fallback.indexOf(leftToken);
-		const rightIndex = fallback.indexOf(rightToken);
+	/** `0` keeps the order of the registration. */
+	function compareRowsByDocumentOrder(leftToken: string, rightToken: string) {
 		const leftRow = rows.get(leftToken)?.element;
 		const rightRow = rows.get(rightToken)?.element;
-
-		if (!leftRow || !rightRow || leftRow === rightRow) {
-			return leftIndex - rightIndex;
-		}
+		if (!leftRow || !rightRow) return 0;
 
 		const position = leftRow.compareDocumentPosition(rightRow);
 		if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
 		if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-		return leftIndex - rightIndex;
+		return 0;
 	}
 
 	function getOrderedRowTokens(section: 'header' | 'body') {
 		const cached = orderedRowTokensCache[section];
 		if (cached) return cached;
-		const fallback = section === 'header' ? headerRowOrder : bodyRowOrder;
-		const sorted = [...fallback].sort((leftToken, rightToken) =>
-			compareRowsByDocumentOrder(leftToken, rightToken, fallback)
+		const sorted = [...(section === 'header' ? headerRowOrder : bodyRowOrder)].sort(
+			compareRowsByDocumentOrder
 		);
 		orderedRowTokensCache[section] = sorted;
 		return sorted;
 	}
 
+	/**
+	 * `isRowSelectionDisabled` for a pass over all the `items`. It reads the keys of the disabled
+	 * rows and of the sections one time, and not once for each item.
+	 */
+	function createSelectableCheck() {
+		const excluded = [disabledKeys, declaredSectionRowKeys, registeredSectionRowKeys].flatMap(
+			(keys) => [...keys]
+		);
+		if (excluded.length === 0) return () => true;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway lookup, not state
+		const lookup = new Set(excluded);
+		return (id: TableSelectionKey) => !lookup.has(id);
+	}
+
 	function getOrderedSelectableRowIds() {
-		if (logicalBodyRowIds) {
-			return logicalBodyRowIds.filter((id) => !isRowSelectionDisabled(id));
-		}
+		if (logicalBodyRowIds) return logicalBodyRowIds.filter(createSelectableCheck());
 
 		const rowIds: TableSelectionKey[] = [];
 		for (const token of getOrderedRowTokens('body')) {
 			const row = rows.get(token);
-			if (!row?.id) continue;
+			if (row?.id === undefined) continue;
 			if (isRowSelectionDisabled(row.id, row.disabled)) continue;
 			rowIds.push(row.id);
 		}
@@ -2215,24 +2315,13 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function getSelectionCheckboxState(): TableSelectionCheckboxState {
 		const orderedIds = getOrderedSelectableRowIds();
-		if (orderedIds.length === 0) {
-			return selectedKeys.size > 0 ? 'some' : 'none';
-		}
+		if (orderedIds.length === 0) return selectedKeys.size > 0 ? 'some' : 'none';
+		if (selectedKeys.size === 0) return 'none';
 
-		if (selectedKeys.size === 0) {
-			return 'none';
-		}
-
-		let selectedCount = 0;
-		for (const id of orderedIds) {
-			if (selectedKeys.has(id)) {
-				selectedCount += 1;
-			}
-		}
-
-		if (selectedCount === 0) return 'none';
-		if (selectedCount === orderedIds.length) return 'all';
-		return 'some';
+		// Up to the first two rows that differ: after them the answer is `some`.
+		const isFirstSelected = selectedKeys.has(orderedIds[0]);
+		if (orderedIds.some((id) => selectedKeys.has(id) !== isFirstSelected)) return 'some';
+		return isFirstSelected ? 'all' : 'none';
 	}
 
 	function hasSelectableRows() {
@@ -2240,7 +2329,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return selectionMode === 'multiple' || selectedKeys.size > 0;
 		}
 		if (logicalBodyRowIds) {
-			return getOrderedSelectableRowIds().length > 0 || selectedKeys.size > 0;
+			return selectedKeys.size > 0 || logicalBodyRowIds.some(createSelectableCheck());
 		}
 		return selectableBodyRowCount > 0 || selectedKeys.size > 0;
 	}
@@ -2261,8 +2350,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function registerCell(cell: TableCellRegistration) {
 		const existing = cells.get(cell.key);
-		const alreadyOrdered = cellOrderSet.has(cell.key);
-		if (existing && sameCellRegistration(existing, cell) && alreadyOrdered) {
+		if (existing && sameCellRegistration(existing, cell)) {
 			if (cell.section === 'header') {
 				notifyLayout();
 				notifyWidth();
@@ -2271,9 +2359,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		}
 		cells.set(cell.key, cell);
 		indexCellByRow(cell);
-		seedDefaultFocusKeyFromCell(cell);
-		if (!alreadyOrdered) {
-			cellOrderSet.add(cell.key);
+		if (defaultFocusKey === null && !isCellColumnHidden(cell)) {
+			const row = rows.get(cell.rowToken);
+			if (cell.section === 'header' || (row && !isRowDisabled(row.id, row.disabled))) {
+				defaultFocusKey = cell.key;
+				syncTabStopRow();
+			}
 		}
 		if (cell.section === 'header') {
 			notifyLayout();
@@ -2289,7 +2380,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			existing.add(cell.key);
 			return;
 		}
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a bucket inside the non-reactive index above.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a bucket inside a plain index
 		cellKeysByRowToken.set(cell.rowToken, new Set([cell.key]));
 	}
 
@@ -2304,14 +2395,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	}
 
 	function unregisterCell(key: string) {
-		defaultFocusKeyCache = undefined;
 		const cell = cells.get(key);
 		unindexCellByRow(cell);
 		cells.delete(key);
-		cellOrderSet.delete(key);
-		if (focusedCellKey === key) {
-			focusedCellKey = null;
-		}
+		if (focusedCellKey === key) setFocus(null, focusedRowTarget);
 		if (cell?.section === 'header') {
 			notifyLayout();
 			notifyWidth();
@@ -2324,66 +2411,74 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return focusedCellKey === key;
 	}
 
-	function getDefaultFocusKey() {
-		if (defaultFocusKeyCache !== undefined) {
-			return defaultFocusKeyCache;
-		}
-
-		for (const rowToken of getOrderedRowTokens('header')) {
-			const headerCells = Array.from(cells.values())
-				.filter((cell) => cell.section === 'header' && cell.rowToken === rowToken)
-				.sort((left, right) => getColumnIndex(left) - getColumnIndex(right));
-			const firstHeaderCell = headerCells[0]?.key;
-			if (firstHeaderCell) {
-				defaultFocusKeyCache = firstHeaderCell;
-				return firstHeaderCell;
-			}
-		}
-
-		for (const rowToken of getOrderedRowTokens('body')) {
+	function findDefaultFocusKey() {
+		for (const rowToken of [...getOrderedRowTokens('header'), ...getOrderedRowTokens('body')]) {
 			const row = rows.get(rowToken);
-			if (isRowDisabled(row?.id, row?.disabled)) continue;
-			const bodyCells = getResolvedBodyCellsForRow(rowToken)
-				.filter((cell) => Boolean(cell.element) && getColumnIndex(cell) >= 0)
+			const isHeader = row?.section === 'header';
+			if (!isHeader && isRowDisabled(row?.id, row?.disabled)) continue;
+			const [first] = getRowCells(rowToken)
+				.filter((cell) => (isHeader || cell.element) && getColumnIndex(cell) >= 0)
 				.sort((left, right) => getColumnIndex(left) - getColumnIndex(right));
-			const firstBodyCell = bodyCells[0]?.key;
-			if (firstBodyCell) {
-				defaultFocusKeyCache = firstBodyCell;
-				return firstBodyCell;
-			}
+			if (first) return first.key;
 		}
-
 		return null;
 	}
 
+	function syncDefaultFocus() {
+		defaultFocusKey = findDefaultFocusKey();
+		syncTabStopRow();
+		// Row navigation needs its own way into the body, but only when the header does not
+		// already provide the grid's single tab stop.
+		defaultFocusRow =
+			defaultFocusKey === null && keyboardNavigation === 'row'
+				? getFocusableBodyRowToken('start')
+				: null;
+	}
+
 	function isCellTabStop(key: string) {
-		if (focusedCellKey) {
-			return focusedCellKey === key;
-		}
-		if (focusedRowTarget) {
-			return false;
-		}
-		return getDefaultFocusKey() === key;
+		if (focusedCellKey) return focusedCellKey === key;
+		return focusedRowTarget === null && defaultFocusKey === key;
+	}
+
+	function setFocus(cellKey: string | null, rowTarget: typeof focusedRowTarget = null) {
+		focusedCellKey = cellKey;
+		focusedRowTarget = rowTarget;
+		syncTabStopRow();
+	}
+
+	/** The row with the cell that has the focus, or that is the tab stop of a table without it. */
+	let tabStopRow: string | undefined;
+
+	// Told to the two rows that change, and not asked by each of them: a signal that all the rows read
+	// marks all the cells of the table for each move of the focus.
+	function syncTabStopRow() {
+		const key = focusedCellKey ?? (focusedRowTarget ? null : defaultFocusKey);
+		const next = resolveCellTargetByKey(key)?.rowToken;
+		if (next === tabStopRow) return;
+		if (tabStopRow) rows.get(tabStopRow)?.setHoldsTabStop?.(false);
+		if (next) rows.get(next)?.setHoldsTabStop?.(true);
+		tabStopRow = next;
+	}
+
+	function isDefaultTabStop(key: string) {
+		return defaultFocusKey === key;
 	}
 
 	function isRowTabStop(token: string) {
 		if (focusedRowTarget) return focusedRowTarget.rowToken === token;
-		if (keyboardNavigation !== 'row') return false;
-		// Row navigation with nothing focused yet: the body needs its own entry
-		// point, but only when the header does not already provide the grid's
-		// single tab stop.
-		if (focusedCellKey || getDefaultFocusKey()) return false;
-		return getFocusableBodyRowToken('start') === token;
+		if (keyboardNavigation !== 'row' || focusedCellKey) return false;
+		return defaultFocusRow === token;
 	}
 
 	function getGlobalRowIndex(rowToken: string) {
-		const orderedHeaderRows = getOrderedRowTokens('header');
-		const orderedBodyRows = getOrderedRowTokens('body');
-		const headerIndex = orderedHeaderRows.indexOf(rowToken);
-		if (headerIndex >= 0) return headerIndex;
-		const bodyIndex = orderedBodyRows.indexOf(rowToken);
-		if (bodyIndex >= 0) return orderedHeaderRows.length + bodyIndex;
-		return -1;
+		if (!rowIndexCache) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
+			rowIndexCache = new Map();
+			for (const token of [...getOrderedRowTokens('header'), ...getOrderedRowTokens('body')]) {
+				rowIndexCache.set(token, rowIndexCache.size);
+			}
+		}
+		return rowIndexCache.get(rowToken) ?? -1;
 	}
 
 	function getColumnIndex(cell: TableCellRegistration) {
@@ -2469,11 +2564,40 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		) {
 			return;
 		}
-		focusedRowTarget = null;
-		focusedCellKey = key;
-		const focusTarget = cell.focusDelegate?.() ?? cell.element;
-		focusTarget.focus();
-		focusTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		setFocus(key);
+		const isPinned = getCellColumn(cell)?.pin !== undefined;
+		focusInView(
+			cell.focusDelegate?.() ?? cell.element,
+			cell.section === 'body',
+			isPinned ? undefined : getPinnedWidths()
+		);
+	}
+
+	/** The widths of the columns that stay at each side while the others scroll under them. */
+	function getPinnedWidths() {
+		const widths = { left: 0, right: 0 };
+		for (const token of getVisibleOrderedColumnTokens()) {
+			const column = columns.get(token);
+			if (!column?.pin) continue;
+			widths[column.pin] += getColumnWidth(column.id) ?? getMeasuredHeaderWidth(token) ?? 0;
+		}
+		return widths;
+	}
+
+	/** Focuses an element and scrolls it out from under the header and the pinned columns. */
+	function focusInView(
+		element: HTMLElement,
+		isInBody: boolean,
+		pinned?: ReturnType<typeof getPinnedWidths>
+	) {
+		const { style } = element;
+		const before = style.scrollMargin;
+		// The browser keeps this margin free for the scroll of `focus()` and for the one after it.
+		style.scrollMarginTop = `${(isInBody && bodyScroller?.getHeaderHeight?.()) || 0}px`;
+		style.scrollMarginInline = `${pinned?.left ?? 0}px ${pinned?.right ?? 0}px`;
+		element.focus();
+		element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		style.scrollMargin = before;
 	}
 
 	function focusRowByToken(token: string, edge: TableRowFocusEdge) {
@@ -2484,27 +2608,23 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		// cell spans the row, so every move that would land on the row lands on
 		// that cell instead, and the horizontal keys keep the focus there.
 		if (row.isSection && keyboardNavigation === 'grid') {
-			const [cell] = getResolvedBodyCellsForRow(token);
+			const [cell] = getRowCells(token);
 			if (cell) focusCellByKey(cell.key);
 			return;
 		}
-		focusedCellKey = null;
-		focusedRowTarget = { rowToken: token, edge };
-		row.element.focus();
-		row.element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		setFocus(null, { rowToken: token, edge });
+		focusInView(row.element, true);
 	}
 
 	function setFocusedCell(key: string | null) {
 		if (focusedCellKey === key && focusedRowTarget === null) return;
-		focusedCellKey = key;
-		focusedRowTarget = null;
+		setFocus(key);
 	}
 
 	function setFocusedRow(token: string | null, edge: TableRowFocusEdge = 'start') {
 		if (token === null) {
 			if (focusedCellKey === null && focusedRowTarget === null) return;
-			focusedCellKey = null;
-			focusedRowTarget = null;
+			setFocus(null);
 			return;
 		}
 
@@ -2516,8 +2636,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return;
 		}
 
-		focusedCellKey = null;
-		focusedRowTarget = { rowToken: token, edge };
+		setFocus(null, { rowToken: token, edge });
 	}
 
 	function setFocusVisible(visible: boolean) {
@@ -2560,7 +2679,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return null;
 	}
 
-	function hasSameSelection(left: Set<TableSelectionKey>, right: Set<TableSelectionKey>) {
+	function hasSameSelection(
+		left: ReadonlySet<TableSelectionKey>,
+		right: ReadonlySet<TableSelectionKey>
+	) {
 		if (left.size !== right.size) return false;
 		for (const key of left) {
 			if (!right.has(key)) return false;
@@ -2568,14 +2690,21 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return true;
 	}
 
-	function setSelectedKeys(next: Set<TableSelectionKey>, anchor?: TableSelectionKey | null) {
-		const previousSelectedKeys = new SvelteSet(selectedKeys);
+	// The selection is a new set for each change, thus plain sets do: the state is the set itself. A
+	// set of this function is its own from then on. A reactive set made a signal for each key that
+	// a comparison read, and with a list of 100,000 rows each click did that several times.
+	/* eslint-disable svelte/prefer-svelte-reactivity */
+	function setSelectedKeys(
+		next: ReadonlySet<TableSelectionKey>,
+		anchor?: TableSelectionKey | null
+	) {
+		const previousSelectedKeys = selectedKeys;
 		selectedKeys =
 			selectionMode === 'none'
-				? new SvelteSet()
+				? new Set()
 				: selectionMode === 'single' && next.size > 1
-					? new SvelteSet([next.values().next().value as TableSelectionKey])
-					: new SvelteSet(next);
+					? new Set([next.values().next().value as TableSelectionKey])
+					: next;
 
 		if (selectionMode !== 'none' && disallowEmptySelection && selectedKeys.size === 0) {
 			const fallbackKey =
@@ -2589,7 +2718,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 				fallbackKey !== null &&
 				!isRowSelectionDisabled(fallbackKey)
 			) {
-				selectedKeys = new SvelteSet([fallbackKey]);
+				selectedKeys = new Set([fallbackKey]);
 			}
 		}
 
@@ -2604,7 +2733,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function replaceSelectionWithRow(id: TableSelectionKey | undefined) {
 		if (id === undefined || isRowSelectionDisabled(id)) return;
-		const next = new SvelteSet([id]);
+		const next = new Set([id]);
 		if (hasSameSelection(selectedKeys, next)) {
 			setSelectedKeys(next, id);
 			notifySelection();
@@ -2614,8 +2743,11 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		emitSelectionChange();
 	}
 
-	function applySelectionChange(next: Set<TableSelectionKey>, anchor?: TableSelectionKey | null) {
-		const previousSelection = new SvelteSet(selectedKeys);
+	function applySelectionChange(
+		next: ReadonlySet<TableSelectionKey>,
+		anchor?: TableSelectionKey | null
+	) {
+		const previousSelection = selectedKeys;
 		const previousAnchor = selectionAnchorKey;
 		setSelectedKeys(next, anchor);
 		if (!hasSameSelection(previousSelection, selectedKeys)) {
@@ -2632,12 +2764,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (selectionMode === 'single') {
 			const wasSelected = selectedKeys.has(id);
 			applySelectionChange(
-				selectionBehavior !== 'replace' && wasSelected ? new SvelteSet() : new SvelteSet([id]),
+				selectionBehavior !== 'replace' && wasSelected ? new Set() : new Set([id]),
 				selectionBehavior !== 'replace' && wasSelected ? null : id
 			);
 			return;
 		}
-		const next = new SvelteSet(selectedKeys);
+		const next = new Set(selectedKeys);
 		if (next.has(id)) {
 			next.delete(id);
 		} else {
@@ -2662,7 +2794,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 		const anchor =
 			anchorOverride ??
-			(selectionAnchorKey && orderedIds.includes(selectionAnchorKey) ? selectionAnchorKey : null) ??
+			(selectionAnchorKey !== null && orderedIds.includes(selectionAnchorKey)
+				? selectionAnchorKey
+				: null) ??
 			getFocusedRowId() ??
 			id;
 		const anchorIndex = orderedIds.indexOf(anchor);
@@ -2673,8 +2807,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 		const start = Math.min(anchorIndex, targetIndex);
 		const end = Math.max(anchorIndex, targetIndex);
-		applySelectionChange(new SvelteSet(orderedIds.slice(start, end + 1)), anchor);
+		applySelectionChange(new Set(orderedIds.slice(start, end + 1)), anchor);
 	}
+
+	/* eslint-enable svelte/prefer-svelte-reactivity */
 
 	function performRowAction(id: TableSelectionKey | undefined) {
 		if (!onRowAction || id === undefined) return;
@@ -2785,10 +2921,18 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function isRtlLayout() {
 		if (!IS_BROWSER) return false;
-		const cellElement = Array.from(cells.values()).find((cell) => cell.element)?.element;
+		const cellElement = getCellElement();
 		const target = cellElement?.closest('table') ?? cellElement;
 		return isRtl(target);
 	}
+
+	// One answer for all the resize handles: each style that the browser computes while the columns
+	// mount costs a pass over the page.
+	const isRightToLeft = $derived.by(() => {
+		trackDirection();
+		void layoutEpoch;
+		return isRtlLayout();
+	});
 
 	function syncSelectionAfterFocusMove(
 		direction: 'up' | 'down' | 'left' | 'right',
@@ -2868,6 +3012,42 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return true;
 	}
 
+	/**
+	 * The next body row, when it is not in the page. The row with the focus stays in a virtualized
+	 * body that scrolled away from it, thus the next row in the page can be a far one.
+	 */
+	function getUnmountedNeighbour(direction: 'up' | 'down') {
+		const current = getFocusedRowId();
+		if (!logicalBodyRowIds || current === null) return undefined;
+		const step = direction === 'up' ? -1 : 1;
+		let index = getLogicalBodyRowIndex(current);
+		if (index < 0) return undefined;
+		do index += step;
+		while (index in logicalBodyRowIds && isRowDisabled(logicalBodyRowIds[index]));
+		const id = logicalBodyRowIds[index];
+		return id === undefined || findBodyRowTokenById(id) ? undefined : id;
+	}
+
+	/** What the focus is on in its row, to keep it in a different row. */
+	function getFocusTarget(): TableFocusTarget {
+		if (focusedRowTarget) return { edge: focusedRowTarget.edge };
+		if (keyboardNavigation === 'row') return { edge: 'start' };
+		const cell = resolveCellTargetByKey(focusedCellKey);
+		return { col: cell ? getColumnIndex(cell) : -1 };
+	}
+
+	/** Moves the focus to a body row that can be out of the page, in the same column. */
+	function focusFarRow(
+		id: TableSelectionKey,
+		direction: 'up' | 'down',
+		interaction: TableSelectionInteraction
+	) {
+		const previousId = getFocusedRowId();
+		void focusBodyRowById(id, getFocusTarget()).then((landed) => {
+			if (landed) syncSelectionAfterFocusMove(direction, interaction, previousId);
+		});
+	}
+
 	function moveFocus(
 		direction: 'up' | 'down' | 'left' | 'right',
 		interaction: TableSelectionInteraction = {}
@@ -2876,6 +3056,14 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		// cell is the previous one in DOM order, so invert before navigating.
 		if ((direction === 'left' || direction === 'right') && isRtlLayout()) {
 			direction = direction === 'left' ? 'right' : 'left';
+		}
+
+		if (direction === 'up' || direction === 'down') {
+			const neighbour = getUnmountedNeighbour(direction);
+			if (neighbour !== undefined) {
+				focusFarRow(neighbour, direction, interaction);
+				return;
+			}
 		}
 
 		if (keyboardNavigation === 'row' && moveRowFocus(direction, interaction)) return;
@@ -3010,7 +3198,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	 */
 	async function focusBodyRowById(
 		id: TableSelectionKey,
-		target: { edge?: TableRowFocusEdge; col?: number }
+		target: TableFocusTarget
 	): Promise<boolean> {
 		const request = ++bodyFocusRequest;
 		let token = findBodyRowTokenById(id);
@@ -3025,14 +3213,17 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			// The rows that just mounted are not in the structure caches yet.
 			invalidateBodyStructureCaches();
 		}
-		if (!token) return false;
+		return token !== null && focusBodyRow(token, target);
+	}
+
+	function focusBodyRow(token: string, target: TableFocusTarget) {
 		if (target.col === undefined) {
 			focusRowByToken(token, target.edge ?? 'start');
-		} else {
-			const rowIndex = getGlobalRowIndex(token);
-			if (rowIndex < 0) return false;
-			focusCellByKey(getClosestCellKey(rowIndex, target.col));
+			return true;
 		}
+		const rowIndex = getGlobalRowIndex(token);
+		if (rowIndex < 0) return false;
+		focusCellByKey(getClosestCellKey(rowIndex, target.col));
 		return true;
 	}
 
@@ -3060,7 +3251,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		const ids = getFocusableBodyRowIds();
 		if (ids.length === 0) return;
 		const currentId = getFocusedRowId();
-		const coord = getFocusedCoord();
 		const pageSize = Math.max(1, bodyScroller?.getPageSize() ?? 10);
 		const currentIndex = currentId === null ? -1 : ids.indexOf(currentId);
 		const nextIndex =
@@ -3073,14 +3263,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 						Math.max(0, currentIndex + (direction === 'down' ? pageSize : -pageSize))
 					);
 		if (nextIndex === currentIndex) return;
-		const target = focusedRowTarget
-			? { edge: focusedRowTarget.edge }
-			: keyboardNavigation === 'row'
-				? { edge: 'start' as const }
-				: { col: coord?.col ?? -1 };
-		void focusBodyRowById(ids[nextIndex], target).then((landed) => {
-			if (landed) syncSelectionAfterFocusMove(direction, interaction, currentId);
-		});
+		focusFarRow(ids[nextIndex], direction, interaction);
 	}
 
 	function moveToRowStart() {
@@ -3182,8 +3365,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		focusCellByKey(rowCells[rowCells.length - 1]?.key ?? null);
 	}
 
+	/* eslint-disable svelte/prefer-svelte-reactivity */
 	function emitSelectionChange() {
-		options.onSelectionChange?.(new SvelteSet(selectedKeys));
+		options.onSelectionChange?.(new Set(selectedKeys));
 		notifySelection();
 	}
 
@@ -3192,14 +3376,11 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 		if (selectionMode === 'single') {
 			const wasSelected = selectedKeys.has(id);
-			applySelectionChange(
-				wasSelected ? new SvelteSet() : new SvelteSet([id]),
-				wasSelected ? null : id
-			);
+			applySelectionChange(wasSelected ? new Set() : new Set([id]), wasSelected ? null : id);
 			return;
 		}
 
-		const next = new SvelteSet(selectedKeys);
+		const next = new Set(selectedKeys);
 		if (next.has(id)) {
 			next.delete(id);
 		} else {
@@ -3210,19 +3391,19 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function selectAllRows() {
 		if (selectionMode !== 'multiple') return;
-		const next = new SvelteSet<TableSelectionKey>(getOrderedSelectableRowIds());
+		const next = new Set<TableSelectionKey>(getOrderedSelectableRowIds());
 		applySelectionChange(next, next.values().next().value ?? null);
 	}
 
 	function deselectAllRows() {
 		if (selectedKeys.size === 0) return;
-		applySelectionChange(new SvelteSet(), null);
+		applySelectionChange(new Set(), null);
 	}
 
 	function setSelection(keys: Iterable<TableSelectionKey>) {
-		const previousSelection = new SvelteSet(selectedKeys);
+		const previousSelection = selectedKeys;
 		const previousAnchor = selectionAnchorKey;
-		const next = new SvelteSet(keys);
+		const next = new Set(keys);
 		const preservedAnchor =
 			selectionAnchorKey !== null && next.has(selectionAnchorKey) ? selectionAnchorKey : undefined;
 		setSelectedKeys(next, preservedAnchor);
@@ -3235,11 +3416,13 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		}
 	}
 
+	/* eslint-enable svelte/prefer-svelte-reactivity */
+
 	function setSelectionMode(mode: TableSelectionMode) {
-		const previousSelectedKeys = new SvelteSet(selectedKeys);
+		const previousSelectedKeys = selectedKeys;
 		const previousAnchor = selectionAnchorKey;
 		selectionMode = mode;
-		setSelectedKeys(new SvelteSet(selectedKeys), selectionAnchorKey);
+		setSelectedKeys(selectedKeys, selectionAnchorKey);
 		if (
 			!hasSameSelection(previousSelectedKeys, selectedKeys) ||
 			previousAnchor !== selectionAnchorKey
@@ -3253,6 +3436,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	function setKeyboardNavigation(navigation: TableKeyboardNavigation) {
 		if (keyboardNavigation === navigation) return;
 		keyboardNavigation = navigation;
+		scheduleBodyStructureCacheInvalidation();
 		if (navigation === 'grid') {
 			// Body cells re-register on their own: their registration effect
 			// reads this state, so it re-runs for every mounted cell.
@@ -3264,9 +3448,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 				unregisterCell(cell.key);
 			}
 		}
-		if (navigation === 'none') {
-			focusedRowTarget = null;
-		}
+		if (navigation === 'none') setFocus(focusedCellKey);
 	}
 
 	function setSelectionBehavior(behavior: TableSelectionBehavior) {
@@ -3284,8 +3466,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function setDisallowEmptySelection(disallow: boolean) {
 		disallowEmptySelection = disallow;
-		const previousSelection = new SvelteSet(selectedKeys);
-		setSelectedKeys(new SvelteSet(selectedKeys), selectionAnchorKey);
+		const previousSelection = selectedKeys;
+		setSelectedKeys(selectedKeys, selectionAnchorKey);
 		if (!hasSameSelection(previousSelection, selectedKeys)) {
 			emitSelectionChange();
 			return;
@@ -3294,13 +3476,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	}
 
 	function setDisabledKeys(keys?: Iterable<TableSelectionKey>) {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway comparison, not state
+		const next = new Set(keys);
+		if (hasSameSelection(disabledKeys, next)) return;
 		const previousSelectableBodyRowCount = selectableBodyRowCount;
 		disabledKeys.clear();
-		if (keys) {
-			for (const key of keys) {
-				disabledKeys.add(key);
-			}
-		}
+		for (const key of next) disabledKeys.add(key);
 		recomputeSelectableBodyRowCount();
 		invalidateLayoutCaches();
 		reconcileFocusAfterDisabledStateChange();
@@ -3403,6 +3584,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		get resizingColumnId() {
 			return resizingColumnId;
 		},
+		get isRightToLeft() {
+			return isRightToLeft;
+		},
 		registerColumn: asCommand(registerColumn),
 		unregisterColumn: asCommand(unregisterColumn),
 		registerColumnSortTrigger: asCommand(registerColumnSortTrigger),
@@ -3443,6 +3627,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		registerRow: asCommand(registerRow),
 		unregisterRow: asCommand(unregisterRow),
 		observeRowChildren,
+		notifyBodyRowsMoved: asCommand(notifyBodyRowsMoved),
+		setFocusedElement: asCommand(setFocusedElement),
+		get focusedBodyRowId() {
+			return focusedBodyRowId;
+		},
+		settleFocus: asCommand(settleFocus),
 		pressRowFromDoubleClick: asCommand(pressRowFromDoubleClick),
 		setLogicalBodyRows: asCommand(setLogicalBodyRows),
 		setSectionRowKeys: asCommand(setSectionRowKeys),
@@ -3452,6 +3642,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		getBodyRowCount,
 		getLogicalBodyRowCount,
 		getRowAriaIndex,
+		getLogicalBodyRowIndex,
 		isRowSelected,
 		isRowFocused,
 		isRowFocusTarget,
@@ -3466,6 +3657,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		unregisterCell: asCommand(unregisterCell),
 		isCellFocused,
 		isCellTabStop,
+		isDefaultTabStop,
 		isRowTabStop,
 		focusCellByKey: asCommand(focusCellByKey),
 		focusRowByToken: asCommand(focusRowByToken),

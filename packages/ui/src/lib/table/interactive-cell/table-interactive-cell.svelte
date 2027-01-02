@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import {
 		setTableCellContext,
 		useTableContext,
@@ -15,7 +15,12 @@
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
-	let { children, class: className = '', ...restProps }: TableInteractiveCellProps = $props();
+	let {
+		children,
+		class: className = '',
+		columnIndex,
+		...restProps
+	}: TableInteractiveCellProps = $props();
 
 	const table = useTableContext();
 	const row = useTableRowContext();
@@ -23,8 +28,11 @@
 
 	let element = $state<HTMLElement | undefined>(undefined);
 	let focusDelegate = $state<(() => HTMLElement | undefined) | undefined>(undefined);
-	row.registerCellToken(key, () => element);
+	// Not tracked: a `bind:this` that changes the index changes the tag of the cell with it, and for
+	// each such write Svelte goes through all the writes of the mount again.
+	row.registerCellToken(key, () => untrack(() => element));
 	const cellIndex = $derived.by(() => {
+		if (columnIndex !== undefined) return columnIndex;
 		void row.cellOrderEpoch;
 		return row.getCellIndex(key);
 	});
@@ -99,7 +107,9 @@
 	});
 	// Focus/selection/disabled state is fine-grained `$state` in the context —
 	// the reads below track it directly, no version counters needed.
-	const isFocused = $derived(isFocusTarget ? table.isCellFocused(key) : false);
+	const isFocused = $derived(
+		isFocusTarget && row.rowState.holdsTabStop !== false && table.isCellFocused(key)
+	);
 	const isFocusVisible = $derived(isFocusTarget ? isFocused && table.focusVisible : false);
 	const isRowSelected = $derived(row.section === 'body' ? row.rowState.isSelected : false);
 	const isRowDisabled = $derived(
@@ -125,8 +135,7 @@
 		if (isColumnHidden) return undefined;
 		if (!isCellFocusable) return undefined;
 		if (focusDelegate) return undefined;
-		if (table.focusedCellKey === null && table.getHeaderRowCount() > 0) return -1;
-		return table.isCellTabStop(key) ? 0 : -1;
+		return row.rowState.holdsTabStop !== false && table.isCellTabStop(key) ? 0 : -1;
 	});
 
 	function isCellTarget(event: Event) {

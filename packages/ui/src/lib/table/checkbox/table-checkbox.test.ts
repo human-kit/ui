@@ -241,4 +241,15 @@ describe('Table.Checkbox', () => {
 
 		expect(rowCheckbox.parentElement?.getAttribute('role')).not.toBe('presentation');
 	});
+
+	it('names the checkbox of a row with the text of the row', async () => {
+		const screen = await render(CheckboxTest, { namesRows: true });
+		const box = document.querySelector('[data-testid="row-checkbox-danilo"]')!;
+		expect(box.getAttribute('aria-label')).toBe('Select row danilo@example.com');
+		expect(document.querySelector('[textvalue]')).toBeNull();
+
+		// Without it, the id is the best name that there is.
+		await screen.rerender({ namesRows: false });
+		await expect.poll(() => box.getAttribute('aria-label')).toBe('Select row danilo');
+	});
 });
