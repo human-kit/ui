@@ -175,25 +175,22 @@ export class MessageListState implements MessageListContext {
 	/**
 	 * Follows a change of `items`. It writes no signal: `view` calls it from a derived.
 	 *
-	 * A token of an answer can come with a new array. Two keys tell that the messages are the same
-	 * ones, thus the cost of a token does not grow with the list.
+	 * A token of an answer can come with a new array. The keys at the ends and in the window tell
+	 * that the messages are the same ones, thus the cost of a token does not grow with the list.
 	 */
 	#sync(items: readonly unknown[]) {
 		const before = this.#keys.length;
 		const count = items.length;
 		const keyAt = (index: number) => this.keyOf(items[index]);
-		const matches = (shift: number) =>
-			count >= before + shift &&
-			keyAt(shift) === this.#keys[0] &&
-			keyAt(shift + before - 1) === this.#keys[before - 1];
 
 		let added = 0;
-		if (before && !(count && matches(0))) {
+		if (before) {
 			while (added < count && keyAt(added) !== this.#keys[0]) added++;
-			if (added === count || !matches(added)) {
-				this.#rebuild(items);
-				return;
-			}
+			const isSame = (index: number) =>
+				added + index < count && keyAt(added + index) === this.#keys[index];
+			let index = this.#from;
+			while (index <= this.#to && isSame(index)) index++;
+			if (index <= this.#to || !isSame(before - 1)) return this.#rebuild(items);
 		}
 
 		const estimate = this.#estimate();
@@ -246,12 +243,23 @@ export class MessageListState implements MessageListContext {
 		const added = last ? Math.min(keys.length - last, keys.length - before.length) : 0;
 		this.#appended = [];
 		for (let index = keys.length - added; index < keys.length; index++) this.#appended.push(index);
+		if (this.#anchor !== null) this.#anchor = this.#keyNow(before, this.#anchor) ?? null;
 		const index = keys.indexOf(top);
 		this.#top = Math.max(0, index);
 		// The row that held the view went away: there is nothing to hold.
 		if (index < 0) this.#topEdge = this.#edge(0);
 		this.#loading = false;
 		this.#to = this.#joint = -1;
+	}
+
+	/**
+	 * The key that a message of `before` has now. A new key in its place is its own: the message got
+	 * the id of the server. The search starts at the end, where such a message is.
+	 */
+	#keyNow(before: MessageKey[], key: MessageKey): MessageKey | undefined {
+		if (this.#keys.lastIndexOf(key) >= 0) return key;
+		const took = this.#keys[before.lastIndexOf(key)];
+		return before.includes(took) ? undefined : took;
 	}
 
 	// --- The window -----------------------------------------------------------
@@ -783,7 +791,13 @@ export class MessageListState implements MessageListContext {
 
 	scrollToMessage = (key: MessageKey, options: ScrollToMessageOptions = {}) => {
 		const { align = 'start', behavior, focus = false } = options;
-		const index = this.#keys.indexOf(key);
+		let index = this.#keys.indexOf(key);
+		const { items } = this.options;
+		if (index < 0 && items.length === this.#keys.length) {
+			// A message that is not in the page can get another key with no `#rebuild`.
+			this.#rebuild(items);
+			index = this.#keys.indexOf(key);
+		}
 		if (index < 0 || !this.viewport) return false;
 		const distance = this.#place(index, align);
 		const rendered = index >= this.#from && index <= this.#to;

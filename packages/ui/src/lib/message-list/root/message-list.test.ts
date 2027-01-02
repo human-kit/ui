@@ -321,6 +321,30 @@ describe('MessageList.Root', () => {
 		expect(context.unread).toBe(0);
 	});
 
+	it('goes to a message that got another id, in the window and out of it', async () => {
+		const list = makeMessages(50);
+		const { rerender, context } = await setup({ items: list });
+		const rename = (...indexes: number[]) =>
+			list.map((message, index) =>
+				indexes.includes(index) ? { ...message, id: `s${index}` } : message
+			);
+		// The question gets the id of the server while the answer after it grows.
+		await rerender({ items: rename(48), streaming: true });
+		await frames();
+		expect(context.scrollToMessage('m48')).toBe(false);
+		expect(context.scrollToMessage('s48', { align: 'end', behavior: 'instant' })).toBe(true);
+		await frames();
+		expect(bottomOf('s48')).toBeCloseTo(0, 0);
+
+		await rerender({ items: rename(48, 10), streaming: true });
+		await frames();
+		expect(context.scrollToMessage('s10', { behavior: 'instant' })).toBe(true);
+		await frames();
+		expect(topOf('s10')).toBeCloseTo(0, 0);
+		expect(context.firstVisibleKey).toBe('s10');
+		expect(context.scrollToMessage('none')).toBe(false);
+	});
+
 	it('shows another conversation at its end', async () => {
 		const { rerender } = await setup({ items: makeMessages(30) });
 		await scrollTo(500);
@@ -440,6 +464,25 @@ describe('MessageList messages of the user', () => {
 		await page.getByTestId('latest').click();
 		await expect.poll(() => Math.abs(Math.round(bottomOf('a')))).toBe(0);
 		expect(context.atBottom).toBe(true);
+	});
+
+	it('keeps the question at the top when it gets the id of the server', async () => {
+		const list = makeMessages(50);
+		const { rerender } = await setup({ items: list, anchor: 'start' });
+		const question = { id: 'q', from: 'user' as const, text: 'Question', height: 40 };
+		const answer = { id: 'a', from: 'agent' as const, text: 'word\nword', height: 0 };
+		await rerender({ items: [...list, question] });
+		await expect.poll(() => Math.abs(Math.round(topOf('q')))).toBe(0);
+		// Before the answer, with its first words, and while it grows.
+		await rerender({ items: [...list, { ...question, id: 's1' }] });
+		await frames();
+		expect(topOf('s1')).toBeCloseTo(0, 0);
+		await rerender({ items: [...list, { ...question, id: 's2' }, answer], streaming: true });
+		await frames();
+		expect(topOf('s2')).toBeCloseTo(0, 0);
+		await rerender({ items: [...list, { ...question, id: 's3' }, answer], streaming: true });
+		await frames();
+		expect(topOf('s3')).toBeCloseTo(0, 0);
 	});
 });
 
