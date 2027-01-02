@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { createFinger } from '../../test-utils/real-input.js';
 import CalendarRootTest from '../root/calendar-root-test.svelte';
 import { formatCalendarDate, getTodayUtcDate } from '../root/date-utils.js';
 
@@ -30,6 +31,12 @@ function getDayButton(date: string) {
 		element: () => element,
 		click: () => element.click()
 	};
+}
+
+async function tap(element: Element) {
+	const finger = createFinger();
+	await finger.down(element);
+	await finger.up();
 }
 
 describe('Calendar.BodyCell', () => {
@@ -208,5 +215,19 @@ describe('Calendar.BodyCell', () => {
 
 		await userEvent.keyboard('{F9}');
 		await expect.poll(() => cell.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	it.each([
+		['mouse', (day: Element) => userEvent.click(day)],
+		['finger', tap]
+	])('selects an outside day with a %s, and keeps the focus on it', async (_, press) => {
+		await render(CalendarRootTest, { defaultValue: '2026-02-10', showOutsideDays: true });
+		const day = () => document.querySelector('[role="button"][data-date="2026-03-03"]')!;
+		await press(day());
+		await expect.poll(() => document.querySelector('h2')?.textContent).toBe('March 2026');
+		expect(day().getAttribute('data-selected')).toBe('true');
+		await expect.poll(() => document.activeElement).toBe(day());
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe('2026-03-04');
 	});
 });

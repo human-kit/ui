@@ -128,16 +128,21 @@
 		if (document.activeElement !== buttonElement) {
 			buttonElement?.focus();
 		}
+		// The month of an outside day shows now, and its cell there takes the focus.
+		const isOutside = isOutsideMonth;
 		calendar.setFocusedValue(date);
 		if (!isSelectionDisabled) {
 			calendar.selectDate(date);
 		}
+		if (isOutside) calendar.requestFocus();
 	}
 
 	function handleFocus() {
 		if (isFocusDisabled) return;
 		hasDomFocus = true;
-		calendar.setFocusedValue(date);
+		// The start of a press gives the focus to an outside day. Its month must not show before the
+		// click: this cell would go away, and the click with it.
+		if (!isOutsideMonth) calendar.setFocusedValue(date);
 		calendar.setFocusVisible(shouldShowFocusVisible(buttonElement ?? null));
 	}
 
