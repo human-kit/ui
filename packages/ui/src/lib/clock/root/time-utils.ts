@@ -329,8 +329,9 @@ export function clampToStep(value: number, step: number, min: number, max: numbe
 	const clamped = clamp(value, min, max);
 	// Anchor the step grid at `min` so results stay aligned with the wheel
 	// options generated in wheel-options.ts (e.g. 1, 4, 7, 10 for step 3 in 12h).
-	const stepped = min + Math.round((clamped - min) / safeStep) * safeStep;
-	return clamp(stepped, min, max);
+	// The last option of the wheel is the last one: 55 minutes with a step of 15 are 45.
+	const last = Math.floor((max - min) / safeStep);
+	return min + Math.min(Math.round((clamped - min) / safeStep), last) * safeStep;
 }
 
 function wrapCircular(value: number, min: number, max: number): number {

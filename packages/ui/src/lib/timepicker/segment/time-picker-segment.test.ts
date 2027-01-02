@@ -214,6 +214,17 @@ describe('TimePicker.Segment', () => {
 		await expect.poll(value).toBe('14:30');
 	});
 
+	it.each([
+		['55', '14:45'],
+		['{End}', '14:45'],
+		['{End}{ArrowUp}', '14:00']
+	])('keeps the minute on a step of the wheel after %s', async (keys, expected) => {
+		await render(TimePickerTest, { minuteStep: 15, defaultValue: '14:30' });
+		getSegment('minute').element().focus();
+		await userEvent.keyboard(keys);
+		await expect.poll(() => getLatestTestIdText('time-picker-value')).toBe(expected);
+	});
+
 	it('clears dayPeriod on backspace and auto-sets AM when editing hour again', async () => {
 		await render(TimePicker12hTest);
 		const dayPeriodSegment = getSegment('dayPeriod');

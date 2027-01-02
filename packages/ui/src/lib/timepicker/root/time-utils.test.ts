@@ -260,8 +260,15 @@ describe('clampToStep', () => {
 	});
 
 	it('clamps to bounds', () => {
-		expect(clampToStep(60, 15, 0, 59)).toBe(59);
+		expect(clampToStep(60, 1, 0, 59)).toBe(59);
 		expect(clampToStep(-5, 15, 0, 59)).toBe(0);
+	});
+
+	it('stops at the last step, as the wheel does', () => {
+		expect(clampToStep(55, 15, 0, 59)).toBe(45);
+		expect(clampToStep(60, 15, 0, 59)).toBe(45);
+		expect(clampToStep(23, 5, 0, 23)).toBe(20);
+		expect(clampToStep(12, 3, 1, 12)).toBe(10);
 	});
 
 	it('handles non-finite values', () => {
