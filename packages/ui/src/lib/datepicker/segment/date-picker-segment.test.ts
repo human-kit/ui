@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DatePickerTest from '../root/date-picker-test.svelte';
 import DatePickerEmptyTest from '../root/date-picker-empty-test.svelte';
+import DatePickerLocaleTest from '../root/date-picker-locale-test.svelte';
 import DatePickerLocaleTypingTest from '../root/date-picker-locale-typing-test.svelte';
 import DatePickerBindableTest from '../root/date-picker-bindable-test.svelte';
 
@@ -668,5 +669,19 @@ describe('DatePicker.Segment', () => {
 			localYear.mockRestore();
 			vi.useRealTimers();
 		}
+	});
+
+	// The value is a date of the Gregorian calendar, in each locale.
+	it('names the Gregorian month in a locale that has another calendar', async () => {
+		await render(DatePickerLocaleTest, { locale: 'fa-IR', defaultValue: '2026-01-05' });
+		expect(getSegment('month').element().getAttribute('aria-valuetext')).toBe('1 - ژانویه');
+	});
+
+	it('has the three segments in a locale with a calendar that has no number for the year', async () => {
+		await render(DatePickerLocaleTest, { locale: 'zh-CN-u-ca-chinese' });
+		const types = [...document.querySelectorAll<HTMLElement>('[role="spinbutton"]')].map(
+			(segment) => segment.dataset.type
+		);
+		expect(types).toEqual(['year', 'month', 'day']);
 	});
 });

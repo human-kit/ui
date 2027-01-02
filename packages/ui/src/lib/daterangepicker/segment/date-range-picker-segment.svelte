@@ -1,21 +1,6 @@
-<script module lang="ts">
-	const monthFormatterCache: Record<string, Intl.DateTimeFormat> = Object.create(null);
-
-	function getMonthFormatter(locale: string): Intl.DateTimeFormat {
-		let formatter = monthFormatterCache[locale];
-		if (!formatter) {
-			formatter = new Intl.DateTimeFormat(locale, {
-				month: 'long',
-				timeZone: 'UTC'
-			});
-			monthFormatterCache[locale] = formatter;
-		}
-		return formatter;
-	}
-</script>
-
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { getDateTimeFormat } from '../../internal/intl-cache.js';
 	import type { DatePickerSegmentPart, DateRangePickerRangePart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isComposingKey } from '../../internal/composition.js';
@@ -109,9 +94,11 @@
 			return localize(dateRangePicker.locale, SEGMENT_EMPTY);
 		}
 		if (segment.type === 'month' && currentNumericValue) {
-			const monthLabel = getMonthFormatter(dateRangePicker.locale).format(
-				new Date(Date.UTC(2030, currentNumericValue - 1, 1))
-			);
+			const monthLabel = getDateTimeFormat(dateRangePicker.locale, {
+				month: 'long',
+				calendar: 'gregory',
+				timeZone: 'UTC'
+			}).format(new Date(Date.UTC(2030, currentNumericValue - 1, 1)));
 			return `${currentNumericValue} - ${monthLabel}`;
 		}
 		return segment.text;

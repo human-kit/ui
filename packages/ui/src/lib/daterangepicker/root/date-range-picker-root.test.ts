@@ -558,4 +558,12 @@ describe('DateRangePicker placeholders by locale', () => {
 		await userEvent.keyboard('2412202625122026');
 		await expect.poll(allSegmentTexts).toEqual(['24', '12', '2026', '25', '12', '2026']);
 	});
+
+	it('names the Gregorian month in a locale that has another calendar', async () => {
+		await render(DateRangePickerLocaleTest, { locale: 'fa-IR' });
+		const month = getSegment('end', 'month').element();
+		month.focus();
+		await userEvent.keyboard('1');
+		await expect.poll(() => month.getAttribute('aria-valuetext')).toBe('1 - ژانویه');
+	});
 });
