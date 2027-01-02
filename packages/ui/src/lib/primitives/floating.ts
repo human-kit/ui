@@ -399,6 +399,9 @@ export function floating(
 	function updatePosition() {
 		const anchor = currentOptions.anchor;
 		if (!anchor || !floatingElement) return;
+		// An anchor that left the page, or that is hidden, has no place to measure. A panel that
+		// outlives it, such as a toast, keeps the one that it has.
+		if (floatingElement.style.left && anchor.getClientRects?.().length === 0) return;
 		readStyle();
 
 		const {
