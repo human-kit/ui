@@ -278,6 +278,40 @@ describe('NumberField', () => {
 		await expect.poll(getValueOutput).toBe('2000.25');
 	});
 
+	it('takes an edit in a price whose thousands have a different sign', async () => {
+		const screen = await render(NumberFieldTest, {
+			value: 1234,
+			locale: 'de-AT',
+			formatOptions: { style: 'currency', currency: 'EUR' }
+		});
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+		expect(input.value).toContain('1.234,00');
+
+		await userEvent.click(input);
+		input.setSelectionRange(input.value.indexOf(','), input.value.indexOf(','));
+		await userEvent.keyboard('5');
+		await expect.poll(getValueOutput).toBe('12345');
+
+		await userEvent.tab();
+		await expect.poll(() => input.value).toContain('12.345,00');
+	});
+
+	it('takes an edit in a number whose unit has a different word for one', async () => {
+		const screen = await render(NumberFieldTest, {
+			value: 1,
+			formatOptions: { style: 'unit', unit: 'minute', unitDisplay: 'long' }
+		});
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+		expect(input.value).toBe('1 minute');
+
+		await userEvent.click(input);
+		input.setSelectionRange(1, 1);
+		await userEvent.keyboard('5');
+		await expect.poll(getValueOutput).toBe('15');
+		await userEvent.tab();
+		await expect.poll(() => input.value).toBe('15 minutes');
+	});
+
 	it('rounds parsed currency values to the displayed fraction digits', async () => {
 		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'currency', currency: 'EUR' },
