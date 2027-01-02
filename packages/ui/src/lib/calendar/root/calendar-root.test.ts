@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import CalendarPredicateTest from './calendar-predicate-test.svelte';
@@ -274,6 +275,27 @@ describe('Calendar', () => {
 
 		await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe('2026-02-11');
 	});
+
+	it.each(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'])(
+		'leaves %s with Alt or Command to the browser',
+		async (key) => {
+			await render(CalendarRootTest, { defaultValue: '2026-02-10' });
+			const day = document.querySelector<HTMLElement>('[role="button"][data-date="2026-02-10"]')!;
+			day.focus();
+			for (const modifier of [{ altKey: true }, { metaKey: true }]) {
+				const event = new KeyboardEvent('keydown', {
+					key,
+					bubbles: true,
+					cancelable: true,
+					...modifier
+				});
+				day.dispatchEvent(event);
+				expect(event.defaultPrevented).toBe(false);
+			}
+			await tick();
+			expect(document.activeElement).toBe(day);
+		}
+	);
 
 	it('keeps focus on the next trigger after month navigation with the mouse', async () => {
 		const screen = await render(CalendarRootTest, { defaultValue: '2026-02-10' });

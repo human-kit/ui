@@ -997,6 +997,9 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	}
 
 	function handleCellKeydown(event: KeyboardEvent, date: CalendarDateValue) {
+		// `Alt` or `Command` and an arrow go back in the history of the browser.
+		if ((event.altKey || event.metaKey) && /^(Arrow|Home|End|Page)/.test(event.key)) return;
+
 		const keyDate = isValidCalendarDateValue(currentFocused) ? currentFocused : date;
 		let movedDate: CalendarDateValue | undefined;
 
