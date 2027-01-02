@@ -160,6 +160,16 @@ export const TIME_PICKER_CHOOSE_TIME = {
 	it: 'Scegli l’ora'
 } satisfies LocalizedTable;
 
+/** The name of the dialog of a time picker. */
+export const TIME_PICKER_NAME = {
+	en: 'Time picker',
+	es: 'Selector de hora',
+	pt: 'Seletor de hora',
+	fr: 'Sélecteur d’heure',
+	de: 'Zeitauswahl',
+	it: 'Selettore dell’ora'
+} satisfies LocalizedTable;
+
 /** `tree.selectItem` */
 export const TREE_SELECT_ITEM = {
 	en: 'Select {label}',

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TimePickerTest from '../root/time-picker-test.svelte';
+import TimePickerPopoverNameTest from './time-picker-popover-name-test.svelte';
 import TimePickerPopoverUnsafePropsTest from './time-picker-popover-unsafe-props-test.svelte';
 
 describe('TimePicker.Popover', () => {
@@ -27,6 +28,16 @@ describe('TimePicker.Popover', () => {
 		await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).toBeTruthy();
 		const dialog = screen.getByRole('dialog', { name: 'Time picker panel' });
 		expect(dialog.element()).toBeTruthy();
+	});
+
+	it.each([
+		['es-CO', 'Selector de hora'],
+		['de', 'Zeitauswahl'],
+		['en-US', 'Time picker'],
+		['ja-JP', 'Time picker']
+	])('has a name in the language of %s', async (locale, name) => {
+		const screen = await render(TimePickerPopoverNameTest, { locale });
+		await expect.element(screen.getByRole('dialog', { name })).toBeInTheDocument();
 	});
 
 	it('follows the props that change while it is open', async () => {
