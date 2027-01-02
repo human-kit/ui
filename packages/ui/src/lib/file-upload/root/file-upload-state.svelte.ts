@@ -187,7 +187,7 @@ export class FileUploadState implements FileUploadContext {
 		this.source.onRemove?.(file);
 		if (!hadFocus) return;
 		void tick().then(() => {
-			if (!focusFellToBody()) return;
+			if (!focusFellToBody(this.source.root?.ownerDocument)) return;
 			const picker = '[data-dropzone-root]:enabled, [data-file-upload-trigger]:enabled';
 			this.#focus(
 				near?.isConnected
@@ -205,7 +205,8 @@ export class FileUploadState implements FileUploadContext {
 		action();
 		if (!hadFocus) return;
 		void tick().then(() => {
-			if (focusFellToBody()) this.#focus(find()?.querySelector<HTMLElement>('button'));
+			if (focusFellToBody(this.source.root?.ownerDocument))
+				this.#focus(find()?.querySelector<HTMLElement>('button'));
 		});
 	}
 

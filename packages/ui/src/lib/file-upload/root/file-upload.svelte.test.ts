@@ -1,4 +1,4 @@
-import { flushSync, hydrate, tick, unmount } from 'svelte';
+import { flushSync, hydrate, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -235,6 +235,22 @@ describe('FileUpload', () => {
 			expect(document.activeElement).toBe(button('Drop files here').element())
 		);
 		expect(onRemove.mock.calls.map(([one]) => one.name)).toEqual(['b', 'c', 'a']);
+	});
+
+	it('moves the focus in the document of the component', async () => {
+		const frame = document.body.appendChild(document.createElement('iframe'));
+		const page = frame.contentDocument!;
+		const files = ['1', '2'].map((id) => ({ id, name: `${id}.txt`, url: `/${id}` }));
+		const app = mount(FileUploadTest, { target: page.body, props: { defaultFiles: files } });
+		flushSync();
+		const remove = (name: string) =>
+			page.querySelector<HTMLButtonElement>(`[aria-label="Remove ${name}"]`)!;
+
+		remove('1.txt').focus();
+		remove('1.txt').click();
+		await expect.poll(() => page.activeElement?.getAttribute('aria-label')).toBe('Remove 2.txt');
+		await unmount(app);
+		frame.remove();
 	});
 
 	it('gives the memory of each preview back', async () => {

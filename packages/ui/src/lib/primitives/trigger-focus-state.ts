@@ -26,13 +26,10 @@ export function clearTriggerFocusState(trigger: HTMLElement) {
  * The focus returns to the trigger in that case, and only in that case: a press on a button or
  * an input keeps the focus the user just gave it.
  */
-export function focusFellToBody(): boolean {
-	const active = document.activeElement;
+export function focusFellToBody(page = document): boolean {
+	const active = page.activeElement;
 	return (
-		!active ||
-		active === document.body ||
-		active === document.documentElement ||
-		isInLeavingPanel(active)
+		!active || active === page.body || active === page.documentElement || isInLeavingPanel(active)
 	);
 }
 
