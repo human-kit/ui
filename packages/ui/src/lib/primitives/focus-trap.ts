@@ -106,9 +106,8 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
 			!(Number(element.getAttribute('tabindex')) < 0) &&
 			// Also for a control in a `<fieldset disabled>`.
 			!element.matches(':disabled') &&
-			// getClientRects covers display:none and detached nodes while still
-			// accepting position:fixed descendants (whose offsetParent is null).
-			element.getClientRects().length > 0 &&
+			// The content of a closed `<details>` has boxes, and it does not take the focus.
+			(element.checkVisibility?.() ?? element.getClientRects().length > 0) &&
 			element.closest('[inert]') === null &&
 			getComputedStyle(element).visibility !== 'hidden'
 	);

@@ -124,6 +124,21 @@ describe('focusTrap', () => {
 		expect(await stops('b', 2, true)).toEqual(['a', 'b']);
 	});
 
+	it.each([
+		[
+			'a closed <details>',
+			'<details><summary id="c">More</summary><button>In it</button></details>'
+		],
+		[
+			'a part that is hidden until the user finds it',
+			'<button id="c">C</button><div hidden="until-found"><button>In it</button></div>'
+		]
+	])('goes over the content of %s at the end', async (_, html) => {
+		trap(`<button id="a">A</button>${html}`);
+		expect(await stops('a', 2)).toEqual(['c', 'a']);
+		expect(await stops('a', 1, true)).toEqual(['c']);
+	});
+
 	it('stops on an editable element', async () => {
 		const editable = (id: string) => `<div id="${id}" contenteditable="true">Text</div>`;
 		trap(`${editable('a')}<button id="b">B</button>${editable('c')}`);
