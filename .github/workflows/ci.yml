@@ -213,8 +213,9 @@ jobs:
   # as Chromium does. The clock and the time picker run here too, because each engine writes the day
   # period and lays out a wheel in its own way, and so do the contracts of `test-utils`, which cover
   # the keyboard of many parts. The navigation menu, the alert dialog and the surfaces in a modal run
-  # here because Safari does not focus a link or a button on a press. The other tests run in Chromium
-  # only, in the job above.
+  # here because Safari does not focus a link or a button on a press. The Gantt and the Scheduler run
+  # here because they read scroll and sticky boxes, and they take touch and pointer drags. The other
+  # tests run in Chromium only, in the job above.
   positioning:
     name: Positioning (${{ matrix.browser }})
     timeout-minutes: 20
@@ -258,6 +259,11 @@ jobs:
 
       - name: Run the tests of the navigation menu, the alert dialog and the surfaces in a modal
         run: cd packages/ui && pnpm exec vitest run src/lib/navigation-menu src/lib/alert-dialog src/lib/primitives/modal-floating-matrix.test.ts
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+
+      - name: Run the Gantt and the Scheduler tests
+        run: cd packages/ui && pnpm exec vitest run src/lib/gantt src/lib/scheduler src/lib/internal/timeline src/lib/internal/drag
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 

@@ -1774,7 +1774,12 @@ export function localize(
 
 	if (!params) return text;
 	// One pass with a function: a value can hold `$&`, `$$` or a placeholder, and it stays as it is.
-	return text.replace(/\{(\w+)\}/g, (match, name) => String(params[name] ?? match));
+	// A value can end with a period of its own, as the `p. m.` of a time: the sentence adds none.
+	return text.replace(/\{(\w+)\}(\.?)/g, (match, name, period) => {
+		const value = params[name];
+		if (value === undefined) return match;
+		return String(value).endsWith('.') ? String(value) : `${value}${period}`;
+	});
 }
 
 /** The same as `localize`, with the string given by its key. It keeps the whole table. */
