@@ -508,6 +508,9 @@
 					// (focusing the clicked element, placing the caret). `clickOutside` takes
 					// only its `click`, so the press does not also activate what is under it.
 					closeMenuChain(ctx, 'outside-press', event);
+					// A menu that refused to close leaves the press to the page. A menu bar takes the press
+					// on a different trigger.
+					return !ctx.isOpen || event.defaultPrevented;
 				},
 				enabled: isOpen && shouldCloseOnInteractOutside,
 				ignore: [triggerRef, getEnclosingLayer()]
