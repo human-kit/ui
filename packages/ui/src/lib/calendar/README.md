@@ -15,7 +15,7 @@
 - `bind:view` and `onViewChange` read the view or change it (`days`, `months`, `years`). The calendar starts in the day view each time that it mounts.
 - `visibleMonths` sets the number of the months, and it changes how far the triggers move.
 - `showOutsideDays` controls whether days outside the current month are shown; default is `false`.
-- `isDateUnavailable` marks specific days as non-focusable and non-selectable.
+- `isDateUnavailable` marks specific days as not selectable. They can have the focus.
 - Use `LocaleProvider` to localize month/day labels and first day of week.
 - Use `firstDayOfWeek` to override the locale-specified first day of the week.
 - Use `monthHeadingStyle="month-year"` on `Calendar.Root` to make the heading in two parts: the month and the year. An example is `May 2026`, in place of one string from the locale.
