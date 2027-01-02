@@ -35,4 +35,26 @@ describe('Menu items that change while the menu is open', () => {
 		await userEvent.click(screen.getByRole('menuitem', { name: 'blue' }));
 		expect(onAction.mock.calls.flat()).toEqual(['green', 'blue', 'green', 'blue']);
 	});
+
+	it('keeps the focus in the menu when the item with the focus goes away', async () => {
+		const { screen, component } = await open();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		await expect.element(screen.getByRole('menuitem', { name: 'paste' })).toHaveFocus();
+
+		component.setKeyed(['copy', 'delete']);
+		flushSync();
+		await expect.element(screen.getByRole('menu')).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(screen.getByRole('menuitem', { name: 'copy' })).toHaveFocus();
+	});
+
+	it('leaves the focus on the trigger when the menu closes with the item', async () => {
+		const { screen, component } = await open();
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('{Escape}');
+		component.setKeyed([]);
+		flushSync();
+		await expect.element(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+		expect(document.querySelector('[role="menu"]')).toBeNull();
+	});
 });

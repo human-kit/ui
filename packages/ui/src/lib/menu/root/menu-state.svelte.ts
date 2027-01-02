@@ -10,6 +10,7 @@ import {
 	applyTriggerCloseFocusState,
 	clearTriggerFocusState
 } from './focus-state.js';
+import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 import { closeMenuChain } from './context.js';
 import type {
 	MenuAnchorPoint,
@@ -264,6 +265,17 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		// keeps it.
 		if (data && items.get(id) !== data) return;
 		items.delete(id);
+		if (isOpen && isHighlighted(id)) queueMicrotask(() => keepFocus(id));
+	}
+
+	/**
+	 * The item with the focus went away, and the browser gave the focus to the page: no key would
+	 * reach the open menu. An item with the same identifier takes its place, or else the panel.
+	 */
+	function keepFocus(id: string | number) {
+		if (!isOpen || !contentRef?.isConnected || !focusFellToBody()) return;
+		if (items.has(id)) keyboardNav.focusById(id);
+		else keyboardNav.focusContainer();
 	}
 
 	let activeChild: MenuContext | null = null;
