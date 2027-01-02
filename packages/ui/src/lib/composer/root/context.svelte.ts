@@ -114,6 +114,7 @@ export type ComposerSubmitDetail = {
 	value: ComposerValue;
 	/** The text of the message, with a line break between blocks. */
 	text: string;
+	/** Always `false`: an empty message is not sent. */
 	isEmpty: boolean;
 	/** The attachments. All of them are uploaded: a message with a running or failed upload is not sent. */
 	attachments: ComposerAttachment[];
@@ -283,7 +284,8 @@ export class ComposerContext {
 					// Read first: `onSubmit` can change them.
 					const sends = !!options().onSubmit && !this.disabled;
 					this.submit();
-					// An upload can stop the send. The key is still the send key, not a new block.
+					// An upload or an empty message can stop the send. The key is still the send key, not a
+					// new block.
 					return sends;
 				}
 			}),
@@ -550,12 +552,13 @@ export class ComposerContext {
 	}
 
 	/**
-	 * Calls `onSubmit`. Returns `false` when there is no `onSubmit`, the composer is disabled, or
-	 * an attachment is uploading or failed: a send would lose the file.
+	 * Calls `onSubmit`. Returns `false` when there is no `onSubmit`, the composer is disabled, the
+	 * message is empty (`isEmpty`), or an attachment is uploading or failed: a send would lose the
+	 * file.
 	 */
 	submit(): boolean {
 		const onSubmit = this.#options().onSubmit;
-		if (!onSubmit || this.disabled || this.uploading || this.failed) return false;
+		if (!onSubmit || this.disabled || this.isEmpty || this.uploading || this.failed) return false;
 		onSubmit({
 			value: this.value,
 			text: this.text,

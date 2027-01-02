@@ -19,7 +19,7 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `maxLength`           | `number`                                        | `undefined`     | The maximum number of characters.                                         |
 | `submitOn`            | `'enter' \| 'mod+enter' \| 'none'`              | `'none'`        | The key that sends the message.                                           |
 | `hasSendButton`       | `boolean`                                       | `true`          | Set it to `false` when there is no send button. See the notes.            |
-| `onSubmit`            | `(detail: ComposerSubmitDetail) => void`        | `undefined`     | Called when the user sends the message.                                   |
+| `onSubmit`            | `(detail: ComposerSubmitDetail) => void`        | `undefined`     | Called when the user sends the message. An empty message is not sent.     |
 | `upload`              | `ComposerUpload`                                | `undefined`     | Uploads a file and returns its URL.                                       |
 | `attachmentMode`      | `'inline' \| 'attachments'`                     | `'attachments'` | Where an uploaded image goes.                                             |
 | `accept`              | `string`                                        | `'image/*'`     | The files that the composer takes.                                        |
@@ -45,7 +45,8 @@ Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`,
 - `getComposerContext()` returns the `ComposerContext` of the nearest root.
 - The context has `state`, `view`, `value`, `text`, `isEmpty`, `characterCount`, `remaining`, `link`, `attachments`, `uploading` and `failed`.
 - `isEmpty` is `true` when there is no text but spaces, no chip, no image and no attachment.
-- `submit` returns `false` and calls nothing while an attachment uploads (`uploading`) or has failed (`failed`). A retry or a remove lets the message go.
+- `submit` returns `false` and calls nothing for an empty message (`isEmpty`). The send key does the same, and it adds no line.
+- `submit` also returns `false` and calls nothing while an attachment uploads (`uploading`) or has failed (`failed`). A retry or a remove lets the message go.
 - A file that falls on the root, outside the editor, is taken as a file that falls on the editor. A root that cannot take files keeps the browser from opening them.
 - Its methods are `run`, `can`, `isActive`, `setLink`, `removeLink`, `insertImage`, `insertText`, `replaceRange`, `focus`, `clear` and `submit`.
 - For files, it has `uploadFiles`, `removeAttachment`, `retryAttachment` and `openFilePicker`.

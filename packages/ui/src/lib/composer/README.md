@@ -13,7 +13,7 @@ The value is the document as JSON, in the format of ProseMirror. The helpers `@h
 - A new `value` object with the content that you gave last changes nothing. To put that content back over the text of the user, call `setValue` on the context, or write it to a `bind:value`.
 - Give `Composer.Content` an accessible name with `aria-label` or `aria-labelledby`.
 - Give `Composer.Toolbar` an accessible name with `aria-label` or `aria-labelledby`.
-- Use `submitOn="enter"` for a chat box and `submitOn="mod+enter"` for a longer message. `onSubmit` does not clear the editor: call `clear()` on the context.
+- Use `submitOn="enter"` for a chat box and `submitOn="mod+enter"` for a longer message. `onSubmit` does not clear the editor: call `clear()` on the context. A message with no text, no chip, no image and no attachment is not sent.
 - With `submitOn="enter"`, the Enter key of an on-screen keyboard starts a new line, and your send button calls `submit()`. When you have no send button, set `hasSendButton={false}`: that key then sends too.
 - The send key sends nothing while an attachment uploads or has failed, and it does not change the text. Show this state with `data-uploading` and `data-failed` on the root.
 - Give `upload` to accept pasted, dropped and picked images. Use `attachmentMode` to put them into the text or into a list.

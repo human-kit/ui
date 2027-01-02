@@ -93,6 +93,28 @@ describe('ArrowDown at the end of a code block', () => {
 	});
 });
 
+describe('the send of an empty message', () => {
+	it.each([
+		['blank', doc(p('  '), p())],
+		['empty', doc(p())]
+	])('calls no onSubmit for the %s one, and the send key adds no line', async (_, value) => {
+		let calls = 0;
+		const { before, after } = await results(
+			value,
+			async (h) => {
+				calls = 0;
+				const sent = h.composer.submit();
+				await h.press('{Enter}');
+				return { sent, calls, blocks: h.composer.state.doc.childCount };
+			},
+			{ submitOn: 'enter', onSubmit: () => calls++ }
+		);
+		const count = value.content!.length;
+		expect(before).toEqual({ sent: true, calls: 2, blocks: count });
+		expect(after).toEqual({ sent: false, calls: 0, blocks: count });
+	});
+});
+
 const TABLES: Record<string, { html: string; before: string[]; after: string[] }> = {
 	'the cells of a spreadsheet': {
 		html: '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><style>td{color:black}</style></head><body><table><colgroup><col width=80></colgroup><!--StartFragment--><tr><td>A1</td><td>B1</td></tr><tr><td>A2</td><td style="font-weight:700">B2</td></tr><!--EndFragment--></table></body></html>',
