@@ -3,6 +3,29 @@ export type CalendarFirstDayOfWeek = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fr
 export type CalendarWeekdayStyle = 'narrow' | 'short' | 'long';
 export type CalendarMonthHeadingStyle = 'composed' | 'month-year';
 
+const gridCalendars = new Map<string, string | undefined>();
+
+/**
+ * A formatter for a day, a month or a year of the grid, which is always Gregorian. The default
+ * calendar of a locale can have other months, as the Persian one of `fa-IR`: the text is Gregorian
+ * there. A calendar that only counts the years in another way, as the Buddhist one of `th-TH`, stays.
+ */
+export function getGridFormat(
+	locale: string,
+	options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+	if (!gridCalendars.has(locale)) {
+		const { calendar } = getDateTimeFormat(locale).resolvedOptions();
+		const hasSameMonths = /^(gregory|iso8601|buddhist|japanese|roc)$/.test(calendar);
+		gridCalendars.set(locale, hasSameMonths ? undefined : 'gregory');
+	}
+	return getDateTimeFormat(locale, {
+		...options,
+		calendar: gridCalendars.get(locale),
+		timeZone: 'UTC'
+	});
+}
+
 const firstDayOfWeekIndexes: Record<CalendarFirstDayOfWeek, number> = {
 	sun: 0,
 	mon: 1,
@@ -13,6 +36,7 @@ const firstDayOfWeekIndexes: Record<CalendarFirstDayOfWeek, number> = {
 	sat: 6
 };
 
+import { getDateTimeFormat } from '../../internal/intl-cache.js';
 import {
 	createUtcDate,
 	formatDateOnlyValue,
@@ -112,10 +136,7 @@ export function getWeekdayLabels(
 	firstDayOfWeek: number,
 	weekdayStyle: CalendarWeekdayStyle = 'short'
 ): string[] {
-	const formatter = new Intl.DateTimeFormat(locale, {
-		weekday: weekdayStyle,
-		timeZone: 'UTC'
-	});
+	const formatter = getGridFormat(locale, { weekday: weekdayStyle });
 
 	const sunday = new Date(Date.UTC(2024, 0, 7));
 
@@ -167,21 +188,11 @@ export function formatMonthHeading(
 	monthHeadingStyle: CalendarMonthHeadingStyle = 'composed'
 ): string {
 	if (monthHeadingStyle === 'month-year') {
-		const month = new Intl.DateTimeFormat(locale, {
-			month: 'long',
-			timeZone: 'UTC'
-		}).format(date);
-		const year = new Intl.DateTimeFormat(locale, {
-			year: 'numeric',
-			timeZone: 'UTC'
-		}).format(date);
+		const month = getGridFormat(locale, { month: 'long' }).format(date);
+		const year = getGridFormat(locale, { year: 'numeric' }).format(date);
 
 		return `${month} ${year}`;
 	}
 
-	return new Intl.DateTimeFormat(locale, {
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	}).format(date);
+	return getGridFormat(locale, { month: 'long', year: 'numeric' }).format(date);
 }

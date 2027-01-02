@@ -1,34 +1,5 @@
 <script module lang="ts">
-	const ariaDateFormatterCache: Record<string, Intl.DateTimeFormat> = Object.create(null);
 	const todayLabelFormatterCache: Record<string, Intl.RelativeTimeFormat> = Object.create(null);
-
-	function getAriaDateFormatter(locale: string): Intl.DateTimeFormat {
-		let formatter = ariaDateFormatterCache[locale];
-		if (!formatter) {
-			formatter = new Intl.DateTimeFormat(locale, {
-				dateStyle: 'full',
-				timeZone: 'UTC'
-			});
-			ariaDateFormatterCache[locale] = formatter;
-		}
-		return formatter;
-	}
-
-	function formatAriaDateLabel(locale: string, date: string): string {
-		const [yearText, monthText, dayText] = date.split('-');
-		const year = Number(yearText);
-		const month = Number(monthText);
-		const day = Number(dayText);
-
-		if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
-			return date;
-		}
-
-		const parsed = new Date(Date.UTC(year, month - 1, day));
-		if (Number.isNaN(parsed.getTime())) return date;
-
-		return getAriaDateFormatter(locale).format(parsed);
-	}
 
 	function getTodayLabelFormatter(locale: string): Intl.RelativeTimeFormat {
 		let formatter = todayLabelFormatterCache[locale];
@@ -53,7 +24,12 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useCalendarContext } from '../root/context.svelte.js';
 	import { getCalendarMonthIndex } from '../grid/month-scope.js';
-	import { formatCalendarDate, getTodayUtcDate, parseCalendarDate } from '../root/date-utils.js';
+	import {
+		formatCalendarDate,
+		getGridFormat,
+		getTodayUtcDate,
+		parseCalendarDate
+	} from '../root/date-utils.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -98,7 +74,9 @@
 	const isFocusDisabled = $derived(calendar.isDisabled || hidesOutsideDay);
 	const todayDate = formatCalendarDate(getTodayUtcDate());
 	const isToday = $derived(date === todayDate);
-	const ariaDateLabel = $derived(formatAriaDateLabel(calendar.locale, date));
+	const ariaDateLabel = $derived(
+		parsedDate ? getGridFormat(calendar.locale, { dateStyle: 'full' }).format(parsedDate) : date
+	);
 	const buttonAriaLabel = $derived(
 		isToday ? formatTodayDateLabel(calendar.locale, ariaDateLabel) : ariaDateLabel
 	);

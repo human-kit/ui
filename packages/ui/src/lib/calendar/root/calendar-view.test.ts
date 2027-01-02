@@ -244,4 +244,34 @@ describe('Calendar view', () => {
 		trigger().click();
 		expect(view()).toBe('days');
 	});
+
+	// The days of the grid are the ones of the Gregorian calendar, and so is the value.
+	it('names the Gregorian month, year and day in a locale that has another calendar', async () => {
+		await render(CalendarViewTest, { locale: 'fa-IR', defaultValue: '2026-01-05' });
+		const heading = document.querySelector<HTMLElement>('[data-calendar-view-trigger]')!;
+		expect(heading.textContent?.trim()).toBe('ژانویهٔ ۲۰۲۶');
+		expect(document.querySelector('table')!.getAttribute('aria-label')).toBe('ژانویهٔ ۲۰۲۶');
+		const day = document.querySelector('[role="button"][data-date="2026-01-05"]')!;
+		expect(day.getAttribute('aria-label')).toBe('دوشنبه ۵ ژانویهٔ ۲۰۲۶');
+
+		await userEvent.click(heading);
+		const year = document.querySelector<HTMLElement>('[data-year="2026"]')!;
+		expect(year.textContent?.trim()).toBe('۲۰۲۶');
+		await userEvent.click(year);
+		const month = document.querySelector('[data-month="2026-01"]')!;
+		expect(month.textContent?.trim()).toBe('ژانویه');
+		expect(month.getAttribute('aria-label')).toBe('ژانویهٔ ۲۰۲۶');
+	});
+
+	it('keeps the year of a calendar that has the months of the grid', async () => {
+		await render(CalendarViewTest, { locale: 'th-TH', defaultValue: '2026-01-05' });
+		const heading = document.querySelector<HTMLElement>('[data-calendar-view-trigger]')!;
+		expect(heading.textContent?.trim()).toBe('มกราคม 2569');
+	});
+
+	it('names a day of the first century with its own year', async () => {
+		await render(CalendarViewTest, { defaultValue: '0026-01-05' });
+		const day = document.querySelector('[role="button"][data-date="0026-01-05"]')!;
+		expect(day.getAttribute('aria-label')).toBe('Monday, January 5, 26');
+	});
 });

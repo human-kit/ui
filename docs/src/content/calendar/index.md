@@ -130,7 +130,7 @@ The calendar opens on the month of the value. With no value, it opens on today. 
 
 ## Locale
 
-Put the calendar in a `LocaleProvider` to localize the month heading, the weekday names, and the first day of the week. Use `firstDayOfWeek` on `Calendar.Root` to replace the default of the locale. Use `weekdayStyle` on `Calendar.Grid` to select narrow, short, or long weekday names.
+Put the calendar in a `LocaleProvider` to localize the month heading, the weekday names, and the first day of the week. Use `firstDayOfWeek` on `Calendar.Root` to replace the default of the locale. Use `weekdayStyle` on `Calendar.Grid` to select narrow, short, or long weekday names. The months and the days are of the Gregorian calendar in each locale, as the value is.
 
 <Demo source={localeSource}><Locale /></Demo>
 

@@ -1,5 +1,5 @@
 import type { CalendarContext } from './context.svelte.js';
-import { getDateTimeFormat } from '../../internal/intl-cache.js';
+import { getGridFormat } from './date-utils.js';
 import { createUtcDate } from '../../utils/date-only.js';
 
 /** The years before today, and after it, that the year list shows when no bound limits it. */
@@ -42,9 +42,7 @@ export function resolveYearRange(
 }
 
 export function formatYear(locale: string, year: number): string {
-	return getDateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' }).format(
-		createUtcDate(year, 0, 1)
-	);
+	return getGridFormat(locale, { year: 'numeric' }).format(createUtcDate(year, 0, 1));
 }
 
 export type CalendarMonthLabelStyle = 'narrow' | 'short' | 'long';
@@ -54,9 +52,7 @@ export function formatMonthName(
 	month: number,
 	style: CalendarMonthLabelStyle = 'long'
 ): string {
-	return getDateTimeFormat(locale, { month: style, timeZone: 'UTC' }).format(
-		createUtcDate(2000, month, 1)
-	);
+	return getGridFormat(locale, { month: style }).format(createUtcDate(2000, month, 1));
 }
 
 /**
