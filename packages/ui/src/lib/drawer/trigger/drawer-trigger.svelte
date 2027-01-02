@@ -54,7 +54,13 @@
 		throw new Error('Drawer.Trigger must be used inside a Drawer.Root, or given a `handle`.');
 	}
 
-	const isOpen = $derived(handle ? handle.isOpen : (ctx?.isOpen ?? false));
+	// One handle can have many triggers, and only the one that opened the drawer shows it. Code that
+	// opens the drawer can give no trigger.
+	const isOpen = $derived(
+		handle
+			? handle.isOpen && (!handle.trigger || handle.trigger === element)
+			: (ctx?.isOpen ?? false)
+	);
 
 	function handleClick(event: DrawerTriggerMouseEvent) {
 		if (handle) {
