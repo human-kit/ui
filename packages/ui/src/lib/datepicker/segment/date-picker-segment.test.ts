@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DatePickerTest from '../root/date-picker-test.svelte';
@@ -652,5 +652,21 @@ describe('DatePicker.Segment', () => {
 
 		await userEvent.keyboard('{F9}');
 		await expect.poll(() => segment.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	it('steps an empty year from the year of the user, not from the one of UTC', async () => {
+		// The browser of the tests is in UTC. Here it is 1 January for the user, and not for UTC yet.
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T12:00:00Z') });
+		const localYear = vi.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2027);
+		try {
+			await render(DatePickerEmptyTest);
+			const year = getSegment('year').element();
+			year.focus();
+			await userEvent.keyboard('{ArrowUp}{ArrowDown}');
+			await expect.poll(() => year.textContent).toBe('2027');
+		} finally {
+			localYear.mockRestore();
+			vi.useRealTimers();
+		}
 	});
 });
