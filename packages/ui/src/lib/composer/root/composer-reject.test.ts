@@ -90,6 +90,18 @@ describe.each(Object.entries(actions))('Composer: a file that it does not take, 
 		expect(composer.attachments).toEqual([]);
 	});
 
+	it('takes each file with an accept of */*, as the picker of the browser does', async () => {
+		const onReject = vi.fn();
+		const { composer, content, upload } = await setup({ onReject, accept: '*/*' });
+		const files = [pdf(), new File(['x'], 'no-type')];
+		await give(content, files);
+		await expect
+			.poll(() => composer.attachments.map(({ name }) => name))
+			.toEqual(['report.pdf', 'no-type']);
+		expect(upload).toHaveBeenCalledTimes(2);
+		expect(onReject).not.toHaveBeenCalled();
+	});
+
 	it('announces it with no callback', async () => {
 		const { content } = await setup();
 		await give(content, [pdf()]);
