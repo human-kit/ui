@@ -248,7 +248,8 @@ export class MessageListState implements MessageListContext {
 		this.#top = Math.max(0, index);
 		// The row that held the view went away: there is nothing to hold.
 		if (index < 0) this.#topEdge = this.#edge(0);
-		this.#loading = false;
+		// A message that goes away while older ones load is not their arrival.
+		if (keys[0] !== before[0]) this.#loading = false;
 		this.#to = this.#joint = -1;
 	}
 

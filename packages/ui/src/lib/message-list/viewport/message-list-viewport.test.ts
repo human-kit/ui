@@ -115,6 +115,20 @@ describe('MessageList.Viewport onReachStart', () => {
 		expect(onReachStart).toHaveBeenCalledTimes(2);
 	});
 
+	it('does not ask again when a message goes away while the older ones load', async () => {
+		const onReachStart = vi.fn(() => new Promise<void>(() => {}));
+		const list = makeMessages(50);
+		const { rerender } = await render(MessageListTest, { items: list, onReachStart });
+		viewport().scrollTop = -100000;
+		await expect.poll(() => onReachStart.mock.calls.length).toBe(1);
+		await rerender({ items: list.filter((message) => message.id !== 'm20') });
+		await frames();
+		expect(onReachStart).toHaveBeenCalledTimes(1);
+		// The older messages come: the next one can be asked for.
+		await rerender({ items: [...makeMessages(3, -3), ...list] });
+		await expect.poll(() => onReachStart.mock.calls.length).toBe(2);
+	});
+
 	it('does not take the end of an older load for the end of the next one', async () => {
 		const ends: (() => void)[] = [];
 		const onReachStart = vi.fn(() => new Promise<void>((done) => ends.push(done)));
