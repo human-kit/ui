@@ -41,7 +41,7 @@ async function fill() {
 	await userEvent.fill(input('email'), 'ada@example.com');
 	await userEvent.click(element('plan-trigger'));
 	await userEvent.click(page.getByRole('option', { name: 'Team' }));
-	await userEvent.click(page.getByRole('checkbox'));
+	await userEvent.click(page.getByRole('checkbox').first());
 }
 
 describe('Form, submit', () => {
@@ -109,6 +109,17 @@ describe('Form, submit', () => {
 		await press('Draft');
 		expect(onSubmit).toHaveBeenCalledOnce();
 		expect(text('email-error')).toBe('');
+	});
+
+	it('asks for no value in a disabled fieldset', async () => {
+		const schema = schemaOf((value) =>
+			'colors' in value ? [] : [{ message: 'Choose one', path: ['colors'] }]
+		);
+		const { onSubmit } = await setup({ fieldsetDisabled: true, schema });
+		await fill();
+		await press('Save');
+		expect(text('colors-error')).toBe('');
+		expect(onSubmit).toHaveBeenCalledOnce();
 	});
 
 	it('lets the browser show the error of a control in no field', async () => {

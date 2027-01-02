@@ -29,6 +29,10 @@ type Entry = {
 const isPromise = (value: unknown): value is Promise<unknown> =>
 	typeof (value as Promise<unknown> | null)?.then === 'function';
 
+/** Whether the user cannot change the field: also when the browser disables it in a `<fieldset>`. */
+const isOff = ({ disabled, element }: FormField) =>
+	disabled || !!(element?.querySelector(':disabled') && !element.querySelector(':enabled'));
+
 function toErrorMap(errors: FormErrors | null | undefined): ErrorMap {
 	const map: ErrorMap = {};
 	for (const key in errors) {
@@ -167,7 +171,7 @@ export class FormState implements FormHost {
 			while (path && !fields.has(path)) path = path.slice(0, Math.max(0, path.lastIndexOf('.')));
 			const field = fields.get(path);
 			if (!field) rest.push(...errors[key]);
-			else if (!field.disabled) shared.set(field, [...(shared.get(field) ?? []), ...errors[key]]);
+			else if (!isOff(field)) shared.set(field, [...(shared.get(field) ?? []), ...errors[key]]);
 		}
 		for (const [field, entry] of this.#fields) {
 			if (source === 'schema' && !entry.active) continue;
@@ -190,9 +194,10 @@ export class FormState implements FormHost {
 	#checkField(field: FormField, entry: Entry): Promise<void> | undefined {
 		entry.check?.abort();
 		entry.active = true;
-		entry.own = field.disabled ? NONE : nativeErrors(field, this.#locale());
+		const off = isOff(field);
+		entry.own = off ? NONE : nativeErrors(field, this.#locale());
 		const validate = field.props.validate;
-		if (field.disabled || entry.own.length || !validate) return;
+		if (off || entry.own.length || !validate) return;
 		const check = (entry.check = new AbortController());
 		const result = validate(field.value, check.signal);
 		if (!isPromise(result)) {
@@ -245,7 +250,7 @@ export class FormState implements FormHost {
 		const isValid = () =>
 			!this.#rest.length &&
 			[...this.#fields].every(([field, entry]) => {
-				return field.disabled || !(entry.own.length || entry.schema.length);
+				return !(entry.own.length || entry.schema.length) || isOff(field);
 			});
 		return pending ? pending.then(isValid) : isValid();
 	}
@@ -266,7 +271,7 @@ export class FormState implements FormHost {
 	focusFirstError(): boolean {
 		flushSync();
 		const first = [...this.#fields.keys()]
-			.filter((field) => field.invalid && !field.disabled && field.element)
+			.filter((field) => field.invalid && field.element && !isOff(field))
 			.sort((a, b) =>
 				a.element!.compareDocumentPosition(b.element!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 			)[0];

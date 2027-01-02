@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
 	import { Checkbox } from '../../checkbox/index.js';
+	import { CheckboxGroup } from '../../checkbox-group/index.js';
 	import { Field } from '../../field/index.js';
 	import type { FieldRootProps } from '../../field/index.js';
 	import Input from '../../input/index.js';
@@ -15,6 +16,7 @@
 		emailError,
 		rows = [],
 		outside = false,
+		fieldsetDisabled = false,
 		...props
 	}: ComponentProps<typeof Form.Root> & {
 		locale?: string;
@@ -22,6 +24,7 @@
 		emailError?: string;
 		rows?: string[];
 		outside?: boolean;
+		fieldsetDisabled?: boolean;
 	} = $props();
 
 	const plans = [
@@ -89,6 +92,16 @@
 					<Field.Error data-testid="row-{row}-error" />
 				</Field.Root>
 			{/each}
+
+			{#if fieldsetDisabled}
+				<fieldset disabled>
+					<Field.Root name="colors" required>
+						<Field.Label>Colors</Field.Label>
+						<CheckboxGroup.Root><CheckboxGroup.Item value="red" /></CheckboxGroup.Root>
+						<Field.Error data-testid="colors-error" />
+					</Field.Root>
+				</fieldset>
+			{/if}
 
 			{#if outside}<input aria-label="Outside" name="outside" required />{/if}
 
