@@ -28,6 +28,8 @@
 
 	type CheckboxTestProps = {
 		rows?: DemoRow[];
+		/** Gives each row its email as its text. */
+		namesRows?: boolean;
 		selectionMode?: DataGridSelectionMode;
 		keyboardNavigation?: DataGridKeyboardNavigation;
 		selectionBehavior?: DataGridSelectionBehavior;
@@ -42,6 +44,7 @@
 
 	let {
 		rows = defaultRows,
+		namesRows = false,
 		selectionMode = 'multiple',
 		keyboardNavigation = 'grid',
 		selectionBehavior = 'toggle',
@@ -104,6 +107,7 @@
 				{#snippet children(row)}
 					<DataGrid.Row
 						id={row.id}
+						textValue={namesRows ? row.email : undefined}
 						disabled={disabledKeys ? Array.from(disabledKeys).includes(row.id) : false}
 					>
 						<DataGrid.Cell data-testid={`selection-cell-${row.id}`}>
@@ -135,6 +139,7 @@
 				{#each rows as row (row.id)}
 					<DataGrid.Row
 						id={row.id}
+						textValue={namesRows ? row.email : undefined}
 						disabled={disabledKeys ? Array.from(disabledKeys).includes(row.id) : false}
 					>
 						<DataGrid.Cell data-testid={`selection-cell-${row.id}`}>

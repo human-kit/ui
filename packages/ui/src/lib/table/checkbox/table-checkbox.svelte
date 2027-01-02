@@ -88,8 +88,9 @@
 		if (section.section === 'header') {
 			return resolveLocalizedString($localeStore, 'table.selectAllRows');
 		}
-		return row.rowId !== undefined
-			? resolveLocalizedString($localeStore, 'table.selectRow', { id: String(row.rowId) })
+		const name = row.textValue?.trim() || row.rowId;
+		return name !== undefined
+			? resolveLocalizedString($localeStore, 'table.selectRow', { id: String(name) })
 			: resolveLocalizedString($localeStore, 'table.selectRowUnknown');
 	});
 

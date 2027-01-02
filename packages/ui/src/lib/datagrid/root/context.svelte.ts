@@ -468,6 +468,8 @@ export type DataGridRowContext = {
 	section: DataGridSectionKind;
 	rowId?: DataGridSelectionKey;
 	isDisabled: boolean;
+	/** The text that names the row for assistive technology. */
+	textValue?: string;
 	rowState: {
 		readonly isSelected: boolean;
 		readonly isAriaDisabled: boolean;

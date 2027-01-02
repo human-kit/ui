@@ -16,6 +16,7 @@
 	let {
 		id,
 		disabled = false,
+		textValue,
 		children,
 		class: className = '',
 		...restProps
@@ -157,6 +158,9 @@
 		},
 		get isDisabled() {
 			return disabled;
+		},
+		get textValue() {
+			return textValue;
 		},
 		rowState: {
 			get isSelected() {
