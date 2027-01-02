@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import {
@@ -354,8 +354,14 @@
 			// that writes `false` to `open`. It returns the focus to the trigger as `Escape` does,
 			// when the focus was still in the menu.
 			const active = document.activeElement;
-			const refocus =
-				ctx.closeReason === 'none' && !!menuRef && !!active && menuRef.contains(active);
+			let refocus = false;
+			if (ctx.closeReason === 'none') {
+				// The focus can be in a submenu, which is not in this panel.
+				for (let menu: typeof ctx | null = ctx; menu; menu = menu.activeChild) {
+					refocus ||= !!menu.contentRef?.contains(active);
+				}
+				untrack(() => ctx.closeActiveChild());
+			}
 			releaseFocusedDescendant(menuRef, triggerRef);
 			const trigger = triggerRef;
 			if (refocus && trigger) {
@@ -385,6 +391,8 @@
 					holdHover();
 					layerId = pushMenuLayer(() => closeOnRequest);
 					zIndex = getFloatingLayerZIndex();
+					// The page can open the menu itself, and the reason of the last close is over.
+					ctx.closeReason = 'none';
 				}
 			},
 			onClose: () => {

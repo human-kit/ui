@@ -184,10 +184,10 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		// 'sibling-open' / 'submenu-back' are internal-only; consumers observe the canonical reason.
 		const canonicalReason: MenuCanonicalCloseReason =
 			reason === 'sibling-open' || reason === 'submenu-back' ? 'imperative-action' : reason;
-		closeReason = canonicalReason;
 		const wasOpen = isOpen;
 		setOpenWithDetails(false, { reason: canonicalReason, event });
 		if (isOpen) return;
+		closeReason = canonicalReason;
 		// The page can close this menu itself during a selection, in `onAction` or in the
 		// `onOpenChange` of a submenu. The selection still gives the focus back.
 		if (!wasOpen && reason !== 'item-select') return;
@@ -349,6 +349,9 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 	const ctx: MenuContext = {
 		get closeReason() {
 			return closeReason;
+		},
+		set closeReason(reason) {
+			closeReason = reason;
 		},
 		get isOpen() {
 			return isOpen;
