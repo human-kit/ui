@@ -237,11 +237,12 @@
 		const at = Math.min(Math.max(index, 0), current.length);
 		const next = insertPinInputText(current, at, characters, length);
 		publish(next, details);
-		focusCell(at + characters.length);
+		const target = clampPinInputIndex(at + characters.length, currentValue(), length);
+		focusCell(target);
 		// The focus goes off after it moves: the move above would take it back.
 		if (blurOnComplete && next.length === length) {
 			cells
-				.get(length - 1)
+				.get(target)
 				?.inputRef()
 				?.blur();
 		}
