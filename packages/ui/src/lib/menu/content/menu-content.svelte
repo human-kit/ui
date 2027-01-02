@@ -134,7 +134,7 @@
 	);
 
 	let menuRef: HTMLElement | undefined = $state();
-	let previousOpen = $state(false);
+	let previousOpen = false;
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
 	let hasAppliedOpenFocus = false;
 	let layerId: symbol | null = null;

@@ -198,7 +198,7 @@
 	let pendingStandaloneTriggerCloseFocusFrame: number | undefined;
 	let trackedStandaloneTrigger: HTMLElement | null = null;
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
-	let previousOpen = $state(false);
+	let previousOpen = false;
 	let closeHandledInternally = false;
 	let layerId: symbol | null = null;
 	// Resolved when the popover opens so it stacks above whatever dialog (if any) it
