@@ -4,7 +4,7 @@
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { useField } from '../root/context.js';
 	import { fieldAttributes } from '../root/field-part.js';
-	import { focusFieldControl, isLabelable } from '../root/focus-control.js';
+	import { controlOf, focusFieldControl, isLabelable } from '../root/focus-control.js';
 	import type { FieldLabelProps } from '../types.js';
 
 	/**
@@ -34,7 +34,7 @@
 	// eslint-disable-next-line svelte/prefer-writable-derived -- the element is in the page only after
 	let labelable = $state(true);
 	$effect(() => {
-		labelable = isLabelable(document.getElementById(field.controlId));
+		labelable = isLabelable(controlOf(field.element, field.controlId));
 	});
 
 	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLLabelElement }) {
