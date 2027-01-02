@@ -132,12 +132,13 @@
 		});
 		// One timer per label. A change of the label, the interval or the state starts it again, and a
 		// new array with the same labels does not: a parent can give one at each word of an answer.
-		const wait = $derived(part.cycling && part.interval);
-		const shown = $derived(`${part.index} ${part.label}`);
+		const turn = $derived(part.cycling && `${part.interval} ${part.index} ${part.label}`);
 		$effect(() => {
-			if (!wait) return;
-			void shown;
-			const timer = setTimeout(() => part.next(), wait);
+			if (!turn) return;
+			const timer = setTimeout(
+				() => part.next(),
+				untrack(() => part.interval)
+			);
 			return () => clearTimeout(timer);
 		});
 	}
