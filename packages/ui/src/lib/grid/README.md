@@ -466,14 +466,31 @@ The toolbar is one row. In a narrow place, the last actions go to a "More action
 
 ## Look
 
-The parts follow the colors and the font of your page. These CSS variables change the look. Set them on `:root` or on an element around the grid and its parts.
+The parts follow the colors and the font of your page. All of them have one look, because they are made of the components of this library. These CSS variables change the look. Set them on `:root`, because the menus, the dialogs and the sheets are at the end of the page.
 
-| Variable            | Changes                                     |
-| ------------------- | ------------------------------------------- |
-| `--hkg-accent`      | The focus rings, the checks and the marks   |
-| `--hkg-accent-fg`   | The text on a fill with the accent color    |
-| `--hkg-range-color` | The cell ranges and the fill handle         |
-| `--hkg-radius`      | The corners of the fields and of the panels |
+| Variable            | Changes                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| `--hkg-ink`         | The text, the main button, and the fill of the checks and the toggles |
+| `--hkg-paper`       | The background of the fields, the menus and the panels                |
+| `--hkg-control`     | The height of a button and of a field with a mouse, `2rem`            |
+| `--hkg-touch`       | The height of a button, a field and a menu item with a finger         |
+| `--hkg-accent`      | The focus rings and the marks                                         |
+| `--hkg-accent-fg`   | The text on a fill with the accent color                              |
+| `--hkg-range-color` | The cell ranges and the fill handle                                   |
+| `--hkg-radius`      | The corners of the buttons, the fields and the panels                 |
+
+Each rule has no specificity. One class of your CSS changes a part.
+
+| Class                         | Part                                                          |
+| ----------------------------- | ------------------------------------------------------------- |
+| `hkg-btn`                     | A button. It has `data-primary` or `data-plain`               |
+| `hkg-in`, `hkg-select`        | A field and the button of a list                              |
+| `hkg-check`, `hkg-switch`     | A checkbox and a switch                                       |
+| `hkg-segments`, `hkg-segment` | A group of toggles                                            |
+| `hkg-menu`, `hkg-item`        | A menu and its items                                          |
+| `hkg-options`, `hkg-option`   | The list of a field and its options                           |
+| `hkg-panel`, `hkg-modal`      | A panel near its button, and a dialog                         |
+| `hkg-sheet`                   | On a phone, the sheet that has the menu, the panel or the bar |
 
 With forced colors, the parts use the system colors.
 
@@ -867,8 +884,8 @@ accents or case, and each word must be there. A filter does not remove rows from
 
 **Keys.** `Alt+ArrowDown` in a header opens the filter of the column (with `menus`, it opens the menu). In the filter row, `F2` in a header goes to its field. In a field, `ArrowDown` goes to the first row. `Escape` empties the field, and a second `Escape` goes back to the header.
 
-**CSS.** The panels have the classes `hkg-panel`, `hkg-btn`, `hkg-in` and `hkg-value`. The header buttons are
-`hkg-fb` and the fields of the row are `hkg-fr`. A header cell with a filter has `data-filtered`.
+**CSS.** The panels have the classes in [Look](#look). The header buttons are `hkg-fb` and the fields of the
+row are `hkg-fr`. A header cell with a filter has `data-filtered`.
 
 With `filterDisplay="row"` or `"both"`, each column has a field under its header. A text column or a number column has a text field. A date column has a button that opens the filter panel, with the date picker of the library.
 
@@ -1128,7 +1145,7 @@ sort, the filters and the selection.
 ```
 
 - Put the grid inside the side bar. When a panel opens, only the width of the grid changes. In a place
-  narrower than 560 pixels, the panel covers the grid.
+  narrower than 560 pixels, the panel covers the grid. On a phone, it is a sheet at the bottom of the screen.
 - `value` has the open panel and its width. Put it in `layout.save({ sideBar })` to keep it. Without
   `value`, use `defaultOpen`.
 - `tools` chooses the panels of the library and their order. A panel of a module that is not on does not
@@ -2003,6 +2020,15 @@ for (const call of await askModel(tools))
 Build controls on the components of the library, such as `Button`, `Input`, `SearchField`,
 `Checkbox` and `Progress`. Do this in each panel, also in a new one. Do not make a second version of a
 component that the library has.
+
+Do not give a module its own look. `parts/look.svelte` has the one look, and the other files of `parts` are
+the library components with its classes:
+
+- `choice.svelte`, `check.svelte`, `toggle.svelte`, `segments.svelte` and `search.svelte` are the fields.
+- `sheet.svelte` is a panel near its button, and a sheet at the bottom of a phone.
+- `modal.svelte` is a dialog.
+
+`grid-parts.test.ts` fails when a module uses a component without a class of the one look.
 
 The controls that the grid core and its modules make with `createElement` are native elements:
 

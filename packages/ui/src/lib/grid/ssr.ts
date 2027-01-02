@@ -159,7 +159,7 @@ export function renderToString<T>(
 		return `<div role="${role}" class="hkg-f${names(own, extra.class)}"${more}${attributes(extra)} data-column="${esc(c.id)}"${c.align === 'right' ? ' data-end' : ''}${pinned} aria-colindex="${k + 1}" style="${room}${edges[k]}box-sizing:border-box${c.align === 'right' ? ';text-align:end' : c.align === 'center' ? ';text-align:center' : ''}${o.rowHeight === 'auto' ? ';align-content:normal;white-space:normal;overflow-wrap:anywhere;padding-block:6px' : ''}${css}${styled(extra)}">${inner}</div>`;
 	};
 	const box = (ctx: CheckboxCtx) =>
-		`<span class="hkg-first-cb"${ctx.checked ? ' data-on' : ''} aria-hidden="true"${content.checkbox ? ' data-custom="true"' : ''}>${content.checkbox?.(ctx) ?? ''}</span>`;
+		`<span class="hkg-first-cb"${ctx.checked ? ` data-on="${ctx.checked}"` : ''} aria-hidden="true"${content.checkbox ? ' data-custom="true"' : ''}>${content.checkbox?.(ctx) ?? ''}</span>`;
 	const chosen = new Set(o.selectedKeys);
 	const valueOf = (r: T, i: number, c: ColumnDef<T>): unknown =>
 		c.accessor
@@ -410,6 +410,7 @@ export function renderToString<T>(
 			return `<div class="hkg-first-r" style="display:flex;height:${line}px;box-sizing:border-box">${cells.join('')}</div>`;
 		})
 		.join('');
+	const marked = chosen.size > 0 && (chosen.size >= n || 'mixed');
 	const head = (c: ColumnDef<T>, k: number) => {
 		const at = keys.findIndex((key) => key.column === c.id);
 		const sort = at < 0 ? undefined : keys[at].direction;
@@ -420,7 +421,7 @@ export function renderToString<T>(
 		const inner =
 			c.kind === 'selection'
 				? o.selectionMode === 'multiple'
-					? box({ checked: false, disabled: false, header: true, key: undefined })
+					? box({ checked: marked, disabled: false, header: true, key: undefined })
 					: ''
 				: c.align === 'right'
 					? arrow + title

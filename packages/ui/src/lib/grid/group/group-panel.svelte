@@ -120,9 +120,7 @@
 								aria-label={words.removeGroup(chip.label)}
 								onclick={() => remove(chip.id)}
 							>
-								<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-									<path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" />
-								</svg>
+								<Icon name="close" />
 							</Button.Root>
 						</span>
 					</Sortable.Item>
@@ -133,13 +131,13 @@
 		{#if !levels.length}<span class="hkg-gp-hint">{words.dropHere}</span>{/if}
 		{#if free.length}
 			<Menu.Root>
-				<Menu.Trigger class="hkg-gp-add" data-grid-group-add>
+				<Menu.Trigger class="hkg-btn hkg-gp-add" data-grid-group-add>
 					<Icon name="plus" />
 					<span class="hkg-gp-add-name">{words.addGroup}</span>
 				</Menu.Trigger>
-				<Menu.Content class="hkg-gp-menu">
+				<Menu.Content class="hkg-menu" aria-label={words.addGroup}>
 					{#each free as column (column.id)}
-						<Menu.Item class="hkg-gp-item" onAction={() => set([...levels, column.id])}>
+						<Menu.Item class="hkg-item" onAction={() => set([...levels, column.id])}>
 							{column.label}
 						</Menu.Item>
 					{/each}
@@ -171,14 +169,14 @@
 		user-select: none;
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		height: 46px;
+		gap: 0.5rem;
+		height: calc(var(--hkg-control) + 1rem + 2px);
 		overflow: auto hidden;
-		scrollbar-width: thin;
+		scrollbar-width: none;
 		white-space: nowrap;
 		box-sizing: border-box;
-		padding: 6px 8px;
-		border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+		padding: 0.5rem;
+		border: 1px solid color-mix(in srgb, currentColor 11%, transparent);
 		border-radius: var(--hkg-radius, 8px);
 		font-size: 0.875rem;
 	}
@@ -187,8 +185,8 @@
 		border-color: color-mix(in srgb, currentColor 55%, transparent);
 	}
 	:global(:where(.hkg-gp[data-grid-drop])) {
-		background: color-mix(in srgb, var(--hkg-accent, Highlight) 14%, transparent);
-		border-color: var(--hkg-accent, Highlight);
+		background: color-mix(in srgb, currentColor 6%, transparent);
+		border-color: currentColor;
 	}
 	/* Under a dragged header only the zone changes, not the button that the pointer passes. */
 	:global(.hkg-gp[data-grid-drop] .hkg-gp-add),
@@ -196,7 +194,8 @@
 		background: transparent;
 	}
 	:global(:where(.hkg-gp-title)) {
-		font-weight: 600;
+		padding-inline-start: 0.25rem;
+		font-weight: 500;
 	}
 	:global(:where(.hkg-gp > *)) {
 		flex: none;
@@ -204,7 +203,7 @@
 	:global(:where(.hkg-gp-list)) {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 0.5rem;
 		position: relative;
 		margin: 0;
 		padding: 0;
@@ -220,57 +219,56 @@
 		translate: var(--sortable-drag-x, 0) var(--sortable-drag-y, 0);
 		z-index: 1;
 	}
+	/* A level is as tall as the button at its side. */
 	:global(:where(.hkg-gp-chip)) {
 		display: inline-flex;
-		align-items: center;
-		border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-		border-radius: var(--hkg-radius, 999px);
-		background: Canvas;
+		align-items: stretch;
+		box-sizing: border-box;
+		height: var(--hkg-control);
 		overflow: hidden;
+		border: 1px solid color-mix(in srgb, var(--hkg-ink) 18%, var(--hkg-paper));
+		border-radius: var(--hkg-radius, 6px);
+		background: var(--hkg-paper);
+		color: var(--hkg-ink);
 	}
 	:global(:where(.hkg-gp-handle)) {
 		display: inline-flex;
 		align-items: center;
-		min-height: 28px;
-		padding-inline: 12px 6px;
+		padding-inline: 0.75rem 0.25rem;
 		cursor: grab;
-		border-radius: var(--hkg-radius, 999px);
-	}
-	:global(:where(.hkg-gp-remove, .hkg-gp-add)) {
-		font: inherit;
-		color: inherit;
-		background: none;
-		cursor: pointer;
 	}
 	:global(:where(.hkg-gp-remove)) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
-		height: 28px;
+		width: 1.875rem;
+		margin: 0;
+		padding: 0;
 		border: 0;
-		border-radius: var(--hkg-radius, 999px);
+		background: none;
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
+		cursor: pointer;
 	}
-	:global(:where(.hkg-gp-remove:hover, .hkg-gp-add:hover)) {
-		background: color-mix(in srgb, currentColor 10%, transparent);
+	@media (hover: hover) {
+		:global(:where(.hkg-gp-remove:hover)) {
+			background: color-mix(in srgb, var(--hkg-ink) 5%, var(--hkg-paper));
+			color: var(--hkg-ink);
+		}
 	}
-	:global(:where(.hkg-gp-add)) {
-		min-height: 28px;
-		padding-inline: 10px;
-		border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
-		border-radius: var(--hkg-radius, 999px);
+	:global(:where(.hkg-gp .hkg-gp-add)) {
+		border-style: dashed;
 	}
 	:global(:where(.hkg-gp > .hkg-gp-hint)) {
 		flex: 0 1 auto;
 		min-width: 0;
 		overflow: hidden;
+		color: color-mix(in srgb, currentColor 65%, transparent);
 		text-overflow: ellipsis;
-		opacity: 0.7;
 	}
 	/* On a phone, with levels, the panel has only its levels, and the button only its sign. A screen reader still has the names. */
 	@media (max-width: 520px) {
 		:global(.hkg-gp:not([data-empty], [data-orientation='vertical']) > .hkg-gp-title),
-		:global(.hkg-gp:not([data-empty]) .hkg-gp-add-name) {
+		:global(.hkg-gp:not([data-empty], [data-orientation='vertical']) .hkg-gp-add-name) {
 			position: absolute;
 			width: 1px;
 			height: 1px;
@@ -281,7 +279,7 @@
 	}
 	/* On a phone there is no room for it, and a cut text says nothing. A screen reader still has it. */
 	@media (max-width: 640px) {
-		:global(.hkg-gp > .hkg-gp-hint) {
+		:global(.hkg-gp:not([data-orientation='vertical']) > .hkg-gp-hint) {
 			position: absolute;
 			width: 1px;
 			height: 1px;
@@ -292,46 +290,28 @@
 	:global(:where(.hkg-gp-line)) {
 		width: 2px;
 		align-self: stretch;
-		background: var(--hkg-accent, Highlight);
-	}
-	:global(:where(.hkg-gp-menu)) {
-		min-width: 180px;
-		max-height: 320px;
-		overflow: auto;
-		padding: 4px;
-		border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-		border-radius: var(--hkg-radius, 8px);
-		background: Canvas;
-		color: CanvasText;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
-	}
-	:global(:where(.hkg-gp-item)) {
-		display: flex;
-		align-items: center;
-		min-height: 32px;
-		padding-inline: 10px;
-		border-radius: var(--hkg-radius, 4px);
-		cursor: pointer;
-	}
-	:global(:where(.hkg-gp-item[data-highlighted], .hkg-gp-item:focus)) {
-		background: var(--hkg-accent, Highlight);
-		color: var(--hkg-accent-fg, HighlightText);
-		outline: none;
+		background: var(--hkg-ink);
 	}
 	:global(:where(.hkg-gp[data-orientation='vertical'])) {
 		flex-direction: column;
 		align-items: stretch;
 		height: auto;
-		min-height: 46px;
+		min-height: 3rem;
 		overflow: visible;
 		white-space: normal;
 	}
 	:global(:where(.hkg-gp[data-orientation='vertical'] .hkg-gp-list)) {
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: stretch;
 	}
 	:global(:where(.hkg-gp[data-orientation='vertical'] .hkg-gp-level)) {
 		translate: 0 var(--sortable-shift, 0);
+	}
+	:global(:where(.hkg-gp[data-orientation='vertical'] .hkg-gp-chip)) {
+		flex: 1;
+	}
+	:global(:where(.hkg-gp[data-orientation='vertical'] .hkg-gp-handle)) {
+		flex: 1;
 	}
 	:global(:where(.hkg-gp[data-orientation='vertical'] .hkg-gp-line)) {
 		width: 100%;
@@ -340,18 +320,21 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-gp:not([data-orientation='vertical']))) {
-			height: calc(var(--hkg-touch, 44px) + 14px);
+			height: calc(var(--hkg-touch) + 1rem + 2px);
 		}
-		:global(:where(.hkg-gp-handle, .hkg-gp-add, .hkg-gp-item)) {
-			min-height: var(--hkg-touch, 44px);
+		:global(:where(.hkg-gp-chip)) {
+			height: var(--hkg-touch);
 		}
 		:global(:where(.hkg-gp-remove)) {
-			width: var(--hkg-touch, 44px);
-			height: var(--hkg-touch, 44px);
+			width: 2.25rem;
 		}
 	}
-	:global(:where(.hkg-gp :focus-visible)) {
+	:global(:where(.hkg-gp-handle, .hkg-gp-remove):focus-visible) {
 		outline: 2px solid var(--hkg-accent, Highlight);
+		outline-offset: -2px;
+	}
+	/* The row cuts what goes out of it, also a ring. */
+	:global(:where(.hkg-gp > .hkg-btn:focus-visible)) {
 		outline-offset: -2px;
 	}
 </style>

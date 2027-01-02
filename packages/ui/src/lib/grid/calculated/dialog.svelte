@@ -1,42 +1,35 @@
 <!-- The dialog of a calculated column. The module loads this file when it first opens. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import * as Dialog from '../../dialog/index.parts.js';
 	import { LocaleProvider } from '../../locale-provider/index.js';
 	import type { PanelProps } from '../columns/panel.svelte.js';
-	import { adoptPanels } from '../filter/panel-styles.js';
+	import Modal from '../parts/modal.svelte';
 	import Form from './form.svelte';
 	import type { CalculatedKit, CalculatedTarget } from './index.js';
 
 	let { panel, kit, close }: PanelProps<CalculatedTarget, CalculatedKit> = $props();
 
+	/** The last dialog stays until the next one, so that it can leave with its motion. */
+	let last = $state.raw<CalculatedTarget | null>(null);
 	$effect.pre(() => {
-		if (panel.open) adoptPanels(panel.open.anchor);
+		if (panel.open) last = panel.open;
 	});
 </script>
 
 {#snippet content()}
-	{#if panel.open}
-		{#key panel.open}
-			<!-- The panel reads its own entry once: it still closes after the state has the next one. -->
-			{@const open = untrack(() => panel.open!)}
+	{#if last}
+		{#key last}
+			<!-- The dialog reads its own entry once: it still closes after the state has the next one. -->
+			{@const entry = untrack(() => last!)}
 			{@const words = kit.words()}
-			<Dialog.Root
-				open
-				onOpenChange={(next) => {
-					if (!next) close(open);
-				}}
+			<Modal
+				open={panel.open === entry}
+				title={entry.id ? words.editTitle : words.addTitle}
+				rtl={kit.rtl()}
+				onclose={() => close(entry)}
 			>
-				<Dialog.Portal>
-					<Dialog.Overlay class="hkg-overlay" />
-					<Dialog.Content class="hkg-panel hkg-modal" dir={kit.rtl() ? 'rtl' : undefined}>
-						<Dialog.Title class="hkg-title">
-							{open.id ? words.editTitle : words.addTitle}
-						</Dialog.Title>
-						<Form {kit} target={open} done={() => close(open)} />
-					</Dialog.Content>
-				</Dialog.Portal>
-			</Dialog.Root>
+				<Form {kit} target={entry} done={() => close(entry)} />
+			</Modal>
 		{/key}
 	{/if}
 {/snippet}

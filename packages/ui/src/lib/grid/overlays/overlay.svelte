@@ -42,7 +42,7 @@
 		<span>{error || words.error}</span>
 		{#if retry}
 			<span data-grid-keep>
-				<Button.Root class="hkg-retry" onclick={retry}>{words.retry}</Button.Root>
+				<Button.Root class="hkg-btn hkg-retry" onclick={retry}>{words.retry}</Button.Root>
 			</span>
 		{/if}
 	</div>
@@ -87,15 +87,5 @@
 		width: 100%;
 		box-sizing: border-box;
 		white-space: normal;
-	}
-	:global(:where(.hkg-retry)) {
-		min-height: 32px;
-		padding: 4px 14px;
-		border: 1px solid color-mix(in srgb, CanvasText 30%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-		background: Canvas;
-		color: CanvasText;
-		font: inherit;
-		cursor: pointer;
 	}
 </style>

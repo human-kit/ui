@@ -28,19 +28,3 @@
 		</Tooltip.Root>
 	{/key}
 {/if}
-
-<style>
-	:global(:where(.hkg-tip)) {
-		max-width: min(320px, 90vw);
-		padding: 6px 10px;
-		border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-		background: Canvas;
-		color: CanvasText;
-		box-shadow: 0 6px 16px rgb(0 0 0 / 0.2);
-		font-size: 0.875em;
-		white-space: pre-line;
-		overflow-wrap: anywhere;
-		z-index: 2147483646;
-	}
-</style>

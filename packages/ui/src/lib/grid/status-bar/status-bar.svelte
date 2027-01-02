@@ -117,10 +117,10 @@
 		align-items: center;
 		gap: 4px 16px;
 		box-sizing: border-box;
-		min-height: 36px;
+		min-height: 2.25rem;
 		/* The text starts where the text of a cell starts, in a grid with a frame. */
-		padding: 6px 9px;
-		font-size: 0.8125rem;
+		padding: 0.375rem calc(var(--hkg-pad, 8px) + 1px);
+		font-size: 0.875rem;
 		line-height: 1.4;
 	}
 	:global(:where(.hkg-status-list)) {
@@ -134,14 +134,14 @@
 		gap: 5px;
 	}
 	:global(:where(.hkg-status-item dt)) {
-		opacity: 0.72;
+		color: color-mix(in srgb, currentColor 65%, transparent);
 	}
 	:global(:where(.hkg-status-item dt)::after) {
 		content: ':';
 	}
 	:global(:where(.hkg-status-item dd)) {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 500;
 		font-variant-numeric: tabular-nums;
 	}
 	:global(:where(.hkg-status-end)) {

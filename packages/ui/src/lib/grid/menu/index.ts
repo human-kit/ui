@@ -11,7 +11,7 @@ import { arrangementOf } from '../columns/arrange.js';
 import { cellParts, menuParts } from '../columns/menu-parts.js';
 import { en, es, type GridMenuMessages } from './messages.js';
 import { MenuPanels } from './state.svelte.js';
-import { adoptMenu } from './styles.js';
+import { adoptMenu, DOTS } from './styles.js';
 
 export type { GridMenuMessages } from './messages.js';
 
@@ -619,7 +619,7 @@ function createMenus<T>(host: PluginHost<T>) {
 			b.type = 'button';
 			b.className = 'hkg-mb';
 			b.tabIndex = -1;
-			b.textContent = '⋮';
+			b.innerHTML = DOTS;
 			b.setAttribute('aria-haspopup', 'menu');
 			cell.append(b);
 		}

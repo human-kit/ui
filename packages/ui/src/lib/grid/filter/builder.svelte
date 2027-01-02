@@ -5,20 +5,13 @@
 	import * as Button from '../../button/index.parts.js';
 	import Input from '../../input/input.svelte';
 	import * as Toggle from '../../toggle/index.parts.js';
-	import Choice from './choice.svelte';
+	import Choice from '../parts/choice.svelte';
 	import Operand from './operand.svelte';
 	import ValueList from './value-list.svelte';
 	import type { FilterKit } from './index.js';
 	import { complete, operatorsOf, type FilterNode } from './model.js';
 
-	let {
-		kit,
-		embedded = false
-	}: {
-		kit: FilterKit;
-		/** `true` in a panel that stays open, which has no "Close". */
-		embedded?: boolean;
-	} = $props();
+	let { kit }: { kit: FilterKit } = $props();
 
 	// The panel is new for each grid, so `kit` does not change.
 	// svelte-ignore state_referenced_locally
@@ -269,7 +262,7 @@
 				{/if}
 			{/if}
 		{:else}
-			<p>{words.noRules}</p>
+			<p class="hkg-none">{words.noRules}</p>
 		{/each}
 		<div class="hkg-row">
 			<Button.Root
@@ -290,7 +283,6 @@
 {/snippet}
 
 <div style="display:contents">
-	{#if !embedded}<h2>{words.builder}</h2>{/if}
 	{@render group(root)}
 	<div class="hkg-row hkg-end">
 		<Button.Root
@@ -301,15 +293,37 @@
 				commit();
 			}}>{words.clear}</Button.Root
 		>
-		{#if buttons || !embedded}
+		{#if buttons}
 			<Button.Root
 				class="hkg-btn"
 				data-primary
 				onclick={() => {
 					commit();
 					kit.close();
-				}}>{buttons ? words.apply : words.close}</Button.Root
+				}}>{words.apply}</Button.Root
 			>
 		{/if}
 	</div>
 </div>
+
+<style>
+	.hkg-rule {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+	}
+	.hkg-rule > .hkg-row {
+		flex: 1;
+		min-width: 0;
+	}
+	.hkg-node {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		min-width: 0;
+		margin: 0;
+		padding: 0.75rem;
+		border: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
+		border-radius: var(--hkg-radius, 8px);
+	}
+</style>

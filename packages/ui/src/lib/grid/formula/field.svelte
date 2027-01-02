@@ -51,10 +51,10 @@
 	insertSpace={false}
 >
 	<Input bind:this={input} {...rest} />
-	<Mention.Popup class="hkg-fx-pop" offset={11}>
-		<Mention.List class="hkg-fx-list" aria-label={suggestions}>
+	<Mention.Popup class="hkg-options hkg-fx-pop" offset={11}>
+		<Mention.List aria-label={suggestions}>
 			{#snippet children(item: Suggestion)}
-				<Mention.Item class="hkg-fx-item" {item} textValue={item.label}>
+				<Mention.Item class="hkg-option" {item} textValue={item.label}>
 					<span class="hkg-fx-name">{item.label}</span>
 					<span class="hkg-fx-hint">{item.hint}</span>
 				</Mention.Item>
@@ -166,38 +166,13 @@
 		text-align: start;
 		-webkit-text-fill-color: initial;
 	}
-	:global(.hkg-fx-pop) {
-		box-sizing: border-box;
+	:global(:where(.hkg-fx-pop)) {
 		width: max-content;
 		min-width: 14em;
-		max-width: min(30em, calc(100vw - 16px));
-		border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
-		border-radius: var(--hkg-radius, 8px);
-		background: Canvas;
-		color: CanvasText;
-		box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
-		font-size: 14px;
-	}
-	:global(.hkg-fx-list) {
-		max-height: 15em;
-		overflow: auto;
-		overscroll-behavior: contain;
-		padding: 4px;
-	}
-	:global(.hkg-fx-item) {
-		display: flex;
-		align-items: baseline;
-		gap: 12px;
-		justify-content: space-between;
-		padding: 4px 8px;
-		border-radius: var(--hkg-radius, 4px);
-		cursor: pointer;
-	}
-	:global(.hkg-fx-item[data-focused]),
-	:global(.hkg-fx-item[data-hovered]) {
-		background: color-mix(in srgb, var(--hkg-accent, Highlight) 22%, Canvas);
+		max-width: min(30em, calc(100vw - 1rem));
 	}
 	:global(.hkg-fx-hint) {
+		margin-inline-start: auto;
 		opacity: 0.7;
 		font-size: 0.85em;
 		overflow: hidden;
@@ -205,12 +180,6 @@
 		white-space: nowrap;
 		direction: ltr;
 		unicode-bidi: isolate;
-	}
-	@media (pointer: coarse) {
-		:global(.hkg-fx-item) {
-			min-height: var(--hkg-touch, 44px);
-			align-items: center;
-		}
 	}
 	@media (forced-colors: active) {
 		:global(.hkg-fx-mirror) {
@@ -222,11 +191,6 @@
 		:global(.hkg-c[data-formula-ref]) {
 			outline: 2px dashed CanvasText;
 			outline-offset: -2px;
-		}
-		:global(.hkg-fx-item[data-focused]) {
-			forced-color-adjust: none;
-			background: Highlight;
-			color: HighlightText;
 		}
 	}
 </style>

@@ -6,7 +6,7 @@
 	import { onMount, untrack } from 'svelte';
 	import * as ComboBox from '../../combobox/index.parts.js';
 	import { LocaleProvider } from '../../locale-provider/index.js';
-	import { adoptPanels } from '../filter/panel-styles.js';
+	import Icon from '../icon.svelte';
 
 	let {
 		labels,
@@ -16,7 +16,6 @@
 		empty,
 		locale,
 		rtl,
-		anchor,
 		pick,
 		ready
 	}: {
@@ -28,7 +27,6 @@
 		empty: string;
 		locale: string | undefined;
 		rtl: boolean;
-		anchor: HTMLElement;
 		pick(selected: number[]): void;
 		ready(input: HTMLInputElement): void;
 	} = $props();
@@ -41,7 +39,6 @@
 	const items = untrack(() => labels.map((text, id) => ({ id, text })));
 	const summary = $derived(selected.map((k) => labels[k]).join(', '));
 
-	$effect.pre(() => adoptPanels(anchor));
 	onMount(() => ready(root!.querySelector('input')!));
 </script>
 
@@ -63,14 +60,18 @@
 		class="hkg-combo"
 	>
 		<ComboBox.Input aria-label={label} placeholder={summary} title={summary} autocomplete="off" />
-		<ComboBox.Popover class="hkg-options hkg-choices">
+		<ComboBox.Popover class="hkg-options">
 			<div dir={rtl ? 'rtl' : undefined}>
 				<ComboBox.List aria-label={label}>
 					{#each items as item (item.id)}
-						<ComboBox.Item id={item.id} textValue={item.text} class="hkg-option hkg-value">
-							{#if multiple}<span class="hkg-box" aria-hidden="true"></span>{/if}
-							<span class="hkg-label">{item.text}</span>
-							{#if !multiple && selected[0] === item.id}<span aria-hidden="true">✓</span>{/if}
+						<ComboBox.Item id={item.id} textValue={item.text} class="hkg-option">
+							{#if multiple}
+								<span class="hkg-box" aria-hidden="true"><Icon name="check" /></span>
+							{/if}
+							<span class="hkg-grow">{item.text}</span>
+							{#if !multiple && selected[0] === item.id}
+								<span class="hkg-mark" aria-hidden="true"><Icon name="check" /></span>
+							{/if}
 						</ComboBox.Item>
 					{/each}
 					<ComboBox.Empty class="hkg-none">{empty}</ComboBox.Empty>

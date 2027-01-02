@@ -130,7 +130,7 @@ describe('the side bar of a grid', () => {
 		await expect.poll(() => panel()?.querySelector('[role="checkbox"]')).not.toBeNull();
 		const box = () =>
 			all('.hkg-column', panel()!)
-				.find((e) => clean(e.querySelector('.hkg-name')?.textContent) === 'Status')!
+				.find((e) => clean(e.querySelector('.hkg-column-name')?.textContent) === 'Status')!
 				.querySelector<HTMLElement>('[role="checkbox"]')!;
 		await userEvent.click(box());
 		await expect.poll(() => handle().grid.hiddenColumns).toEqual(['status']);

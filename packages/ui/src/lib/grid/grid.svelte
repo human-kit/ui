@@ -112,6 +112,7 @@
 	import { firstContent } from './first-content.js';
 	import { Box, toRenderer } from './box.svelte.js';
 	import Content from './grid-content.svelte';
+	import Look from './parts/look.svelte';
 	import { writeBindable } from '../primitives/bindable.js';
 	import { withIds } from './source.js';
 	import { autoColumns } from './auto-columns.js';
@@ -890,7 +891,10 @@
 	{@html html}
 	<!-- eslint-enable svelte/no-at-html-tags, svelte/no-unused-svelte-ignore -->
 </div>
-{#if rangeStatus && totals}{@render rangeStatus(totals)}{/if}
+<!-- The styles of the controls of the modules come with this part: one file for all the grids of a page. -->
+<Look>
+	{#if rangeStatus && totals}{@render rangeStatus(totals)}{/if}
+</Look>
 
 <!-- The look of the first content. It is in the styles of the page, not in the content: the browser styles the full
 	page again when a style element goes away. The layer lets a class of the application win. -->
@@ -917,13 +921,32 @@
 			height: 100%;
 		}
 		:global(:where(.hkg-first .hkg-first-cb:not([data-custom]))) {
-			display: inline-block;
-			width: 16px;
-			height: 16px;
+			display: inline-grid;
+			place-items: center;
+			width: 1rem;
+			height: 1rem;
 			box-sizing: border-box;
-			border: 1.5px solid currentColor;
+			border: 1px solid color-mix(in srgb, var(--hkg-ink) 60%, var(--hkg-paper));
 			border-radius: var(--hkg-radius, 3px);
+			background: var(--hkg-paper);
+			color: var(--hkg-paper);
 			vertical-align: middle;
+			line-height: 1;
+		}
+		:global(:where(.hkg-first .hkg-first-cb[data-on]:not([data-custom]))) {
+			border-color: var(--hkg-ink);
+			background: var(--hkg-ink);
+		}
+		:global(:where(.hkg-first .hkg-first-cb[data-on]:not([data-custom])))::before {
+			content: '';
+			width: 0.75rem;
+			height: 0.75rem;
+			background: currentColor;
+			mask: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m5 12.5 4.5 4.5L19 7.5%27/%3E%3C/svg%3E')
+				center / contain no-repeat;
+		}
+		:global(:where(.hkg-first .hkg-first-cb[data-on='mixed']:not([data-custom])))::before {
+			mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M6 12h12%27/%3E%3C/svg%3E');
 		}
 		:global(:where(.hkg-first .hkg-f)) {
 			position: relative;
@@ -1024,13 +1047,14 @@
 		}
 		:global(:where(.hkg-first .hkg-b)) {
 			display: none;
+			color: color-mix(in srgb, currentColor 65%, transparent);
 		}
 		/* The fields of the filter row. */
 		:global(:where(.hkg-first .hkg-i)) {
 			box-sizing: border-box;
 			height: 28px;
 			margin-inline: 5px;
-			border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+			border: 1px solid color-mix(in srgb, var(--hkg-ink) 18%, var(--hkg-paper));
 			border-radius: var(--hkg-radius, 6px);
 		}
 		@media (pointer: coarse) {
@@ -1043,7 +1067,7 @@
 				inset-inline-start: 0;
 				top: 4px;
 				height: 24px;
-				border-inline-start: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+				border-inline-start: 1px solid color-mix(in srgb, currentColor 18%, transparent);
 			}
 			:global(:where(.hkg-first .hkg-i)) {
 				height: 32px;
@@ -1065,10 +1089,12 @@
 			:global(:where(.hkg-first .hkg-b))::before {
 				width: 14px;
 				height: 14px;
-				mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M2 3h12l-4.5 5.5V13l-3-1.5v-3z%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E');
+				mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M2 3h12l-4.5 5.5V13l-3-1.5v-3z%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.25%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E');
 			}
 			:global(:where(.hkg-first .hkg-b[data-menu]))::before {
-				mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%273%27 r=%271.3%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%271.3%27/%3E%3Ccircle cx=%278%27 cy=%2713%27 r=%271.3%27/%3E%3C/svg%3E');
+				width: 16px;
+				height: 16px;
+				mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%273.5%27 r=%271.15%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%271.15%27/%3E%3Ccircle cx=%278%27 cy=%2712.5%27 r=%271.15%27/%3E%3C/svg%3E');
 			}
 		}
 	}

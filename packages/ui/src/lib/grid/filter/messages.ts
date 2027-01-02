@@ -9,6 +9,8 @@ export type GridFilterMessages = {
 	apply: string;
 	reset: string;
 	close: string;
+	/** The button that closes a sheet on a phone. */
+	done: string;
 	condition: string;
 	value: string;
 	from: string;
@@ -56,6 +58,7 @@ export const en: GridFilterMessages = {
 	apply: 'Apply',
 	reset: 'Reset',
 	close: 'Close',
+	done: 'Done',
 	condition: 'Condition',
 	value: 'Value',
 	from: 'From',
@@ -125,6 +128,7 @@ export const es: GridFilterMessages = {
 	apply: 'Aplicar',
 	reset: 'Restablecer',
 	close: 'Cerrar',
+	done: 'Listo',
 	condition: 'Condición',
 	value: 'Valor',
 	from: 'Desde',

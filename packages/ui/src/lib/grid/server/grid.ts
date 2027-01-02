@@ -209,13 +209,13 @@ function connect(host: PluginHost<any>, link: ServerLink) {
 		banner.setAttribute('data-grid-error', '');
 		banner.style.cssText =
 			'box-sizing:border-box;display:flex;align-items:center;gap:12px;margin-top:8px;padding:6px 12px;' +
-			'border-radius:var(--hkg-radius,8px);background:Canvas;color:CanvasText;' +
-			'border:1px solid color-mix(in srgb,CanvasText 25%,transparent)';
+			'border-radius:var(--hkg-radius,8px);background:var(--hkg-paper);color:var(--hkg-ink);' +
+			'border:1px solid color-mix(in srgb,var(--hkg-ink) 18%,var(--hkg-paper))';
 		const message = doc.createElement('span');
 		message.textContent = groupWords().failed;
 		const again = doc.createElement('button');
 		again.type = 'button';
-		again.className = 'hkg-retry';
+		again.className = 'hkg-btn hkg-retry';
 		again.textContent = groupWords().retry;
 		again.addEventListener('click', () => {
 			// The button goes away: the focus returns to the grid.
@@ -638,7 +638,7 @@ function connect(host: PluginHost<any>, link: ServerLink) {
 			message.className = 'hkg-fl';
 			const retry = doc.createElement('button');
 			retry.type = 'button';
-			retry.className = 'hkg-retry';
+			retry.className = 'hkg-btn hkg-retry';
 			retry.tabIndex = -1;
 			cell.append(message, retry);
 			// As the message of no rows, it is in the middle.

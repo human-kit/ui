@@ -7,10 +7,8 @@
 	import { Menu } from '../../menu/index.js';
 	import { SearchField } from '../../search-field/index.js';
 	import { Toolbar } from '../../toolbar/index.js';
-	import { adoptPanels } from '../filter/panel-styles.js';
 	import type { GridApi } from '../core.js';
 	import type { HandleRef } from '../handle.svelte.js';
-	import { adoptMenu } from '../menu/styles.js';
 	import { en, es, type GridToolbarMessages } from './messages.js';
 	import type { GridToolbarAction, GridToolbarItem } from './types.js';
 
@@ -68,8 +66,6 @@
 	let observer: ResizeObserver | undefined;
 	onMount(() => {
 		if (!element) return;
-		adoptPanels(element);
-		adoptMenu(element);
 		observer = new ResizeObserver((entries) => {
 			for (const entry of entries)
 				if (entry.target === element) width = entry.contentRect.width;
@@ -269,7 +265,7 @@
 	wide = false
 )}
 	<Button.Root
-		class="hkg-btn hkg-arrow"
+		class="hkg-btn hkg-icon hkg-arrow"
 		aria-label={label}
 		title={label}
 		disabled={off || !ready}
@@ -299,7 +295,7 @@
 		{:else if item === 'find'}
 			<Toolbar.Group data-item={item} aria-label={words.find}>
 				<SearchField.Root
-					class="hkg-find"
+					class="hkg-search hkg-find"
 					value={handle.finder!.text}
 					disabled={!ready}
 					onChange={(text) => handle.finder!.search(text)}
@@ -340,7 +336,7 @@
 		{:else if item === 'quickFilter'}
 			<Toolbar.Group data-item={item} aria-label={words.quickFilter}>
 				<SearchField.Root
-					class="hkg-find"
+					class="hkg-search hkg-find"
 					value={handle.filtering!.quick}
 					disabled={!ready}
 					onChange={(text) => handle.filtering!.search(text)}
@@ -383,7 +379,7 @@
 			<Toolbar.Group data-item={item} data-fit={fit(item)}>
 				<Menu.Root>
 					<Menu.Trigger
-						class="hkg-btn hkg-arrow"
+						class="hkg-btn hkg-icon hkg-arrow"
 						aria-label={words.export}
 						title={words.export}
 						disabled={!ready}
@@ -418,7 +414,7 @@
 		<div class="hkg-more-actions" data-from={unmeasured ? menuFrom : undefined} bind:this={more}>
 			<Menu.Root>
 				<Menu.Trigger
-					class="hkg-btn hkg-arrow"
+					class="hkg-btn hkg-icon hkg-arrow"
 					aria-label={words.more}
 					title={words.more}
 					disabled={!ready}
@@ -444,85 +440,40 @@
 		/* Always one row. What does not fit goes to the menu at the end, so the grid never moves down. */
 		display: flex;
 		flex-wrap: nowrap;
-		gap: 12px;
+		gap: 0.75rem;
 		align-items: center;
 		min-width: 0;
-		padding-block: 6px;
+		padding-block: 0.5rem;
 		overflow-x: auto;
-		scrollbar-width: thin;
-		font-size: 14px;
-		line-height: 1.4;
+		scrollbar-width: none;
 		color: inherit;
+		font-size: 0.875rem;
+		line-height: 1.43;
 	}
 	:global(:where(.hkg-toolbar > *)) {
 		flex: none;
 	}
 	:global(:where(.hkg-toolbar [role='group'])) {
 		display: flex;
-		gap: 4px;
+		gap: 0.25rem;
 		align-items: center;
 	}
 	:global(:where(.hkg-toolbar [role='group']:has(> .hkg-find))) {
 		flex: 0 1 auto;
 		min-width: 0;
 	}
-	/* The size of the fields and of the buttons, as in the panels of the grid. */
-	:global(:where(.hkg-toolbar .hkg-in, .hkg-toolbar .hkg-btn)) {
-		box-sizing: border-box;
-		min-height: 32px;
-		margin: 0;
-		padding: 4px 8px;
-		font: inherit;
-		color: inherit;
-		background: Canvas;
-		border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-	}
-	:global(:where(.hkg-toolbar .hkg-btn[aria-disabled='true'])) {
-		opacity: 0.45;
-		cursor: default;
-	}
 	:global(:where(.hkg-toolbar .hkg-find)) {
-		position: relative;
-		display: flex;
-		width: 180px;
-		min-width: 80px;
 		flex: 0 1 auto;
-	}
-	:global(:where(.hkg-toolbar .hkg-find > input)) {
-		width: 100%;
-		padding-inline-end: 28px;
-	}
-	:global(:where(.hkg-toolbar .hkg-search-clear)) {
-		position: absolute;
-		inset-inline-end: 2px;
-		top: 50%;
-		translate: 0 -50%;
-		width: 26px;
-		height: 26px;
-		padding: 0;
-		border: 0;
-	}
-	:global(:where(.hkg-toolbar [data-empty]) > :where(.hkg-search-clear)) {
-		display: none;
+		width: 12rem;
+		min-width: 5rem;
 	}
 	:global(:where(.hkg-toolbar .hkg-position)) {
+		color: color-mix(in srgb, currentColor 65%, transparent);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
-		opacity: 0.75;
 	}
 	:global(:where(.hkg-toolbar .hkg-position:not(:empty))) {
-		padding-inline: 4px;
-	}
-	:global(:where(.hkg-toolbar .hkg-arrow)) {
-		flex: none;
-		display: inline-grid;
-		place-items: center;
-		min-width: 32px;
-	}
-	/* Above the padding of a button of the panels, which the mount adds after this style. */
-	:global(.hkg-toolbar :where(.hkg-arrow)) {
-		padding: 0;
+		padding-inline: 0.25rem;
 	}
 	:global(:where(.hkg-toolbar .hkg-more-actions)) {
 		margin-inline-start: auto;
@@ -556,7 +507,7 @@
 	/* On a phone, the two fields share the free width. */
 	@media (max-width: 640px) {
 		:global(:where(.hkg-toolbar)) {
-			gap: 8px;
+			gap: 0.5rem;
 		}
 		:global(:where(.hkg-toolbar > [role='group']:has(> .hkg-find))) {
 			flex: 1 1 0;
@@ -564,10 +515,10 @@
 		:global(:where(.hkg-toolbar .hkg-find)) {
 			flex: 1 1 auto;
 			width: auto;
-			min-width: 40px;
+			min-width: 2.5rem;
 		}
 		:global(:where(.hkg-toolbar .hkg-position)) {
-			font-size: 12px;
+			font-size: 0.75rem;
 		}
 		:global(:where(.hkg-toolbar .hkg-position:not(:empty))) {
 			padding-inline: 0;
@@ -575,14 +526,6 @@
 		:global(:where(.hkg-toolbar > [role='group']:has(input))) {
 			flex: 1 1 0;
 			min-width: 0;
-		}
-	}
-	@media (pointer: coarse) {
-		:global(:where(.hkg-toolbar .hkg-in, .hkg-toolbar .hkg-btn)) {
-			min-height: var(--hkg-touch, 44px);
-		}
-		:global(:where(.hkg-toolbar .hkg-arrow)) {
-			min-width: var(--hkg-touch, 44px);
 		}
 	}
 </style>

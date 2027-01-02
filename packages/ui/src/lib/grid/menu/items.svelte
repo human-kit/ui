@@ -4,7 +4,16 @@
 	import Items from './items.svelte';
 	import type { GridMenuItem } from './index.js';
 
-	let { items, run }: { items: GridMenuItem[]; run: (item: GridMenuItem) => void } = $props();
+	let {
+		items,
+		run,
+		enter
+	}: {
+		items: readonly GridMenuItem[];
+		run: (item: GridMenuItem) => void;
+		/** In the sheet of a phone, the items of an item take the place of the others. */
+		enter?: (item: GridMenuItem) => void;
+	} = $props();
 	/** A menu with no check and no sign keeps no room for one. */
 	const marked = $derived(items.some((item) => item.checked !== undefined || item.icon));
 </script>
@@ -13,10 +22,22 @@
 	{#if item.separator && i}
 		<Menu.Separator class="hkg-line" />
 	{/if}
-	{#if item.items}
+	{#if item.items && enter}
+		<Menu.Item
+			class="hkg-item"
+			disabled={item.disabled}
+			closeOnSelect={false}
+			onAction={() => enter(item)}
+			data-item={item.id}
+		>
+			{#if marked}<span class="hkg-mark" aria-hidden="true">{item.icon ?? ''}</span>{/if}
+			<span class="hkg-grow">{item.label}</span>
+			<span class="hkg-more" aria-hidden="true"><Icon name="next" /></span>
+		</Menu.Item>
+	{:else if item.items}
 		<Menu.SubmenuRoot>
 			<Menu.SubmenuTrigger class="hkg-item" disabled={item.disabled} data-item={item.id}>
-				{#if marked}<span class="hkg-mark" aria-hidden="true"></span>{/if}
+				{#if marked}<span class="hkg-mark" aria-hidden="true">{item.icon ?? ''}</span>{/if}
 				<span class="hkg-grow">{item.label}</span>
 				<span class="hkg-more" aria-hidden="true"><Icon name="next" /></span>
 			</Menu.SubmenuTrigger>
@@ -33,7 +54,9 @@
 			onCheckedChange={() => run(item)}
 			data-item={item.id}
 		>
-			<span class="hkg-mark" aria-hidden="true">{item.checked ? '✓' : ''}</span>
+			<span class="hkg-mark" aria-hidden="true">
+				{#if item.checked}<Icon name="check" />{/if}
+			</span>
 			<span class="hkg-grow">{item.label}</span>
 		</Menu.CheckboxItem>
 	{:else}

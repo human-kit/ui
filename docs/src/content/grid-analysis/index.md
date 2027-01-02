@@ -76,7 +76,7 @@ Give `charting`. The grid makes a chart from its rows, from the selected cells, 
 
 <Demo source={panelsSource}><Panels /></Demo>
 
-Put the grid inside the side bar. When a panel opens, only the width of the grid changes. In a narrow place, the panel covers the grid. A tab opens and closes its panel, and `Escape` closes it.
+Put the grid inside the side bar. When a panel opens, only the width of the grid changes. In a narrow place, the panel covers the grid. On a phone, it is a sheet at the bottom of the screen. A tab opens and closes its panel, and `Escape` closes it.
 
 ## API reference
 

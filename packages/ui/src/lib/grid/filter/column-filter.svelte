@@ -6,7 +6,8 @@
 	import Icon from '../icon.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import * as Button from '../../button/index.parts.js';
-	import Choice from './choice.svelte';
+	import Choice from '../parts/choice.svelte';
+	import Segments from '../parts/segments.svelte';
 	import Operand from './operand.svelte';
 	import ValueList from './value-list.svelte';
 	import type { FilterKit } from './index.js';
@@ -21,13 +22,10 @@
 
 	let {
 		kit,
-		id,
-		embedded = false
+		id
 	}: {
 		kit: FilterKit;
 		id: string;
-		/** `true` in a panel that stays open, which has no "Close". */
-		embedded?: boolean;
 	} = $props();
 
 	// The panel is new for each grid, so `kit` does not change.
@@ -172,24 +170,17 @@
 	] as const;
 </script>
 
-{#if !embedded}<h2>{words.filterOf(col.name)}</h2>{/if}
 {#if typed && (kit.listed(id) || mode === 'values')}
-	<div class="hkg-row" role="group" aria-label={words.filterOf(col.name)}>
-		{#each ['conditions', 'values'] as const as m (m)}
-			{@const on = m === 'values' ? !!listOf(draft) : !!conditionsOf(draft)}
-			<Button.Root
-				class="hkg-btn hkg-grow"
-				aria-pressed={mode === m}
-				aria-label={on
-					? `${m === 'values' ? words.value : words.condition}, ${words.filtered}`
-					: undefined}
-				onclick={() => (mode = m)}
-				>{m === 'values' ? words.value : words.condition}{#if on}<span aria-hidden="true">
-						•</span
-					>{/if}</Button.Root
-			>
-		{/each}
-	</div>
+	<Segments
+		label={words.filterOf(col.name)}
+		value={mode}
+		options={(['conditions', 'values'] as const).map((m) => {
+			const text = m === 'values' ? words.value : words.condition;
+			const mark = !!(m === 'values' ? listOf(draft) : conditionsOf(draft));
+			return { value: m, text, mark, name: mark ? `${text}, ${words.filtered}` : undefined };
+		})}
+		onchange={(next) => (mode = next as typeof mode)}
+	/>
 {/if}
 {#if type === 'custom'}
 	<div {@attach custom}></div>
@@ -198,6 +189,7 @@
 		label={words.value}
 		value={draft?.op === 'blank' ? 'blank' : draft?.op === '=' ? String(draft.value) : 'any'}
 		options={booleans}
+		grow
 		onchange={(v) =>
 			change(
 				v === 'any'
@@ -219,18 +211,15 @@
 {:else}
 	{#each rows as row, i (row.key)}
 		{#if i === 1}
-			<div class="hkg-row" role="group" aria-label={words.match}>
-				{#each ['and', 'or'] as const as j (j)}
-					<Button.Root
-						class="hkg-btn"
-						aria-pressed={join === j}
-						onclick={() => {
-							join = j;
-							change(fromRows());
-						}}>{words[j]}</Button.Root
-					>
-				{/each}
-			</div>
+			<Segments
+				label={words.match}
+				value={join}
+				options={(['and', 'or'] as const).map((j) => ({ value: j, text: words[j] }))}
+				onchange={(next) => {
+					join = next as typeof join;
+					change(fromRows());
+				}}
+			/>
 		{/if}
 		<div class="hkg-row">
 			<Choice
@@ -296,9 +285,6 @@
 				commit();
 				kit.close();
 			}}>{words.apply}</Button.Root
-		>
-	{:else if !embedded}
-		<Button.Root class="hkg-btn" data-primary onclick={() => kit.close()}>{words.close}</Button.Root
 		>
 	{/if}
 </div>

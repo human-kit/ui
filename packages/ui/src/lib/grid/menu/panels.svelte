@@ -3,58 +3,66 @@
 	import { untrack } from 'svelte';
 	import { LocaleProvider } from '../../locale-provider/index.js';
 	import { Menu } from '../../menu/index.js';
-	import { Popover } from '../../popover/index.js';
+	import { phone } from '../parts/phone.js';
+	import Sheet from '../parts/sheet.svelte';
 	import Anchor from './anchor.svelte';
 	import Chooser from './chooser.svelte';
 	import Items from './items.svelte';
 	import type { MenuKit } from './index.js';
-	import { adoptPanels } from '../filter/panel-styles.js';
+	import MenuSheet from './sheet.svelte';
 	import type { MenuPanels } from './state.svelte.js';
 
 	let { state: panels, kit }: { state: MenuPanels; kit: MenuKit } = $props();
 
-	// The anchor is in the grid, so the sheet also goes to a shadow root.
+	/** The last panel stays until the next one, so that it can leave with its motion. */
+	let last = $state.raw<MenuPanels['open']>(null);
 	$effect.pre(() => {
-		if (panels.open) adoptPanels(panels.open.anchor);
+		if (panels.open) last = panels.open;
 	});
 </script>
 
 {#snippet content()}
-	{#if panels.open}
-		{#key panels.open}
+	{#if last}
+		{#key last}
 			<!-- The panel reads its own entry once: it still closes after the state has the next one. -->
-			{@const open = untrack(() => panels.open!)}
-			{#if open.kind === 'menu'}
+			{@const entry = untrack(() => last!)}
+			{@const open = panels.open === entry}
+			{@const words = kit.words()}
+			{@const onclose = () => kit.close(entry)}
+			{#if entry.kind === 'columns'}
+				<Sheet
+					{open}
+					anchor={entry.anchor}
+					title={words.columns.replace('…', '')}
+					close={words.close}
+					done={words.done}
+					{onclose}
+				>
+					<Chooser {kit} version={panels.version} />
+				</Sheet>
+			{:else if phone()}
+				<MenuSheet
+					{open}
+					anchor={entry.anchor}
+					label={entry.label}
+					items={entry.items}
+					{words}
+					run={kit.run}
+					{onclose}
+				/>
+			{:else}
 				<Menu.Root
-					open
-					triggerRef={open.anchor}
+					{open}
+					triggerRef={entry.anchor}
 					onOpenChange={(next) => {
-						if (!next) kit.close(open);
+						if (!next) onclose();
 					}}
 				>
-					<Anchor point={open.point} />
-					<Menu.Content class="hkg-menu" aria-label={open.label}>
-						<Items items={open.items} run={kit.run} />
+					<Anchor point={entry.point} />
+					<Menu.Content class="hkg-menu" aria-label={entry.label}>
+						<Items items={entry.items} run={kit.run} />
 					</Menu.Content>
 				</Menu.Root>
-			{:else}
-				<!-- An own Root: the grid can be in a popover of the app, and this panel must not join it. -->
-				<Popover.Root
-					open
-					triggerRef={open.anchor}
-					onOpenChange={(next) => {
-						if (!next) kit.close(open);
-					}}
-				>
-					<Popover.Content
-						placement="bottom-start"
-						class="hkg-panel"
-						data-sheet
-						aria-label={kit.words().columns.replace('…', '')}
-					>
-						<Chooser {kit} version={panels.version} />
-					</Popover.Content>
-				</Popover.Root>
 			{/if}
 		{/key}
 	{/if}

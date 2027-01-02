@@ -34,7 +34,7 @@
 	<div
 		{...rest}
 		class={['hkg-gc', className]}
-		style:min-height="{height + (settings ? 100 : 28)}px"
+		style:min-height="calc({height}px + var(--hkg-gc-room, 28px))"
 		style:box-sizing="border-box"
 		data-settings={settings ? '' : undefined}
 		data-pending

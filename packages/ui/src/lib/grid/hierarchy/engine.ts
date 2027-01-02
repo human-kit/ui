@@ -879,7 +879,7 @@ function createEngine<T>(grid: PluginHost<T>) {
 			message.textContent = error ? words_.failed : words_.loading;
 			let retry = cell.querySelector<HTMLElement>(':scope>.hkg-retry');
 			if (error && !retry) {
-				retry = button('hkg-retry');
+				retry = button('hkg-btn hkg-retry');
 				cell.append(retry);
 			}
 			if (retry) {

@@ -4,13 +4,13 @@
 	 * the list of the source rows of a cell.
 	 */
 	import { tick, untrack } from 'svelte';
-	import * as Dialog from '../../dialog/index.parts.js';
 	import * as Progress from '../../progress/index.parts.js';
 	import type { CellCtx, ColumnDef, SortDescriptor } from '../core.js';
 	import Grid from '../grid.svelte';
 	import { gridFor } from '../handle.svelte.js';
 	import { apiOf } from '../link.js';
 	import { headerGroups } from '../header-groups/index.js';
+	import Modal from '../parts/modal.svelte';
 	import { rowPinning } from '../pin-rows/index.js';
 	import { tree } from '../tree/index.js';
 	import type { PivotController } from './controller.svelte.js';
@@ -251,44 +251,42 @@
 	{/if}
 </div>
 
-<Dialog.Root {open} onOpenChange={closed}>
-	<Dialog.Portal>
-		<Dialog.Overlay class="hkg-pv-overlay" />
-		<Dialog.Content class="hkg-pv-dialog">
-			{#if drill}
-				<div class="hkg-pv-dialog-head">
-					<Dialog.Title class="hkg-pv-dialog-title">
-						{words.drillTitle(
-							[drill.rowPath.join(' / ') || words.grandTotal, drill.columnPath.join(' / ')]
-								.filter(Boolean)
-								.join(', ')
-						)}
-					</Dialog.Title>
-					<Dialog.Close class="hkg-pv-close">{words.close}</Dialog.Close>
-				</div>
-				<Dialog.Description class="hkg-pv-dialog-text">
-					{drill.label}: <strong>{drill.text || words.blank}</strong> ·
-					{words.drillCount(count(drill.rows.length))}
-				</Dialog.Description>
-				<AnyGrid
-					aria-label={words.source(options.label ?? words.pivot)}
-					items={drill.rows}
-					columns={drillColumns}
-					{locale}
-					fit
-					style="max-height: min(60vh, 440px)"
-				/>
-			{/if}
-		</Dialog.Content>
-	</Dialog.Portal>
-</Dialog.Root>
+<Modal
+	{open}
+	title={drill
+		? words.drillTitle(
+				[drill.rowPath.join(' / ') || words.grandTotal, drill.columnPath.join(' / ')]
+					.filter(Boolean)
+					.join(', ')
+			)
+		: ''}
+	close={words.close}
+	wide
+	onclose={() => closed(false)}
+	data-grid-drill
+>
+	{#if drill}
+		<p class="hkg-pv-text">
+			{drill.label}: <strong>{drill.text || words.blank}</strong> ·
+			{words.drillCount(count(drill.rows.length))}
+		</p>
+		<AnyGrid
+			aria-label={words.source(options.label ?? words.pivot)}
+			items={drill.rows}
+			columns={drillColumns}
+			{locale}
+			fit
+			style="max-height: min(60vh, 440px)"
+		/>
+	{/if}
+</Modal>
 
 <style>
 	/* A table to read, with a frame and a line under each row. */
-	:global(:where(.hkg-pv-dialog [data-grid-root])) {
+	:global(:where([data-grid-drill] [data-grid-root])) {
 		border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
 	}
-	:global(:where(.hkg-pv-dialog .hkg-c)) {
+	:global(:where([data-grid-drill] .hkg-c)) {
 		border-block-end: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
 	}
 	:global(:where(.hkg-pv)) {
@@ -395,61 +393,7 @@
 			border: 1px solid CanvasText;
 		}
 	}
-	:global(:where(.hkg-pv-overlay)) {
-		position: fixed;
-		inset: 0;
-		background: rgb(0 0 0 / 0.45);
-	}
-	:global(:where(.hkg-pv-dialog)) {
-		position: fixed;
-		top: 50%;
-		left: 50%;
-		translate: -50% -50%;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		width: min(1200px, calc(100vw - 24px));
-		max-height: calc(100vh - 24px);
-		box-sizing: border-box;
-		padding: 16px;
-		border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-		border-radius: var(--hkg-radius, 12px);
-		background: Canvas;
-		color: CanvasText;
-		box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
-		font-size: 0.875rem;
-	}
-	:global(:where(.hkg-pv-dialog-head)) {
-		display: flex;
-		align-items: start;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	:global(:where(.hkg-pv-dialog-title)) {
+	:global(:where(.hkg-pv-text)) {
 		margin: 0;
-		font-size: 1rem;
-		font-weight: 600;
-	}
-	:global(:where(.hkg-pv-dialog-text)) {
-		margin: 0;
-	}
-	:global(:where(.hkg-pv-close)) {
-		min-height: 32px;
-		padding-inline: 12px;
-		border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
-		border-radius: var(--hkg-radius, 8px);
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-	:global(:where(.hkg-pv-dialog :focus-visible, .hkg-pv-close:focus-visible)) {
-		outline: 2px solid var(--hkg-accent, Highlight);
-		outline-offset: -2px;
-	}
-	@media (pointer: coarse) {
-		:global(:where(.hkg-pv-close)) {
-			min-height: var(--hkg-touch, 44px);
-		}
 	}
 </style>

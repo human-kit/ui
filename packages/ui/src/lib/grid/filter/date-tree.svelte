@@ -245,10 +245,37 @@
 				<span class="hkg-toggle" aria-hidden="true">
 					{#if item.children}<Icon name={item.open ? 'down' : 'next'} />{/if}
 				</span>
-				<span class="hkg-box" data-state={checked} aria-hidden="true"></span>
+				<span class="hkg-box" data-on={checked === 'false' ? undefined : ''} aria-hidden="true">
+					{#if checked === 'true'}<Icon name="check" />{:else if checked === 'mixed'}<Icon
+							name="minus"
+						/>{/if}
+				</span>
 				<span class="hkg-label">{item.label}</span>
 				{#if counts}<span class="hkg-count">{format.format(item.count)}</span>{/if}
 			</div>
 		{/each}
 	</div>
 </div>
+
+<style>
+	.hkg-tree {
+		box-sizing: border-box;
+		width: 100%;
+		overflow: auto;
+		overscroll-behavior: contain;
+		outline: none;
+	}
+	.hkg-value {
+		position: absolute;
+		inset-inline: 0;
+	}
+	.hkg-toggle {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		align-self: stretch;
+		width: 1.125rem;
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
+	}
+</style>

@@ -260,7 +260,9 @@ describe('Grid with server rows', () => {
 	it('shows one page with one request, and the edits go to the rows', async () => {
 		await mount({ paged: true });
 		expect(handle().server.requests.map((r) => [r.start, r.end])).toEqual([[0, 50]]);
-		await userEvent.click(document.querySelector('.hkg-page-button[aria-label="Next page"]')!);
+		await userEvent.click(
+			document.querySelector('[data-grid-pagination] button[aria-label="Next page"]')!
+		);
 		await vi.waitFor(() => expect(text(0, 'name')).toBe('Order 0051'));
 		expect(handle().server.requests.map((r) => [r.start, r.end])).toEqual([
 			[0, 50],

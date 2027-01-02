@@ -596,7 +596,7 @@ The grid sets the layout and no look. Its small defaults, such as the space at t
 	border-bottom: 1px solid #e5e5e5;
 }
 
-.orders [role='row'][aria-selected='true'] {
+.orders [role='row'][data-selected='true'] {
 	--hkg-bg: #f5f5f5;
 }
 ```
@@ -610,11 +610,21 @@ The grid sets the layout and no look. Its small defaults, such as the space at t
 | `--hkg-range-color` | The selected cell ranges.                                     |
 | `--hkg-accent`      | The focus, the drop lines and the marks.                      |
 
-On a touch screen, the controls of the parts, such as `GroupPanel` and `GridPagination`, are 44 pixels high. `--hkg-touch` changes this size.
+The menus, the panels, the dialogs and the bars of the modules have one look. They are made of the components of this library. Set these properties on `:root`, because a menu and a dialog are at the end of the page.
+
+| Property        | What it changes                                                |
+| --------------- | -------------------------------------------------------------- |
+| `--hkg-ink`     | The text, the main button, and the fill of a check.            |
+| `--hkg-paper`   | The background of a field, a menu and a panel.                 |
+| `--hkg-radius`  | The corners of the buttons, the fields and the panels.         |
+| `--hkg-control` | The height of a button and a field with a mouse, `2rem`.       |
+| `--hkg-touch`   | The height of a button and a field with a finger, `2.75rem`.   |
+
+On a phone, the menus and the panels are sheets at the bottom of the screen.
 
 `data-overflow` on the grid is `start`, `end` or the two while more columns are past that edge. The demos draw a fade from it.
 
-Use `data-focused` and `data-focus-visible` on a cell or a row, and `aria-selected` on a row. The full list is in the API reference.
+Use `data-focused` and `data-focus-visible` on a cell or a row, and `data-selected` on a row. The full list is in the API reference.
 
 ## Usage guidelines
 

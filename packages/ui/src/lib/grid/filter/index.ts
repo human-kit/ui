@@ -660,7 +660,7 @@ function createFiltering<T>(host: PluginHost<T>) {
 			text.textContent = words().noResults;
 			const reset = cell.ownerDocument.createElement('button');
 			reset.type = 'button';
-			reset.className = 'hkg-clear';
+			reset.className = 'hkg-btn hkg-clear';
 			reset.textContent = words().clearFilters;
 			reset.addEventListener('click', () => {
 				clear();

@@ -6,10 +6,11 @@
 	import Icon from '../icon.svelte';
 	import { untrack } from 'svelte';
 	import * as Button from '../../button/index.parts.js';
-	import * as Checkbox from '../../checkbox/index.parts.js';
+	import { Label } from '../../label/index.js';
 	import { ListBox } from '../../listbox/index.js';
-	import * as SearchField from '../../search-field/index.parts.js';
 	import { folder } from '../data/values.js';
+	import Check from '../parts/check.svelte';
+	import Search from '../parts/search.svelte';
 	import DateTree from './date-tree.svelte';
 	import type { FilterKit, FilterValue, ValueList } from './index.js';
 	import type { FilterNode } from './model.js';
@@ -117,8 +118,8 @@
 	}
 
 	const coarse = matchMedia('(pointer:coarse)').matches;
-	const size = coarse ? 44 : 30;
-	const MAX = coarse ? 264 : 225;
+	const size = coarse ? 40 : 30;
+	const MAX = coarse ? 300 : 226;
 	// The list is as tall as all its values, up to a limit. A search does not change it, so nothing moves.
 	// A tree of dates gives its own height: it grows as it opens.
 	const rows = $derived((compact ? found : all).length);
@@ -132,38 +133,30 @@
 			?.focus({ preventScroll: true });
 </script>
 
-<SearchField.Root bind:value={search} class="hkg-search">
-	<SearchField.Input
-		class="hkg-in"
-		aria-label={words.search}
-		placeholder={words.search}
+<Search
+	bind:value={search}
+	label={words.search}
+	clear={words.clearSearch}
+	onkeydown={(e) => {
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			toList();
+		}
+	}}
+/>
+<!-- `Enter` also selects all here: a checkbox alone takes only `Space`. -->
+<Label class="hkg-check hkg-all">
+	<Check
+		checked={everything === 'true'}
+		mixed={everything === 'mixed'}
+		disabled={!found.length}
+		onchange={() => set(found, everything !== 'true')}
 		onkeydown={(e) => {
-			if (e.key === 'ArrowDown') {
-				e.preventDefault();
-				toList();
-			}
+			if (e.key === 'Enter' && found.length) set(found, everything !== 'true');
 		}}
 	/>
-	<SearchField.Clear class="hkg-search-clear" aria-label={words.clearSearch}>
-		<Icon name="close" />
-	</SearchField.Clear>
-</SearchField.Root>
-<!-- `Enter` also selects all here: a checkbox alone takes only `Space`. -->
-<Checkbox.Root
-	class="hkg-btn hkg-row"
-	checked={everything === 'true'}
-	indeterminate={everything === 'mixed'}
-	controlledChecked
-	controlledIndeterminate
-	disabled={!found.length}
-	onCheckedChange={() => set(found, everything !== 'true')}
-	onkeydown={(e) => {
-		if (e.key === 'Enter' && found.length) set(found, everything !== 'true');
-	}}
->
-	<span class="hkg-box" data-state={everything} aria-hidden="true"></span>
 	{words.selectAll}
-</Checkbox.Root>
+</Label>
 {#if needle && found.length}
 	<div class="hkg-results">
 		<Button.Root class="hkg-btn" onclick={only}>{words.onlyResults}</Button.Root>
@@ -177,9 +170,9 @@
 	aria-busy={!ready || undefined}
 >
 	{#if !ready}
-		<p role="status">{words.loading}</p>
+		<p class="hkg-none" role="status">{words.loading}</p>
 	{:else if !found.length}
-		<p role="status">{words.noValues}</p>
+		<p class="hkg-none" role="status">{words.noValues}</p>
 	{:else if nested && !needle}
 		<DateTree
 			name={col.name}
@@ -208,7 +201,7 @@
 		>
 			{#snippet children(v)}
 				<ListBox.Item id={v.key} textValue={v.label} class="hkg-value" style="height:{size}px">
-					<span class="hkg-box" aria-hidden="true"></span>
+					<span class="hkg-box" aria-hidden="true"><Icon name="check" /></span>
 					<span class="hkg-label">{v.label}</span>
 					{#if !kit.partial()}<span class="hkg-count">{format.format(v.count)}</span>{/if}
 				</ListBox.Item>
@@ -216,3 +209,63 @@
 		</ListBox.Root>
 	{/if}
 </div>
+
+<style>
+	:global(:where(.hkg-all)) {
+		padding-inline-start: calc(0.5rem + 1px);
+	}
+	.hkg-results {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+	/* The box has its height before the values come, so nothing moves. */
+	.hkg-values {
+		position: relative;
+		flex: none;
+		box-sizing: border-box;
+		border: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
+		border-radius: var(--hkg-radius, 6px);
+	}
+	.hkg-values > p {
+		padding: 0.5rem;
+	}
+	:global(:where(.hkg-values > .hkg-list-box)) {
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		overflow: auto;
+		overscroll-behavior: contain;
+		outline: none;
+	}
+	:global(:where(.hkg-value)) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		box-sizing: border-box;
+		padding-inline: 0.5rem;
+		outline: none;
+		white-space: nowrap;
+		cursor: pointer;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	@media (hover: hover) {
+		:global(:where(.hkg-value:hover)) {
+			background: color-mix(in srgb, var(--hkg-ink) 4%, var(--hkg-paper));
+		}
+	}
+	:global(:where(.hkg-value:focus-visible, .hkg-value[data-focus-visible='true'])) {
+		outline: 2px solid var(--hkg-accent, Highlight);
+		outline-offset: -2px;
+	}
+	:global(:where(.hkg-value > .hkg-label)) {
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	:global(:where(.hkg-value > .hkg-count)) {
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
+		font-variant-numeric: tabular-nums;
+	}
+</style>

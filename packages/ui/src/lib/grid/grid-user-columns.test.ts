@@ -146,7 +146,8 @@ describe('Grid calculated columns', () => {
 		await settle();
 		await userEvent.click(named('button', 'Save'));
 		await settle();
-		expect(dialog()?.innerText ?? '').toBe('');
+		// The dialog leaves with a motion.
+		await vi.waitFor(() => expect(dialog()?.innerText ?? '').toBe(''));
 		const [made] = handle().calculated;
 		expect(made.header).toBe('Total');
 		expect(made.expression).toBe('[price] * [units]');

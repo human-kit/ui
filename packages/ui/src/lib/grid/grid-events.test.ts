@@ -712,9 +712,12 @@ describe('a menu on a phone', () => {
 		await userEvent.keyboard('{Shift>}{F10}{/Shift}');
 		await vi.waitFor(() => expect(document.querySelector('.hkg-menu')).not.toBeNull());
 		await vi.waitFor(() => {
-			const box = $('.hkg-menu').getBoundingClientRect();
+			const box = $('.hkg-sheet').getBoundingClientRect();
 			expect([box.left, box.width, box.bottom]).toEqual([0, 390, 700]);
 		});
+		// The menu is as wide as its sheet, and no item looks pressed before a touch.
+		expect($('.hkg-menu').getBoundingClientRect().width).toBe(390);
+		expect(document.querySelector('.hkg-item[data-highlighted]')).toBeNull();
 		await userEvent.keyboard('{Escape}');
 		await page.viewport(900, 700);
 	});

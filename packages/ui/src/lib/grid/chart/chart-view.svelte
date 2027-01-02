@@ -37,6 +37,15 @@
 		element?: HTMLElement | null;
 	} = $props();
 
+	/** The corners of the bars go with the ones of the controls: square with `--hkg-radius: 0`. */
+	const corner =
+		typeof document !== 'undefined' &&
+		/^0[a-z]*$/.test(
+			getComputedStyle(document.documentElement).getPropertyValue('--hkg-radius').trim()
+		)
+			? 0
+			: 4;
+
 	const pie = $derived(table.type === 'pie' || table.type === 'donut');
 	const single = $derived(table.series.length === 1);
 	const series = $derived(single ? undefined : 's');
@@ -162,10 +171,10 @@
 					{:else if table.type === 'area'}
 						<Chart.Area stacked={table.stacked} />
 					{:else if table.type === 'combined'}
-						<Chart.Bar data={bars} layout={table.stacked ? 'stacked' : 'grouped'} radius={4} />
+						<Chart.Bar data={bars} layout={table.stacked ? 'stacked' : 'grouped'} radius={corner} />
 						<Chart.Line data={lines} r={table.categories.length > 60 ? 0 : 4} />
 					{:else}
-						<Chart.Bar layout={table.stacked ? 'stacked' : 'grouped'} radius={4} />
+						<Chart.Bar layout={table.stacked ? 'stacked' : 'grouped'} radius={corner} />
 					{/if}
 				{/if}
 			</Chart.Plot>
@@ -327,12 +336,14 @@
 	}
 	:global(:where(.hkg-chart-tip)) {
 		z-index: 30;
-		padding: 6px 10px;
-		border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+		padding: 0.375rem 0.625rem;
+		border: 1px solid color-mix(in srgb, CanvasText 11%, Canvas);
 		border-radius: var(--hkg-radius, 6px);
 		background: var(--_surface);
 		color: CanvasText;
-		box-shadow: 0 4px 16px color-mix(in srgb, CanvasText 14%, transparent);
+		box-shadow:
+			0 4px 6px -1px rgb(0 0 0 / 0.1),
+			0 2px 4px -2px rgb(0 0 0 / 0.1);
 		font-size: 0.8125rem;
 		white-space: nowrap;
 		pointer-events: none;

@@ -6,8 +6,8 @@
 	import { Menu } from '../../menu/index.js';
 	import * as Mention from '../../mention/index.parts.js';
 	import { expressionFunctions } from '../data/expression.js';
-	import Choice from '../filter/choice.svelte';
 	import { byMatch } from '../match.js';
+	import Choice from '../parts/choice.svelte';
 	import type { CalculatedDraft, CalculatedKit, CalculatedTarget } from './index.js';
 
 	let { kit, target, done }: { kit: CalculatedKit; target: CalculatedTarget; done: () => void } =
@@ -92,125 +92,147 @@
 </script>
 
 <form class="hkg-form" onsubmit={submit} novalidate>
-	<label for="{uid}-name">{words.name}</label>
-	<Input
-		id="{uid}-name"
-		class="hkg-in"
-		bind:value={draft.name}
-		autocomplete="off"
-		aria-invalid={showNameError ? true : undefined}
-		aria-describedby={showNameError ? `${uid}-name-error` : undefined}
-	/>
-	{#if showNameError}<small id="{uid}-name-error" class="hkg-error">{showNameError}</small>{/if}
-
-	<label for="{uid}-expression">{words.expression}</label>
-	<div bind:this={field}>
-		<Mention.Root {triggers} insertSpace={false}>
-			<Mention.Input
-				id="{uid}-expression"
-				class="hkg-in hkg-code"
-				dir="ltr"
-				value={draft.expression}
-				onValueChange={(next: string) => (draft.expression = next)}
-				serialize={(segments) =>
-					segments.map((s) => (typeof s === 'string' ? s : `[${s.label}]`)).join('')}
-				parse={(text: string) => [text]}
-				getTokenText={(token) => `[${token.label}]`}
-				autocomplete="off"
-				autocapitalize="off"
-				spellcheck={false}
-				aria-invalid={showError ? true : undefined}
-				aria-describedby="{uid}-hint {uid}-result"
-			/>
-			<!-- Below the field, over the help line: the labels and the title stay in sight. It goes up only with no room. -->
-			<Mention.Popup class="hkg-options" placement="bottom-start" offset={4}>
-				<Mention.List>
-					{#snippet children(column: (typeof columns)[number])}
-						<Mention.Item item={column} class="hkg-option">{column.label}</Mention.Item>
-					{/snippet}
-				</Mention.List>
-			</Mention.Popup>
-		</Mention.Root>
-	</div>
-	<small id="{uid}-hint">{words.hint}</small>
-	<div class="hkg-row">
-		<Menu.Root>
-			<Menu.Trigger class="hkg-btn">{words.insertColumn}</Menu.Trigger>
-			<Menu.Content class="hkg-options" aria-label={words.insertColumn}>
-				{#each columns as column (column.id)}
-					<Menu.Item class="hkg-option" onAction={() => insert(`[${column.label}]`)}>
-						{column.label}
-					</Menu.Item>
-				{/each}
-			</Menu.Content>
-		</Menu.Root>
-		<Menu.Root>
-			<Menu.Trigger class="hkg-btn">{words.insertFunction}</Menu.Trigger>
-			<Menu.Content class="hkg-options" aria-label={words.insertFunction}>
-				{#each functions as name (name)}
-					<Menu.Item class="hkg-option" onAction={() => insert(`${name}()`, 1)}>{name}</Menu.Item>
-				{/each}
-			</Menu.Content>
-		</Menu.Root>
-	</div>
-	<div id="{uid}-result" aria-live="polite">
-		{#if showError}
-			<small class="hkg-error">{showError}</small>
-		{:else if result.preview !== undefined}
-			<small>{words.preview(result.preview)}</small>
+	<div class="hkg-field">
+		<label for="{uid}-name">{words.name}</label>
+		<Input
+			id="{uid}-name"
+			class="hkg-in"
+			bind:value={draft.name}
+			autocomplete="off"
+			aria-invalid={showNameError ? true : undefined}
+			aria-describedby={showNameError ? `${uid}-name-error` : undefined}
+		/>
+		{#if showNameError}
+			<p id="{uid}-name-error" class="hkg-hint hkg-error">{showNameError}</p>
 		{/if}
 	</div>
 
-	<div class="hkg-row">
-		<span>{words.format}</span>
-		<Choice
-			label={words.format}
-			value={draft.format}
-			options={formats}
-			onchange={(next) => (draft.format = next as CalculatedDraft['format'])}
-			grow
-		/>
-	</div>
-	{#if draft.format === 'number' || draft.format === 'percent' || draft.format === 'currency'}
-		<div class="hkg-row">
-			<label for="{uid}-decimals">{words.decimals}</label>
-			<Input
-				id="{uid}-decimals"
-				class="hkg-in hkg-grow"
-				inputmode="numeric"
-				value={draft.decimals === undefined ? '' : String(draft.decimals)}
-				oninput={(event) => {
-					const n = Number.parseInt(event.currentTarget.value, 10);
-					draft.decimals = n >= 0 && n <= 10 ? n : undefined;
-				}}
-			/>
-			{#if draft.format === 'currency'}
-				<label for="{uid}-currency">{words.currencyCode}</label>
-				<Input
-					id="{uid}-currency"
-					class="hkg-in hkg-grow"
-					maxlength={3}
-					bind:value={draft.currency}
+	<div class="hkg-field">
+		<label for="{uid}-expression">{words.expression}</label>
+		<div bind:this={field}>
+			<Mention.Root {triggers} insertSpace={false}>
+				<Mention.Input
+					id="{uid}-expression"
+					class="hkg-in hkg-code"
+					dir="ltr"
+					value={draft.expression}
+					onValueChange={(next: string) => (draft.expression = next)}
+					serialize={(segments) =>
+						segments.map((s) => (typeof s === 'string' ? s : `[${s.label}]`)).join('')}
+					parse={(text: string) => [text]}
+					getTokenText={(token) => `[${token.label}]`}
 					autocomplete="off"
+					autocapitalize="off"
+					spellcheck={false}
+					aria-invalid={showError ? true : undefined}
+					aria-describedby="{uid}-hint {uid}-result"
 				/>
+				<!-- Below the field, over the help line: the labels and the title stay in sight. It goes up only with no room. -->
+				<Mention.Popup class="hkg-options" placement="bottom-start" offset={4}>
+					<Mention.List>
+						{#snippet children(column: (typeof columns)[number])}
+							<Mention.Item item={column} class="hkg-option">{column.label}</Mention.Item>
+						{/snippet}
+					</Mention.List>
+				</Mention.Popup>
+			</Mention.Root>
+		</div>
+		<p id="{uid}-hint" class="hkg-hint">{words.hint}</p>
+		<div class="hkg-row">
+			{@render insertMenu(
+				words.insertColumn,
+				columns.map((column) => [column.label, () => insert(`[${column.label}]`)])
+			)}
+			{@render insertMenu(
+				words.insertFunction,
+				functions.map((name) => [name, () => insert(`${name}()`, 1)])
+			)}
+		</div>
+		<div id="{uid}-result" aria-live="polite">
+			{#if showError}
+				<p class="hkg-hint hkg-error">{showError}</p>
+			{:else if result.preview !== undefined}
+				<p class="hkg-hint">{words.preview(result.preview)}</p>
 			{/if}
 		</div>
-	{/if}
-	{#if target.totals}
-		<div class="hkg-row">
-			<span>{words.total}</span>
+	</div>
+
+	<div class="hkg-pair">
+		<div class="hkg-field">
+			<label for="{uid}-format">{words.format}</label>
 			<Choice
-				label={words.total}
-				value={draft.total}
-				options={totals}
-				onchange={(next) => (draft.total = next as CalculatedDraft['total'])}
-				grow
+				id="{uid}-format"
+				label={words.format}
+				value={draft.format}
+				options={formats}
+				onchange={(next) => (draft.format = next as CalculatedDraft['format'])}
 			/>
 		</div>
-	{/if}
+		{#if target.totals}
+			<div class="hkg-field">
+				<label for="{uid}-total">{words.total}</label>
+				<Choice
+					id="{uid}-total"
+					label={words.total}
+					value={draft.total}
+					options={totals}
+					onchange={(next) => (draft.total = next as CalculatedDraft['total'])}
+				/>
+			</div>
+		{/if}
+		{#if draft.format === 'number' || draft.format === 'percent' || draft.format === 'currency'}
+			<div class="hkg-field">
+				<label for="{uid}-decimals">{words.decimals}</label>
+				<Input
+					id="{uid}-decimals"
+					class="hkg-in"
+					inputmode="numeric"
+					value={draft.decimals === undefined ? '' : String(draft.decimals)}
+					oninput={(event) => {
+						const n = Number.parseInt(event.currentTarget.value, 10);
+						draft.decimals = n >= 0 && n <= 10 ? n : undefined;
+					}}
+				/>
+			</div>
+			{#if draft.format === 'currency'}
+				<div class="hkg-field">
+					<label for="{uid}-currency">{words.currencyCode}</label>
+					<Input
+						id="{uid}-currency"
+						class="hkg-in"
+						maxlength={3}
+						bind:value={draft.currency}
+						autocomplete="off"
+					/>
+				</div>
+			{/if}
+		{/if}
+	</div>
 
 	<div class="hkg-row hkg-end">
 		<Button.Root class="hkg-btn" onclick={done}>{words.cancel}</Button.Root>
 		<Button.Root class="hkg-btn" type="submit" data-primary>{words.save}</Button.Root>
 	</div>
 </form>
+
+{#snippet insertMenu(label: string, items: [text: string, run: () => void][])}
+	<Menu.Root>
+		<Menu.Trigger class="hkg-btn">{label}</Menu.Trigger>
+		<Menu.Content class="hkg-menu" aria-label={label}>
+			{#each items as [text, run] (text)}
+				<Menu.Item class="hkg-item" onAction={run}>{text}</Menu.Item>
+			{/each}
+		</Menu.Content>
+	</Menu.Root>
+{/snippet}
+
+<style>
+	:global(:where(.hkg-code)) {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+	.hkg-pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+	}
+</style>

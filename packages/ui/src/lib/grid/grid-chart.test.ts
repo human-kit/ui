@@ -40,7 +40,9 @@ const button = (name: string, of: ParentNode = document) =>
 	)!;
 const combobox = (name: string, of: ParentNode = document) =>
 	all<HTMLElement>('[role="combobox"]', of).find(
-		(b) => clean(b.parentElement?.querySelector('label')?.textContent) === name
+		(b) =>
+			(b.getAttribute('aria-label') ??
+				clean(b.parentElement?.querySelector('label')?.textContent)) === name
 	)!;
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 
@@ -286,7 +288,7 @@ describe('the chart of a grid', () => {
 		await userEvent.click(item('Qty', 'option')!);
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => log.at(-1)?.series).toEqual(['total', 'qty']);
-		await userEvent.fill(panel().querySelector('input.hkg-gc-input')!, 'Sales');
+		await userEvent.fill(panel().querySelector('input.hkg-in')!, 'Sales');
 		await expect.poll(() => clean(panel().querySelector('figcaption')?.textContent)).toBe('Sales');
 		expect(await axeViolations()).toBe('');
 

@@ -114,7 +114,6 @@ export function createEditorUi(
 						empty: options.search?.empty ?? '',
 						locale: options.search?.locale,
 						rtl: doc.defaultView!.getComputedStyle(box).direction === 'rtl',
-						anchor: box,
 						pick(selected: number[]) {
 							const values = selected.map((k) => list[k].value);
 							if (edit!.multiple) draft.set(values as never);

@@ -29,3 +29,20 @@ describe('the room that the HTML of the server keeps', () => {
 		expect(html({ columns: [rowNumbers({ locale: 'en-US' })] })).toContain('flex:0 0 83px');
 	});
 });
+
+describe('the checkbox of the header in the HTML of the server', () => {
+	const rows = [{ id: 1 }, { id: 2 }];
+	const header = (selectedKeys: number[]) => {
+		const columns = [{ id: 'pick', kind: 'selection' }, { id: 'id' }];
+		const body = html({ data: rows, columns, selectionMode: 'multiple', selectedKeys });
+		return /class="hkg-first-cb"( data-on="\w+")?/.exec(body)?.[1]?.trim();
+	};
+
+	it('tells that no row, some rows or all the rows are selected', () => {
+		expect([header([]), header([2]), header([1, 2])]).toEqual([
+			undefined,
+			'data-on="mixed"',
+			'data-on="true"'
+		]);
+	});
+});

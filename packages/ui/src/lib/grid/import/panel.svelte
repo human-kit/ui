@@ -5,16 +5,16 @@
 	import Icon from '../icon.svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import * as Button from '../../button/index.parts.js';
-	import * as Checkbox from '../../checkbox/index.parts.js';
 	import * as Dialog from '../../dialog/index.parts.js';
 	import * as FileUpload from '../../file-upload/index.parts.js';
 	import { Label } from '../../label/index.js';
 	import { LocaleProvider } from '../../locale-provider/index.js';
-	import * as Select from '../../select/index.parts.js';
 	import { announcePolite } from '../../primitives/live-announcer.js';
 	import type { ColumnDef, Renderer, Source } from '../core.js';
 	import Grid from '../grid.svelte';
 	import ProgressBar from '../overlays/progress-bar.svelte';
+	import Check from '../parts/check.svelte';
+	import Choice from '../parts/choice.svelte';
 	import {
 		convert,
 		filled,
@@ -380,24 +380,14 @@
 	focus = false,
 	text = ''
 )}
-	<Select.Root
-		items={list}
+	<Choice
+		{label}
 		{value}
-		controlledValue
-		aria-label={label}
-		onChange={(next) => pick(next as string)}
-	>
-		<Select.Trigger class="hkg-imp-select" data-autofocus={focus || undefined}>
-			{#if text}{text}{:else}<Select.Value />{/if}
-		</Select.Trigger>
-		<Select.Popover class="hkg-imp-popover">
-			<Select.List>
-				{#each list as item (item.id)}
-					<Select.Item id={item.id} class="hkg-imp-item">{item.name}</Select.Item>
-				{/each}
-			</Select.List>
-		</Select.Popover>
-	</Select.Root>
+		{text}
+		options={list.map((item) => [item.id, item.name] as const)}
+		onchange={pick}
+		data-autofocus={focus || undefined}
+	/>
 {/snippet}
 
 <!-- What the import does with the columns of the file, and one step to change it. -->
@@ -440,10 +430,10 @@
 
 {#snippet content()}
 	<div class="hkg-imp-body" bind:this={box} data-step={step}>
-		<header class="hkg-imp-head">
-			<Dialog.Title class="hkg-imp-title">{words.title}</Dialog.Title>
+		<header class="hkg-modal-head">
+			<Dialog.Title class="hkg-title">{words.title}</Dialog.Title>
 			{#if fileName && step !== 'file'}<span class="hkg-imp-file">{fileName}</span>{/if}
-			<Dialog.Close class="hkg-imp-close" aria-label={words.close}>
+			<Dialog.Close class="hkg-btn hkg-icon" data-plain aria-label={words.close}>
 				<Icon name="close" />
 			</Dialog.Close>
 		</header>
@@ -480,7 +470,7 @@
 				>
 					{#snippet children({ dragging })}
 						<span class="hkg-imp-drop-text">{dragging ? words.dropping : words.drop}</span>
-						<span class="hkg-imp-hint">{words.paste}</span>
+						<span class="hkg-hint">{words.paste}</span>
 					{/snippet}
 				</FileUpload.Dropzone>
 				<!-- The reasons for a file that is not taken: its type or its size. -->
@@ -491,7 +481,7 @@
 						<FileUpload.Item {file} class="hkg-imp-chosen">
 							<span class="hkg-imp-name">{file.name}</span>
 							<FileUpload.ItemStatus class="hkg-imp-size" />
-							<FileUpload.Remove class="hkg-imp-remove">
+							<FileUpload.Remove class="hkg-btn hkg-icon" data-plain>
 								<Icon name="close" />
 							</FileUpload.Remove>
 						</FileUpload.Item>
@@ -571,7 +561,7 @@
 					{missing.length ? words.missing(missing.join(', ')) : ''}
 				</span>
 				<Button.Root
-					class="hkg-imp-button"
+					class="hkg-btn"
 					onclick={() => {
 						job?.abort();
 						busy = undefined;
@@ -583,7 +573,8 @@
 					{words.back}
 				</Button.Root>
 				<Button.Root
-					class="hkg-imp-button hkg-imp-main"
+					class="hkg-btn"
+					data-primary
 					disabled={!!missing.length || !mapping.some((c) => c >= 0)}
 					pending={working}
 					onclick={() => void preview()}
@@ -595,15 +586,12 @@
 			<div class="hkg-imp-options">
 				<p class="hkg-imp-summary">{announcement}</p>
 				{#if bad.length}
-					<Label class="hkg-imp-only">
-						<Checkbox.Root
-							class="hkg-imp-check"
+					<Label class="hkg-check">
+						<Check
 							checked={onlyProblems}
-							onCheckedChange={(next) => (onlyProblems = next)}
+							onchange={(next) => (onlyProblems = next)}
 							aria-label={words.onlyProblems}
-						>
-							<Checkbox.Indicator>✓</Checkbox.Indicator>
-						</Checkbox.Root>
+						/>
 						{words.onlyProblems}
 					</Label>
 				{/if}
@@ -622,7 +610,7 @@
 			</div>
 			<footer class="hkg-imp-foot">
 				<Button.Root
-					class="hkg-imp-button"
+					class="hkg-btn"
 					data-autofocus
 					disabled={working}
 					onclick={() => {
@@ -634,7 +622,8 @@
 					{words.back}
 				</Button.Root>
 				<Button.Root
-					class="hkg-imp-button hkg-imp-main"
+					class="hkg-btn"
+					data-primary
 					disabled={!good}
 					pending={working}
 					onclick={() => void finish()}
@@ -656,53 +645,25 @@
 	.hkg-imp-body {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 1rem;
 		min-width: 0;
-		padding: 16px;
-		font:
-			14px/1.45 system-ui,
-			sans-serif;
-	}
-	.hkg-imp-head {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-	.hkg-imp-head :global(.hkg-imp-title) {
-		margin: 0;
-		font-size: 17px;
-		font-weight: 600;
 	}
 	.hkg-imp-file {
+		flex: 1;
 		overflow: hidden;
-		color: color-mix(in srgb, CanvasText 65%, Canvas);
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.hkg-imp-head :global(.hkg-imp-close) {
-		flex: none;
-		width: 32px;
-		height: 32px;
-		margin-inline-start: auto;
-		border: 0;
-		border-radius: var(--hkg-radius, 6px);
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-	.hkg-imp-head :global(.hkg-imp-close:hover) {
-		background: color-mix(in srgb, CanvasText 8%, Canvas);
 	}
 	.hkg-imp-body :global(.hkg-imp-drop) {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
-		min-height: 180px;
-		padding: 24px;
-		border: 2px dashed color-mix(in srgb, CanvasText 25%, transparent);
+		gap: 0.5rem;
+		min-height: 11rem;
+		padding: 1.5rem;
+		border: 1px dashed color-mix(in srgb, var(--hkg-ink) 35%, var(--hkg-paper));
 		border-radius: var(--hkg-radius, 10px);
 		background: none;
 		color: inherit;
@@ -710,25 +671,30 @@
 		text-align: center;
 		cursor: pointer;
 	}
-	.hkg-imp-body :global(.hkg-imp-drop:hover) {
-		background: color-mix(in srgb, CanvasText 4%, transparent);
+	@media (hover: hover) {
+		.hkg-imp-body :global(.hkg-imp-drop:hover) {
+			background: color-mix(in srgb, var(--hkg-ink) 3%, var(--hkg-paper));
+		}
 	}
 	.hkg-imp-body :global(.hkg-imp-drop[data-drop-target]) {
-		border-color: var(--hkg-accent, Highlight);
-		background: color-mix(in srgb, var(--hkg-accent, Highlight) 10%, transparent);
+		border-color: var(--hkg-ink);
+		background: color-mix(in srgb, var(--hkg-ink) 5%, var(--hkg-paper));
+	}
+	.hkg-imp-body :global(.hkg-imp-drop:focus-visible) {
+		outline: 2px solid var(--hkg-accent, Highlight);
+		outline-offset: 2px;
 	}
 	.hkg-imp-drop-text {
-		font-weight: 600;
+		font-weight: 500;
 	}
-	.hkg-imp-hint,
 	.hkg-imp-sample,
 	.hkg-imp-note {
-		color: color-mix(in srgb, CanvasText 65%, Canvas);
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
 	}
 	.hkg-imp-body :global(.hkg-imp-pick) {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 1rem;
 		min-width: 0;
 	}
 	.hkg-imp-body :global(.hkg-imp-rejected),
@@ -740,10 +706,14 @@
 	.hkg-imp-body :global(.hkg-imp-chosen) {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 4px 4px 4px 12px;
-		border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+		gap: 0.75rem;
+		padding: 0.25rem;
+		padding-inline-start: 0.75rem;
+		border: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 		border-radius: var(--hkg-radius, 8px);
+	}
+	.hkg-imp-body :global(.hkg-imp-chosen > .hkg-btn) {
+		margin-inline-start: auto;
 	}
 	.hkg-imp-name {
 		overflow: hidden;
@@ -752,27 +722,12 @@
 	}
 	.hkg-imp-body :global(.hkg-imp-size) {
 		flex: none;
-		color: color-mix(in srgb, CanvasText 65%, Canvas);
-	}
-	.hkg-imp-body :global(.hkg-imp-remove) {
-		flex: none;
-		width: 32px;
-		height: 32px;
-		margin-inline-start: auto;
-		border: 0;
-		border-radius: var(--hkg-radius, 6px);
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-	.hkg-imp-body :global(.hkg-imp-remove:hover) {
-		background: color-mix(in srgb, CanvasText 8%, transparent);
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
 	}
 	.hkg-imp-failure,
 	.hkg-imp-body :global(.hkg-imp-rejected li) {
 		margin: 0;
-		padding: 8px 12px;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid color-mix(in srgb, #d0342c 60%, transparent);
 		border-radius: var(--hkg-radius, 8px);
 		background: color-mix(in srgb, #d0342c 10%, transparent);
@@ -780,31 +735,29 @@
 	.hkg-imp-busy {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 0.75rem;
 	}
 	.hkg-imp-busy :global(.hkg-progress) {
 		flex: 1;
-		height: 8px;
 	}
 	.hkg-imp-options {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 24px;
+		gap: 0.5rem 1.5rem;
 	}
-	.hkg-imp-option,
-	.hkg-imp-body :global(.hkg-imp-only) {
+	.hkg-imp-option {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 0.5rem;
 	}
 	.hkg-imp-left {
 		display: grid;
 		grid-template-columns: minmax(0, max-content) minmax(0, max-content);
 		justify-content: start;
 		align-items: center;
-		gap: 6px 12px;
-		padding: 8px 12px;
+		gap: 0.5rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid color-mix(in srgb, #b7791f 55%, transparent);
 		border-radius: var(--hkg-radius, 8px);
 		background: color-mix(in srgb, #b7791f 10%, transparent);
@@ -817,43 +770,26 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.hkg-imp-left :global(.hkg-imp-select) {
-		min-width: 0;
-	}
 	.hkg-imp-guess {
 		margin: 0;
 	}
 	.hkg-imp-guessed {
-		margin-inline-start: 6px;
-		padding: 1px 6px;
+		margin-inline-start: 0.375rem;
+		padding: 1px 0.375rem;
 		border: 1px solid color-mix(in srgb, #b7791f 55%, transparent);
 		border-radius: var(--hkg-radius, 10px);
 		background: color-mix(in srgb, #b7791f 10%, transparent);
-		font-size: 12px;
+		font-size: 0.75rem;
 		white-space: nowrap;
 	}
 	.hkg-imp-summary {
-		flex: 1 1 260px;
+		flex: 1 1 16rem;
 		margin: 0;
-	}
-	.hkg-imp-body :global(.hkg-imp-check) {
-		display: inline-grid;
-		place-items: center;
-		width: 18px;
-		height: 18px;
-		padding: 0;
-		border: 1px solid color-mix(in srgb, CanvasText 40%, transparent);
-		border-radius: var(--hkg-radius, 4px);
-		background: Canvas;
-		color: CanvasText;
-		font-size: 13px;
-		line-height: 1;
-		cursor: pointer;
 	}
 	.hkg-imp-scroll {
 		overflow: auto;
-		max-height: min(380px, 48dvh);
-		border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+		max-height: min(24rem, 48dvh);
+		border: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 		border-radius: var(--hkg-radius, 8px);
 	}
 	.hkg-imp-map {
@@ -861,90 +797,41 @@
 		border-collapse: collapse;
 	}
 	.hkg-imp-map :is(th, td) {
-		padding: 6px 10px;
-		border-block-end: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+		padding: 0.375rem 0.75rem;
+		border-block-end: 1px solid color-mix(in srgb, var(--hkg-ink) 7%, var(--hkg-paper));
 		text-align: start;
 		font-weight: normal;
 	}
 	.hkg-imp-map thead th {
 		position: sticky;
 		top: 0;
-		background: Canvas;
-		font-weight: 600;
+		z-index: 1;
+		background: var(--hkg-paper);
+	}
+	.hkg-imp-map :global(.hkg-select) {
+		width: 100%;
+		min-width: 8rem;
+		max-width: 16rem;
 	}
 	.hkg-imp-required {
-		margin-inline-start: 6px;
-		color: color-mix(in srgb, CanvasText 65%, Canvas);
-		font-size: 12px;
+		margin-inline-start: 0.375rem;
+		color: color-mix(in srgb, var(--hkg-ink) 62%, var(--hkg-paper));
+		font-size: 0.75rem;
 	}
 	.hkg-imp-sample {
-		max-width: 200px;
+		max-width: 12rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.hkg-imp-body :global(.hkg-imp-select) {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		min-width: 170px;
-		max-width: 260px;
-		min-height: 32px;
-		padding: 2px 10px;
-		border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-		background: Canvas;
-		color: CanvasText;
-		font: inherit;
-		text-align: start;
-		cursor: pointer;
-	}
-	.hkg-imp-body :global(.hkg-imp-select)::after {
-		content: '';
-		flex: none;
-		width: 6px;
-		height: 6px;
-		border: solid currentColor;
-		border-width: 0 1.5px 1.5px 0;
-		rotate: 45deg;
-		translate: 0 -2px;
-	}
-	:global(:where(.hkg-imp-popover)) {
-		min-width: var(--trigger-width, 170px);
-		max-height: min(300px, 50dvh);
-		overflow: auto;
-		padding: 4px;
-		border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
-		border-radius: var(--hkg-radius, 8px);
-		background: Canvas;
-		color: CanvasText;
-		box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
-		font:
-			14px/1.45 system-ui,
-			sans-serif;
-	}
-	:global(:where(.hkg-imp-item)) {
-		padding: 6px 10px;
-		border-radius: var(--hkg-radius, 5px);
-		cursor: default;
-	}
-	:global(
-		:where(.hkg-imp-item[data-highlighted], .hkg-imp-item[data-focus-visible], .hkg-imp-item:hover)
-	) {
-		background: color-mix(in srgb, CanvasText 9%, Canvas);
-	}
-	:global(:where(.hkg-imp-item[aria-selected='true'])) {
-		font-weight: 600;
-	}
 	.hkg-imp-preview {
 		min-width: 0;
-		border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+		border: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 		border-radius: var(--hkg-radius, 8px);
 		overflow: hidden;
 	}
 	.hkg-imp-preview :global([data-grid] [role='row']) {
-		border-block-end: 1px solid color-mix(in srgb, CanvasText 8%, transparent);
+		border-block-end: 1px solid color-mix(in srgb, var(--hkg-ink) 7%, var(--hkg-paper));
 	}
 	.hkg-imp-preview :global([data-grid] [data-invalid]) {
 		background: color-mix(in srgb, #d0342c 16%, transparent);
@@ -952,74 +839,30 @@
 	}
 	.hkg-imp-foot {
 		position: sticky;
-		bottom: 0;
+		bottom: -1.5rem;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
-		gap: 8px;
-		margin: 0 -16px -16px;
-		padding: 12px 16px;
-		background: Canvas;
+		gap: 0.5rem;
+		margin-bottom: -1.5rem;
+		padding-block: 0.25rem 1.5rem;
+		background: var(--hkg-paper);
 	}
 	.hkg-imp-note {
 		flex: 1;
 		min-width: 0;
-	}
-	.hkg-imp-foot :global(.hkg-imp-button) {
-		min-height: 36px;
-		padding: 4px 16px;
-		border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-		background: Canvas;
-		color: CanvasText;
-		font: inherit;
-		cursor: pointer;
-	}
-	.hkg-imp-foot :global(.hkg-imp-main) {
-		border-color: CanvasText;
-		background: CanvasText;
-		color: Canvas;
-		font-weight: 600;
-	}
-	.hkg-imp-foot :global(.hkg-imp-button[disabled]),
-	.hkg-imp-foot :global(.hkg-imp-button[aria-disabled='true']) {
-		opacity: 0.45;
-		cursor: default;
-	}
-	@media (pointer: coarse) {
-		.hkg-imp-body :global(.hkg-imp-select),
-		.hkg-imp-foot :global(.hkg-imp-button) {
-			min-height: var(--hkg-touch, 44px);
-		}
-		.hkg-imp-head :global(.hkg-imp-close),
-		.hkg-imp-body :global(.hkg-imp-remove) {
-			width: var(--hkg-touch, 44px);
-			height: var(--hkg-touch, 44px);
-		}
-		:global(:where(.hkg-imp-item)) {
-			padding-block: 10px;
-		}
 	}
 	@media (forced-colors: active) {
 		.hkg-imp-preview :global([data-grid] [data-invalid]) {
 			outline: 2px dashed CanvasText;
 			outline-offset: -3px;
 		}
-		.hkg-imp-foot :global(.hkg-imp-main) {
-			forced-color-adjust: none;
-			border-color: Highlight;
-			background: Highlight;
-			color: HighlightText;
-		}
 	}
 	@media (max-width: 520px) {
 		.hkg-imp-map thead th:last-child,
 		.hkg-imp-map .hkg-imp-sample {
 			display: none;
-		}
-		.hkg-imp-body :global(.hkg-imp-select) {
-			min-width: 130px;
 		}
 	}
 </style>

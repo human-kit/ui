@@ -3,12 +3,15 @@
 	 * The panels at a side of a grid: the columns, the filters, the groups, the pivot, the chart and the
 	 * panels of the application. Each panel loads when it opens.
 	 */
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import * as Button from '../../button/index.parts.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import Separator from '../../separator/separator.svelte';
 	import * as ToggleGroup from '../../toggle-group/index.parts.js';
+	import Icon from '../icon.svelte';
 	import { apiOf } from '../link.js';
+	import { phone } from '../parts/phone.js';
+	import Sheet from '../parts/sheet.svelte';
 	import { en, es } from './messages.js';
 	import type { GridSideBarProps, SideBarState, SideTool } from './types.js';
 
@@ -83,7 +86,39 @@
 		(next) => (valueProp = next)
 	);
 	const current = $derived(value.value ?? own);
-	const item = $derived(items.find((entry) => entry.id === current.open));
+	/** On a phone a panel is a sheet. One that is open from the start would cover the page before a tap. */
+	let small = $state(false);
+	let touched = $state(false);
+	const first = untrack(() => current.open);
+	onMount(() => void (small = phone()));
+	const asked = $derived(!small || touched || current.open !== first);
+	const item = $derived(asked ? items.find((entry) => entry.id === current.open) : undefined);
+	/** The panels of the library. Each file loads when its panel first opens. */
+	const PANELS = {
+		columns: () => import('../menu/side-panel.svelte'),
+		filters: () => import('../filter/side-panel.svelte'),
+		groups: () => import('../group/group-panel.svelte'),
+		pivot: () => import('../pivot/pivot-panel.svelte'),
+		chart: () => import('../chart/grid-chart.svelte')
+	} as const;
+	/**
+	 * The last panel stays in its sheet until the sheet is gone. A sheet opens when its content is there: it is as
+	 * tall as that, and a sheet that grows after its motion moves below the finger.
+	 */
+	let last = $state.raw<(typeof items)[number]>();
+	$effect.pre(() => {
+		const next = item;
+		if (!small || !next) return;
+		if (!next.tool) {
+			last = next;
+			return;
+		}
+		let current = true;
+		void PANELS[next.tool]().then(() => {
+			if (current) last = next;
+		});
+		return () => (current = false);
+	});
 	const width = $derived(clamp(current.width ?? WIDTH));
 
 	let element: HTMLDivElement | undefined = $state();
@@ -105,6 +140,7 @@
 	});
 
 	function set(next: SideBarState) {
+		touched = true;
 		own = next;
 		value.value = next;
 		onChange?.(next);
@@ -131,6 +167,48 @@
 		if (width !== current.width) set({ ...current, width });
 	}
 </script>
+
+{#snippet tool(item: (typeof items)[number])}
+	{#if item.panel}
+		{@render item.panel.content()}
+	{:else if !handle.mounted}
+		<!-- The panels of the library read a mounted grid. -->
+	{:else if item.tool === 'columns'}
+		{#await PANELS.columns() then { default: Columns }}
+			<Columns {grid} />
+		{/await}
+	{:else if item.tool === 'filters'}
+		{#await PANELS.filters() then { default: Filters }}
+			<Filters {grid} {words} />
+		{/await}
+	{:else if item.tool === 'groups'}
+		{#await PANELS.groups() then { default: Groups }}
+			<Groups grid={handle as never} orientation="vertical" />
+			<div class="hkg-row">
+				<Button.Root
+					class="hkg-btn hkg-grow"
+					focusableWhenDisabled
+					disabled={!handle.expansion?.groupBy.length}
+					onclick={() => handle.expansion?.expandAll()}>{words.expandAll}</Button.Root
+				>
+				<Button.Root
+					class="hkg-btn hkg-grow"
+					focusableWhenDisabled
+					disabled={!handle.expansion?.groupBy.length}
+					onclick={() => handle.expansion?.collapseAll()}>{words.collapseAll}</Button.Root
+				>
+			</div>
+		{/await}
+	{:else if item.tool === 'pivot'}
+		{#await PANELS.pivot() then { default: Pivot }}
+			<Pivot grid={handle as never} />
+		{/await}
+	{:else}
+		{#await PANELS.chart() then { default: Chart }}
+			<Chart grid={handle as never} height={260} />
+		{/await}
+	{/if}
+{/snippet}
 
 {#snippet main()}
 	{#if children}<div class="hkg-sb-main">{@render children()}</div>{/if}
@@ -195,7 +273,21 @@
 			</ToggleGroup.Item>
 		{/each}
 	</ToggleGroup.Root>
-	{#if item}
+	{#if small}
+		{#if last}
+			<Sheet
+				open={!!item && item.id === last.id}
+				anchor={tabs()!}
+				title={last.label}
+				close={words.close}
+				done={words.done}
+				onclose={() => void close()}
+				data-panel={last.id}
+			>
+				{#key last.id}{@render tool(last)}{/key}
+			</Sheet>
+		{/if}
+	{:else if item}
 		<!-- Escape in any control of the panel closes it. -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<section class="hkg-sb-panel" id="{id}-panel" aria-labelledby="{id}-title" onkeydown={escape}>
@@ -214,55 +306,13 @@
 			/>
 			<div class="hkg-sb-box">
 				<div class="hkg-sb-head">
-					<h2 class="hkg-sb-title" id="{id}-title">{item.label}</h2>
-					<Button.Root class="hkg-sb-close" aria-label={words.close} onclick={close}>
-						<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-							<path d="M2 2l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.5" />
-						</svg>
+					<h2 class="hkg-title hkg-sb-title" id="{id}-title">{item.label}</h2>
+					<Button.Root class="hkg-btn hkg-icon" data-plain aria-label={words.close} onclick={close}>
+						<Icon name="close" />
 					</Button.Root>
 				</div>
 				{#key item.id}
-					<div class="hkg-sb-body" data-panel={item.id}>
-						{#if item.panel}
-							{@render item.panel.content()}
-						{:else if !handle.mounted}
-							<!-- The panels of the library read a mounted grid. -->
-						{:else if item.tool === 'columns'}
-							{#await import('../menu/side-panel.svelte') then { default: Columns }}
-								<Columns {grid} />
-							{/await}
-						{:else if item.tool === 'filters'}
-							{#await import('../filter/side-panel.svelte') then { default: Filters }}
-								<Filters {grid} {words} />
-							{/await}
-						{:else if item.tool === 'groups'}
-							{#await import('../group/group-panel.svelte') then { default: Groups }}
-								<Groups grid={handle as never} orientation="vertical" />
-								<div class="hkg-sb-actions">
-									<Button.Root
-										class="hkg-sb-button"
-										focusableWhenDisabled
-										disabled={!handle.expansion?.groupBy.length}
-										onclick={() => handle.expansion?.expandAll()}>{words.expandAll}</Button.Root
-									>
-									<Button.Root
-										class="hkg-sb-button"
-										focusableWhenDisabled
-										disabled={!handle.expansion?.groupBy.length}
-										onclick={() => handle.expansion?.collapseAll()}>{words.collapseAll}</Button.Root
-									>
-								</div>
-							{/await}
-						{:else if item.tool === 'pivot'}
-							{#await import('../pivot/pivot-panel.svelte') then { default: Pivot }}
-								<Pivot grid={handle as never} />
-							{/await}
-						{:else}
-							{#await import('../chart/grid-chart.svelte') then { default: Chart }}
-								<Chart grid={handle as never} height={260} />
-							{/await}
-						{/if}
-					</div>
+					<div class="hkg-sb-body" data-panel={item.id}>{@render tool(item)}</div>
 				{/key}
 			</div>
 		</section>
@@ -294,7 +344,7 @@
 	}
 	:global(:where(.hkg-sb[data-side='left'] > .hkg-sb-strip)) {
 		order: -2;
-		border-inline: 0 solid color-mix(in srgb, currentColor 18%, transparent);
+		border-inline: 0 solid color-mix(in srgb, currentColor 11%, transparent);
 		border-inline-end-width: 1px;
 		margin-inline: 0 -1px;
 	}
@@ -306,40 +356,45 @@
 		flex: none;
 		flex-direction: column;
 		gap: 2px;
-		width: 68px;
+		width: 4.5rem;
 		box-sizing: border-box;
-		padding: 4px;
+		padding: 0.25rem;
 		/* Its line lies on the line of the frame of the grid. */
 		margin-inline-start: -1px;
 		position: relative;
-		border-inline-start: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+		border-inline-start: 1px solid color-mix(in srgb, currentColor 11%, transparent);
 	}
 	:global(:where(.hkg-sb-tab)) {
-		all: unset;
-		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 2px;
-		min-height: 48px;
-		padding: 6px 2px;
-		border-radius: var(--hkg-radius, 8px);
-		font-size: 0.6875rem;
+		gap: 0.25rem;
+		box-sizing: border-box;
+		min-height: 3.25rem;
+		margin: 0;
+		padding: 0.5rem 0.125rem;
+		border: 0;
+		border-radius: var(--hkg-radius, 6px);
+		background: none;
+		color: color-mix(in srgb, currentColor 70%, transparent);
+		font: inherit;
+		font-size: 0.75rem;
 		line-height: 1.2;
 		text-align: center;
 		overflow-wrap: anywhere;
 		cursor: pointer;
+		transition: background-color 100ms;
 	}
-	:global(:where(.hkg-sb-tab:hover)) {
-		background: color-mix(in srgb, currentColor 8%, transparent);
+	@media (hover: hover) {
+		:global(:where(.hkg-sb-tab:hover)) {
+			background: color-mix(in srgb, currentColor 6%, transparent);
+		}
 	}
 	:global(:where(.hkg-sb-tab[aria-expanded='true'])) {
-		background: color-mix(in srgb, currentColor 12%, transparent);
-		font-weight: 600;
+		background: color-mix(in srgb, currentColor 8%, transparent);
+		color: inherit;
 	}
-	:global(
-		:where(.hkg-sb-tab:focus-visible, .hkg-sb-close:focus-visible, .hkg-sb-button:focus-visible)
-	) {
+	:global(:where(.hkg-sb-tab:focus-visible)) {
 		outline: 2px solid var(--hkg-accent, Highlight);
 		outline-offset: -2px;
 	}
@@ -353,8 +408,8 @@
 		inset-inline-end: -4px;
 		width: 8px;
 		height: 8px;
-		border-radius: var(--hkg-radius, 999px);
-		background: var(--hkg-accent, Highlight);
+		border-radius: 999px;
+		background: var(--hkg-ink);
 		forced-color-adjust: none;
 	}
 	:global(:where(.hkg-sb-sr)) {
@@ -371,13 +426,13 @@
 		box-sizing: border-box;
 		width: var(--hkg-sb-width);
 		min-height: 240px;
-		background: Canvas;
-		color: CanvasText;
-		border-inline-start: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+		background: var(--hkg-paper);
+		color: var(--hkg-ink);
+		border-inline-start: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 		animation: hkg-sb-in 140ms ease-out;
 	}
 	:global(:where(.hkg-sb[data-side='left'] > .hkg-sb-panel)) {
-		border-inline: 0 solid color-mix(in srgb, CanvasText 18%, transparent);
+		border-inline: 0 solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 		border-inline-end-width: 1px;
 	}
 	@keyframes -global-hkg-sb-in {
@@ -396,13 +451,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
-		padding-block: 6px;
-		padding-inline: 12px 6px;
-		border-bottom: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+		gap: 0.5rem;
+		padding-block: 0.25rem;
+		padding-inline: 1rem 0.25rem;
+		border-bottom: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 	}
-	/* The title of the side panel says it already: the panel of groups keeps its own for a screen reader. */
-	:global(.hkg-sb-body .hkg-gp-title) {
+	/* The title of the panel says it already: the panel of groups keeps its own for a screen reader. */
+	:global(:is(.hkg-sb-body, .hkg-sheet-body) .hkg-gp-title) {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -410,27 +465,8 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	/* The panel is narrow: the buttons of a chart take the rows that they need. */
-	:global(.hkg-sb-body .hkg-gc-bar) {
-		flex-wrap: wrap;
-	}
-	:global(:where(.hkg-sb-title)) {
-		margin: 0;
+	:global(.hkg-sb-head > .hkg-sb-title) {
 		font-size: 0.875rem;
-		font-weight: 600;
-	}
-	:global(:where(.hkg-sb-close)) {
-		all: unset;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 28px;
-		height: 28px;
-		border-radius: var(--hkg-radius, 6px);
-		cursor: pointer;
-	}
-	:global(:where(.hkg-sb-close:hover)) {
-		background: color-mix(in srgb, CanvasText 8%, transparent);
 	}
 	:global(:where(.hkg-sb-body)) {
 		flex: 1;
@@ -439,37 +475,16 @@
 		overscroll-behavior: contain;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		padding: 10px 12px;
+		gap: 0.75rem;
+		padding: 1rem;
 	}
 	:global(:where(.hkg-sb-body > *)) {
 		flex: none;
 	}
-	/* The panel is the box of these two: they need no second one. */
-	:global(.hkg-sb-body > .hkg-gp),
-	:global(.hkg-sb-body > .hkg-pp) {
+	/* The panel is the box of the groups: they need no second one. */
+	:global(:is(.hkg-sb-body, .hkg-sheet-body) > .hkg-gp) {
 		border: 0;
 		padding: 0;
-	}
-	:global(:where(.hkg-sb-actions)) {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-	:global(:where(.hkg-sb-button)) {
-		all: unset;
-		box-sizing: border-box;
-		min-height: 32px;
-		padding-inline: 10px;
-		border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-		cursor: pointer;
-		text-align: center;
-		line-height: 30px;
-	}
-	:global(:where(.hkg-sb-button:disabled, .hkg-sb-button[aria-disabled='true'])) {
-		opacity: 0.45;
-		cursor: default;
 	}
 	:global(:where(.hkg-sb-resize)) {
 		position: absolute;
@@ -484,7 +499,7 @@
 		inset-inline: auto -4px;
 	}
 	:global(:where(.hkg-sb-resize:hover, .hkg-sb-resize:focus-visible)) {
-		background: color-mix(in srgb, var(--hkg-accent, Highlight) 60%, transparent);
+		background: color-mix(in srgb, var(--hkg-accent, Highlight) 40%, transparent);
 		outline: none;
 	}
 	/* In a narrow place the tabs are a row above the grid, which gets all the width. A panel covers the grid. */
@@ -494,7 +509,7 @@
 			inset: 0 0 auto;
 			flex-direction: row;
 			width: auto;
-			height: var(--hkg-touch, 44px);
+			height: var(--hkg-control);
 			margin: 0;
 			padding: 0;
 			border: 0;
@@ -504,38 +519,47 @@
 		:global(:where(.hkg-sb-tab)) {
 			flex: none;
 			flex-direction: row;
-			gap: 6px;
+			gap: 0.5rem;
 			min-height: 0;
-			padding: 0 10px;
-			font-size: 0.8125rem;
+			padding: 0 0.75rem;
+			font-size: 0.875rem;
 			white-space: nowrap;
 		}
 		:global(:where(.hkg-sb-main)) {
-			margin-top: var(--hkg-touch, 44px);
+			margin-top: calc(var(--hkg-control) + 0.5rem);
 		}
 		:global(:where(.hkg-sb > .hkg-sb-panel)) {
 			position: absolute;
-			inset: var(--hkg-touch, 44px) 0 0;
+			inset: calc(var(--hkg-control) + 0.5rem) 0 0;
 			z-index: 5;
 			width: 100%;
-			border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+			border: 1px solid color-mix(in srgb, var(--hkg-ink) 11%, var(--hkg-paper));
 		}
 		:global(:where(.hkg-sb-resize)) {
 			display: none;
 		}
 	}
 	@media (pointer: coarse) {
-		:global(:where(.hkg-sb-close)) {
-			width: var(--hkg-touch, 44px);
-			height: var(--hkg-touch, 44px);
-		}
-		:global(:where(.hkg-sb-button)) {
-			min-height: var(--hkg-touch, 44px);
-			line-height: 42px;
-		}
 		:global(:where(.hkg-sb-resize)) {
 			width: 20px;
 			inset-inline-start: -10px;
+		}
+		@container hkg-sb (max-width: 560px) {
+			:global(:where(.hkg-sb > .hkg-sb-strip)) {
+				height: var(--hkg-touch);
+			}
+			:global(:where(.hkg-sb-main)) {
+				margin-top: calc(var(--hkg-touch) + 0.5rem);
+			}
+			:global(:where(.hkg-sb > .hkg-sb-panel)) {
+				top: calc(var(--hkg-touch) + 0.5rem);
+			}
+		}
+	}
+	/* On a phone the panel is a sheet, also before the page knows its width. */
+	@media (max-width: 600px) {
+		:global(.hkg-sb > .hkg-sb-panel) {
+			display: none;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

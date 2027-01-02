@@ -7,6 +7,8 @@ export type GridSideBarMessages = {
 	pivot: string;
 	chart: string;
 	close: string;
+	/** The button that closes a sheet on a phone. */
+	done: string;
 	resize: string;
 	clearAll: string;
 	filtered: string;
@@ -23,6 +25,7 @@ export const en: GridSideBarMessages = {
 	pivot: 'Pivot',
 	chart: 'Chart',
 	close: 'Close',
+	done: 'Done',
 	resize: 'Width of the panel',
 	clearAll: 'Clear all filters',
 	filtered: 'Filtered',
@@ -39,6 +42,7 @@ export const es: GridSideBarMessages = {
 	pivot: 'Dinámica',
 	chart: 'Gráfico',
 	close: 'Cerrar',
+	done: 'Listo',
 	resize: 'Ancho del panel',
 	clearAll: 'Quitar todos los filtros',
 	filtered: 'Con filtro',

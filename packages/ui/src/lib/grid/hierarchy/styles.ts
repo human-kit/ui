@@ -17,7 +17,8 @@ export const HIERARCHY_CSS = [
 	':where(.hkg-full>*){flex:none}',
 	':where(.hkg-full>.hkg-tg,.hkg-full>.hkg-dt){position:static;translate:none}',
 	':where(.hkg-full>.hkg-fl){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
-	':where(.hkg-retry){font:inherit;cursor:pointer;min-height:24px;padding:0 8px}',
+	// In a row, the button of the panels is as tall as the line.
+	':where(.hkg-c>.hkg-retry){height:24px;padding:0 8px}',
 	'@media (prefers-reduced-motion:reduce){:where(.hkg-tg,.hkg-dt)::before{transition:none}}',
 	'@media (forced-colors:active){:where(.hkg-tg,.hkg-dt):hover{outline:1px solid}}'
 ];

@@ -4,31 +4,50 @@
  * theme of the site. They read the roles, the `data-*` attributes and the `--hkg-*` properties.
  */
 .demo-grid {
-	--hkg-bg: var(--color-white);
-	--hkg-fg: var(--foreground);
+	--hkg-bg: var(--hkg-paper);
+	--hkg-fg: var(--hkg-ink);
 	--hkg-group-bg: var(--color-neutral-50);
-	--hkg-range-color: var(--foreground);
+	--hkg-range-color: var(--hkg-ink);
+	/* The space at the sides of a cell: a title and its values share one edge. */
+	--hkg-start: 0.75rem;
 	width: 100%;
-	border: 1px solid var(--border);
+	border: 1px solid var(--color-neutral-200);
 	background: var(--hkg-bg);
-	color: var(--foreground);
-	font-size: 0.8125rem;
+	color: var(--color-neutral-600);
+	font-size: 0.875rem;
 	font-variant-numeric: tabular-nums;
 	text-align: start;
 }
 
-/* A grid as tall as its rows: the line of its last row is the bottom line. */
-.demo-grid.hkg-fit {
-	border-bottom-color: transparent;
-}
-
 .dark .demo-grid {
-	--hkg-bg: var(--color-neutral-900);
 	--hkg-group-bg: var(--color-neutral-800);
+	border-color: var(--color-neutral-800);
+	color: var(--color-neutral-300);
 }
 
+/* The space, the lines and the inks of the demo of Table. */
 .demo-grid :is([role='gridcell'], [role='rowheader'], [role='columnheader']) {
-	border-bottom: 1px solid var(--border-subtle);
+	border-bottom: 1px solid var(--color-neutral-100);
+	padding-inline: 0.75rem;
+}
+
+.dark .demo-grid :is([role='gridcell'], [role='rowheader'], [role='columnheader']) {
+	border-bottom-color: var(--color-neutral-800);
+}
+
+.demo-grid [role='columnheader'] {
+	border-bottom-color: var(--color-neutral-200);
+	color: var(--hkg-ink);
+	font-weight: 400;
+}
+
+.dark .demo-grid [role='columnheader'] {
+	border-bottom-color: var(--color-neutral-700);
+}
+
+/* The fields of the filters are in the header, above its line. The grid moves them there when it starts. */
+.demo-grid .hkg-first-head:has(.hkg-i) [role='columnheader'] {
+	border-bottom-color: transparent;
 }
 
 /* A header group draws its own line, under its columns only. */
@@ -36,12 +55,9 @@
 	border-bottom-color: transparent;
 }
 
-.demo-grid [role='columnheader'] {
-	font-weight: 500;
-	color: var(--muted-foreground);
-}
-
-.demo-grid [role='rowheader'] {
+.demo-grid [role='rowheader'],
+.demo-grid [role='row']:is([data-group], [data-total], [data-grid-pinned-row]) {
+	color: var(--hkg-ink);
 	font-weight: 500;
 }
 
@@ -56,23 +72,28 @@
 	}
 }
 
-.demo-grid [role='row'][aria-selected='true'] {
+.demo-grid [role='row'][data-selected='true'] {
 	--hkg-bg: var(--color-neutral-100);
 }
 
-.dark .demo-grid [role='row'][aria-selected='true'] {
+.dark .demo-grid [role='row'][data-selected='true'] {
 	--hkg-bg: var(--color-neutral-800);
 }
 
 /* One line, not two: a total at the bottom has the frame below it and its own line above. */
 .demo-grid :is(.hkg-foot .hkg-r, .hkg-first-foot .hkg-first-r) > * {
+	padding-inline: 0.75rem;
 	border-bottom-width: 0;
-	border-top: 1px solid var(--border-subtle);
+	border-top: 1px solid var(--color-neutral-200);
+}
+
+.dark .demo-grid :is(.hkg-foot .hkg-r, .hkg-first-foot .hkg-first-r) > * {
+	border-top-color: var(--color-neutral-700);
 }
 
 /* A selected range: a neutral fill and a line in the color of the text. */
 .demo-grid .hkg-rg {
-	background: color-mix(in srgb, var(--foreground) 8%, transparent);
+	background: color-mix(in srgb, var(--hkg-ink) 8%, transparent);
 }
 
 .demo-grid .hkg-rg[data-preview] {
@@ -96,7 +117,7 @@
 }
 
 .demo-grid ::selection {
-	background: color-mix(in srgb, var(--foreground) 18%, transparent);
+	background: color-mix(in srgb, var(--hkg-ink) 18%, transparent);
 }
 
 @media (forced-colors: active) {
@@ -108,12 +129,6 @@
 		background: Highlight;
 		color: HighlightText;
 	}
-}
-
-/* The parts around the grid have the size of the text of the grid, and the height of the other controls. */
-[data-demo-stage] :is(.hkg-pages, .hkg-gp, .hkg-toolbar, .hkg-fbar, .hkg-sb, .hkg-gc) {
-	--hkg-touch: 40px;
-	font-size: 0.8125rem;
 }
 
 /* A fade at an edge that has more columns past it, as the other demos have. */
@@ -135,55 +150,7 @@
 	background: linear-gradient(to right, var(--hkg-bg), transparent);
 }
 
-.demo-grid[data-overflow~='end'] > .hkg-space > .hkg-view::after {
+/* Not while a cell has the focus: its frame and its editor can be at this edge. */
+.demo-grid[data-overflow~='end']:not(:focus-within) > .hkg-space > .hkg-view::after {
 	opacity: 1;
-}
-
-/*
- * On a phone, the grid goes from one side of the demo to the other: a frame in a frame takes the
- * room of one column. The controls around it keep their space at the sides.
- */
-@media (max-width: 40rem) {
-	[data-demo-stage]:has(.demo-grid) {
-		min-height: 0;
-		padding: 0.75rem 0;
-	}
-
-	[data-demo-stage]:has(.demo-grid) .demo-grid,
-	[data-demo-stage]:has(.demo-grid) :is(.hkg-gp, .hkg-fbar):not(.hkg-sb *) {
-		border-inline-width: 0;
-	}
-
-	[data-demo-stage] > div > .hkg-gp {
-		border-bottom-width: 0;
-		margin-bottom: -0.5rem;
-	}
-
-	/* The first and the last one of the demo also lie on its lines. */
-	[data-demo-stage]:has(
-		> [data-grid-root],
-		> div > :is([data-grid-root], .hkg-gp, .hkg-fbar):first-child
-	) {
-		padding-top: 0;
-	}
-
-	[data-demo-stage] > [data-grid-root] > .demo-grid,
-	[data-demo-stage] > div > [data-grid-root]:first-child > .demo-grid,
-	[data-demo-stage] > div > :is(.hkg-gp, .hkg-fbar):first-child {
-		border-top-width: 0;
-	}
-
-	[data-demo-stage]:has(> [data-grid-root], > div > [data-grid-root]:last-child) {
-		padding-bottom: 0;
-	}
-
-	[data-demo-stage] > [data-grid-root] > .demo-grid,
-	[data-demo-stage] > div > [data-grid-root]:last-child > .demo-grid {
-		border-bottom-width: 0;
-	}
-
-	[data-demo-stage]:has(.demo-grid) > div > :not(.demo-grid, :has(.demo-grid), .hkg-gp, .hkg-fbar),
-	[data-demo-stage]:has(.demo-grid) :is(.hkg-status, .hkg-pages) {
-		padding-inline: 0.75rem;
-	}
 }

@@ -177,7 +177,7 @@
 				}}
 			>
 				<Select.Trigger
-					class="-mx-2 flex h-full w-[calc(100%+1rem)] items-center justify-between gap-1 px-2 text-start outline-none"
+					class="-mx-3 flex h-full w-[calc(100%+1.5rem)] items-center justify-between gap-1 px-3 text-start outline-none"
 				>
 					<Select.Value />
 				</Select.Trigger>
@@ -188,7 +188,7 @@
 						{#each states as option (option.id)}
 							<Select.Item
 								id={option.id}
-								class="group flex cursor-default items-center justify-between gap-3 px-2 py-1.5 text-sm text-neutral-900 outline-none data-focused:bg-neutral-100 dark:text-white dark:data-focused:bg-neutral-800"
+								class="group flex cursor-default items-center justify-between gap-3 px-2 py-1.5 text-sm pointer-coarse:py-2.5 text-neutral-900 outline-none data-focused:bg-neutral-100 dark:text-white dark:data-focused:bg-neutral-800"
 							>
 								{option.name}
 								<Check class="invisible size-3.5 group-data-[selected=true]:visible" />
@@ -198,15 +198,7 @@
 				</Select.Popover>
 			</Select.Root>
 		{/snippet}
-		{#snippet rangeStatus({ count, sum, avg })}
-			<!-- The line below keeps the place of this one, so nothing moves when it comes. -->
-			<p
-				class="mt-2 -mb-9 h-4 truncate text-xs text-neutral-600 tabular-nums dark:text-neutral-400"
-			>
-				Cells: {count} · Sum: {sum} · Average: {avg === null ? '-' : avg.toFixed(2)}
-			</p>
-		{/snippet}
 	</Grid>
 
-	<p role="status" class="mt-6 text-sm text-neutral-600 dark:text-neutral-400">{saved}</p>
+	<p role="status" class="text-sm text-neutral-600 dark:text-neutral-400">{saved}</p>
 </div>

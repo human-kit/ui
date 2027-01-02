@@ -9,7 +9,6 @@
 	import ColumnFilter from './column-filter.svelte';
 	import { fieldsOf } from './model.js';
 	import type { FilterKit, GridFilterApi } from './index.js';
-	import { adoptPanels } from './panel-styles.js';
 
 	let {
 		grid,
@@ -37,7 +36,6 @@
 			if (element && !element.contains(element.ownerDocument.activeElement)) revision++;
 		});
 	});
-	const styles = (node: HTMLElement) => adoptPanels(node);
 	/** The advanced filter has no column. */
 	const BUILDER = 'hkg:builder';
 </script>
@@ -50,7 +48,7 @@
 
 {#snippet content()}
 	{#if kit && api}
-		<div class="hkg-sb-filters" bind:this={element} use:styles>
+		<div class="hkg-sb-filters" bind:this={element}>
 			<div class="hkg-row hkg-end">
 				<Button.Root
 					class="hkg-btn"
@@ -84,7 +82,7 @@
 						<Accordion.Panel region={false} class="hkg-sb-filter">
 							{#if open.includes(column.id)}
 								<div class="hkg-sb-stack">
-									{#key revision}<ColumnFilter {kit} id={column.id} embedded />{/key}
+									{#key revision}<ColumnFilter {kit} id={column.id} />{/key}
 								</div>
 							{/if}
 						</Accordion.Panel>
@@ -100,7 +98,7 @@
 					<Accordion.Panel region={false} class="hkg-sb-filter">
 						{#if open.includes(BUILDER)}
 							<div class="hkg-sb-stack">
-								{#key revision}<Builder {kit} embedded />{/key}
+								{#key revision}<Builder {kit} />{/key}
 							</div>
 						{/if}
 					</Accordion.Panel>

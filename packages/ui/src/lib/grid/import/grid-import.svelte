@@ -87,7 +87,11 @@
 </script>
 
 {#if trigger}
-	<Button.Root {...rest} class="hkg-imp-open {className}" onclick={() => (open.value = true)}>
+	<Button.Root
+		{...rest}
+		class="hkg-btn hkg-imp-open {className}"
+		onclick={() => (open.value = true)}
+	>
 		{#if children}{@render children()}{:else}{words.title}{/if}
 	</Button.Root>
 {/if}

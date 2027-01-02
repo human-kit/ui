@@ -13,12 +13,14 @@ const body = () => document.body.innerText;
 describe('the panels beside the grid', () => {
 	it('shows a note and a cut text with a tap, and the grid keeps its width', async () => {
 		const { container } = render(Test);
-		const grid = container.querySelector<HTMLElement>('[role="grid"]')!;
+		// The first HTML is a grid too, and the live one takes its place.
+		await expect.poll(() => container.querySelector('[data-grid]')).not.toBeNull();
+		const grid = container.querySelector<HTMLElement>('[data-grid]')!;
 		const cell = (row: number, column: string) =>
 			grid.querySelector(`[aria-rowindex="${row}"] [data-column="${column}"]`)!;
 		expect(grid.offsetWidth).toBe(300);
 		// The modules listen after the first draw.
-		await new Promise(requestAnimationFrame);
+		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 		tap(cell(3, 'name'));
 		await expect.poll(body).toContain('Ripe on Monday');
 		tap(cell(2, 'about'));

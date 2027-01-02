@@ -200,7 +200,7 @@ describe('Grid menus: the menu of a cell', () => {
 describe('Grid menus: the column chooser', () => {
 	const panel = () => document.querySelector<HTMLElement>('.hkg-panel')!;
 	const rows = () =>
-		[...panel().querySelectorAll<HTMLElement>('.hkg-column:not(.hkg-gone) .hkg-name')].map(
+		[...panel().querySelectorAll<HTMLElement>('.hkg-column:not(.hkg-gone) .hkg-column-name')].map(
 			(s) => s.textContent
 		);
 	const box = (name: string) =>

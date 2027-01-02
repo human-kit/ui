@@ -979,6 +979,8 @@ type RowEl = HTMLElement & {
 	_dirty: boolean;
 	/** The columns moved, and the cells of this row did not yet. */
 	_late?: boolean;
+	/** The distance that its pinned cells have now: see `holdRow`. */
+	_held?: number;
 	/** It waits out of the grid for a row of its kind. */
 	_spare?: boolean;
 	_sr: { update(c: any): void; destroy?(): void } | null;
@@ -1017,7 +1019,9 @@ const look = (...rules: string[]) => rules.map((rule) => `@layer base{${rule}}`)
 const FAR = 20000;
 const VIEW = '.hkg>.hkg-space>.hkg-view>';
 const CSS_BASE = [
-	':where(.hkg){position:relative;overflow:auto;overflow-anchor:none;contain:strict;height:100%;width:100%}',
+	// A grid far from the view costs nothing: with a size of its own, the browser can leave its content out. The
+	// drawings of each grid of a page made each frame of a scroll slower, also of a scroll in a different grid.
+	':where(.hkg){position:relative;overflow:auto;overflow-anchor:none;contain:strict;content-visibility:auto;height:100%;width:100%}',
 	// The view does not scroll with the browser. It moves only in the frame that paints it, so no empty area can show.
 	':where(.hkg-space){position:relative}',
 	':where(.hkg-view){position:sticky;top:0;inset-inline-start:0;overflow:hidden;overflow:clip;contain:strict}',
@@ -1108,10 +1112,13 @@ const CSS_BASE = [
 	...look(
 		// With the content of the application, the box has no look: it is as large as its cell.
 		':where(.hkg-cb[data-custom]){display:flex;align-items:center;justify-content:center;width:100%;height:100%}',
-		':where(.hkg-cb:not([data-custom])){display:inline-block;width:16px;height:16px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:var(--hkg-radius,3px);vertical-align:middle;line-height:12px;font-size:12px;text-align:center}'
+		// The same box as `hkg-box` of the panels: see `parts/look.svelte`.
+		':where(.hkg-cb:not([data-custom])){display:inline-grid;place-items:center;width:1rem;height:1rem;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--hkg-ink,CanvasText) 60%,var(--hkg-paper,Canvas));border-radius:var(--hkg-radius,3px);background:var(--hkg-paper,Canvas);color:var(--hkg-paper,Canvas);vertical-align:middle;line-height:1}',
+		':where(.hkg-cb:is([aria-checked=true],[aria-checked=mixed]):not([data-custom])){border-color:var(--hkg-ink,CanvasText);background:var(--hkg-ink,CanvasText)}'
 	),
-	':where(.hkg-cb[aria-checked=true]:not([data-custom]))::before{content:"✓" / ""}',
-	':where(.hkg-cb[aria-checked=mixed]:not([data-custom]))::before{content:"–" / ""}',
+	':where(.hkg-cb:is([aria-checked=true],[aria-checked=mixed]):not([data-custom]))::before{content:"";width:.75rem;height:.75rem;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m5 12.5 4.5 4.5L19 7.5%27/%3E%3C/svg%3E") center/contain no-repeat}',
+	':where(.hkg-cb[aria-checked=mixed]:not([data-custom]))::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M6 12h12%27/%3E%3C/svg%3E")}',
+	'@media (forced-colors:active){:where(.hkg-cb:is([aria-checked=true],[aria-checked=mixed]):not([data-custom])){forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText}}',
 	':where(.hkg-cb[aria-disabled=true]){opacity:.4}',
 	// The boxes of the panels take the accent of the theme of the application, also in a portal.
 	':where([class*=hkg]) :where(input[type=checkbox],input[type=radio],input[type=range]),:where(input[class*=hkg]){accent-color:var(--hkg-accent,auto)}',
@@ -1131,7 +1138,6 @@ const CSS_BASE = [
 			`${VIEW}.hkg-${part}>.hkg-r{height:var(--hkg-h${k});line-height:var(--hkg-l${k},inherit)}`
 	),
 	// Also the rows that a module keeps at the top, and the drawing of a range over a pinned column.
-	`${VIEW}:is(.hkg-head,.hkg-body,.hkg-foot,.hkg-stick)>.hkg-r>:is([data-pinned],.hkg-sec),${VIEW}.hkg-body>[data-pinned]{will-change:var(--hkg-wc)}`,
 	// A section row stays in view. These two let a part of it move with the columns, and a part of that stay.
 	`${VIEW}.hkg-body>.hkg-r>.hkg-sec [data-grid-scroll]{transform:translateX(var(--hkg-x,0px))}`,
 	`${VIEW}.hkg-body>.hkg-r>.hkg-sec [data-grid-scroll] [data-grid-stay]{transform:translateX(calc(-1*var(--hkg-x,0px)))}`,
@@ -1941,9 +1947,6 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 			} else posCells(r);
 		if (act.c >= cols.length) act.c = cols.length - 1;
 		attr(root, 'aria-colcount', cols.length);
-		// A pinned cell goes back in each frame of a horizontal scroll. In the drawing of the body, that made the
-		// browser draw it all again; with one of its own, it only moves. Without that scroll it needs none.
-		setSize('--hkg-wc', bw > W + 1 ? 'transform' : 'auto');
 		if (addons.length) tell('laid');
 	}
 
@@ -2061,7 +2064,31 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 	}
 
 	/** How far a cell that stays in view goes back, because the body moves to the side with all that is in it. */
-	let held = 0;
+	let held = 0,
+		/** A scroll paints this frame. */
+		scrolling = false,
+		liftT: ReturnType<typeof setTimeout> | undefined;
+	/**
+	 * A pinned cell goes back in each frame of a horizontal scroll. In the drawing of the body, that makes the browser
+	 * draw it all again; with a drawing of its own, the cell only moves. But each drawing takes memory and time from all
+	 * the page, also from the other grids in it. So only the cells in view have one, and only during that scroll.
+	 */
+	const lifted = new Set<HTMLElement>();
+	function lift(d: HTMLElement) {
+		if (!scrolling || lifted.has(d)) return;
+		lifted.add(d);
+		d.style.willChange = 'transform';
+	}
+	function lower() {
+		for (const d of lifted) d.style.willChange = '';
+		lifted.clear();
+	}
+	/** The cells of a row out of view wait until it comes into view, or until the scroll stops. */
+	function holdRow(r: RowEl) {
+		if (r._held === held) return;
+		r._held = held;
+		for (const d of r._cs) hold(d);
+	}
 	/**
 	 * Keeps a pinned cell, or a row across the columns, in view. It is a style of the cell: one rule for all of
 	 * them is shorter, but a change of a rule makes the browser look for the rules of each cell again, which was
@@ -2072,6 +2099,7 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		if ((d._by ?? 0) === by) return;
 		d._by = by;
 		d.style.transform = by ? `translateX(${by}px)` : '';
+		if (by) lift(d);
 		// The parts of a row across the columns that move with them read it: see `data-grid-scroll`.
 		if (d._sc) d.style.setProperty('--hkg-x', -by + 'px');
 	}
@@ -2082,7 +2110,10 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		for (const d of port.querySelectorAll<HTMLElement>(
 			'.hkg-stick>.hkg-r>:is([data-pinned],.hkg-sec),.hkg-body>[data-pinned],[data-pinned-cell][data-pinned],.hkg-gr>[data-pinned]'
 		))
-			if (d.style.transform !== by) d.style.transform = by;
+			if (d.style.transform !== by) {
+				d.style.transform = by;
+				if (by) lift(d);
+			}
 	}
 	function pos(d: CellEl) {
 		hold(d);
@@ -2541,7 +2572,10 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 	/** Runs when the rows did not change for a moment. */
 	function atRest() {
 		tidy();
-		for (const r of rs) if (r._late) posCells(r);
+		for (const r of rs) {
+			if (r._late) posCells(r);
+			holdRow(r);
+		}
 		if (few() && (ra > 0 || rb < count)) {
 			warm += 8;
 			paint();
@@ -2935,7 +2969,10 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 			if (x !== tx) {
 				head.style.transform = foot.style.transform = `translateX(${dx}px)`;
 				held = -dx;
-				for (const row of [hr, ...rs, ...frows, ...extras]) for (const d of row._cs) hold(d);
+				for (const row of [hr, ...frows, ...extras]) holdRow(row);
+				clearTimeout(liftT);
+				liftT = setTimeout(lower, 400);
+				rest();
 			}
 			tx = x;
 			ty = y - base;
@@ -3037,6 +3074,7 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		for (const r of rs) {
 			const seen = r._p >= a && r._p < b;
 			if (r._late && seen) posCells(r);
+			if (seen || !scrolling) holdRow(r);
 			if (r._dirty) {
 				if (seen) fillRow(r);
 				else late = true;
@@ -4232,10 +4270,11 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		() => {
 			// Rows with a height of their own are measured one after the other, in their order.
 			moving = !auto();
+			scrolling = true;
 			try {
 				render();
 			} finally {
-				moving = false;
+				moving = scrolling = false;
 			}
 			settle();
 			clearTimeout(quietT);
@@ -4852,6 +4891,7 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 			clearRow(hr);
 			// Last: what goes away above can ask for it.
 			clearTimeout(restT);
+			clearTimeout(liftT);
 			host.replaceChildren();
 		}
 	};

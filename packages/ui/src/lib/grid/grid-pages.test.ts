@@ -27,7 +27,7 @@ const firstName = () => rows()[0].querySelector('[data-column="name"]')!.textCon
 const number = () => rows()[0].querySelector('[data-column="#"]')!.textContent;
 const range = () => document.querySelector('.hkg-page-range')!.textContent!.trim();
 const button = (name: string) =>
-	document.querySelector<HTMLElement>(`.hkg-page-button[aria-label="${name}"]`)!;
+	document.querySelector<HTMLElement>(`[data-grid-pagination] button[aria-label="${name}"]`)!;
 async function mount(props: Record<string, unknown> = {}) {
 	await page.viewport(900, 900);
 	render(Pages, props);
@@ -59,13 +59,14 @@ describe('Grid pagination', () => {
 		await mount();
 		const numbers = () =>
 			[...document.querySelectorAll('.hkg-page-list li')].map((item) => item.textContent!.trim());
-		expect(numbers()).toEqual(['1', '2', '3', '4', '5', '…', '12']);
-		await userEvent.click(button('Page 5'));
+		expect(numbers()).toEqual(['1', '2', '3', '…', '12']);
+		await userEvent.click(button('Page 3'));
+		await userEvent.click(button('Next page'));
 		await settle();
-		expect(handle().page).toBe(5);
-		expect(range()).toBe('81–100 of 230');
-		expect(button('Page 5').getAttribute('aria-current')).toBe('page');
-		expect(numbers()).toEqual(['1', '…', '4', '5', '6', '…', '12']);
+		expect(handle().page).toBe(4);
+		expect(range()).toBe('61–80 of 230');
+		expect(button('Page 4').getAttribute('aria-current')).toBe('page');
+		expect(numbers()).toEqual(['1', '…', '4', '…', '12']);
 		// The application moves the page after a click on a number: the row follows.
 		handle().page = 12;
 		await settle();
@@ -73,20 +74,19 @@ describe('Grid pagination', () => {
 		expect(await axeViolations()).toBe('');
 	});
 
-	it('shows the page as text in place of the numbers when there is no room', async () => {
+	it('keeps the numbers when there is no room, without the steps to the ends', async () => {
 		await mount();
 		const host = document.querySelector<HTMLElement>('[data-grid-pagination]')!;
-		const shows = (selector: string) =>
-			document.querySelector<HTMLElement>(selector)!.offsetParent !== null;
-		expect([shows('.hkg-page-list'), shows('.hkg-page-number')]).toEqual([true, false]);
-		host.style.width = '360px';
+		const shows = (name: string) => button(name).offsetParent !== null;
+		expect(['First page', 'Previous page', 'Last page'].map(shows)).toEqual([true, true, true]);
+		host.style.width = '290px';
 		await frame();
-		expect([shows('.hkg-page-list'), shows('.hkg-page-number')]).toEqual([false, true]);
-		expect(document.querySelector('.hkg-page-number')!.textContent!.trim()).toBe('Page 1 of 12');
-		await userEvent.click(button('Next page'));
+		// The first and the last page are in the numbers.
+		expect(['First page', 'Previous page', 'Last page'].map(shows)).toEqual([false, true, false]);
+		await userEvent.click(button('Page 12'));
 		await settle();
-		expect(range()).toBe('21–40 of 230');
-		// The four steps and the text are in one line.
+		expect(range()).toBe('221–230 of 230');
+		// The steps and the numbers are in one line.
 		expect(
 			document.querySelector('.hkg-page-buttons')!.getBoundingClientRect().height
 		).toBeLessThan(48);
@@ -134,7 +134,7 @@ describe('Grid pagination', () => {
 		const text = () => document.querySelector('.hkg-page-number')!.textContent!.trim();
 		expect(text()).toBe('Page 1');
 		expect(document.querySelector('.hkg-page-list')).toBeNull();
-		expect(document.querySelector('.hkg-page-button[aria-label="Last page"]')).toBeNull();
+		expect(button('Last page')).toBeNull();
 		await userEvent.click(button('Next page'));
 		await vi.waitFor(() => expect(range()).toBe('51–100'));
 		// The rows of the page arrive, and with them the knowledge that more can follow.

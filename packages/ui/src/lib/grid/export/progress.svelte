@@ -20,10 +20,10 @@
 </script>
 
 {#snippet content()}
-	<div class="hkg-export" role="group" aria-label={label}>
+	<div class="hkg-panel hkg-export" role="group" aria-label={label}>
 		<span class="hkg-export-text">{label}</span>
 		<ProgressBar {value} {label} />
-		<Button.Root class="hkg-export-cancel" onclick={oncancel}>{cancel}</Button.Root>
+		<Button.Root class="hkg-btn" onclick={oncancel}>{cancel}</Button.Root>
 	</div>
 {/snippet}
 
@@ -38,40 +38,10 @@
 	:where(.hkg-export) {
 		display: grid;
 		grid-template-columns: 1fr auto;
-		gap: 6px 12px;
 		align-items: center;
-		width: min(280px, calc(100vw - 32px));
-		padding: 12px;
-		border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
-		border-radius: var(--hkg-radius, 8px);
-		background: var(--hkg-bg, Canvas);
-		color: CanvasText;
-		box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
-		font:
-			13px/1.4 system-ui,
-			sans-serif;
-		text-align: start;
+		gap: 0.5rem 0.75rem;
 	}
 	:where(.hkg-export-text) {
 		grid-column: 1 / -1;
-	}
-	:global(:where(.hkg-export-cancel)) {
-		min-height: 28px;
-		padding: 2px 10px;
-		border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
-		border-radius: var(--hkg-radius, 6px);
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-	:global(:where(.hkg-export-cancel:hover)) {
-		background: color-mix(in srgb, CanvasText 8%, transparent);
-	}
-	@media (pointer: coarse) {
-		:global(:where(.hkg-export-cancel)) {
-			min-height: 40px;
-			padding: 4px 16px;
-		}
 	}
 </style>

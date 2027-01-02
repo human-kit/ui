@@ -39,6 +39,10 @@ export type GridMenuMessages = {
 	middle: string;
 	noColumns: string;
 	close: string;
+	/** The button that closes a sheet on a phone. */
+	done: string;
+	/** In a sheet: back to the menu that has this one. */
+	back: string;
 };
 
 export const en: GridMenuMessages = {
@@ -78,7 +82,9 @@ export const en: GridMenuMessages = {
 	showAll: 'Show all',
 	middle: 'Not pinned',
 	noColumns: 'No columns',
-	close: 'Close'
+	close: 'Close',
+	done: 'Done',
+	back: 'Back'
 };
 
 export const es: GridMenuMessages = {
@@ -118,5 +124,7 @@ export const es: GridMenuMessages = {
 	showAll: 'Mostrar todas',
 	middle: 'Sin fijar',
 	noColumns: 'Sin columnas',
-	close: 'Cerrar'
+	close: 'Cerrar',
+	done: 'Listo',
+	back: 'Volver'
 };

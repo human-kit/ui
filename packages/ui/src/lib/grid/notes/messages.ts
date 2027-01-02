@@ -4,6 +4,8 @@ export type NoteMessages = {
 	add: string;
 	edit: string;
 	save: string;
+	/** Closes the panel, and the note stays as it was. */
+	cancel: string;
 	remove: string;
 };
 
@@ -12,6 +14,7 @@ export const en: NoteMessages = {
 	add: 'Add note',
 	edit: 'Edit note',
 	save: 'Save',
+	cancel: 'Cancel',
 	remove: 'Remove'
 };
 export const es: NoteMessages = {
@@ -19,5 +22,6 @@ export const es: NoteMessages = {
 	add: 'Agregar nota',
 	edit: 'Editar nota',
 	save: 'Guardar',
+	cancel: 'Cancelar',
 	remove: 'Quitar'
 };

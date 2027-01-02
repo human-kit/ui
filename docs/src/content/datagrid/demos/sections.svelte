@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { defineColumns, Grid } from '@human-kit/ui/grid';
 
 	const teams = ['Design', 'Engineering', 'Support'];
@@ -41,8 +42,11 @@
 	onSectionAction={(_, line) => toggle(line.title)}
 >
 	{#snippet section({ row })}
-		<span class="flex h-full items-center gap-2 px-3 font-medium">
-			<span aria-hidden="true">{closed.includes(row.title) ? '+' : '−'}</span>
+		<span class="flex h-full items-center gap-1 font-medium text-neutral-900 dark:text-white">
+			<ChevronRight
+				class="size-4 text-neutral-500 {closed.includes(row.title) ? '' : 'rotate-90'}"
+				aria-hidden="true"
+			/>
 			{row.title}
 		</span>
 	{/snippet}

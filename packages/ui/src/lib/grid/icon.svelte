@@ -1,6 +1,8 @@
 <script lang="ts">
 	/** The drawings of the controls of the grid. One set, so that no control shows a sign of the font. */
 	const PATHS = {
+		check: 'm5 12.5 4.5 4.5L19 7.5',
+		minus: 'M6 12h12',
 		close: 'M6 6l12 12M18 6 6 18',
 		plus: 'M12 5v14M5 12h14',
 		first: 'm11 6-6 6 6 6m8-12-6 6 6 6',
