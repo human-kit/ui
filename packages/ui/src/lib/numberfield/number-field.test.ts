@@ -1,11 +1,13 @@
+import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../test-utils/focus-contract.js';
+import { mountInDisabledFieldset } from '../test-utils/disabled-fieldset.js';
 import NumberFieldTest from './number-field-test.svelte';
 
 function getValueOutput(): string | null {
@@ -880,6 +882,24 @@ describe('NumberField', () => {
 		scrubArea?.dispatchEvent(pointerEvent('pointerup', 6));
 
 		await expect.poll(getValueOutput).toBe('4');
+	});
+
+	it('does not scrub in a disabled fieldset', async () => {
+		const fieldset = mountInDisabledFieldset(NumberFieldTest, { value: 5 });
+		const scrub = page.getByTestId('scrub-area').element();
+		const drag = () => {
+			scrub.dispatchEvent(pointerEvent('pointerdown', 0));
+			scrub.dispatchEvent(pointerEvent('pointermove', 8));
+			scrub.dispatchEvent(pointerEvent('pointerup', 8));
+			flushSync();
+		};
+
+		drag();
+		expect(getValueOutput()).toBe('5');
+
+		fieldset.disabled = false;
+		drag();
+		expect(getValueOutput()).toBe('9');
 	});
 
 	it('applies touch-action none inline on the scrub area', async () => {
