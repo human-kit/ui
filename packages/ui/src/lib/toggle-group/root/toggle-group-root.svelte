@@ -4,6 +4,7 @@
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isShortcut } from '../../internal/shortcut.js';
 	import type {
 		ToggleGroupContext,
 		ToggleGroupOrientation,
@@ -106,7 +107,7 @@
 
 		keydown(event: KeyboardEvent) {
 			(this.props.onkeydown as ((event: KeyboardEvent) => void) | undefined)?.(event);
-			if (event.defaultPrevented) return;
+			if (event.defaultPrevented || isShortcut(event)) return;
 
 			const group = this.group;
 			const toggle = toggleOf(event);

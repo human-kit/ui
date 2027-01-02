@@ -21,6 +21,19 @@ it('keeps a tab stop when a toggle comes before the first one, with no selection
 	expect(focused()).not.toBe('b');
 });
 
+it('leaves a shortcut of the browser alone, such as Alt and an arrow', async () => {
+	await render(ToggleGroupItemsTest, { items: ['a', 'b'] });
+	const prevented: boolean[] = [];
+	const onKeyDown = (event: KeyboardEvent) => prevented.push(event.defaultPrevented);
+	window.addEventListener('keydown', onKeyDown);
+	await userEvent.tab();
+	await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}{Control>}{End}{/Control}');
+	window.removeEventListener('keydown', onKeyDown);
+
+	expect(focused()).toBe('a');
+	expect(prevented).not.toContain(true);
+});
+
 it('follows a value that comes after the mount, and one that changes in place', async () => {
 	let value = $state<(string | number)[] | undefined>();
 	await render(ToggleGroupItemsTest, {
