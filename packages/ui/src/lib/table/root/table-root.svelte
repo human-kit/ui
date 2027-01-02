@@ -538,16 +538,19 @@
 	}
 
 	function syncFocusWithin() {
+		ctx.settleFocus();
 		focusWithin = tableElement?.contains(getActiveElement(tableElement)) === true;
 		if (!focusWithin) {
 			setFocusVisible(false);
 			ctx.setFocusedCell(null);
+			ctx.setFocusedElement(null);
 		}
 	}
 
 	function handleFocusIn(event: FocusEvent) {
 		if (consumerPrevents(restProps.onfocusin, event)) return;
 		focusWithin = true;
+		ctx.setFocusedElement(event.target as HTMLElement);
 		setFocusVisible(shouldShowFocusVisible(event.target as HTMLElement | null));
 	}
 

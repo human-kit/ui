@@ -347,6 +347,10 @@
 	}
 
 	$effect(() => {
+		if (bodyElement) return table.observeRowChildren(bodyElement, table.notifyBodyRowsMoved);
+	});
+
+	$effect(() => {
 		table.setBodyScroller({ scrollToRow, getPageSize });
 		return () => table.setBodyScroller(null);
 	});

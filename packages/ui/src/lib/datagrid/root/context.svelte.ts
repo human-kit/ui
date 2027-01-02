@@ -1,5 +1,6 @@
 import { flushSync, getContext, setContext } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { getActiveElement } from '../../internal/element-focus.js';
 import { asCommand } from '../../internal/as-command.js';
 import { browser } from '../../internal/environment.js';
 import { isRtl } from '../../internal/rtl.js';
@@ -152,6 +153,9 @@ export type DataGridGridCoord = {
 };
 
 export type DataGridRowFocusEdge = 'start' | 'end';
+
+/** What takes the focus in a body row: the cell of a visible column, or with no `col`, the row. */
+type DataGridFocusTarget = { edge?: DataGridRowFocusEdge; col?: number };
 
 type DataGridColumnMetadata = {
 	token: string;
@@ -352,10 +356,16 @@ export type DataGridContext = {
 	registerRow: (row: DataGridRowRegistration) => void;
 	unregisterRow: (token: string) => void;
 	/**
-	 * Calls `callback` when the children of `element` (a row) change, and returns the function that
-	 * stops it. Every row shares one `MutationObserver`.
+	 * Calls `callback` when the children of `element` (the body or a row) change, and returns the
+	 * function that stops it. The table has one `MutationObserver` for all of them.
 	 */
 	observeRowChildren: (element: HTMLElement, callback: () => void) => () => void;
+	/** The rows of a body without `items` changed their order, which registers nothing. */
+	notifyBodyRowsMoved: () => void;
+	/** Notes the element that has the focus. `null` when the focus is not in the table. */
+	setFocusedElement: (element: HTMLElement | null) => void;
+	/** Gives the focus back when the rows or the columns that just changed took it. */
+	settleFocus: () => void;
 	/**
 	 * Presses the body row that holds `target` as a double click does. `DataGrid.Root` listens once
 	 * for `dblclick` and passes what it hit here, instead of every cell carrying a listener.
@@ -2116,33 +2126,119 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		return declaredSectionRowKeys.has(id) || registeredSectionRowKeys.has(id);
 	}
 
-	let rowChildrenObserver: MutationObserver | undefined;
+	let childrenObserver: MutationObserver | undefined;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- plain bookkeeping, not state
-	const rowChildrenCallbacks = new Map<Node, () => void>();
+	const childrenCallbacks = new Map<Node, () => void>();
 
 	function observeRowChildren(element: HTMLElement, callback: () => void) {
-		rowChildrenObserver ??= new MutationObserver((records) => {
-			// A row that changed several times in one batch is told once.
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway set, not state
-			const told = new Set<Node>();
-			for (const record of records) {
-				if (told.has(record.target)) continue;
-				told.add(record.target);
-				rowChildrenCallbacks.get(record.target)?.();
-			}
-		});
-		rowChildrenCallbacks.set(element, callback);
-		rowChildrenObserver.observe(element, { childList: true });
+		childrenObserver ??= new MutationObserver(handleChildrenRecords);
+		childrenCallbacks.set(element, callback);
+		childrenObserver.observe(element, { childList: true });
 
 		return () => {
-			rowChildrenCallbacks.delete(element);
+			childrenCallbacks.delete(element);
 			// An observer cannot let go of one node, only of all: a gone row has no callback, so the
 			// records it still queues are dropped, and the observer ends with the last row.
-			if (rowChildrenCallbacks.size === 0) {
-				rowChildrenObserver?.disconnect();
-				rowChildrenObserver = undefined;
+			if (childrenCallbacks.size === 0) {
+				childrenObserver?.disconnect();
+				childrenObserver = undefined;
 			}
 		};
+	}
+
+	function handleChildrenRecords(records: MutationRecord[]) {
+		// A row that changed several times in one batch is told once.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway set, not state
+		for (const target of new Set(records.map((record) => record.target))) {
+			childrenCallbacks.get(target)?.();
+		}
+		keepFocus(records);
+	}
+
+	function notifyBodyRowsMoved() {
+		if (logicalBodyRowIds === null) notifyBodyLayout();
+	}
+
+	/** The element of the table with the focus, also just after it left the page. */
+	let focusedElement: HTMLElement | null = null;
+	/** The key of the body row that holds it. */
+	let focusedBodyRowId: DataGridSelectionKey | undefined;
+
+	function setFocusedElement(element: HTMLElement | null) {
+		focusedElement = element;
+		focusedBodyRowId = undefined;
+		for (const row of element ? rows.values() : []) {
+			if (row.section === 'body' && row.element?.contains(element)) focusedBodyRowId = row.id;
+		}
+	}
+
+	// A `focusout` comes before or after the observer, or not at all: it depends on the browser.
+	function settleFocus() {
+		handleChildrenRecords(childrenObserver?.takeRecords() ?? []);
+	}
+
+	/**
+	 * A row or a cell that changes its place leaves the page for a moment, and the browser then moves
+	 * the focus to the page. It gets the focus back. When it does not come back, the focus goes to
+	 * the row that took its place.
+	 */
+	function keepFocus(records: MutationRecord[]) {
+		const lost = focusedElement;
+		if (!lost) return;
+		const record = records.find(({ removedNodes }) =>
+			Array.from(removedNodes).some((node) => node.contains(lost))
+		);
+		if (!record) return;
+		// The application already put the focus in a different place.
+		const active = getActiveElement(record.target as Element);
+		if (active && active !== active.ownerDocument.body) return;
+
+		if (lost.isConnected) {
+			lost.focus({ preventScroll: true });
+			return;
+		}
+
+		focusedElement = null;
+		const removedRow = lost.closest('[role="row"]');
+		// A virtualized body took the row away, and its item is still in the list.
+		const isScrolledAway =
+			focusedBodyRowId !== undefined && getLogicalBodyRowIndex(focusedBodyRowId) >= 0;
+		if (removedRow && isScrolledAway) return;
+		const row = removedRow ?? (record.target as Element);
+		const cell = lost.closest('[data-column-index]');
+		focusPlace(
+			Number(row.getAttribute('aria-rowindex')) - 1,
+			lost === row ? { edge: 'start' } : { col: Number(cell?.getAttribute('data-column-index')) }
+		);
+	}
+
+	/** Focuses the row in a place of the table, or the nearest one that takes the focus. */
+	function focusPlace(index: number, target: DataGridFocusTarget) {
+		const first = getHeaderRowCount();
+		if (index < first) {
+			focusCellByKey(getClosestCellKey(index, target.col ?? 0));
+			return;
+		}
+		if (keyboardNavigation === 'none') return;
+		if (keyboardNavigation === 'row') target = { edge: 'start' };
+
+		invalidateBodyStructureCaches();
+		const places: unknown[] = logicalBodyRowIds ?? getOrderedRowTokens('body');
+		const canFocus = (place: unknown) => {
+			const row = logicalBodyRowIds ? undefined : rows.get(place as string);
+			return row
+				? !isRowDisabled(row.id, row.disabled)
+				: !isRowDisabled(place as DataGridSelectionKey);
+		};
+		const next =
+			places.slice(index - first).find(canFocus) ??
+			places
+				.slice(0, index - first)
+				.reverse()
+				.find(canFocus);
+		if (next === undefined) focusCellByKey(defaultFocusKey);
+		else if (logicalBodyRowIds) void focusBodyRowById(next as DataGridSelectionKey, target);
+		else focusBodyRow(next as string, target);
 	}
 
 	function pressRowFromDoubleClick(target: Element) {
@@ -3145,7 +3241,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	 */
 	async function focusBodyRowById(
 		id: DataGridSelectionKey,
-		target: { edge?: DataGridRowFocusEdge; col?: number }
+		target: DataGridFocusTarget
 	): Promise<boolean> {
 		const request = ++bodyFocusRequest;
 		let token = findBodyRowTokenById(id);
@@ -3160,14 +3256,17 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			// The rows that just mounted are not in the structure caches yet.
 			invalidateBodyStructureCaches();
 		}
-		if (!token) return false;
+		return token !== null && focusBodyRow(token, target);
+	}
+
+	function focusBodyRow(token: string, target: DataGridFocusTarget) {
 		if (target.col === undefined) {
 			focusRowByToken(token, target.edge ?? 'start');
-		} else {
-			const rowIndex = getGlobalRowIndex(token);
-			if (rowIndex < 0) return false;
-			focusCellByKey(getClosestCellKey(rowIndex, target.col));
+			return true;
 		}
+		const rowIndex = getGlobalRowIndex(token);
+		if (rowIndex < 0) return false;
+		focusCellByKey(getClosestCellKey(rowIndex, target.col));
 		return true;
 	}
 
@@ -3592,6 +3691,9 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		registerRow: asCommand(registerRow),
 		unregisterRow: asCommand(unregisterRow),
 		observeRowChildren,
+		notifyBodyRowsMoved: asCommand(notifyBodyRowsMoved),
+		setFocusedElement,
+		settleFocus: asCommand(settleFocus),
 		pressRowFromDoubleClick: asCommand(pressRowFromDoubleClick),
 		setLogicalBodyRows: asCommand(setLogicalBodyRows),
 		setSectionRowKeys: asCommand(setSectionRowKeys),
