@@ -557,6 +557,90 @@ describe('MessageList messages of the user', () => {
 	});
 });
 
+describe('MessageList and the place of each message after a change', () => {
+	const list = makeMessages(60);
+	const without = (id: string) => list.filter((message) => message.id !== id);
+	const older = makeMessages(20, -20);
+
+	it('keeps the focus in the page when older messages come and one goes away', async () => {
+		const { rerender } = await setup({ items: list });
+		byId('m58')!.focus();
+		await rerender({ items: [...older, ...list] });
+		await rerender({ items: [...older, ...without('m40')] });
+		await frames();
+		await scrollTo(3000);
+		expect(byId('m57')).toBeNull();
+		expect(document.activeElement).toBe(byId('m58'));
+	});
+
+	it('keeps the unread messages when older ones come, and when one takes the place of another', async () => {
+		const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id, from: 'agent' as const, text: id }));
+		const { rerender, context } = await setup({ items: list });
+		await scrollTo(1000);
+		await rerender({ items: [...list, a, b] });
+		await rerender({ items: [...older, ...list, a, b] });
+		await frames();
+		expect([context.unread, context.firstUnreadKey]).toEqual([2, 'a']);
+		// An answer that the app makes again.
+		await rerender({ items: [...older, ...list, a, c] });
+		await frames();
+		expect([context.unread, context.firstUnreadKey]).toEqual([2, 'a']);
+		// The user read all of them: a message that goes away leaves nothing to count.
+		context.scrollToLatest({ behavior: 'instant' });
+		await scrollTo(1000);
+		await rerender({ items: [...older, ...without('m10'), a, c] });
+		await frames();
+		expect(context.unread).toBe(0);
+		await rerender({ items: [...older, ...without('m10'), a, c, b] });
+		await frames();
+		expect([context.unread, context.firstUnreadKey]).toEqual([1, 'b']);
+	});
+
+	it('keeps the question at the top when an older message goes away', async () => {
+		const question = { id: 'q', from: 'user' as const, text: 'Question', height: 40 };
+		const { rerender } = await setup({ items: list, anchor: 'start' });
+		await rerender({ items: [...list, question] });
+		await expect.poll(() => Math.abs(Math.round(topOf('q')))).toBe(0);
+		await rerender({ items: [...without('m30'), question] });
+		await frames();
+		expect(topOf('q')).toBeCloseTo(0, 0);
+		await rerender({ items: [...older, ...without('m30'), question] });
+		await frames();
+		expect(topOf('q')).toBeCloseTo(0, 0);
+	});
+
+	it('keeps the selected messages in the page when older ones come', async () => {
+		const { rerender } = await setup({ items: list });
+		getSelection()!.selectAllChildren(byId('m58')!);
+		await frames();
+		await rerender({ items: [...older, ...list] });
+		await scrollTo(4000);
+		expect(byId('m58')).not.toBeNull();
+		expect(getSelection()!.toString()).toContain('Message 58');
+	});
+
+	it('arrives at a message with a smooth scroll while older ones come', async () => {
+		const { rerender, context } = await setup({ items: list });
+		await scrollTo(1500);
+		context.scrollToMessage('m50', { behavior: 'smooth' });
+		await frames(2);
+		await rerender({ items: [...older, ...list] });
+		await expect.poll(() => Math.abs(Math.round(topOf('m50'))), { timeout: 3000 }).toBe(0);
+	});
+
+	it('does not go to the end after the user stops the smooth scroll', async () => {
+		const { context } = await setup({ items: list });
+		await scrollTo(700);
+		context.scrollToLatest();
+		await frames(2);
+		viewport().dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));
+		viewport().scrollTo({ top: -700, behavior: 'instant' });
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		expect(viewport().scrollTop).toBe(-700);
+		expect(context.atBottom).toBe(false);
+	});
+});
+
 describe('MessageList and the text selection', () => {
 	it('does not follow while the user selects text', async () => {
 		const list = makeMessages(50);
