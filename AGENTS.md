@@ -16,7 +16,7 @@ This file is for an agent that changes this repository. To use the library in a 
 ```bash
 pnpm install
 pnpm run dev         # the docs site
-pnpm run lint        # prettier, eslint, the TODO format, the prose check, the imports, the focus rings
+pnpm run lint        # prettier, eslint, the TODO format, the prose check, the imports, the focus rings, the API tables
 pnpm run typecheck   # svelte-check for the library and the docs
 pnpm run test        # the tests of the library, in a real browser
 pnpm run build       # the package, its docs folder and publint
@@ -49,5 +49,6 @@ Before a pull request with new demos, also run `pnpm --filter docs build`. The b
 
 - A change to `packages/ui/src/**` needs a changeset (`pnpm exec changeset`). CI checks it.
 - The description of a prop comes from its JSDoc, so a JSDoc change also needs a changeset. The text of the parts and of the data attributes is only in `api.json`.
+- `pnpm run lint` fails when an `api.json` is not up to date. Run `pnpm run docs:api`, and commit the result with the change. Do not correct a type or a default by hand in `api.json`: the next run writes it again.
 - A merge to `main` starts `.github/workflows/release.yml`. Do not publish to npm by hand.
 - Give a branch a prefix and a slug, for example `fix/menu-focus` or `docs/dialog-forms`. Use `release/<version>` only for a version change.

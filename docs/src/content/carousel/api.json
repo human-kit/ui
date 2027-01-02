@@ -200,7 +200,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The viewport element. Use `bind:element` to read it."
 				}
 			],
@@ -343,7 +343,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button element. Use `bind:element` to read it."
 				}
 			],
@@ -380,7 +380,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button element. Use `bind:element` to read it."
 				}
 			],
@@ -424,7 +424,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The element of the group. Use `bind:element` to read it."
 				}
 			],
@@ -461,7 +461,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button element. Use `bind:element` to read it."
 				},
 				{
@@ -539,6 +539,20 @@
 					"required": false,
 					"default": null,
 					"description": "The content of the button. It gets the state of the autoplay."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "The button element. Use `bind:element` to read it."
 				}
 			],
 			"dataAttributes": [
@@ -586,7 +600,7 @@
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The status element. Use `bind:element` to read it."
 				}
 			],

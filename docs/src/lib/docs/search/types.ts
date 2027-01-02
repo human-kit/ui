@@ -25,6 +25,11 @@ export interface SearchRecord {
 	/** The fragment to land on. Empty for a page record. */
 	hash: string;
 	kind: SearchKind;
+	/**
+	 * The only part of its component, such as `Button.Root`. Other components are made of it, and
+	 * their parts take its props.
+	 */
+	base?: boolean;
 	/** Everything the section says, flattened to plain text. Searched, not shown. */
 	text: string;
 }

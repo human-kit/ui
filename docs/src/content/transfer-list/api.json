@@ -87,6 +87,14 @@
 				{
 					"name": "data-transfer-list",
 					"description": "Identifies the wrapper element."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the `Field.Root` around it is disabled."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value of the `Field.Root` around it is not valid."
 				}
 			]
 		},
@@ -235,7 +243,12 @@
 					"description": "The content of the row."
 				}
 			],
-			"dataAttributes": []
+			"dataAttributes": [
+				{
+					"name": "data-moved",
+					"description": "Present on a row of the last move. It goes away at the next move, or when the user changes the selection."
+				}
+			]
 		},
 		{
 			"name": "MoveSelected",
@@ -266,7 +279,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -301,7 +314,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -329,7 +342,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -357,7 +370,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],

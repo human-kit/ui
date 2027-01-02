@@ -177,7 +177,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{

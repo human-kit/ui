@@ -135,7 +135,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -236,7 +236,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the area element."
 				}
 			],
@@ -289,7 +289,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the thumb element."
 				}
 			],
@@ -364,7 +364,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the track element."
 				}
 			],
@@ -417,7 +417,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the thumb element."
 				}
 			],
@@ -475,7 +475,7 @@
 					"name": "element",
 					"type": "HTMLInputElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the input element."
 				}
 			],
@@ -524,7 +524,7 @@
 					"name": "element",
 					"type": "HTMLInputElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the input element."
 				}
 			],
@@ -577,7 +577,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the list element."
 				}
 			],
@@ -632,7 +632,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the swatch element."
 				}
 			],
@@ -689,7 +689,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the preview element."
 				}
 			],
@@ -723,7 +723,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],

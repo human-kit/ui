@@ -35,14 +35,16 @@ pnpm run dev        # start the docs/demo app
 3. Run the checks locally before pushing:
 
    ```bash
-   pnpm run lint        # prettier + eslint + TODO format
+   pnpm run lint        # prettier + eslint + TODO format + prose + API tables
    pnpm run typecheck   # svelte-check for library and docs
    pnpm run test        # vitest (unit + browser)
    pnpm run build       # package the library
    ```
 
-   After a change to a prop or to its JSDoc, run `pnpm run docs:api` to make
-   the API tables of the documentation site again.
+   After a change to a prop, to its JSDoc or to a data attribute, run
+   `pnpm run docs:api` to make the API tables of the documentation site again.
+   Commit the result: `pnpm run lint` fails when a table is not up to date. The
+   script stops with a message when it cannot read a part or a prop.
 
    The tests run in Chromium. To run them in WebKit or Firefox, set
    `TEST_BROWSER`, for example
@@ -141,8 +143,10 @@ Two files hold the tools for a bulk rewrite: `scripts/ste-api-dump.mjs` prints
 every distinct description with where it is written, and
 `scripts/ste-api-apply.mjs` applies a `[{ from, to }]` list to both the JSDoc and
 `api.json`. A description of a data attribute or of a part lives **only** in
-`docs/src/content/<component>/api.json`; `hk-extract-api` keeps it and fills in
-only an empty one.
+`docs/src/content/<component>/api.json`; `pnpm run docs:api` keeps it. The same is
+true for a prop that has no JSDoc. When a part takes a prop from a different
+component and its own text says more, put that text in `PROP_TEXTS` of
+`scripts/gen-api.mjs`.
 
 ## TODO files
 

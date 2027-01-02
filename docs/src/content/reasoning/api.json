@@ -93,7 +93,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The root element. Use `bind:element` to read it."
 				}
 			],
@@ -141,7 +141,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button. Use `bind:element` to read it."
 				}
 			],
@@ -219,7 +219,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The content element. Use `bind:element` to read it."
 				}
 			],
@@ -320,7 +320,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The list element. Use `bind:element` to read it."
 				}
 			],
@@ -437,7 +437,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The step element. Use `bind:element` to read it."
 				}
 			],
@@ -482,7 +482,7 @@
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The label element. Use `bind:element` to read it."
 				}
 			],
@@ -535,7 +535,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button. Use `bind:element` to read it."
 				}
 			],
@@ -583,7 +583,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The detail element. Use `bind:element` to read it."
 				}
 			],
@@ -673,7 +673,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The block element. Use `bind:element` to read it."
 				}
 			],
@@ -759,7 +759,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The block element. Use `bind:element` to read it."
 				}
 			],
@@ -796,7 +796,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button. Use `bind:element` to read it."
 				}
 			],
@@ -833,7 +833,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button. Use `bind:element` to read it."
 				}
 			],
@@ -916,7 +916,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The sources element. Use `bind:element` to read it."
 				}
 			],
@@ -957,7 +957,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The button. Use `bind:element` to read it."
 				}
 			],
@@ -1009,7 +1009,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The list element. Use `bind:element` to read it."
 				}
 			],

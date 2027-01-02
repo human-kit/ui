@@ -441,32 +441,11 @@
 					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover. When the popover and\nthe `Dialog` or `Drawer` around it close together, the panel stays until that layer has left."
 				},
 				{
-					"name": "open",
-					"type": "boolean",
-					"required": false,
-					"default": null,
-					"description": "The open state, when you use the part alone."
-				},
-				{
 					"name": "anchorRef",
 					"type": "HTMLElement | null",
 					"required": false,
 					"default": "null",
 					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
-				},
-				{
-					"name": "triggerRef",
-					"type": "HTMLElement | null",
-					"required": false,
-					"default": "null",
-					"description": "The reference to the trigger element, when you use the part alone."
-				},
-				{
-					"name": "onOpenChange",
-					"type": "(open: boolean, details: PopoverOpenChangeDetails) => void",
-					"required": false,
-					"default": null,
-					"description": "The component calls it when the open state changes, when you use the part alone."
 				}
 			],
 			"dataAttributes": []

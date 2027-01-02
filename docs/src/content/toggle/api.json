@@ -10,21 +10,21 @@
 					"type": "ToggleGroupValue",
 					"required": false,
 					"default": null,
-					"description": "The stable identifier, which the component puts on the button. In a `ToggleGroup.Root`, the selection needs it. It does not show the selected state."
+					"description": "The stable identifier, which the component puts on the button. In a `ToggleGroup.Root`, the\nselection needs it. It does not show the selected state."
 				},
 				{
 					"name": "defaultSelected",
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "The selected state at the start, for when the component controls the state. In a `ToggleGroup`, the component ignores it."
+					"description": "The selected state at the start, for when the component controls the state. In a\n`ToggleGroup`, the component ignores it."
 				},
 				{
 					"name": "selected",
 					"type": "boolean",
 					"required": false,
 					"default": null,
-					"description": "The selected state. You can bind it. When your own code controls the state, `undefined` becomes `false`. In a `ToggleGroup`, the component ignores it."
+					"description": "The selected state. You can bind it. When your own code controls the state, `undefined`\nbecomes `false`. In a `ToggleGroup`, the component ignores it."
 				},
 				{
 					"name": "onChange",
@@ -45,7 +45,7 @@
 					"type": "Snippet<[ToggleRenderState]> | Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content of the button. As a snippet, it can receive the current render state, for example `selected`."
+					"description": "The content of the button. As a snippet, it can receive the current render state, for\nexample `selected`."
 				},
 				{
 					"name": "class",

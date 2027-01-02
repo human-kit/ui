@@ -184,6 +184,10 @@
 				{
 					"name": "data-overflow-y-end",
 					"description": "Present while there is hidden content at the bottom."
+				},
+				{
+					"name": "data-scroll-area-content",
+					"description": "On the element in the viewport that holds the content."
 				}
 			]
 		},

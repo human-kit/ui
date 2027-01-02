@@ -51,7 +51,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The reference to the trigger element. Set it in your own code, or let Menu.Trigger set it."
 				},
 				{
@@ -86,7 +86,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -158,7 +158,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": ""
 				}
 			],
@@ -376,7 +376,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],
@@ -482,7 +482,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],
@@ -582,7 +582,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the group element."
 				}
 			],
@@ -643,7 +643,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],
@@ -745,7 +745,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the separator element."
 				}
 			],
@@ -782,7 +782,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the group element."
 				}
 			],
@@ -822,7 +822,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the name element."
 				}
 			],
@@ -883,7 +883,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The reference to the submenu trigger element."
 				},
 				{
@@ -939,7 +939,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "Bindable reference to the trigger element."
 				}
 			],

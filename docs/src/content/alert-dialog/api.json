@@ -51,7 +51,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The reference to the trigger element. Set it in your own code, or let Dialog.Trigger set it."
 				}
 			],
@@ -79,7 +79,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -314,11 +314,25 @@
 					"description": "Disables the button natively."
 				},
 				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "pressed",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the pressed state that the component holds."
 				}
 			],
 			"dataAttributes": [
@@ -369,11 +383,25 @@
 					"description": "Disables the button natively."
 				},
 				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "pressed",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the pressed state that the component holds."
 				}
 			],
 			"dataAttributes": [

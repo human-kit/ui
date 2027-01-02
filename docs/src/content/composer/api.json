@@ -108,7 +108,7 @@
 					"type": "(rejections: ComposerFileRejection[]) => void",
 					"required": false,
 					"default": null,
-					"description": "The composer calls it with the files that it did not take, one time for each paste, drop or pick. It also announces them to screen readers."
+					"description": "The composer calls it with the files that it did not take, one time for each paste, drop or\npick. It also announces them to screen readers."
 				},
 				{
 					"name": "onAttachmentsChange",
@@ -142,7 +142,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -210,7 +210,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the editable element."
 				}
 			],
@@ -266,7 +266,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the toolbar element."
 				},
 				{
@@ -307,7 +307,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				},
 				{
@@ -379,6 +379,27 @@
 					"required": false,
 					"default": "false",
 					"description": "Disables the button. Without `command`, the button is on while the editor is editable."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
 				}
 			],
 			"dataAttributes": [
@@ -419,7 +440,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				},
 				{
@@ -464,7 +485,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				},
 				{

@@ -86,7 +86,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The separator element. Use `bind:element` to read it."
 				}
 			],

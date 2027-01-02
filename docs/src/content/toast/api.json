@@ -10,7 +10,7 @@
 					"type": "number",
 					"required": false,
 					"default": "5000",
-					"description": "The default time a toast stays, in milliseconds. `0` or `Infinity` keeps each toast until a close."
+					"description": "The default time a toast stays, in milliseconds. `0` or `Infinity` keeps each toast until a\nclose."
 				},
 				{
 					"name": "limit",
@@ -113,7 +113,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The bindable positioner element."
 				}
 			],

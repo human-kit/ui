@@ -193,7 +193,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				}
 			],
@@ -297,14 +297,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[string[]]>",
 					"required": false,
 					"default": null,
 					"description": "Draws the keys."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLSpanElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -344,14 +344,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[CommandItem]>",
 					"required": false,
 					"default": null,
 					"description": "The content. It receives the item of the page."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLButtonElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -381,14 +381,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[string]>",
 					"required": false,
 					"default": null,
 					"description": "The text."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLDivElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -414,14 +414,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet",
 					"required": false,
 					"default": null,
 					"description": "The text."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLDivElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -447,14 +447,14 @@
 				},
 				{
 					"name": "children",
-					"type": "C",
+					"type": "Snippet<[{ error: unknown; retry: () => void }]>",
 					"required": false,
 					"default": null,
 					"description": "The text, and a button that calls `retry`."
 				},
 				{
 					"name": "element",
-					"type": "E | null",
+					"type": "HTMLDivElement | null",
 					"required": false,
 					"default": null,
 					"description": "A bindable reference to the element."
@@ -503,7 +503,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the element."
 				}
 			],
@@ -533,8 +533,22 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": null,
-					"description": "The CSS class names of the element."
+					"default": "''",
+					"description": "The CSS class names of the dialog container."
+				},
+				{
+					"name": "shouldCloseOnInteractOutside",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the dialog when the user clicks outside it."
+				},
+				{
+					"name": "shouldCloseOnEscape",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the dialog when the user pushes the `Escape` key."
 				}
 			],
 			"dataAttributes": [
@@ -557,6 +571,63 @@
 				{
 					"name": "data-exiting",
 					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the dialog is open, \"closed\" during exit."
+				}
+			]
+		},
+		{
+			"name": "Portal",
+			"description": "The portal that puts the overlay and the content in the document body. It is the one of `Dialog`.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the portal: the Overlay and the Content."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Overlay",
+			"description": "The backdrop behind the menu. It is the one of `Dialog`.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the overlay."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dialog-overlay",
+					"description": "Identifies the overlay element."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present while the enter animation operates."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-nested",
+					"description": "Present when a dialog or a drawer is already open behind this one. Use it to paint one backdrop and not two."
 				},
 				{
 					"name": "data-starting-style",

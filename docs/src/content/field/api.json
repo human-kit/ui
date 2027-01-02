@@ -49,7 +49,7 @@
 				},
 				{
 					"name": "validate",
-					"type": "( value: unknown, signal: AbortSignal ) => FieldValidationResult | Promise<FieldValidationResult>",
+					"type": "(value: unknown, signal: AbortSignal) => FieldValidationResult | Promise<FieldValidationResult>",
 					"required": false,
 					"default": null,
 					"description": "Checks the value in a `Form.Root`, after the native constraints. Return a message when the value\nis not valid. It can be asynchronous: `signal` stops when the value changes again."

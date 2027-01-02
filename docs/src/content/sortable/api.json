@@ -59,14 +59,14 @@
 					"type": "number",
 					"required": false,
 					"default": "250",
-					"description": "How long a finger must stay on an item without a handle, in milliseconds, before a drag\nstarts. A swipe before that time scrolls the page. A handle does not wait. The default is 250."
+					"description": "How long a finger must stay on an item without a handle, in milliseconds, before a drag\nstarts. A swipe before that time scrolls the page. A handle does not wait. The default is 250.\nOn a button or a link in the item, the drag also waits for a move, thus a slow tap clicks."
 				},
 				{
 					"name": "autoScroll",
 					"type": "boolean",
 					"required": false,
 					"default": "true",
-					"description": "Scrolls the nearest container, and then the window, when the pointer comes near an edge\nduring a drag. The default is on."
+					"description": "Scrolls the nearest container, and then the window, when the pointer comes near an edge\nduring a drag. Only a container around the lists, or around the item of the drag, scrolls.\nThe default is on."
 				},
 				{
 					"name": "haptics",
@@ -114,7 +114,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -232,7 +232,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the list element."
 				}
 			],
@@ -293,7 +293,7 @@
 					"name": "disabled",
 					"type": "boolean",
 					"required": false,
-					"default": "false",
+					"default": null,
 					"description": "Stops the drag of this item. The item stays in the tab order."
 				},
 				{
@@ -314,14 +314,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the item."
 				},
 				{
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],
@@ -379,7 +379,7 @@
 					"name": "delayTouch",
 					"type": "boolean",
 					"required": false,
-					"default": "false",
+					"default": null,
 					"description": "Makes a finger wait for the `touchDelay` of the root on the handle, as on an item without a\nhandle. A swipe on the handle then scrolls the page. Use it for a large handle, for example\nthe header of a column. The default is off: a drag from a handle starts at once."
 				},
 				{
@@ -393,14 +393,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the handle."
 				},
 				{
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the handle element."
 				}
 			],
@@ -474,7 +474,7 @@
 					"type": "Snippet<[SortableOverlayRenderState]>",
 					"required": false,
 					"default": null,
-					"description": "What the overlay shows. It receives the render state: `itemId`, `listId` and `canDrop`. Without it, the overlay holds a copy of the element of the item, with `data-sortable-copy` on the copy."
+					"description": "What the overlay shows. It receives the render state: `itemId`, `listId` and `canDrop`.\nWithout it, the overlay holds a copy of the element of the item, with `data-sortable-copy`\non the copy."
 				},
 				{
 					"name": "class",
