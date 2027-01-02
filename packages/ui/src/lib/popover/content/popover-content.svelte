@@ -36,6 +36,7 @@
 	} from '../../primitives/click-outside.js';
 	// The modal behaviors come with `Popover.Content` (see `./modal.ts`).
 	import { modalActions } from './modal.js';
+	import { restingRectOf } from '../../internal/resting-rect.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { keepsPage } from '../../primitives/page-release.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
@@ -345,7 +346,7 @@
 	let restingPlace: { x: number; y: number } | undefined;
 
 	function triggerPlace() {
-		const rect = triggerRef?.getBoundingClientRect();
+		const rect = triggerRef ? restingRectOf(triggerRef) : undefined;
 		// A page with a zoom can move only the visual viewport.
 		const viewport = window.visualViewport;
 		return (

@@ -27,3 +27,12 @@ it('gives the box of the open trigger, and goes away on close', async () => {
 	await userEvent.keyboard('{Escape}');
 	await expect.poll(indicator).toBeNull();
 });
+
+it('has the box of the trigger at rest, when it opens while a press has it scaled', async () => {
+	await render(NavigationMenuTest, { indicator: true });
+	const { width, height } = trigger('Products').getBoundingClientRect();
+	trigger('Products').style.scale = '0.8';
+	await userEvent.click(trigger('Products'));
+	await expect.poll(() => parseFloat(variable('width') ?? '')).toBeCloseTo(width, 0);
+	expect(parseFloat(variable('height')!)).toBeCloseTo(height, 0);
+});
