@@ -1,6 +1,8 @@
+import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ReasoningTest from '../root/reasoning-test.svelte';
+import StepElapsedTest from './reasoning-step-elapsed-test.svelte';
 import StepStateTest from './reasoning-step-state-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -48,6 +50,38 @@ describe('Reasoning.Step', () => {
 		});
 		await screen.rerender({ status: 'done', duration: undefined, startedAt: 1000, endedAt: 4000 });
 		expect(state()).toMatchObject({ status: 'done', duration: 3000 });
+	});
+
+	it('counts the time of its run, and keeps the last value', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+		try {
+			const { rerender } = await render(StepElapsedTest, { status: 'pending', label: 'Search' });
+			const elapsed = () => byTestId('elapsed')?.textContent;
+			const later = async (ms: number) => {
+				await vi.advanceTimersByTimeAsync(ms);
+				await tick();
+			};
+			// The step waits for the steps before it.
+			await later(20_000);
+			await rerender({ status: 'running' });
+			expect(elapsed()).toBe('0s');
+			await later(3000);
+			expect(elapsed()).toBe('3s');
+			await rerender({ status: 'error' });
+			await later(5000);
+			expect(elapsed()).toBe('3s');
+			// A retry is a new run.
+			await rerender({ status: 'running' });
+			expect(elapsed()).toBe('0s');
+			await later(2000);
+			await rerender({ status: 'done' });
+			expect(elapsed()).toBe('2s');
+			// The times of the props win.
+			await rerender({ duration: 7000 });
+			expect(elapsed()).toBe('7s');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('works without a root', async () => {
