@@ -791,6 +791,15 @@ describe('Rating', () => {
 		expect(boundValue()).toBe(1);
 	});
 
+	it('does not go past the count when the precision does not divide it', async () => {
+		await render(RatingTest, { defaultValue: 4, precision: 0.4 });
+
+		byTestId('root').focus();
+		await userEvent.keyboard('{End}');
+		expect(boundValue()).toBe(4.8);
+		expect(byTestId('root').getAttribute('aria-valuemax')).toBe('5');
+	});
+
 	it('is a slider at a precision below 1, with one tab stop and the text of the value', async () => {
 		const screen = await render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
 
