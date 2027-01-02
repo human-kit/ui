@@ -7,6 +7,8 @@ name: Bench
 #              `summary.md`.
 #   backfill   measures versions on npm and adds them to the history. The artifact
 #              `bench-history` is the new content of bench/history/: a person commits it.
+#              With `fresh`, it starts from an empty folder and the artifact has only the
+#              versions of the run: this is how old versions move to a new toolchain.
 #
 # It reads only: nothing here can push or publish.
 
@@ -34,6 +36,10 @@ on:
         description: 'Metric groups: weight,dom,ram,leak,cpu,ssr. Empty: all to compare, cpu,ssr to backfill'
         type: string
         required: false
+      fresh:
+        description: 'backfill: ignore the stored history and measure all groups again (new toolchain)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -90,11 +96,15 @@ jobs:
         env:
           VERSIONS: ${{ inputs.versions }}
           METRICS: ${{ inputs.metrics }}
+          DEFAULT_METRICS: ${{ inputs.fresh && 'weight,dom,ram,leak,cpu,ssr' || 'cpu,ssr' }}
+          FRESH: ${{ inputs.fresh }}
           SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p "$RUNNER_TEMP/bench"
-          cp bench/history/*.json "$RUNNER_TEMP/bench/" 2> /dev/null || true
-          node bench/run.mjs backfill --versions "$VERSIONS" --metrics "${METRICS:-cpu,ssr}" \
+          if [[ "$FRESH" != "true" ]]; then
+            cp bench/history/*.json "$RUNNER_TEMP/bench/" 2> /dev/null || true
+          fi
+          node bench/run.mjs backfill --versions "$VERSIONS" --metrics "${METRICS:-$DEFAULT_METRICS}" \
             --shard "$SHARD/8" --history "$RUNNER_TEMP/bench"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -133,10 +143,16 @@ jobs:
 
       - name: Merge the shards of the backfill
         if: inputs.mode == 'backfill'
+        env:
+          FRESH: ${{ inputs.fresh }}
         run: |
-          node bench/run.mjs merge-history --in "$RUNNER_TEMP/parts"
           mkdir -p "$RUNNER_TEMP/result"
-          cp bench/history/*.json "$RUNNER_TEMP/result/"
+          if [[ "$FRESH" == "true" ]]; then
+            node bench/run.mjs merge-history --in "$RUNNER_TEMP/parts" --history "$RUNNER_TEMP/result"
+          else
+            node bench/run.mjs merge-history --in "$RUNNER_TEMP/parts"
+            cp bench/history/*.json "$RUNNER_TEMP/result/"
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

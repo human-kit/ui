@@ -132,9 +132,9 @@ the library.
 - Budgets are bytes of one toolchain (`$toolchain` in `budgets.json`). On another one every run
   fails until the owner sets them again, from a result of the new toolchain, with `--raise`.
 
-To compare old versions on the new toolchain, measure them again into an empty folder
-(`backfill --history <folder>`), and replace the files of `history/` with the result. The files
-of releases lose their verdicts, which stay in git.
+To compare old versions on the new toolchain, measure them again: run the `Bench` workflow
+(`backfill`, with `fresh`), or `backfill --history <empty folder>`, and replace the files of
+`history/` with the result. The files of releases lose their verdicts, which stay in git.
 
 ## History and releases
 
