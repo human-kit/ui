@@ -1,3 +1,4 @@
+import { toAsciiDigits } from '../../internal/ascii-digits.js';
 import { getNumberFormat } from '../../internal/intl-cache.js';
 import { decimalPlaces, roundToPrecision } from '../../internal/number-precision.js';
 export type NumberFieldStep = number | 'any';
@@ -16,6 +17,7 @@ const PARTS_OPTIONS: Intl.NumberFormatOptions = Object.freeze({
 	signDisplay: 'always'
 });
 const PERCENT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ style: 'percent' });
+const DIGIT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ useGrouping: false });
 
 // What a separator or a sign of a format means to `Number()`.
 const ASCII_SYMBOLS: Partial<Record<Intl.NumberFormatPartTypes, string>> = {
@@ -123,13 +125,9 @@ function getAsciiCharacters(
 			if (symbol !== undefined) ascii[squeeze(value)] = symbol;
 		}
 	}
-	const digits = getNumberFormat(locale, {
-		useGrouping: false,
-		numberingSystem: formatOptions?.numberingSystem
-	}).format(1234567890);
-	[...digits, ...'１２３４５６７８９０'].forEach((digit, index) => {
-		ascii[digit] = String((index + 1) % 10);
-	});
+	// The digits of a few numbering systems are letters (`hanidec`): `toAsciiDigits` keeps those.
+	const digits = getNumberFormat(locale, DIGIT_OPTIONS).format(1234567890);
+	[...digits].forEach((digit, index) => (ascii[digit] = `${(index + 1) % 10}`));
 	return ascii;
 }
 
@@ -161,7 +159,7 @@ function normalizeLocalizedNumber(
 	locale: string | undefined,
 	formatOptions: Intl.NumberFormatOptions | undefined
 ): string {
-	let text = squeeze(input);
+	let text = toAsciiDigits(squeeze(input));
 	const isAccountingNegative = text.includes('(') && text.includes(')');
 
 	if (hasLetter(text)) {

@@ -108,6 +108,10 @@ describe('parseNumberInput with signs that a keyboard does not have', () => {
 		expect(parseNumberInput('５．５', 'ja-JP', undefined)).toEqual({ kind: 'valid', value: 5.5 });
 	});
 
+	it.each(['1٣', '1３', '१3'])('reads the digits of %s, which the locale does not use', (text) => {
+		expect(parseNumberInput(text, 'en-US', undefined)).toEqual({ kind: 'valid', value: 13 });
+	});
+
 	it('does not join the two numbers of a range', () => {
 		expect(parseNumberInput('5\u20137', 'en-US', undefined).kind).toBe('invalid');
 	});
