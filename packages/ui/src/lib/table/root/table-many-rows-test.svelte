@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { Table } from '../index.js';
+	import type { TableKeyboardNavigation } from './context.svelte.js';
+
+	type Props = {
+		count?: number;
+		manual?: boolean;
+		header?: boolean;
+		keyboardNavigation?: TableKeyboardNavigation;
+	};
+	let { count = 3, manual = false, header = true, keyboardNavigation = 'grid' }: Props = $props();
+
+	// Raw: a row that changes its place keeps its object, as in most tables.
+	let rows = $state.raw(Array.from({ length: (() => count)() }, (_, index) => ({ id: index + 1 })));
+	const columns = ['name', 'city', 'zip', 'phone', 'mail', 'note'];
+</script>
+
+{#snippet row(item: { id: number })}
+	<Table.Row id={item.id} data-testid="row-{item.id}">
+		{#each columns as column (column)}
+			<Table.Cell>{column} {item.id}</Table.Cell>
+		{/each}
+	</Table.Row>
+{/snippet}
+
+<Table.Root aria-label="Many rows" selectionMode="multiple" {keyboardNavigation}>
+	{#if header}
+		<Table.Header>
+			<Table.Row>
+				{#each columns as column (column)}
+					<Table.Column id={column}>
+						<Table.ColumnHeaderCell>{column}</Table.ColumnHeaderCell>
+					</Table.Column>
+				{/each}
+			</Table.Row>
+		</Table.Header>
+	{/if}
+	{#if manual}
+		<Table.Body>
+			{#each rows as item (item.id)}{@render row(item)}{/each}
+		</Table.Body>
+	{:else}
+		<Table.Body items={rows}>
+			{#snippet children(item)}{@render row(item)}{/snippet}
+		</Table.Body>
+	{/if}
+</Table.Root>
+
+<button type="button" onclick={() => (rows = [...rows].reverse())}>Reverse</button>
+<button type="button" onclick={() => (rows = rows.slice(1))}>Remove first</button>
+<button type="button" onclick={() => (rows = [{ id: 1000 }, ...rows])}>Add first</button>

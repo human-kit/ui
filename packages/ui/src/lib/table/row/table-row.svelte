@@ -265,7 +265,7 @@
 	// `$state` (selection keys, focus target, disabled keys/behavior) directly.
 	const ariaRowIndex = $derived.by(() => {
 		void table.layoutEpoch;
-		return table.getRowAriaIndex(rowToken);
+		return table.getRowAriaIndex(rowToken, id);
 	});
 	const isSelected = $derived(section.section === 'body' ? table.isRowSelected(id) : false);
 	const isFocusWithin = $derived(section.section === 'body' ? table.isRowFocused(rowToken) : false);

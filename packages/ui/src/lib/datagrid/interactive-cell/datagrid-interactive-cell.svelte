@@ -103,7 +103,6 @@
 		let state = focused ? 4 : 0;
 		if (focused && table.focusVisible) state |= 8;
 		if (column?.isHidden || row.rowState.isAriaDisabled || focusDelegate) return state;
-		if (table.focusedCellKey === null && table.getHeaderRowCount() > 0) return state | 1;
 		return state | (table.isCellTabStop(key) ? 2 : 1);
 	});
 

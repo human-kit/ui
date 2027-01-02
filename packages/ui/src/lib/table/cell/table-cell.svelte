@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import {
 		setTableCellContext,
 		useTableContext,
@@ -22,7 +22,9 @@
 
 	let element = $state<HTMLElement | undefined>(undefined);
 	let focusDelegate = $state<(() => HTMLElement | undefined) | undefined>(undefined);
-	row.registerCellToken(key, () => element);
+	// Not tracked: a `bind:this` that changes the index changes the tag of the cell with it, and for
+	// each such write Svelte goes through all the writes of the mount again.
+	row.registerCellToken(key, () => untrack(() => element));
 	// `columnIndex` is for a row that does not draw every cell, for example one that uses a
 	// `colspan` filler for the columns far from the screen. Counting the cells of such a row gives
 	// the wrong columns. It also skips the scan of the row that each cell would do.
@@ -129,7 +131,6 @@
 		if (isColumnHidden) return undefined;
 		if (!isCellFocusable) return undefined;
 		if (focusDelegate) return undefined;
-		if (table.focusedCellKey === null && table.getHeaderRowCount() > 0) return -1;
 		return table.isCellTabStop(key) ? 0 : -1;
 	});
 

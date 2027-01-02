@@ -268,7 +268,7 @@
 	// `$state` (selection keys, focus target, disabled keys/behavior) directly.
 	const ariaRowIndex = $derived.by(() => {
 		void table.layoutEpoch;
-		return table.getRowAriaIndex(rowToken);
+		return table.getRowAriaIndex(rowToken, id);
 	});
 	// A virtualized body places its rows itself, out of flow, so a row entering or leaving the window
 	// does not move the others.

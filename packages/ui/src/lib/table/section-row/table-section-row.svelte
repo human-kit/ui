@@ -85,7 +85,7 @@
 	});
 	const ariaRowIndex = $derived.by(() => {
 		void table.layoutEpoch;
-		return table.getRowAriaIndex(rowToken);
+		return table.getRowAriaIndex(rowToken, id);
 	});
 
 	const isCellFocused = $derived(isCellFocusTarget ? table.isCellFocused(cellKey) : false);
@@ -97,7 +97,6 @@
 
 	const cellTabIndex = $derived.by(() => {
 		if (!isCellFocusTarget) return undefined;
-		if (table.focusedCellKey === null && table.getHeaderRowCount() > 0) return -1;
 		return table.isCellTabStop(cellKey) ? 0 : -1;
 	});
 	const rowTabIndex = $derived.by(() => {

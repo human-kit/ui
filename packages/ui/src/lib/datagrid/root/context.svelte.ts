@@ -371,7 +371,8 @@ export type DataGridContext = {
 	getHeaderRowCount: () => number;
 	getBodyRowCount: () => number;
 	getLogicalBodyRowCount: () => number;
-	getRowAriaIndex: (token: string) => number | undefined;
+	/** `id` is the key of the row now: with `recycle`, the registration gets it a moment later. */
+	getRowAriaIndex: (token: string, id?: DataGridSelectionKey) => number | undefined;
 	isRowSelected: (id: DataGridSelectionKey | undefined) => boolean;
 	isRowFocused: (token: string) => boolean;
 	isRowFocusTarget: (token: string) => boolean;
@@ -526,11 +527,19 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	const columnWidths = new SvelteMap<string, DataGridColumnWidth>(
 		options.initialColumnWidths ?? []
 	);
-	const rows = new SvelteMap<string, DataGridRowRegistration>();
-	const headerRowOrder: string[] = [];
-	const headerRowOrderSet = new SvelteSet<string>();
-	const bodyRowOrder: string[] = [];
-	const bodyRowOrderSet = new SvelteSet<string>();
+	// Plain, not reactive: the epochs below say that a row or a cell came, changed or left. As
+	// reactive maps, each registration marked every part of the table that had read one, thus the
+	// time to mount a table grew with the square of its cells.
+	/* eslint-disable svelte/prefer-svelte-reactivity */
+	const rows = new Map<string, DataGridRowRegistration>();
+	const headerRowOrder = new Set<string>();
+	const bodyRowOrder = new Set<string>();
+	const cells = new Map<string, DataGridCellRegistration>();
+	// Cell keys grouped by row, so dropping a row does not have to scan every
+	// registered cell. Virtualized scrolling unmounts rows continuously, and a
+	// full scan there costs (rows unmounted x total cells) per frame.
+	const cellKeysByRowToken = new Map<string, Set<string>>();
+	/* eslint-enable svelte/prefer-svelte-reactivity */
 	let bodyRowsInitialized = false;
 	let selectableBodyRowCount = 0;
 	let logicalBodyRowIds: DataGridSelectionKey[] | null = null;
@@ -540,17 +549,12 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	// make them selectable again) and the keys `DataGrid.Body` declares up front.
 	const registeredSectionRowKeys = new SvelteSet<DataGridSelectionKey>();
 	const declaredSectionRowKeys = new SvelteSet<DataGridSelectionKey>();
-	const cells = new SvelteMap<string, DataGridCellRegistration>();
-	const cellOrderSet = new SvelteSet<string>();
-	// Cell keys grouped by row, so dropping a row does not have to scan every
-	// registered cell. Virtualized scrolling unmounts rows continuously, and a
-	// full scan there costs (rows unmounted x total cells) per frame.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup index, not state: see the note above on the per-frame cost.
-	const cellKeysByRowToken = new Map<string, Set<string>>();
 	let orderedRowTokensCache: { header: string[] | null; body: string[] | null } = {
 		header: null,
 		body: null
 	};
+	/** The place of each row, the header rows first. */
+	let rowIndexCache: Map<string, number> | null = null;
 	let orderedColumnTokensCache: string[] | null = null;
 	let visibleOrderedColumnTokensCache: string[] | null = null;
 	let visibleColumnIndexByTokenCache: Map<string, number> | null = null;
@@ -566,7 +570,10 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	}> | null = null;
 	let rowsWithCellsCache: Map<number, { col: number; key: string; element: HTMLElement }[]> | null =
 		null;
-	let defaultFocusKeyCache: string | undefined;
+	// The tab stop of a table that does not have the focus: a cell, or with row navigation and no
+	// header, a row. State, so that only the two parts that it goes from and to follow it.
+	let defaultFocusKey = $state<string | null>(null);
+	let defaultFocusRow = $state<string | null>(null);
 
 	// Counter-based epochs (deliberately NOT fine-grained): they broadcast that
 	// the plain, performance-critical caches above were invalidated. Layout and
@@ -598,6 +605,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 	function invalidateLayoutCaches() {
 		orderedRowTokensCache = { header: null, body: null };
+		rowIndexCache = null;
 		orderedColumnTokensCache = null;
 		visibleOrderedColumnTokensCache = null;
 		visibleColumnIndexByTokenCache = null;
@@ -609,7 +617,6 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		hasMeasuredDataGridWidthCache = false;
 		navigableCellsCache = null;
 		rowsWithCellsCache = null;
-		defaultFocusKeyCache = undefined;
 	}
 
 	function invalidateBodyStructureCaches() {
@@ -617,12 +624,9 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			header: orderedRowTokensCache.header,
 			body: null
 		};
+		rowIndexCache = null;
 		navigableCellsCache = null;
 		rowsWithCellsCache = null;
-		const cachedCell = defaultFocusKeyCache ? cells.get(defaultFocusKeyCache) : undefined;
-		if (cachedCell?.section !== 'header') {
-			defaultFocusKeyCache = undefined;
-		}
 	}
 
 	let layoutNotifyScheduled = false;
@@ -636,22 +640,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		queueMicrotask(() => {
 			bodyStructureInvalidationScheduled = false;
 			invalidateBodyStructureCaches();
+			syncDefaultFocus();
 		});
-	}
-
-	function seedDefaultFocusKeyFromCell(cell: DataGridCellRegistration) {
-		if (focusedCellKey || focusedRowTarget || defaultFocusKeyCache !== undefined) {
-			return;
-		}
-
-		if (cell.section === 'header') {
-			defaultFocusKeyCache = cell.key;
-			return;
-		}
-
-		const row = rows.get(cell.rowToken);
-		if (!row || isRowDisabled(row.id, row.disabled)) return;
-		defaultFocusKeyCache = cell.key;
 	}
 
 	function syncResizerLayoutReady(nextReady: boolean) {
@@ -662,15 +652,19 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		notifyWidth();
 	}
 
+	function scheduleLayoutEpoch() {
+		if (layoutNotifyScheduled) return;
+		layoutNotifyScheduled = true;
+		queueMicrotask(() => {
+			layoutNotifyScheduled = false;
+			syncDefaultFocus();
+			layoutEpoch += 1;
+		});
+	}
+
 	function notifyLayout() {
 		invalidateLayoutCaches();
-		if (!layoutNotifyScheduled) {
-			layoutNotifyScheduled = true;
-			queueMicrotask(() => {
-				layoutNotifyScheduled = false;
-				layoutEpoch += 1;
-			});
-		}
+		scheduleLayoutEpoch();
 	}
 
 	/**
@@ -686,13 +680,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	 */
 	function notifyBodyLayout() {
 		invalidateBodyStructureCaches();
-		if (!layoutNotifyScheduled) {
-			layoutNotifyScheduled = true;
-			queueMicrotask(() => {
-				layoutNotifyScheduled = false;
-				layoutEpoch += 1;
-			});
-		}
+		scheduleLayoutEpoch();
 	}
 
 	function notifySelection() {
@@ -938,7 +926,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			return measuredDataGridWidthCache;
 		}
 
-		const tableCell = Array.from(cells.values()).find((cell) => cell.element)?.element;
+		const tableCell = getCellElement();
 		const tableElement = tableCell?.closest<HTMLElement>('[role="grid"]');
 		const tableWidth = tableElement?.getBoundingClientRect().width;
 		const containerElement = tableElement?.parentElement;
@@ -1089,18 +1077,21 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		return key ? (cells.get(key) ?? null) : null;
 	}
 
-	function getResolvedBodyCellsForRow(rowToken: string) {
-		const rowCellKeys = cellKeysByRowToken.get(rowToken);
-		if (!rowCellKeys) return [];
-
+	function getRowCells(rowToken: string) {
 		const rowCells: ResolvedCellTarget[] = [];
-		for (const key of rowCellKeys) {
+		for (const key of cellKeysByRowToken.get(rowToken) ?? []) {
 			const cell = cells.get(key);
-			if (cell?.section === 'body') {
-				rowCells.push(cell);
-			}
+			if (cell) rowCells.push(cell);
 		}
 		return rowCells;
+	}
+
+	/** The element of any cell: it is the way to the element of the table. */
+	function getCellElement() {
+		for (const { element } of cells.values()) {
+			if (element) return element;
+		}
+		return undefined;
 	}
 
 	function registerColumn(column: DataGridColumnMetadata) {
@@ -1144,6 +1135,10 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		notifyLayout();
 	}
 
+	function getHeaderCells() {
+		return [...headerRowOrder].flatMap(getRowCells);
+	}
+
 	function getOrderedColumnTokens() {
 		if (orderedColumnTokensCache) return orderedColumnTokensCache;
 
@@ -1151,8 +1146,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		// O(columns × cells) scanning inside the comparator.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
 		const headerElementByToken = new Map<string, HTMLElement>();
-		for (const cell of cells.values()) {
-			if (cell.section === 'header' && cell.columnToken && cell.element) {
+		for (const cell of getHeaderCells()) {
+			if (cell.columnToken && cell.element) {
 				headerElementByToken.set(cell.columnToken, cell.element);
 			}
 		}
@@ -1200,7 +1195,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	function getVisibleColumnIndexByTokenMap() {
 		if (visibleColumnIndexByTokenCache) return visibleColumnIndexByTokenCache;
 
-		const visibleColumnIndexByToken = new SvelteMap(
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
+		const visibleColumnIndexByToken = new Map(
 			getVisibleOrderedColumnTokens().map((token, index) => [token, index])
 		);
 
@@ -1572,8 +1568,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	}
 
 	function getMeasuredHeaderWidth(columnToken: string) {
-		const headerCell = Array.from(cells.values()).find(
-			(cell) => cell.section === 'header' && cell.columnToken === columnToken && cell.element
+		const headerCell = getHeaderCells().find(
+			(cell) => cell.columnToken === columnToken && cell.element
 		);
 		const width = headerCell?.element?.getBoundingClientRect().width;
 		if (width === undefined || width <= 0 || !Number.isFinite(width)) {
@@ -1773,15 +1769,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 					: -1
 				: (targetCell.columnIndex ?? -1);
 
-		const siblingCandidates =
-			targetCell.section === 'header'
-				? Array.from(cells.values()).filter(
-						(candidate) =>
-							candidate.section === 'header' && candidate.rowToken === targetCell.rowToken
-					)
-				: getResolvedBodyCellsForRow(targetCell.rowToken);
-
-		const siblingCells = siblingCandidates
+		const siblingCells = getRowCells(targetCell.rowToken)
 			.filter((candidate) => {
 				if (candidate.key === targetCell.key) return false;
 				if (!candidate.element) return false;
@@ -2009,39 +1997,12 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	function registerRow(row: DataGridRowRegistration) {
 		const existing = rows.get(row.token);
 		const previousSelectableBodyRowCount = selectableBodyRowCount;
-		const targetOrder =
-			row.section === 'header' ? headerRowOrder : row.section === 'body' ? bodyRowOrder : null;
-		const targetOrderSet =
-			row.section === 'header'
-				? headerRowOrderSet
-				: row.section === 'body'
-					? bodyRowOrderSet
-					: null;
-		const alreadyOrdered = targetOrderSet ? targetOrderSet.has(row.token) : false;
-		const wasInHeader = headerRowOrderSet.has(row.token);
-		const wasInBody = bodyRowOrderSet.has(row.token);
-		if (
-			existing &&
-			sameRowRegistration(existing, row) &&
-			(targetOrder ? alreadyOrdered : !wasInHeader && !wasInBody)
-		) {
-			return;
-		}
-		if (wasInHeader) {
-			headerRowOrder.splice(headerRowOrder.indexOf(row.token), 1);
-			headerRowOrderSet.delete(row.token);
-		}
-		if (wasInBody) {
-			bodyRowOrder.splice(bodyRowOrder.indexOf(row.token), 1);
-			bodyRowOrderSet.delete(row.token);
-		}
+		if (existing && sameRowRegistration(existing, row)) return;
 		const previousSelectableBodyRow = isSelectableBodyRow(existing);
 		const sectionKeysChanged = syncRegisteredSectionRowKey(row);
 		rows.set(row.token, row);
-		if (targetOrder && targetOrderSet && !targetOrderSet.has(row.token)) {
-			targetOrder.push(row.token);
-			targetOrderSet.add(row.token);
-		}
+		if (row.section === 'header') headerRowOrder.add(row.token);
+		else if (row.section === 'body') bodyRowOrder.add(row.token);
 		const nextSelectableBodyRow = isSelectableBodyRow(row);
 		if (sectionKeysChanged) {
 			recomputeSelectableBodyRowCount();
@@ -2058,10 +2019,28 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		) {
 			notifySelection();
 		}
-		if (row.section === 'body' && logicalBodyRowIds !== null) {
-			scheduleBodyStructureCacheInvalidation();
-		} else {
+		if (row.section !== 'body') {
 			notifyLayout();
+			return;
+		}
+		if (
+			keyboardNavigation === 'row' &&
+			defaultFocusKey === null &&
+			defaultFocusRow === null &&
+			!isRowDisabled(row.id, row.disabled)
+		) {
+			defaultFocusRow = row.token;
+		}
+		if (logicalBodyRowIds !== null) {
+			scheduleBodyStructureCacheInvalidation();
+		} else if (!existing && !row.element && orderedRowTokensCache.body && rowIndexCache) {
+			// A new row goes last until its element tells its place. It asks for its index as it is
+			// made: to sort the rows again for each new one took the square of their number.
+			orderedRowTokensCache.body.push(row.token);
+			rowIndexCache.set(row.token, rowIndexCache.size);
+			scheduleLayoutEpoch();
+		} else {
+			notifyBodyLayout();
 		}
 	}
 
@@ -2196,7 +2175,6 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	}
 
 	function unregisterRow(token: string) {
-		defaultFocusKeyCache = undefined;
 		const row = rows.get(token);
 		const previousSelectableBodyRowCount = selectableBodyRowCount;
 		rows.delete(token);
@@ -2211,22 +2189,10 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		if (focusedRowTarget?.rowToken === token) {
 			focusedRowTarget = null;
 		}
-		for (const order of [headerRowOrder, bodyRowOrder]) {
-			const index = order.indexOf(token);
-			if (index >= 0) {
-				order.splice(index, 1);
-			}
-		}
-		headerRowOrderSet.delete(token);
-		bodyRowOrderSet.delete(token);
-		const rowCellKeys = cellKeysByRowToken.get(token);
-		if (rowCellKeys) {
-			for (const key of rowCellKeys) {
-				cells.delete(key);
-				cellOrderSet.delete(key);
-			}
-			cellKeysByRowToken.delete(token);
-		}
+		headerRowOrder.delete(token);
+		bodyRowOrder.delete(token);
+		for (const key of cellKeysByRowToken.get(token) ?? []) cells.delete(key);
+		cellKeysByRowToken.delete(token);
 		if (row && focusedCellKey) {
 			const focusedCell = resolveCellTargetByKey(focusedCellKey);
 			if (!focusedCell || focusedCell.rowToken === token) {
@@ -2240,10 +2206,12 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		) {
 			notifySelection();
 		}
-		if (row?.section === 'body' && logicalBodyRowIds !== null) {
+		if (row?.section !== 'body') {
+			notifyLayout();
+		} else if (logicalBodyRowIds !== null) {
 			scheduleBodyStructureCacheInvalidation();
 		} else {
-			notifyLayout();
+			notifyBodyLayout();
 		}
 	}
 
@@ -2286,45 +2254,32 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		return logicalBodyRowIndexCache.get(id) ?? -1;
 	}
 
-	function getRowAriaIndex(token: string) {
-		const row = rows.get(token);
-		if (row?.section === 'header') {
-			const headerIndex = getOrderedRowTokens('header').indexOf(token);
-			return headerIndex >= 0 ? headerIndex + 1 : undefined;
+	function getRowAriaIndex(token: string, id = rows.get(token)?.id) {
+		if (logicalBodyRowIds !== null && bodyRowOrder.has(token)) {
+			const logicalIndex = id === undefined ? -1 : getLogicalBodyRowIndex(id);
+			return logicalIndex >= 0 ? getHeaderRowCount() + logicalIndex + 1 : undefined;
 		}
-		if (row?.section !== 'body') return undefined;
-		const headerRowCount = getHeaderRowCount();
-		if (logicalBodyRowIds !== null) {
-			if (row.id === undefined) return undefined;
-			const logicalIndex = getLogicalBodyRowIndex(row.id);
-			return logicalIndex >= 0 ? headerRowCount + logicalIndex + 1 : undefined;
-		}
-		const bodyIndex = getOrderedRowTokens('body').indexOf(token);
-		return bodyIndex >= 0 ? headerRowCount + bodyIndex + 1 : undefined;
+		const index = getGlobalRowIndex(token);
+		return index >= 0 ? index + 1 : undefined;
 	}
 
-	function compareRowsByDocumentOrder(leftToken: string, rightToken: string, fallback: string[]) {
-		const leftIndex = fallback.indexOf(leftToken);
-		const rightIndex = fallback.indexOf(rightToken);
+	/** `0` keeps the order of the registration. */
+	function compareRowsByDocumentOrder(leftToken: string, rightToken: string) {
 		const leftRow = rows.get(leftToken)?.element;
 		const rightRow = rows.get(rightToken)?.element;
-
-		if (!leftRow || !rightRow || leftRow === rightRow) {
-			return leftIndex - rightIndex;
-		}
+		if (!leftRow || !rightRow) return 0;
 
 		const position = leftRow.compareDocumentPosition(rightRow);
 		if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
 		if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-		return leftIndex - rightIndex;
+		return 0;
 	}
 
 	function getOrderedRowTokens(section: 'header' | 'body') {
 		const cached = orderedRowTokensCache[section];
 		if (cached) return cached;
-		const fallback = section === 'header' ? headerRowOrder : bodyRowOrder;
-		const sorted = [...fallback].sort((leftToken, rightToken) =>
-			compareRowsByDocumentOrder(leftToken, rightToken, fallback)
+		const sorted = [...(section === 'header' ? headerRowOrder : bodyRowOrder)].sort(
+			compareRowsByDocumentOrder
 		);
 		orderedRowTokensCache[section] = sorted;
 		return sorted;
@@ -2446,8 +2401,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 	function registerCell(cell: DataGridCellRegistration) {
 		const existing = cells.get(cell.key);
-		const alreadyOrdered = cellOrderSet.has(cell.key);
-		if (existing && sameCellRegistration(existing, cell) && alreadyOrdered) {
+		if (existing && sameCellRegistration(existing, cell)) {
 			if (cell.section === 'header') {
 				notifyLayout();
 				notifyWidth();
@@ -2456,9 +2410,11 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		}
 		cells.set(cell.key, cell);
 		indexCellByRow(cell);
-		seedDefaultFocusKeyFromCell(cell);
-		if (!alreadyOrdered) {
-			cellOrderSet.add(cell.key);
+		if (defaultFocusKey === null) {
+			const row = rows.get(cell.rowToken);
+			if (cell.section === 'header' || (row && !isRowDisabled(row.id, row.disabled))) {
+				defaultFocusKey = cell.key;
+			}
 		}
 		if (cell.section === 'header') {
 			notifyLayout();
@@ -2474,7 +2430,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			existing.add(cell.key);
 			return;
 		}
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a bucket inside the non-reactive index above.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a bucket inside a plain index
 		cellKeysByRowToken.set(cell.rowToken, new Set([cell.key]));
 	}
 
@@ -2489,11 +2445,9 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	}
 
 	function unregisterCell(key: string) {
-		defaultFocusKeyCache = undefined;
 		const cell = cells.get(key);
 		unindexCellByRow(cell);
 		cells.delete(key);
-		cellOrderSet.delete(key);
 		if (focusedCellKey === key) {
 			focusedCellKey = null;
 		}
@@ -2509,66 +2463,49 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		return focusedCellKey === key;
 	}
 
-	function getDefaultFocusKey() {
-		if (defaultFocusKeyCache !== undefined) {
-			return defaultFocusKeyCache;
-		}
-
-		for (const rowToken of getOrderedRowTokens('header')) {
-			const headerCells = Array.from(cells.values())
-				.filter((cell) => cell.section === 'header' && cell.rowToken === rowToken)
-				.sort((left, right) => getColumnIndex(left) - getColumnIndex(right));
-			const firstHeaderCell = headerCells[0]?.key;
-			if (firstHeaderCell) {
-				defaultFocusKeyCache = firstHeaderCell;
-				return firstHeaderCell;
-			}
-		}
-
-		for (const rowToken of getOrderedRowTokens('body')) {
+	function findDefaultFocusKey() {
+		for (const rowToken of [...getOrderedRowTokens('header'), ...getOrderedRowTokens('body')]) {
 			const row = rows.get(rowToken);
-			if (isRowDisabled(row?.id, row?.disabled)) continue;
-			const bodyCells = getResolvedBodyCellsForRow(rowToken)
-				.filter((cell) => Boolean(cell.element) && getColumnIndex(cell) >= 0)
+			const isHeader = row?.section === 'header';
+			if (!isHeader && isRowDisabled(row?.id, row?.disabled)) continue;
+			const [first] = getRowCells(rowToken)
+				.filter((cell) => isHeader || (cell.element && getColumnIndex(cell) >= 0))
 				.sort((left, right) => getColumnIndex(left) - getColumnIndex(right));
-			const firstBodyCell = bodyCells[0]?.key;
-			if (firstBodyCell) {
-				defaultFocusKeyCache = firstBodyCell;
-				return firstBodyCell;
-			}
+			if (first) return first.key;
 		}
-
 		return null;
 	}
 
+	function syncDefaultFocus() {
+		defaultFocusKey = findDefaultFocusKey();
+		// Row navigation needs its own way into the body, but only when the header does not
+		// already provide the grid's single tab stop.
+		defaultFocusRow =
+			defaultFocusKey === null && keyboardNavigation === 'row'
+				? getFocusableBodyRowToken('start')
+				: null;
+	}
+
 	function isCellTabStop(key: string) {
-		if (focusedCellKey) {
-			return focusedCellKey === key;
-		}
-		if (focusedRowTarget) {
-			return false;
-		}
-		return getDefaultFocusKey() === key;
+		if (focusedCellKey) return focusedCellKey === key;
+		return focusedRowTarget === null && defaultFocusKey === key;
 	}
 
 	function isRowTabStop(token: string) {
 		if (focusedRowTarget) return focusedRowTarget.rowToken === token;
-		if (keyboardNavigation !== 'row') return false;
-		// Row navigation with nothing focused yet: the body needs its own entry
-		// point, but only when the header does not already provide the grid's
-		// single tab stop.
-		if (focusedCellKey || getDefaultFocusKey()) return false;
-		return getFocusableBodyRowToken('start') === token;
+		if (keyboardNavigation !== 'row' || focusedCellKey) return false;
+		return defaultFocusRow === token;
 	}
 
 	function getGlobalRowIndex(rowToken: string) {
-		const orderedHeaderRows = getOrderedRowTokens('header');
-		const orderedBodyRows = getOrderedRowTokens('body');
-		const headerIndex = orderedHeaderRows.indexOf(rowToken);
-		if (headerIndex >= 0) return headerIndex;
-		const bodyIndex = orderedBodyRows.indexOf(rowToken);
-		if (bodyIndex >= 0) return orderedHeaderRows.length + bodyIndex;
-		return -1;
+		if (!rowIndexCache) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see `getRowsWithCells`.
+			rowIndexCache = new Map();
+			for (const token of [...getOrderedRowTokens('header'), ...getOrderedRowTokens('body')]) {
+				rowIndexCache.set(token, rowIndexCache.size);
+			}
+		}
+		return rowIndexCache.get(rowToken) ?? -1;
 	}
 
 	function getColumnIndex(cell: DataGridCellRegistration) {
@@ -2669,7 +2606,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		// cell spans the row, so every move that would land on the row lands on
 		// that cell instead, and the horizontal keys keep the focus there.
 		if (row.isSection && keyboardNavigation === 'grid') {
-			const [cell] = getResolvedBodyCellsForRow(token);
+			const [cell] = getRowCells(token);
 			if (cell) focusCellByKey(cell.key);
 			return;
 		}
@@ -2973,7 +2910,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 
 	function isRtlLayout() {
 		if (!IS_BROWSER) return false;
-		const cellElement = Array.from(cells.values()).find((cell) => cell.element)?.element;
+		const cellElement = getCellElement();
 		const target = cellElement?.closest('[role="grid"]') ?? cellElement;
 		return isRtl(target);
 	}
@@ -3444,6 +3381,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	function setKeyboardNavigation(navigation: DataGridKeyboardNavigation) {
 		if (keyboardNavigation === navigation) return;
 		keyboardNavigation = navigation;
+		scheduleBodyStructureCacheInvalidation();
 		if (navigation === 'grid') {
 			// Body cells re-register on their own: their registration effect
 			// reads this state, so it re-runs for every mounted cell.

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import {
 		setTableCellContext,
 		useTableContext,
@@ -23,7 +23,9 @@
 
 	let element = $state<HTMLElement | undefined>(undefined);
 	let focusDelegate = $state<(() => HTMLElement | undefined) | undefined>(undefined);
-	row.registerCellToken(key, () => element);
+	// Not tracked: a `bind:this` that changes the index changes the tag of the cell with it, and for
+	// each such write Svelte goes through all the writes of the mount again.
+	row.registerCellToken(key, () => untrack(() => element));
 	const cellIndex = $derived.by(() => {
 		void row.cellOrderEpoch;
 		return row.getCellIndex(key);
@@ -125,7 +127,6 @@
 		if (isColumnHidden) return undefined;
 		if (!isCellFocusable) return undefined;
 		if (focusDelegate) return undefined;
-		if (table.focusedCellKey === null && table.getHeaderRowCount() > 0) return -1;
 		return table.isCellTabStop(key) ? 0 : -1;
 	});
 
