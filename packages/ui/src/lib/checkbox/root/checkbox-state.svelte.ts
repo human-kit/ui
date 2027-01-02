@@ -228,7 +228,7 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 			const form = this.props.form;
 			const element = this.element;
 			untrack(() => {
-				if (this.#registered !== value) group.unregisterCheckbox(this.#registered);
+				if (this.#registered !== value) group.unregisterCheckbox(this.#registered, this.#owner);
 				this.#registered = value;
 				group.registerCheckbox(value, { isDisabled, form, element, owner: this.#owner });
 			});
@@ -238,7 +238,7 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 
 	/** Leaves the group, as the checkbox goes away. */
 	unregister() {
-		this.group?.unregisterCheckbox(this.#registered);
+		this.group?.unregisterCheckbox(this.#registered, this.#owner);
 	}
 }
 

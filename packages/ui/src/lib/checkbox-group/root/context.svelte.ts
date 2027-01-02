@@ -49,7 +49,7 @@ export type CheckboxGroupContext = {
 		value: CheckboxGroupValue,
 		options: { isDisabled?: boolean; form?: string; element?: HTMLElement | null; owner?: symbol }
 	) => void;
-	unregisterCheckbox: (value: CheckboxGroupValue) => void;
+	unregisterCheckbox: (value: CheckboxGroupValue, owner?: symbol) => void;
 	setLive: (live: boolean) => void;
 	/** Takes the values of the removed checkboxes out of the selection, at the end of an update. */
 	settle: () => void;
@@ -160,7 +160,11 @@ export function createCheckboxGroupContext(
 		value: CheckboxGroupValue,
 		options: Omit<Partial<GroupOption<CheckboxGroupValue>>, 'value'>
 	) {
+		const last = checkboxes.all.get(value);
 		checkboxes.register({ ...options, value, isDisabled: Boolean(options.isDisabled) });
+		// Each checkbox reads the selection: a copy makes the one that lost its value register again,
+		// unless it goes away in this update.
+		if (last && last.owner !== options.owner) selectedValues = new Set(selectedValues);
 	}
 
 	// Turned on by the root as it renders and off as it goes away, which is the only way to
@@ -171,8 +175,8 @@ export function createCheckboxGroupContext(
 		isLive = live;
 	}
 
-	function unregisterCheckbox(value: CheckboxGroupValue) {
-		if (!checkboxes.unregister(value)) return;
+	function unregisterCheckbox(value: CheckboxGroupValue, owner?: symbol) {
+		if (!checkboxes.unregister(value, owner)) return;
 
 		// Outside the live window the checkbox is leaving because the group is — on the client
 		// while it unmounts, on the server as the markup closes — and reporting a value change
