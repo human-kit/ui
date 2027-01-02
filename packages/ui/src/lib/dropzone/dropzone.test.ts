@@ -107,6 +107,25 @@ describe('Dropzone', () => {
 		expect(files.map((file) => file.name)).toEqual(['doc.pdf', 'pic.png']);
 	});
 
+	it.each(['*/*', '*'])(
+		'takes each file with the accept %s, as the picker does',
+		async (accept) => {
+			const onFilesPicked = vi.fn();
+			const onFilesRejected = vi.fn();
+			await render(DropzoneTest, { accept, multiple: true, onFilesPicked, onFilesRejected });
+
+			pickFiles(
+				fileInput(),
+				new File(['a'], 'doc.pdf', { type: 'application/pdf' }),
+				new File(['b'], 'no-type')
+			);
+
+			const files = onFilesPicked.mock.calls[0]?.[0] as File[];
+			expect(files.map((file) => file.name)).toEqual(['doc.pdf', 'no-type']);
+			expect(onFilesRejected).not.toHaveBeenCalled();
+		}
+	);
+
 	it('opens the picker when the surface is clicked', async () => {
 		const screen = await render(DropzoneTest);
 		const click = vi.spyOn(fileInput(), 'click');
