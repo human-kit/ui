@@ -1,4 +1,4 @@
-import { flushSync } from 'svelte';
+import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -1091,6 +1091,21 @@ describe('NumberField', () => {
 	// The modality can change while the element already holds focus, and no focus event fires
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
+	it('shows the focus in its group in a shadow root too', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const target = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+		const app = mount(NumberFieldTest, { target, props: { value: 1 } });
+		const group = target.querySelector<HTMLElement>('[data-number-field-group]')!;
+
+		await userEvent.click(target.querySelector('[data-number-field-input]')!);
+		await userEvent.keyboard('{ArrowUp}');
+
+		await expect.element(group).toHaveAttribute('data-focus-within', 'true');
+		expect(target.querySelector('[data-focus-visible]')).not.toBeNull();
+		await unmount(app);
+		host.remove();
+	});
+
 	it('shows the focus ring when a key press follows a pointer press', async () => {
 		const screen = await render(NumberFieldTest);
 		const inputElement = screen

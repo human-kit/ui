@@ -383,8 +383,9 @@
 	}
 
 	function syncFocusWithin() {
-		const activeElement = typeof document === 'undefined' ? null : document.activeElement;
-		const within = Boolean(rootRef && activeElement && rootRef.contains(activeElement));
+		// The focus of the document or of the shadow root that the field is in.
+		const activeElement = (rootRef?.getRootNode() as Document | undefined)?.activeElement;
+		const within = Boolean(activeElement && rootRef?.contains(activeElement));
 		setFlag(FOCUS_WITHIN, within);
 		if (!within || activeElement !== inputRef) {
 			setFlag(FOCUS_VISIBLE, false);
