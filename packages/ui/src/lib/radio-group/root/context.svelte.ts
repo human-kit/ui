@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import { GroupOptions, type GroupOption } from '../../primitives/group-options.svelte.js';
 import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 
@@ -6,13 +7,6 @@ import { asCommand } from '../../internal/as-command.js';
 // so accepting numbers would let `value={1}` miss a radio declared as `value="1"`.
 export type RadioGroupValue = string;
 export type RadioGroupOrientation = 'horizontal' | 'vertical';
-
-type RadioRegistration = {
-	value: RadioGroupValue;
-	isDisabled: boolean;
-	element?: HTMLElement | null;
-	owner?: symbol;
-};
 
 export type CreateRadioGroupContextOptions = {
 	id?: string;
@@ -97,71 +91,26 @@ export function createRadioGroupContext(
 	// been removed, the group has to give the tab stop to somebody else, or Tab skips it.
 	let selectionDetached = $state(false);
 
-	// Plain collections, tracked as a whole by one signal that moves when a radio joins or leaves
-	// the group, or changes its disabled state: a radio that registers again with its element
-	// only orders the values, and nothing renders from it.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const radios = new Map<RadioGroupValue, RadioRegistration>();
-	const radioOrder: RadioGroupValue[] = [];
-	let registry = $state(0);
-	// The count behind the signal, written without being read: a registration from an effect
-	// must not make that effect depend on the registry.
-	let registryChanges = 0;
-
-	function getOrderedValues() {
-		const connected: { value: RadioGroupValue; element: HTMLElement }[] = [];
-		const detachedValues: RadioGroupValue[] = [];
-
-		void registry;
-		for (const value of radioOrder) {
-			const element = radios.get(value)?.element;
-			if (element?.isConnected) {
-				connected.push({ value, element });
-			} else {
-				detachedValues.push(value);
-			}
-		}
-
-		connected.sort((left, right) =>
-			left.element.compareDocumentPosition(right.element) & Node.DOCUMENT_POSITION_FOLLOWING
-				? -1
-				: 1
-		);
-
-		return [...connected.map((entry) => entry.value), ...detachedValues];
-	}
+	const radios = new GroupOptions<RadioGroupValue>(
+		'RadioGroup.Item values must be unique within a RadioGroup.Root.'
+	);
 
 	function getEnabledValues() {
-		return getOrderedValues().filter((value) => radios.has(value) && !isRadioDisabled(value));
+		return isDisabled ? [] : radios.enabled;
 	}
 
 	function getFirstEnabledValue() {
-		return getEnabledValues()[0] ?? null;
+		if (isDisabled) return null;
+		return radios.sorted.find((radio) => !radio.isDisabled)?.value ?? null;
 	}
 
 	function getLastEnabledValue() {
-		const enabledValues = getEnabledValues();
-		return enabledValues[enabledValues.length - 1] ?? null;
+		return getEnabledValues().at(-1) ?? null;
 	}
 
+	// Wraps at both ends, which the APG asks for by name.
 	function getNextEnabledValue(current: RadioGroupValue | null, direction: 1 | -1) {
-		const enabledValues = getEnabledValues();
-		if (enabledValues.length === 0) return null;
-
-		if (current === null) {
-			return direction === 1 ? enabledValues[0] : enabledValues[enabledValues.length - 1];
-		}
-
-		const currentIndex = enabledValues.indexOf(current);
-		if (currentIndex < 0) {
-			return direction === 1 ? enabledValues[0] : enabledValues[enabledValues.length - 1];
-		}
-
-		// Wraps at both ends, which the APG asks for by name.
-		return (
-			enabledValues[(currentIndex + direction + enabledValues.length) % enabledValues.length] ??
-			null
-		);
+		return isDisabled ? null : radios.next(current, direction);
 	}
 
 	// The single tab stop of the group. The APG puts it on the checked radio, and on the first
@@ -178,7 +127,7 @@ export function createRadioGroupContext(
 		if (selectedValue === next) return false;
 
 		selectedValue = next;
-		selectionDetached = next !== null && !radios.has(next) && radioOrder.length > 0;
+		selectionDetached = next !== null && !radios.all.has(next) && radios.all.size > 0;
 
 		if (changeOptions?.notify !== false && next !== null) {
 			options.onValueChange?.(next);
@@ -189,55 +138,22 @@ export function createRadioGroupContext(
 
 	function registerRadio(
 		value: RadioGroupValue,
-		registerOptions: { isDisabled?: boolean; element?: HTMLElement | null; owner?: symbol }
+		{ isDisabled = false, element, owner }: Omit<Partial<GroupOption<RadioGroupValue>>, 'value'>
 	) {
-		const existingRadio = radios.get(value);
-		if (
-			existingRadio !== undefined &&
-			existingRadio.owner !== undefined &&
-			registerOptions.owner !== undefined &&
-			existingRadio.owner !== registerOptions.owner
-		) {
-			throw new Error('RadioGroup.Item values must be unique within a RadioGroup.Root.');
-		}
-
-		const isDisabled = Boolean(registerOptions.isDisabled);
-		if (
-			existingRadio !== undefined &&
-			existingRadio.owner === registerOptions.owner &&
-			existingRadio.isDisabled === isDisabled
-		) {
-			existingRadio.element = registerOptions.element;
-		} else {
-			radios.set(value, {
-				value,
-				isDisabled,
-				element: registerOptions.element,
-				owner: registerOptions.owner
-			});
-			if (existingRadio === undefined) radioOrder.push(value);
-			registry = ++registryChanges;
-		}
+		radios.register({ value, isDisabled, element, owner });
 
 		if (selectedValue === value) {
 			selectionDetached = false;
 		}
 
-		if (focusedValue !== null && focusedValue === value && isRadioDisabled(value)) {
+		if (focusedValue === value && isRadioDisabled(value)) {
 			focusedValue = null;
 			focusVisible = false;
 		}
 	}
 
 	function unregisterRadio(value: RadioGroupValue) {
-		if (!radios.has(value)) return;
-		radios.delete(value);
-
-		const index = radioOrder.indexOf(value);
-		if (index >= 0) {
-			radioOrder.splice(index, 1);
-		}
-		registry = ++registryChanges;
+		if (!radios.unregister(value)) return;
 
 		if (focusedValue === value) {
 			focusedValue = null;
@@ -313,7 +229,7 @@ export function createRadioGroupContext(
 	function focusValue(value: RadioGroupValue) {
 		if (isRadioDisabled(value)) return;
 		setFocusedValue(value);
-		radios.get(value)?.element?.focus();
+		radios.all.get(value)?.element?.focus();
 	}
 
 	function setFocusVisible(visible: boolean) {
@@ -334,13 +250,11 @@ export function createRadioGroupContext(
 	}
 
 	function isRadioDisabled(value: RadioGroupValue) {
-		if (isDisabled) return true;
-		void registry;
-		return Boolean(radios.get(value)?.isDisabled);
+		return isDisabled || !!radios.all.get(value)?.isDisabled;
 	}
 
 	function isRegisteredElement(element: EventTarget | null) {
-		return radioOrder.some((value) => radios.get(value)?.element === element);
+		return radios.sorted.some((radio) => radio.element === element);
 	}
 
 	function getTabIndex(value: RadioGroupValue): 0 | -1 {
