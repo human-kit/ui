@@ -634,9 +634,10 @@ describe('MessageList and the place of each message after a change', () => {
 		context.scrollToLatest();
 		await frames(2);
 		viewport().dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));
-		viewport().scrollTo({ top: -700, behavior: 'instant' });
+		// Another place than the first one: the smooth scroll can have made no step yet.
+		viewport().scrollTo({ top: -900, behavior: 'instant' });
 		await new Promise((resolve) => setTimeout(resolve, 1200));
-		expect(viewport().scrollTop).toBe(-700);
+		expect(viewport().scrollTop).toBe(-900);
 		expect(context.atBottom).toBe(false);
 	});
 });
