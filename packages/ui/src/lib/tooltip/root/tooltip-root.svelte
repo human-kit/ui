@@ -355,7 +355,8 @@
 			closeTooltip('trigger-press', event);
 			return;
 		}
-		pressSuppressed = true;
+		// A touch has no hover that ends, and the mouse can come next.
+		pressSuppressed = event.pointerType !== 'touch';
 		closeTooltip('trigger-press', event);
 	}
 
