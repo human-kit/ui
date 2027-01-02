@@ -130,20 +130,14 @@
 	function unregisterCellToken(token: string) {
 		delete cellElements[token];
 		const index = cellOrder.indexOf(token);
-		if (index >= 0) {
-			cellOrder.splice(index, 1);
-			if (isBodyRow && !tracksDynamicBodyCellOrder) {
-				if (bodyCellOrderSealed) {
-					promoteBodyCellOrderTracking();
-				} else if (index < cellOrder.length) {
-					// The cells after it moved down one: the index map used to say so by itself.
-					notifyCellOrderChange();
-				}
-				return;
-			}
-
-			notifyCellOrderChange();
-		}
+		if (index < 0) return;
+		cellOrder.splice(index, 1);
+		// The order of the registration no longer tells the one of a cell that comes later.
+		if (isBodyRow && bodyCellOrderSealed) tracksDynamicBodyCellOrder = true;
+		// One time for all the cells that leave: a row that goes away with its cells told each cell that
+		// was still there about each one that left, and a scroll of a wide table took the square of its
+		// columns.
+		scheduleCellOrderNotify();
 	}
 
 	function getCellIndex(token: string) {

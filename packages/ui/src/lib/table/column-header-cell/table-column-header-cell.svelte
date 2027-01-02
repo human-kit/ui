@@ -90,6 +90,8 @@
 	const isHidden = $derived(column.isHidden);
 	const columnWidthStyle = $derived.by(() => {
 		void table.widthEpoch;
+		// An `fr` column also follows the widths that the other columns declare.
+		void table.layoutEpoch;
 		return table.getColumnWidthStyle(column.id);
 	});
 	// The server cannot set the table's fixed layout: its columns register after the `<table>`

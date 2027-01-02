@@ -5,6 +5,8 @@
 	type Props = Omit<DataGridRootProps, 'children'> & {
 		count?: number;
 		firstId?: number;
+		/** Columns after the six with a name. */
+		extraColumns?: number;
 		manual?: boolean;
 		header?: boolean;
 		resizer?: boolean;
@@ -15,6 +17,7 @@
 	let {
 		count = 3,
 		firstId = 1,
+		extraColumns = 0,
 		manual = false,
 		header = true,
 		resizer = false,
@@ -27,7 +30,10 @@
 	let rows = $state.raw(
 		Array.from({ length: (() => count)() }, (_, index) => ({ id: index + firstId }))
 	);
-	const columns = ['name', 'city', 'zip', 'phone', 'mail', 'note'];
+	const columns = $derived([
+		...['name', 'city', 'zip', 'phone', 'mail', 'note'],
+		...Array.from({ length: extraColumns }, (_, index) => `extra-${index}`)
+	]);
 </script>
 
 {#snippet row(item: { id: number })}

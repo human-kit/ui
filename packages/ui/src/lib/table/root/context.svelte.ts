@@ -1,8 +1,8 @@
-import { flushSync, getContext, setContext } from 'svelte';
+import { flushSync, getContext, setContext, tick } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { getActiveElement } from '../../internal/element-focus.js';
 import { asCommand } from '../../internal/as-command.js';
-import { isRtl } from '../../internal/rtl.js';
+import { isRtl, trackDirection } from '../../internal/rtl.js';
 
 const TABLE_KEY = Symbol('table');
 const TABLE_SECTION_KEY = Symbol('table-section');
@@ -279,6 +279,8 @@ export type TableContext = {
 	focusVisible: boolean;
 	sortDescriptor: TableSortDescriptor | undefined;
 	resizingColumnId: string | null;
+	/** Whether the table is in a right-to-left context. It follows a `dir` that changes. */
+	isRightToLeft: boolean;
 	registerColumn: (column: TableColumnMetadata) => void;
 	unregisterColumn: (token: string) => void;
 	registerColumnResizer: (columnToken: string) => void;
@@ -1201,6 +1203,46 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return Number.isInteger(rounded) ? `${rounded}` : `${rounded}`;
 	}
 
+	type ColumnSpecTotals = {
+		widths: Map<string, number>;
+		fixedPxTotal: number;
+		percentTotal: number;
+		totalFr: number;
+		/** What the `fr` and `%` columns take together, once they are in px. */
+		actualRelativeTotal: number;
+	};
+	let columnSpecTotalsCache: ColumnSpecTotals | undefined;
+
+	// The sums that each `fr` column needs for its `calc()`, made one time for a set of widths: each
+	// column went through all the others for them.
+	function getColumnSpecTotals() {
+		const widths = getResolvedVisibleColumnWidths();
+		if (columnSpecTotalsCache?.widths === widths) return columnSpecTotalsCache;
+
+		const totals = { widths, fixedPxTotal: 0, percentTotal: 0, totalFr: 0, actualRelativeTotal: 0 };
+		for (const token of getVisibleOrderedColumnTokens()) {
+			const column = columns.get(token);
+			if (!column) continue;
+			const spec = parseColumnWidth(getEffectiveColumnWidthSpec(column.id));
+			if (!spec) continue;
+			if (spec.unit === 'px') {
+				totals.fixedPxTotal += clampColumnWidth(column.id, spec.value);
+				continue;
+			}
+			totals.actualRelativeTotal += widths.get(column.id) ?? 0;
+			if (spec.unit === '%') {
+				// The server holds a `%` column at its px width, so the `calc()` takes that off.
+				const serverWidth = IS_BROWSER ? undefined : widths.get(column.id);
+				if (serverWidth !== undefined) totals.fixedPxTotal += serverWidth;
+				else totals.percentTotal += spec.value;
+				continue;
+			}
+			totals.totalFr += spec.value;
+		}
+		columnSpecTotalsCache = totals;
+		return totals;
+	}
+
 	function getColumnWidthStyle(columnId: string) {
 		// On the server a px or `%` column already has its px width (see
 		// `getMeasuredTableWidth`). A bare `%` would resolve against a table whose width the
@@ -1231,30 +1273,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return resolvedPercent === undefined ? `${parsed.value}%` : `${resolvedPercent}px`;
 		}
 
-		let fixedPxTotal = 0;
-		let percentTotal = 0;
-		let totalFr = 0;
+		const { fixedPxTotal, percentTotal, totalFr, actualRelativeTotal } = getColumnSpecTotals();
 		const resolvedVisibleWidths = getResolvedVisibleColumnWidths();
 		const tableWidth = getMeasuredTableWidth();
-		for (const token of getVisibleOrderedColumnTokens()) {
-			const column = columns.get(token);
-			if (!column) continue;
-			const spec = parseColumnWidth(getEffectiveColumnWidthSpec(column.id));
-			if (!spec) continue;
-			if (spec.unit === 'px') {
-				fixedPxTotal += clampColumnWidth(column.id, spec.value);
-				continue;
-			}
-			if (spec.unit === '%') {
-				// The server holds a `%` column at its px width, so the `calc()` takes that off.
-				const serverWidth = IS_BROWSER ? undefined : resolvedVisibleWidths.get(column.id);
-				if (serverWidth !== undefined) fixedPxTotal += serverWidth;
-				else percentTotal += spec.value;
-				continue;
-			}
-			totalFr += spec.value;
-		}
-
 		if (totalFr <= 0) return undefined;
 		const frShare = parsed.value / totalFr;
 		const availableWidthTerms: string[] = ['100%'];
@@ -1271,14 +1292,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 				: `(${availableWidthTerms.join(' - ')})`;
 		if (IS_BROWSER && tableWidth !== undefined) {
 			const targetRelativeTotal = Math.max(tableWidth - fixedPxTotal, 0);
-			let actualRelativeTotal = 0;
-			for (const token of getVisibleOrderedColumnTokens()) {
-				const column = columns.get(token);
-				if (!column) continue;
-				const spec = parseColumnWidth(getEffectiveColumnWidthSpec(column.id));
-				if (!spec || spec.unit === 'px') continue;
-				actualRelativeTotal += resolvedVisibleWidths.get(column.id) ?? 0;
-			}
 			if (Math.abs(actualRelativeTotal - targetRelativeTotal) > 1) {
 				const constrainedWidth = resolvedVisibleWidths.get(columnId);
 				if (constrainedWidth !== undefined) {
@@ -2026,9 +2039,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			Array.from(removedNodes).some((node) => node.contains(lost))
 		);
 		if (!record) return;
-		// The application already put the focus in a different place.
-		const active = getActiveElement(record.target as Element);
-		if (active && active !== active.ownerDocument.body) return;
+		// The application can already have put the focus in a different place.
+		const isFocusLost = () => {
+			const active = getActiveElement(record.target as Element);
+			return !active || active === active.ownerDocument.body;
+		};
+		if (!isFocusLost()) return;
 
 		if (lost.isConnected) {
 			lost.focus({ preventScroll: true });
@@ -2043,14 +2059,19 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (removedRow && isScrolledAway) return;
 		const row = removedRow ?? (record.target as Element);
 		const cell = lost.closest('[data-column-index]');
-		focusPlace(
-			Number(row.getAttribute('aria-rowindex')) - 1,
-			lost === row ? { edge: 'start' } : { col: Number(cell?.getAttribute('data-column-index')) }
-		);
+		const focusNearest = () =>
+			focusPlace(
+				Number(row.getAttribute('aria-rowindex')) - 1,
+				lost === row ? { edge: 'start' } : { col: Number(cell?.getAttribute('data-column-index')) }
+			);
+		if (removedRow) focusNearest();
+		// The cells that stay in the row get their new column with the next update.
+		else void tick().then(() => isFocusLost() && focusNearest());
 	}
 
 	/** Focuses the row in a place of the table, or the nearest one that takes the focus. */
 	function focusPlace(index: number, target: TableFocusTarget) {
+		invalidateBodyStructureCaches();
 		const first = getHeaderRowCount();
 		if (index < first) {
 			focusCellByKey(getClosestCellKey(index, target.col ?? 0));
@@ -2059,7 +2080,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (keyboardNavigation === 'none') return;
 		if (keyboardNavigation === 'row') target = { edge: 'start' };
 
-		invalidateBodyStructureCaches();
 		const places: unknown[] = logicalBodyRowIds ?? getOrderedRowTokens('body');
 		const canFocus = (place: unknown) => {
 			const row = logicalBodyRowIds ? undefined : rows.get(place as string);
@@ -2870,6 +2890,14 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return isRtl(target);
 	}
 
+	// One answer for all the resize handles: each style that the browser computes while the columns
+	// mount costs a pass over the page.
+	const isRightToLeft = $derived.by(() => {
+		trackDirection();
+		void layoutEpoch;
+		return isRtlLayout();
+	});
+
 	function syncSelectionAfterFocusMove(
 		direction: 'up' | 'down' | 'left' | 'right',
 		interaction: TableSelectionInteraction,
@@ -3518,6 +3546,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		},
 		get resizingColumnId() {
 			return resizingColumnId;
+		},
+		get isRightToLeft() {
+			return isRightToLeft;
 		},
 		registerColumn: asCommand(registerColumn),
 		unregisterColumn: asCommand(unregisterColumn),
