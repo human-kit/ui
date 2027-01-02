@@ -70,4 +70,44 @@ describe('calendar context', () => {
 
 		expect(context.rangeValue).toBeUndefined();
 	});
+
+	it('walks the way from the first day of a range one time for all the days', () => {
+		const context = createCalendarContext({
+			selectionMode: 'range',
+			defaultValue: { start: '2016-01-10', end: '2016-01-12' },
+			isDateUnavailable: (date) => date === '2026-01-20'
+		});
+		context.selectDate('2016-01-15');
+		context.showMonth(2026, 0);
+
+		const dates = vi.spyOn(Date.prototype, 'setUTCFullYear');
+		try {
+			const disabled = context.months[0].weeks
+				.flat()
+				.filter((day) => !day.isOutsideMonth && context.isDateDisabled(day.date))
+				.map((day) => day.date);
+			expect(disabled[0]).toBe('2026-01-20');
+			expect(disabled).toHaveLength(12);
+			// Ten years have some 3,650 days. A walk for each of the 31 days makes more than 100,000 dates.
+			expect(dates.mock.calls.length).toBeLessThan(20_000);
+		} finally {
+			dates.mockRestore();
+		}
+	});
+
+	it('disables the days on the two sides of an unavailable day, also in the weeks beside', () => {
+		const context = createCalendarContext({
+			selectionMode: 'range',
+			showOutsideDays: true,
+			defaultValue: { start: '2026-02-14', end: '2026-02-15' },
+			isDateUnavailable: (date) => date === '2026-02-03' || date === '2026-03-05'
+		});
+		context.selectDate('2026-02-10');
+		const days = context.months[0].weeks.flat().map((day) => day.date);
+		const enabled = days.filter((date) => !context.isDateDisabled(date));
+		expect([enabled[0], enabled.at(-1)]).toEqual(['2026-02-04', '2026-03-04']);
+		// A date that is not visible has its answer too.
+		expect(context.isDateDisabled('2026-06-01')).toBe(true);
+		expect(context.isDateDisabled('2025-12-01')).toBe(true);
+	});
 });

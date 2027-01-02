@@ -130,7 +130,7 @@ The calendar opens on the month of the value. With no value, it opens on today. 
 
 ## Locale
 
-Put the calendar in a `LocaleProvider` to localize the month heading, the weekday names, and the first day of the week. Use `firstDayOfWeek` on `Calendar.Root` to replace the default of the locale. Use `weekdayStyle` on `Calendar.Grid` to select narrow, short, or long weekday names.
+Put the calendar in a `LocaleProvider` to localize the month heading, the weekday names, and the first day of the week. Use `firstDayOfWeek` on `Calendar.Root` to replace the default of the locale. Use `weekdayStyle` on `Calendar.Grid` to select narrow, short, or long weekday names. The months and the days are of the Gregorian calendar in each locale, as the value is.
 
 <Demo source={localeSource}><Locale /></Demo>
 
@@ -143,6 +143,7 @@ Put the calendar in a `LocaleProvider` to localize the month heading, the weekda
 - The `isDateUnavailable` prop makes specified days unavailable. The user cannot select them and the focus does not go to them.
 - Use `monthHeadingStyle="month-year"` on `Calendar.Root` to make the heading in two parts: the month and the year.
 - Use `bind:view` and `onViewChange` on `Calendar.Root` to read the view or to change it. The values are `'days'` (the default), `'months'` and `'years'`.
+- The function of `isDateUnavailable` can read state. The calendar asks it again when that state changes.
 
 ## Accessibility
 

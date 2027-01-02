@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { flushSync, mount, unmount } from 'svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../test-utils/focus-contract.js';
+import { mountInDisabledFieldset } from '../test-utils/disabled-fieldset.js';
 import NumberFieldTest from './number-field-test.svelte';
 
 function getValueOutput(): string | null {
@@ -278,6 +280,40 @@ describe('NumberField', () => {
 		await expect.poll(getValueOutput).toBe('2000.25');
 	});
 
+	it('takes an edit in a price whose thousands have a different sign', async () => {
+		const screen = await render(NumberFieldTest, {
+			value: 1234,
+			locale: 'de-AT',
+			formatOptions: { style: 'currency', currency: 'EUR' }
+		});
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+		expect(input.value).toContain('1.234,00');
+
+		await userEvent.click(input);
+		input.setSelectionRange(input.value.indexOf(','), input.value.indexOf(','));
+		await userEvent.keyboard('5');
+		await expect.poll(getValueOutput).toBe('12345');
+
+		await userEvent.tab();
+		await expect.poll(() => input.value).toContain('12.345,00');
+	});
+
+	it('takes an edit in a number whose unit has a different word for one', async () => {
+		const screen = await render(NumberFieldTest, {
+			value: 1,
+			formatOptions: { style: 'unit', unit: 'minute', unitDisplay: 'long' }
+		});
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+		expect(input.value).toBe('1 minute');
+
+		await userEvent.click(input);
+		input.setSelectionRange(1, 1);
+		await userEvent.keyboard('5');
+		await expect.poll(getValueOutput).toBe('15');
+		await userEvent.tab();
+		await expect.poll(() => input.value).toBe('15 minutes');
+	});
+
 	it('rounds parsed currency values to the displayed fraction digits', async () => {
 		const screen = await render(NumberFieldTest, {
 			formatOptions: { style: 'currency', currency: 'EUR' },
@@ -363,6 +399,36 @@ describe('NumberField', () => {
 
 		inputElement.blur();
 		await expect.poll(() => inputElement.value).toBe('0.5%');
+	});
+
+	it.each<[string, number, Intl.NumberFormatOptions | undefined]>([
+		['has more digits than its text', 1234.56789, undefined],
+		['is big and has a compact text', 1234567, { notation: 'compact' }]
+	])('keeps a value that %s when the focus passes', async (_, value, formatOptions) => {
+		const onChange = vi.fn();
+		const screen = await render(NumberFieldTest, { value, formatOptions, onChange });
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+		const text = input.value;
+
+		await userEvent.click(input);
+		await userEvent.keyboard('{Enter}');
+		await userEvent.tab();
+
+		await expect.element(input).not.toHaveFocus();
+		expect(input.value).toBe(text);
+		expect(getValueOutput()).toBe(String(value));
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('clamps a value of the page to the range when the focus leaves', async () => {
+		const screen = await render(NumberFieldTest, { value: 15, max: 10 });
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+
+		await userEvent.click(input);
+		await userEvent.tab();
+
+		await expect.poll(getValueOutput).toBe('10');
+		expect(input.value).toBe('10');
 	});
 
 	it('normalizes decimal-looking percent input when fraction digits are not allowed', async () => {
@@ -537,15 +603,30 @@ describe('NumberField', () => {
 		expect(document.activeElement).toBe(inputElement);
 	});
 
+	it('steps on a press of a screen reader after a mouse press that got no click', async () => {
+		const screen = await render(NumberFieldTest, { value: 9, max: 10 });
+		const input = screen.getByRole('spinbutton', { name: 'Amount' });
+		const increment = screen.getByRole('button', { name: 'Increment' });
+
+		// The button is disabled at the maximum, so the browser sends no click for this press.
+		await userEvent.click(increment);
+		await expect.element(input).toHaveValue('10');
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(input).toHaveValue('9');
+
+		// A screen reader sends only a click.
+		(increment.element() as HTMLButtonElement).click();
+		await expect.element(input).toHaveValue('10');
+	});
+
 	it('repeats stepping while a stepper is held', async () => {
 		const screen = await render(NumberFieldTest, { defaultValue: 0 });
 		const increment = screen.getByRole('button', { name: 'Increment' }).element();
 
 		increment?.dispatchEvent(pointerEvent('pointerdown', 0));
-		await wait(520);
-		increment?.dispatchEvent(pointerEvent('pointerup', 0));
-
+		// Held until it repeats: with a fixed time, a slow machine releases before the first repeat.
 		await expect.poll(() => Number(getValueOutput())).toBeGreaterThan(1);
+		increment?.dispatchEvent(pointerEvent('pointerup', 0));
 	});
 
 	describe('with a finger', () => {
@@ -802,6 +883,24 @@ describe('NumberField', () => {
 		await expect.poll(getValueOutput).toBe('4');
 	});
 
+	it('does not scrub in a disabled fieldset', async () => {
+		const fieldset = mountInDisabledFieldset(NumberFieldTest, { value: 5 });
+		const scrub = page.getByTestId('scrub-area').element();
+		const drag = () => {
+			scrub.dispatchEvent(pointerEvent('pointerdown', 0));
+			scrub.dispatchEvent(pointerEvent('pointermove', 8));
+			scrub.dispatchEvent(pointerEvent('pointerup', 8));
+			flushSync();
+		};
+
+		drag();
+		expect(getValueOutput()).toBe('5');
+
+		fieldset.disabled = false;
+		drag();
+		expect(getValueOutput()).toBe('9');
+	});
+
 	it('applies touch-action none inline on the scrub area', async () => {
 		await render(NumberFieldTest, { defaultValue: 1 });
 		const scrubArea = document.querySelector<HTMLElement>('[data-testid="scrub-area"]');
@@ -991,6 +1090,21 @@ describe('NumberField', () => {
 	// The modality can change while the element already holds focus, and no focus event fires
 	// to report it. A key that the component ignores must bring the ring back, the same as in
 	// React Aria and Base UI.
+	it('shows the focus in its group in a shadow root too', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const target = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+		const app = mount(NumberFieldTest, { target, props: { value: 1 } });
+		const group = target.querySelector<HTMLElement>('[data-number-field-group]')!;
+
+		await userEvent.click(target.querySelector('[data-number-field-input]')!);
+		await userEvent.keyboard('{ArrowUp}');
+
+		await expect.element(group).toHaveAttribute('data-focus-within', 'true');
+		expect(target.querySelector('[data-focus-visible]')).not.toBeNull();
+		await unmount(app);
+		host.remove();
+	});
+
 	it('shows the focus ring when a key press follows a pointer press', async () => {
 		const screen = await render(NumberFieldTest);
 		const inputElement = screen

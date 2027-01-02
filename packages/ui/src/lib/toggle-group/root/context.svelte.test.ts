@@ -27,6 +27,7 @@ describe('createToggleGroupContext', () => {
 		group.registerToggle('bold', {});
 		group.setLive(true);
 		group.unregisterToggle('bold');
+		group.settle();
 
 		expect(changes).toEqual([['italic']]);
 		expect(group.isSelected('italic')).toBe(true);
@@ -38,6 +39,7 @@ describe('createToggleGroupContext', () => {
 		group.setLive(true);
 		group.setLive(false);
 		group.unregisterToggle('bold');
+		group.settle();
 
 		expect(changes).toEqual([]);
 	});

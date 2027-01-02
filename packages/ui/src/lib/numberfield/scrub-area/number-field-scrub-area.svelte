@@ -48,6 +48,8 @@
 
 	function startScrub(event: ScrubPointerEvent) {
 		if (numberField.isDisabled || numberField.isReadOnly || event.button !== 0) return;
+		// Also an input that a `<fieldset disabled>` disables.
+		if (numberField.inputRef?.matches(':disabled')) return;
 
 		event.preventDefault();
 		const target = event.currentTarget as HTMLSpanElement;

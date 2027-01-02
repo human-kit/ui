@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
+import { tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import CalendarPredicateTest from './calendar-predicate-test.svelte';
 import CalendarRootTest from './calendar-root-test.svelte';
 import CalendarRootBindValueTest from './calendar-root-bind-value-test.svelte';
 import CalendarRootRefuseTest from './calendar-root-refuse-test.svelte';
@@ -242,6 +244,44 @@ describe('Calendar', () => {
 		expect(isDateUnavailable.mock.calls.length).toBe(initialCalls);
 	});
 
+	it('marks a day when the state that isDateUnavailable reads changes', async () => {
+		const screen = await render(CalendarPredicateTest);
+		const day = document.querySelector('[role="button"][data-date="2026-02-12"]')!;
+		expect(day.getAttribute('aria-disabled')).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+		await expect.poll(() => day.getAttribute('aria-disabled')).toBe('true');
+
+		await userEvent.click(day, { force: true });
+		expect(day.hasAttribute('data-selected')).toBe(false);
+	});
+
+	it('stops a range at a day that becomes unavailable while the user selects the end', async () => {
+		const screen = await render(CalendarPredicateTest, { selectionMode: 'range' });
+		const day = (date: string) => document.querySelector(`[role="button"][data-date="${date}"]`)!;
+		await userEvent.click(day('2026-02-10'));
+		expect(day('2026-02-14').getAttribute('aria-disabled')).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+		await expect.poll(() => day('2026-02-14').getAttribute('aria-disabled')).toBe('true');
+		expect(day('2026-02-11').getAttribute('aria-disabled')).toBeNull();
+	});
+
+	it('keeps the day with the focus in view when it shows fewer months', async () => {
+		const screen = await render(CalendarRootTest, {
+			visibleMonths: 2,
+			defaultValue: '2026-02-26'
+		});
+		const day = (date: string) =>
+			document.querySelector<HTMLElement>(`[role="button"][data-date="${date}"]`);
+		day('2026-02-26')!.focus();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(day('2026-03-05'));
+
+		// As on a phone that turns on its side.
+		await screen.rerender({ visibleMonths: 1, defaultValue: '2026-02-26' });
+		await expect.element(screen.getByRole('heading')).toHaveTextContent('March 2026');
+		expect(day('2026-03-05')!.tabIndex).toBe(0);
+	});
+
 	it('moves focus with arrow keys across dates', async () => {
 		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const day = getGridCellByDate('2026-02-10');
@@ -252,6 +292,27 @@ describe('Calendar', () => {
 
 		await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe('2026-02-11');
 	});
+
+	it.each(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'])(
+		'leaves %s with Alt or Command to the browser',
+		async (key) => {
+			await render(CalendarRootTest, { defaultValue: '2026-02-10' });
+			const day = document.querySelector<HTMLElement>('[role="button"][data-date="2026-02-10"]')!;
+			day.focus();
+			for (const modifier of [{ altKey: true }, { metaKey: true }]) {
+				const event = new KeyboardEvent('keydown', {
+					key,
+					bubbles: true,
+					cancelable: true,
+					...modifier
+				});
+				day.dispatchEvent(event);
+				expect(event.defaultPrevented).toBe(false);
+			}
+			await tick();
+			expect(document.activeElement).toBe(day);
+		}
+	);
 
 	it('keeps focus on the next trigger after month navigation with the mouse', async () => {
 		const screen = await render(CalendarRootTest, { defaultValue: '2026-02-10' });

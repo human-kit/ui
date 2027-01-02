@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { getSystemLocale } from '../../internal/intl-cache.js';
+	import { resolveLocale } from '../../internal/intl-cache.js';
 	import {
 		createCalendarContext,
 		setCalendarContext,
@@ -152,7 +152,7 @@
 		if (!localeStore) return undefined;
 		return $localeStore;
 	});
-	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
+	const resolvedLocale = $derived(resolveLocale(localeFromContext));
 
 	function getSyncOptions() {
 		const normalizedDefaultValue =

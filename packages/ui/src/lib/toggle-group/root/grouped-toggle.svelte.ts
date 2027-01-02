@@ -14,39 +14,53 @@ import type { ToggleGroupContext, ToggleGroupValue } from './context.svelte.js';
 
 /**
  * A toggle inside a group: the group holds its selection, focus and tab stop. Only a group
- * makes one (see `setToggleGroupContext`), so a toggle on its own does not load this.
+ * makes one (see `setToggleGroupContext`), so a toggle on its own does not load this. It always has
+ * a value: `#register` throws without one.
  */
 class GroupedToggleState extends ToggleState {
 	declare group: ToggleGroupContext;
+	#registered: ToggleGroupValue | undefined;
 
 	constructor(group: ToggleGroupContext, props: ToggleProps, generatedId: string) {
 		super(props, generatedId);
 		this.group = group;
-	}
-
-	connect(element: Element | null) {
-		super.connect(element);
-		// The group reads its DOM order from the elements.
-		if (element) untrack(() => this.register());
+		untrack(() => this.#register());
+		onDestroy(() => this.#unregister());
 	}
 
 	/** Registers the toggle with its group, with its current value, state and element. */
-	register() {
-		const value = this.props.value;
+	#register() {
+		const { group, element } = this;
+		const { value, disabled } = this.props;
 		if (value === undefined) {
 			throw new Error('Toggle.Root must provide a `value` when used inside `ToggleGroup.Root`.');
 		}
-		this.group.registerToggle(value, {
-			isDisabled: Boolean(this.props.disabled),
-			element: this.element,
-			owner: this
-		});
+		const isMoved = !Object.is(this.#registered, value);
+		if (isMoved) this.#unregister();
+		this.#registered = value;
+		group.registerToggle(value, { isDisabled: disabled, element, owner: this });
+		// The focus stays on the element, which has another value now.
+		if (isMoved && element?.matches(':focus')) group.setFocusedValue(value);
+	}
+
+	/** Leaves the group, as the toggle goes away. */
+	#unregister() {
+		this.group.unregisterToggle(this.#registered!, this);
+	}
+
+	/**
+	 * Registers again when the value, the disabled state or the element changes, from the effect that
+	 * applies the attributes: the group drops the focus of a toggle that turns disabled, and it reads
+	 * its DOM order from the elements.
+	 */
+	sync() {
+		this.#register();
+		super.sync();
 	}
 
 	get view(): number {
 		const group = this.group;
-		const value = this.props.value;
-		if (value === undefined) return super.view;
+		const value = this.props.value!;
 		return (
 			(group.isSelected(value) ? SELECTED : 0) |
 			(group.isToggleDisabled(value) ? DISABLED : 0) |
@@ -58,18 +72,15 @@ class GroupedToggleState extends ToggleState {
 	}
 
 	tabIndexFor(view: number): number | null | undefined {
-		if (this.props.value === undefined) return super.tabIndexFor(view);
 		return view & TABBABLE ? 0 : -1;
 	}
 
 	setFocusVisible(visible: boolean) {
-		if (this.props.value === undefined) super.setFocusVisible(visible);
-		else this.group.setFocusVisible(visible);
+		this.group.setFocusVisible(visible);
 	}
 
 	focusChanged(focused: boolean) {
-		const value = this.props.value;
-		if (value === undefined) return;
+		const value = this.props.value!;
 		if (focused) {
 			this.group.setFocusedValue(value);
 		} else if (this.group.isFocused(value)) {
@@ -80,45 +91,16 @@ class GroupedToggleState extends ToggleState {
 
 	setSelected() {
 		if (this.view & DISABLED) return;
-		const value = this.props.value;
-		if (value === undefined) return;
-		const nextGroupedSelected = this.group.toggleValue(value);
+		const nextGroupedSelected = this.group.toggleValue(this.props.value!);
 		if (nextGroupedSelected !== null) this.props.onChange?.(nextGroupedSelected);
 	}
 }
 
-/**
- * Makes the state of a toggle in `group`, and registers it. Called while the toggle component
- * initializes: it adds the effect that registers the toggle again when its value or disabled
- * state changes, and unregisters it when the toggle goes away.
- */
+/** Makes the state of a toggle in `group`. Called while the toggle component initializes. */
 export function createGroupedToggle(
 	group: ToggleGroupContext,
 	props: ToggleProps,
 	generatedId: string
 ): ToggleState {
-	const toggle = new GroupedToggleState(group, props, generatedId);
-	let registeredValue: ToggleGroupValue | undefined = untrack(() => props.value);
-	untrack(() => toggle.register());
-
-	// Registers again when the value or the disabled state changes (the element registers on
-	// its own, when it connects): the group drops the focus of a toggle that turns disabled.
-	$effect(() => {
-		const value = props.value;
-		void props.disabled;
-		if (
-			registeredValue !== undefined &&
-			value !== undefined &&
-			!Object.is(registeredValue, value)
-		) {
-			group.unregisterToggle(registeredValue);
-		}
-		registeredValue = value;
-		toggle.register();
-	});
-
-	onDestroy(() => {
-		if (registeredValue !== undefined) group.unregisterToggle(registeredValue);
-	});
-	return toggle;
+	return new GroupedToggleState(group, props, generatedId);
 }

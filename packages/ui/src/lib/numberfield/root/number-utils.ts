@@ -1,4 +1,5 @@
-import { getNumberFormat } from '../../internal/intl-cache.js';
+import { toAsciiDigits } from '../../internal/ascii-digits.js';
+import { getNumberFormat, resolveLocale } from '../../internal/intl-cache.js';
 import { decimalPlaces, roundToPrecision } from '../../internal/number-precision.js';
 export type NumberFieldStep = number | 'any';
 
@@ -8,8 +9,6 @@ export type NumberParseResult =
 	| { kind: 'invalid'; value: null }
 	| { kind: 'valid'; value: number };
 
-const bidiControlPattern = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-const whitespacePattern = /[\s\u00a0\u202f]/g;
 const numericPartPattern = /^(integer|group|decimal|fraction|minusSign|plusSign)$/;
 
 // Frozen, so that the cache of formatters finds them without serializing them.
@@ -19,6 +18,16 @@ const PARTS_OPTIONS: Intl.NumberFormatOptions = Object.freeze({
 });
 const PERCENT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ style: 'percent' });
 const DIGIT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ useGrouping: false });
+
+// What a separator or a sign of a format means to `Number()`.
+const ASCII_SYMBOLS: Partial<Record<Intl.NumberFormatPartTypes, string>> = {
+	group: '',
+	decimal: '.',
+	minusSign: '-',
+	plusSign: '+'
+};
+// One number for each plural form of the languages, and for each form that a big number gets.
+const PLURAL_SAMPLES = [0, 1, 2, 3, 5, 11, 100, 1.5, 12345.6, 1e6];
 
 const INVALID: NumberParseResult = { kind: 'invalid', value: null };
 
@@ -85,33 +94,41 @@ function getFormatterMaximumFractionDigits(
 	);
 }
 
-/** The digits of the locale, each with its ASCII digit. */
-function getLocalizedDigits(locale: string | undefined): string[][] {
-	const formatter = getNumberFormat(locale, DIGIT_OPTIONS);
-	const digits: string[][] = [];
-	for (let index = 0; index <= 9; index += 1) {
-		digits.push([formatter.format(index), String(index)]);
-	}
-	return digits;
-}
+/** The text without its spaces and its direction marks: a person does not type the same ones. */
+const squeeze = (text: string) =>
+	text.replace(/[\s\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
 
-function getNumberSymbols(locale: string | undefined) {
-	const symbols: Record<string, string> = {
-		decimal: '.',
-		group: ',',
-		minusSign: '-',
-		plusSign: '+',
-		percentSign: '%'
+const hasLetter = (text: string) => /\p{L}/u.test(text);
+
+/** The ASCII digit or symbol of each character that a number of the field can have. */
+function getAsciiCharacters(
+	locale: string | undefined,
+	formatOptions: Intl.NumberFormatOptions | undefined
+): Record<string, string> {
+	// The minus signs of typography and the full-width symbols come from a paste or from a
+	// Japanese keyboard. A sign that is only removed makes a different number.
+	const ascii: Record<string, string> = {
+		'\u2212': '-',
+		'\u2013': '-',
+		'\uff0d': '-',
+		'\uff0b': '+',
+		'\uff0e': '.'
 	};
-	const formatter = getNumberFormat(locale, PARTS_OPTIONS);
-	for (const part of [
-		...getNumberFormat(locale, PERCENT_OPTIONS).formatToParts(1),
-		...formatter.formatToParts(1),
-		...formatter.formatToParts(-12345.6)
-	]) {
-		if (part.type in symbols) symbols[part.type] = part.value;
+	// The format of the field comes last: a locale can have other separators for a price.
+	for (const options of [PARTS_OPTIONS, formatOptions]) {
+		const formatter = createFormatter(locale, options);
+		for (const { type, value } of [
+			...formatter.formatToParts(1),
+			...formatter.formatToParts(-12345.6)
+		]) {
+			const symbol = ASCII_SYMBOLS[type];
+			if (symbol !== undefined) ascii[squeeze(value)] = symbol;
+		}
 	}
-	return symbols;
+	// The digits of a few numbering systems are letters (`hanidec`): `toAsciiDigits` keeps those.
+	const digits = getNumberFormat(locale, DIGIT_OPTIONS).format(1234567890);
+	[...digits].forEach((digit, index) => (ascii[digit] = `${(index + 1) % 10}`));
+	return ascii;
 }
 
 function formatLiteralPercentValue(
@@ -136,59 +153,31 @@ function formatLiteralPercentValue(
 		.join('');
 }
 
-function hasUnsupportedAlphabeticCharacters(
+/** The number of the text in ASCII. A letter that the format does not have stays in it. */
+function normalizeLocalizedNumber(
 	input: string,
 	locale: string | undefined,
 	formatOptions: Intl.NumberFormatOptions | undefined
-): boolean {
-	if (!/\p{L}/u.test(input)) return false;
+): string {
+	let text = toAsciiDigits(squeeze(input));
+	const isAccountingNegative = text.includes('(') && text.includes(')');
 
-	let stripped = input;
-	// The literal parts of the format (a currency, a unit) are letters that the input may hold.
-	const formatter = createFormatter(locale, formatOptions);
-	for (const part of [...formatter.formatToParts(-12345.6), ...formatter.formatToParts(12345.6)]) {
-		if (!numericPartPattern.test(part.type) && part.value) {
-			stripped = stripped.replaceAll(part.value, '');
-		}
-	}
-	for (const [localizedDigit] of getLocalizedDigits(locale)) {
-		stripped = stripped.replaceAll(localizedDigit, '');
-	}
-
-	return /\p{L}/u.test(stripped);
-}
-
-function normalizeLocalizedNumber(input: string, locale: string | undefined): string {
-	const symbols = getNumberSymbols(locale);
-	let normalized = input
-		.replace(bidiControlPattern, '')
-		.trim()
-		// Full-width digits (U+FF10–U+FF19), common with Japanese IME input, are valid decimal
-		// digits (Unicode Nd) that never appear in the locale digit map — map them to ASCII early.
-		.replace(/[０-９]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xfee0));
-
-	const isAccountingNegative = normalized.includes('(') && normalized.includes(')');
-
-	normalized = normalized.replace(whitespacePattern, '');
-
-	for (const [localizedDigit, asciiDigit] of getLocalizedDigits(locale)) {
-		normalized = normalized.replaceAll(localizedDigit, asciiDigit);
+	if (hasLetter(text)) {
+		// The words of the format (a currency, a unit), the long ones first: one can hold another.
+		// The `K` of a compact number is not one of them: without it, the number is a different one.
+		const formatter = createFormatter(locale, formatOptions);
+		const words = PLURAL_SAMPLES.flatMap((sample) => formatter.formatToParts(sample))
+			.filter(({ type, value }) => /^(currency|unit|literal)$/.test(type) && hasLetter(value))
+			.map(({ value }) => squeeze(value))
+			.sort((a, b) => b.length - a.length);
+		for (const word of words) text = text.replaceAll(word, '');
 	}
 
-	normalized = normalized
-		.replaceAll(symbols.group, '')
-		.replaceAll(symbols.decimal, '.')
-		.replaceAll(symbols.minusSign, '-')
-		.replaceAll(symbols.plusSign, '+')
-		.replaceAll(symbols.percentSign, '%')
-		.replace(/[^0-9.+\-%]/g, '')
-		.replace(/%/g, '');
+	const ascii = getAsciiCharacters(locale, formatOptions);
+	text = text.replace(/[^]/gu, (character) => ascii[character] ?? character);
+	text = text.replace(/[^\d.+\-\p{L}]/gu, '');
 
-	if (isAccountingNegative && !normalized.startsWith('-')) {
-		normalized = `-${normalized}`;
-	}
-
-	return normalized;
+	return isAccountingNegative && !text.startsWith('-') ? `-${text}` : text;
 }
 
 export function roundNumberValueToFormat(
@@ -202,7 +191,7 @@ export function roundNumberValueToFormat(
 }
 
 export function resolveNumberFieldLocale(locale: string | undefined): string | undefined {
-	return locale ?? getRuntimeLocale();
+	return locale === undefined ? getRuntimeLocale() : resolveLocale(locale);
 }
 
 export function formatNumberValue(
@@ -225,12 +214,7 @@ export function parseNumberInput(
 	const trimmed = input.trim();
 	if (!trimmed) return { kind: 'empty', value: null };
 
-	if (hasUnsupportedAlphabeticCharacters(trimmed, locale, formatOptions)) {
-		return INVALID;
-	}
-
-	const normalized = normalizeLocalizedNumber(trimmed, locale);
-	let numericText = normalized.replace(/%$/, '');
+	let numericText = normalizeLocalizedNumber(trimmed, locale, formatOptions);
 
 	if (numericText === '') return INVALID;
 

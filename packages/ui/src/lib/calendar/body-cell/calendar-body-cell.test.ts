@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { createFinger } from '../../test-utils/real-input.js';
 import CalendarRootTest from '../root/calendar-root-test.svelte';
 import { formatCalendarDate, getTodayUtcDate } from '../root/date-utils.js';
 
@@ -32,12 +33,29 @@ function getDayButton(date: string) {
 	};
 }
 
+async function tap(element: Element) {
+	const finger = createFinger();
+	await finger.down(element);
+	await finger.up();
+}
+
 describe('Calendar.BodyCell', () => {
 	it('marks defaultValue date as selected', async () => {
 		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		await expect
 			.poll(() => document.querySelector('[role="button"][data-date="2026-02-10"][data-selected]'))
 			.toBeTruthy();
+	});
+
+	it.each([
+		['ar-EG', '١٥'],
+		['fa-IR', '۱۵'],
+		['ja-JP', '15'],
+		['en-US', '15']
+	])('writes the number of the day in the digits of %s', async (locale, expected) => {
+		await render(CalendarRootTest, { locale, defaultValue: '2026-02-10' });
+		const day = document.querySelector('[role="button"][data-date="2026-02-15"]')!;
+		expect(day.textContent?.trim()).toBe(expected);
 	});
 
 	it('updates selected date on click', async () => {
@@ -197,5 +215,31 @@ describe('Calendar.BodyCell', () => {
 
 		await userEvent.keyboard('{F9}');
 		await expect.poll(() => cell.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	it.each([
+		['mouse', (day: Element) => userEvent.click(day)],
+		['finger', tap]
+	])('selects an outside day with a %s, and keeps the focus on it', async (_, press) => {
+		await render(CalendarRootTest, { defaultValue: '2026-02-10', showOutsideDays: true });
+		const day = () => document.querySelector('[role="button"][data-date="2026-03-03"]')!;
+		await press(day());
+		await expect.poll(() => document.querySelector('h2')?.textContent).toBe('March 2026');
+		expect(day().getAttribute('data-selected')).toBe('true');
+		await expect.poll(() => document.activeElement).toBe(day());
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe('2026-03-04');
+	});
+
+	it('has no hover after a tap, and keeps the one of a mouse', async () => {
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		const day = getDayButton('2026-02-12').element();
+		await tap(day);
+		await expect.poll(() => day.getAttribute('data-selected')).toBe('true');
+		expect(day.hasAttribute('data-hovered')).toBe(false);
+
+		await userEvent.hover(getDayButton('2026-02-18').element());
+		await userEvent.hover(day);
+		await expect.poll(() => day.getAttribute('data-hovered')).toBe('true');
 	});
 });

@@ -18,6 +18,8 @@
 - `isDateUnavailable` marks specific days as non-focusable and non-selectable.
 - Use `LocaleProvider` to localize month/day labels and first day of week.
 - Use `firstDayOfWeek` to override the locale-specified first day of the week.
+- The function of `isDateUnavailable` can read state. The calendar asks it again when that state changes.
+- The months and the days are of the Gregorian calendar in each locale, as the value is.
 - Use `monthHeadingStyle="month-year"` on `Calendar.Root` to make the heading in two parts: the month and the year. An example is `May 2026`, in place of one string from the locale.
 - Use `weekdayStyle="narrow" | "short" | "long"` on `Calendar.Grid` to control weekday header labels.
 - In the month view and in the year view, the arrows move by one cell or by one row. `Home` and `End` go to the ends of the row.

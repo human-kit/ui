@@ -336,14 +336,11 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	let navYear = $state(initialVisibleMonth.getUTCFullYear());
 	let navMonth = $state(initialVisibleMonth.getUTCMonth());
 	let previousView = options.view;
-	// PURE caches: intentionally non-reactive. They memoize pure computations
-	// (unavailability lookups, pending-range path checks) and are invalidated
-	// explicitly in the same code paths that invalidated them before the runes
-	// migration. Making them reactive would trip `state_unsafe_mutation`,
-	// because they are filled lazily from inside `$derived` reads.
+	// PURE cache: intentionally non-reactive. It memoizes the unavailability lookups and is
+	// invalidated explicitly in the same code paths that invalidated it before the runes
+	// migration. Making it reactive would trip `state_unsafe_mutation`,
+	// because it is filled lazily from inside `$derived` reads.
 	let unavailableCache = new Map<CalendarDateValue, boolean>();
-	let pendingRangePathCache = new Map<CalendarDateValue, boolean>();
-	let pendingRangePathCacheStart: CalendarDateValue | undefined;
 	// Prop-sync guards: previous external inputs, compared inside `sync` so
 	// parent rerenders with unchanged values do not reset internal state.
 	let previousUnavailableFn = initialUnavailableFn;
@@ -385,32 +382,42 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 
 	function clearUnavailableCache() {
 		unavailableCache = new Map();
-		pendingRangePathCache = new Map();
-		pendingRangePathCacheStart = undefined;
 	}
 
-	function clearPendingRangePathCache() {
-		pendingRangePathCache = new Map();
-		pendingRangePathCacheStart = undefined;
-	}
+	// The days that can end the range that the user selects, because no day between them and its first
+	// day is unavailable. One walk to the two ends of the visible weeks for all the cells: the first
+	// day can be years away.
+	const pendingReach = $derived.by(() => {
+		if (!currentRangeStart || currentRangeEnd) return undefined;
+		const start = parseCalendarDate(currentRangeStart);
+		if (!start || isUnavailable(currentRangeStart)) return undefined;
+
+		const walk = (step: 1 | -1, limit: Date) => {
+			let reached = currentRangeStart!;
+			let day = addDays(start, step);
+			while (compareDates(day, limit) !== step && !isUnavailable(formatCalendarDate(day))) {
+				reached = formatCalendarDate(day);
+				day = addDays(day, step);
+			}
+			return reached;
+		};
+		// The first week and the last week can show two weeks of the months beside.
+		const from = addDays(getFirstOfVisibleRange(), -14);
+		const to = addDays(getLastOfVisibleRange(), 14);
+		return {
+			from: formatCalendarDate(from),
+			to: formatCalendarDate(to),
+			first: walk(-1, from),
+			last: walk(1, to)
+		};
+	});
 
 	function isPendingRangePathSelectable(date: CalendarDateValue): boolean {
-		if (!currentRangeStart || currentRangeEnd) {
-			return true;
+		if (!currentRangeStart || currentRangeEnd) return true;
+		if (!pendingReach || date < pendingReach.from || date > pendingReach.to) {
+			return isRangePathSelectable(currentRangeStart, date);
 		}
-
-		if (pendingRangePathCacheStart !== currentRangeStart) {
-			pendingRangePathCache = new Map();
-			pendingRangePathCacheStart = currentRangeStart;
-		}
-
-		if (pendingRangePathCache.has(date)) {
-			return pendingRangePathCache.get(date)!;
-		}
-
-		const result = isRangePathSelectable(currentRangeStart, date);
-		pendingRangePathCache.set(date, result);
-		return result;
+		return date >= pendingReach.first && date <= pendingReach.last;
 	}
 
 	function requestFocusedCellFocus() {
@@ -453,6 +460,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		previousUnavailableFn = nextUnavailableFn;
 		previousMinValue = nextMinValue;
 		previousMaxValue = nextMaxValue;
+		const visibleMonthsChanged = nextVisibleMonths !== previousVisibleMonths;
 		previousVisibleMonths = nextVisibleMonths;
 		previousShowOutsideDays = nextShowOutsideDays;
 		previousLocale = nextLocale;
@@ -468,7 +476,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 			currentRangeAnchor = undefined;
 			currentPreviewEnd = undefined;
 			currentHoveredDate = undefined;
-			clearPendingRangePathCache();
 		}
 
 		visibleMonths = nextVisibleMonths;
@@ -503,6 +510,8 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		previousValue = snapshotExternalValue(nextValue);
 		previousDefaultValue = snapshotExternalValue(nextDefaultValue);
 		const shouldApplyValue = valueChanged || selectionModeChanged;
+		// Fewer months can leave out the day with the focus, and then no day has the tab stop.
+		if (visibleMonthsChanged) ensureVisible(currentFocused);
 		const shouldApplyDefaultValue = defaultValueChanged || selectionModeChanged;
 
 		if (selectionMode === 'single') {
@@ -533,7 +542,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 			currentRangeAnchor = undefined;
 			currentPreviewEnd = undefined;
 			currentHoveredDate = undefined;
-			clearPendingRangePathCache();
 		} else {
 			if (shouldApplyValue && nextValue !== undefined) {
 				if (isRangeValue(nextValue)) {
@@ -556,7 +564,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 					currentRangeAnchor = undefined;
 					currentPreviewEnd = undefined;
 					currentHoveredDate = undefined;
-					clearPendingRangePathCache();
 					if (nextFocus) {
 						currentFocused = nextFocus;
 						currentVisibleMonth = startOfMonth(parseCalendarDate(nextFocus) ?? currentVisibleMonth);
@@ -568,7 +575,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 					currentRangeAnchor = undefined;
 					currentPreviewEnd = undefined;
 					currentHoveredDate = undefined;
-					clearPendingRangePathCache();
 				}
 			} else if (
 				shouldApplyDefaultValue &&
@@ -599,7 +605,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 				currentRangeAnchor = undefined;
 				currentPreviewEnd = undefined;
 				currentHoveredDate = undefined;
-				clearPendingRangePathCache();
 
 				if (nextFocus) {
 					currentFocused = nextFocus;
@@ -705,7 +710,9 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	}
 
 	function isUnavailable(date: CalendarDateValue): boolean {
-		if (unavailableCache.has(date)) {
+		// A command takes the answer that the cell of the day has. The cell always asks, so that it
+		// follows the state that the predicate reads.
+		if (!$effect.tracking() && unavailableCache.has(date)) {
 			return unavailableCache.get(date)!;
 		}
 
@@ -765,7 +772,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 			return;
 		}
 
-		if (!isRangePathSelectable(currentRangeStart, nextHovered)) {
+		if (!isPendingRangePathSelectable(nextHovered)) {
 			return;
 		}
 
@@ -784,7 +791,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		currentRangeAnchor = date;
 		currentPreviewEnd = undefined;
 		currentHoveredDate = undefined;
-		clearPendingRangePathCache();
 	}
 
 	function commitRangeSelection(start: CalendarDateValue, end: CalendarDateValue) {
@@ -798,7 +804,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		currentRangeAnchor = normalized.start;
 		currentPreviewEnd = undefined;
 		currentHoveredDate = undefined;
-		clearPendingRangePathCache();
 		previousCommittedRange = { start: normalized.start, end: normalized.end };
 		previousFocusedBeforeDraft = undefined;
 		const nextRange = { start: normalized.start, end: normalized.end };
@@ -816,7 +821,6 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		currentRangeAnchor = previousCommittedRange?.start;
 		currentPreviewEnd = undefined;
 		currentHoveredDate = undefined;
-		clearPendingRangePathCache();
 
 		const restoredFocus =
 			previousFocusedBeforeDraft ?? previousCommittedRange?.end ?? previousCommittedRange?.start;
@@ -996,6 +1000,9 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	}
 
 	function handleCellKeydown(event: KeyboardEvent, date: CalendarDateValue) {
+		// `Alt` or `Command` and an arrow go back in the history of the browser.
+		if ((event.altKey || event.metaKey) && /^(Arrow|Home|End|Page)/.test(event.key)) return;
+
 		const keyDate = isValidCalendarDateValue(currentFocused) ? currentFocused : date;
 		let movedDate: CalendarDateValue | undefined;
 

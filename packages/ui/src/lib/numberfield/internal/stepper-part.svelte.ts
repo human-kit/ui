@@ -126,7 +126,12 @@ export class StepperPart extends ElementPart {
 
 	#endPress = (event: PointerEvent) => {
 		this.#stopRepeat();
-		if (event.type !== 'pointercancel') return;
+		if (event.type !== 'pointercancel') {
+			// The `click` of a mouse comes in this task, or never: the button is disabled at the bound,
+			// or the release was in a different place. The next `click` alone is then a new press.
+			if (!this.#touchPress) setTimeout(() => (this.#steppedOnPointerDown = false));
+			return;
+		}
 		// A cancelled pointer (a scroll that takes over a touch) gets no `click` after it.
 		this.#steppedOnPointerDown = false;
 		this.#touchPress = false;

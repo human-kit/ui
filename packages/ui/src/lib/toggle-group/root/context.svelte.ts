@@ -1,17 +1,11 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
+import { GroupOptions } from '../../primitives/group-options.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 import { createGroupedToggle } from './grouped-toggle.svelte.js';
 
 export type ToggleGroupValue = string | number;
 export type ToggleGroupSelectionMode = 'single' | 'multiple';
 export type ToggleGroupOrientation = 'horizontal' | 'vertical';
-
-type ToggleRegistration = {
-	value: ToggleGroupValue;
-	isDisabled: boolean;
-	element?: HTMLButtonElement | null;
-	owner?: object;
-};
 
 export type CreateToggleGroupContextOptions = {
 	initialValue?: ToggleGroupValue[];
@@ -33,8 +27,10 @@ export type ToggleGroupContext = {
 		value: ToggleGroupValue,
 		options: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) => void;
-	unregisterToggle: (value: ToggleGroupValue) => void;
+	unregisterToggle: (value: ToggleGroupValue, owner?: object) => void;
 	setLive: (live: boolean) => void;
+	/** Takes the values of the removed toggles out of the selection, at the end of an update. */
+	settle: () => void;
 	setSelectionMode: (mode: ToggleGroupSelectionMode) => void;
 	setDisabled: (disabled: boolean) => void;
 	setOrientation: (orientation: ToggleGroupOrientation) => void;
@@ -102,11 +98,11 @@ export function valuesToArray(
 	values: Set<ToggleGroupValue>,
 	order: ToggleGroupValue[]
 ): ToggleGroupValue[] {
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy.
+	const known = new Set(order);
 	const orderedValues = order.filter((value) => values.has(value));
 	for (const value of values) {
-		if (!order.some((orderedValue) => valuesMatch(orderedValue, value))) {
-			orderedValues.push(value);
-		}
+		if (!known.has(value)) orderedValues.push(value);
 	}
 	return orderedValues;
 }
@@ -130,92 +126,40 @@ export function createToggleGroupContext(
 	// read would only add a dependency.
 	let isLive = false;
 
-	// A plain map and array, and a signal that counts their changes: a reactive map and a
-	// `$state` array cost code and memory, and every toggle that mounts read them several times.
-	// A toggle that registers again with its element changes neither (see `registerToggle`).
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const toggles = new Map<ToggleGroupValue, ToggleRegistration>();
-	const toggleOrder: ToggleGroupValue[] = [];
-	let orderVersion = $state(0);
-	// The count behind the signal, written without being read: a registration from an effect
-	// must not make that effect depend on the registry.
-	let registryChanges = 0;
+	const toggles = new GroupOptions<ToggleGroupValue>(
+		'Toggle.Root values must be unique within a ToggleGroup.Root.'
+	);
 
 	function readOrder(): ToggleGroupValue[] {
-		void orderVersion;
-		return toggleOrder;
-	}
-
-	function getOrderedValues() {
-		const connected: { value: ToggleGroupValue; element: HTMLButtonElement }[] = [];
-		const detachedValues: ToggleGroupValue[] = [];
-
-		for (const value of readOrder()) {
-			const element = toggles.get(value)?.element;
-			if (element?.isConnected) {
-				connected.push({ value, element });
-			} else {
-				detachedValues.push(value);
-			}
-		}
-
-		connected.sort((left, right) =>
-			left.element.compareDocumentPosition(right.element) & Node.DOCUMENT_POSITION_FOLLOWING
-				? -1
-				: 1
-		);
-
-		return [...connected.map((entry) => entry.value), ...detachedValues];
+		return [...toggles.all.keys()];
 	}
 
 	function getEnabledValues() {
-		return getOrderedValues().filter((value) => toggles.has(value) && !isToggleDisabled(value));
+		return isDisabled ? [] : toggles.enabled;
 	}
 
 	function getFirstEnabledValue() {
-		return getEnabledValues()[0] ?? null;
+		if (isDisabled) return null;
+		return toggles.sorted.find((toggle) => !toggle.isDisabled)?.value ?? null;
 	}
 
 	function getLastEnabledValue() {
-		const enabledValues = getEnabledValues();
-		return enabledValues[enabledValues.length - 1] ?? null;
+		return getEnabledValues().at(-1) ?? null;
 	}
 
 	function getNextEnabledValue(current: ToggleGroupValue | null, direction: 1 | -1) {
-		const enabledValues = getEnabledValues();
-		if (enabledValues.length === 0) return null;
-
-		if (current === null) {
-			return direction === 1 ? enabledValues[0] : enabledValues[enabledValues.length - 1];
-		}
-
-		const currentIndex = enabledValues.findIndex((value) => valuesMatch(value, current));
-		if (currentIndex < 0) {
-			return direction === 1 ? enabledValues[0] : enabledValues[enabledValues.length - 1];
-		}
-
-		return (
-			enabledValues[(currentIndex + direction + enabledValues.length) % enabledValues.length] ??
-			null
-		);
+		return isDisabled ? null : toggles.next(current, direction);
 	}
 
-	function getFallbackValueAfter(value: ToggleGroupValue) {
-		const enabledValues = getEnabledValues();
-		if (enabledValues.length === 0) return null;
-
-		const orderedValues = getOrderedValues();
-		const currentIndex = orderedValues.findIndex((toggleValue) => valuesMatch(toggleValue, value));
-		if (currentIndex < 0) return enabledValues[0] ?? null;
-
-		for (let offset = 1; offset <= orderedValues.length; offset += 1) {
-			const candidate = orderedValues[(currentIndex + offset) % orderedValues.length];
-			if (candidate !== undefined && toggles.has(candidate) && !isToggleDisabled(candidate)) {
-				return candidate;
-			}
-		}
-
-		return null;
+	// With no value, or with one that left the group, it is the first one.
+	function getFallbackValueAfter(value?: ToggleGroupValue) {
+		if (isDisabled) return null;
+		const ordered = toggles.sorted;
+		const next = ordered.findIndex((toggle) => Object.is(toggle.value, value)) + 1;
+		return (
+			[...ordered.slice(next), ...ordered.slice(0, next)].find((toggle) => !toggle.isDisabled)
+				?.value ?? null
+		);
 	}
 
 	function getTabStopValue() {
@@ -248,77 +192,49 @@ export function createToggleGroupContext(
 		return true;
 	}
 
-	function reconcileSelection(
-		changedValue?: ToggleGroupValue,
-		changeOptions?: { notify?: boolean }
-	) {
+	// The values of the toggles that left in this update. Another toggle can have one of them at its
+	// end, thus they leave the selection only then.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const removedValues = new Set<ToggleGroupValue>();
+
+	function settle() {
+		void toggles.all;
+		untrack(reconcileSelection);
+		removedValues.clear();
+	}
+
+	function reconcileSelection(notify = true) {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy, replaced as a whole.
 		const nextValues = new Set(selectedValues);
 		let removedSelectedValue: ToggleGroupValue | undefined;
 
 		for (const selectedValue of selectedValues) {
-			const registeredToggle = toggles.get(selectedValue);
-			if (
-				registeredToggle?.isDisabled ||
-				(registeredToggle === undefined && changedValue === selectedValue)
-			) {
+			const toggle = toggles.all.get(selectedValue);
+			if (toggle ? toggle.isDisabled : removedValues.has(selectedValue)) {
 				nextValues.delete(selectedValue);
 				removedSelectedValue = selectedValue;
 			}
 		}
 
 		if (disallowEmptySelection && nextValues.size === 0) {
-			const fallbackValue =
-				removedSelectedValue === undefined
-					? getFirstEnabledValue()
-					: getFallbackValueAfter(removedSelectedValue);
+			const fallbackValue = getFallbackValueAfter(removedSelectedValue);
 			if (fallbackValue !== null) {
 				nextValues.add(fallbackValue);
 			}
 		}
 
-		setSelection(nextValues, changeOptions);
+		setSelection(nextValues, { notify });
 	}
 
 	function registerToggle(
 		value: ToggleGroupValue,
 		registerOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) {
-		const existingToggle = toggles.get(value);
-		const isExisting = existingToggle !== undefined;
-		if (
-			existingToggle !== undefined &&
-			existingToggle.owner !== undefined &&
-			registerOptions.owner !== undefined &&
-			existingToggle.owner !== registerOptions.owner
-		) {
-			throw new Error('Toggle.Root values must be unique within a ToggleGroup.Root.');
-		}
-
+		const isExisting = toggles.all.has(value);
 		const isDisabledNext = Boolean(registerOptions.isDisabled);
-		// A toggle registers again when its element arrives. Only the element changed then, and
-		// nothing reads it reactively: it is set in place, without a change to the map that every
-		// toggle of the group reads.
-		if (
-			existingToggle !== undefined &&
-			existingToggle.isDisabled === isDisabledNext &&
-			existingToggle.owner === registerOptions.owner
-		) {
-			existingToggle.element = registerOptions.element;
-			return;
-		}
+		if (!toggles.register({ ...registerOptions, value, isDisabled: isDisabledNext })) return;
 
-		toggles.set(value, {
-			value,
-			isDisabled: isDisabledNext,
-			element: registerOptions.element,
-			owner: registerOptions.owner
-		});
-
-		if (!isExisting) toggleOrder.push(value);
-		orderVersion = ++registryChanges;
-
-		if (focusedValue !== null && valuesMatch(focusedValue, value) && isToggleDisabled(value)) {
+		if (isFocused(value) && isToggleDisabled(value)) {
 			focusedValue = null;
 			focusVisible = false;
 		}
@@ -330,7 +246,7 @@ export function createToggleGroupContext(
 			(isDisabledNext && selectedValues.has(value)) ||
 			(disallowEmptySelection && selectedValues.size === 0)
 		) {
-			reconcileSelection(value, { notify: isExisting });
+			reconcileSelection(isExisting);
 		}
 	}
 
@@ -342,15 +258,10 @@ export function createToggleGroupContext(
 		isLive = live;
 	}
 
-	function unregisterToggle(value: ToggleGroupValue) {
-		if (!toggles.has(value)) return;
-		toggles.delete(value);
+	function unregisterToggle(value: ToggleGroupValue, owner?: object) {
+		if (!toggles.unregister(value, owner)) return;
 
-		const index = toggleOrder.findIndex((toggleValue) => valuesMatch(toggleValue, value));
-		if (index >= 0) toggleOrder.splice(index, 1);
-		orderVersion = ++registryChanges;
-
-		if (focusedValue !== null && valuesMatch(focusedValue, value)) {
+		if (isFocused(value)) {
 			focusedValue = null;
 		}
 
@@ -359,9 +270,7 @@ export function createToggleGroupContext(
 		// markup closes — and picking a fallback would report a selection the user never made,
 		// to a consumer already on its way out. Bound to a URL, that fake change navigated
 		// straight back to the screen being left.
-		if (!isLive) return;
-
-		reconcileSelection(value);
+		if (isLive) removedValues.add(value);
 	}
 
 	function setSelectionMode(mode: ToggleGroupSelectionMode) {
@@ -393,7 +302,7 @@ export function createToggleGroupContext(
 
 	function setSelectedValues(value?: ToggleGroupValue[]) {
 		setSelection(normalizeValues(value, selectionMode, readOrder()), { notify: false });
-		reconcileSelection(undefined, { notify: false });
+		reconcileSelection(false);
 	}
 
 	function toggleValue(value: ToggleGroupValue): boolean | null {
@@ -434,9 +343,8 @@ export function createToggleGroupContext(
 
 	function focusValue(value: ToggleGroupValue) {
 		if (isToggleDisabled(value)) return;
-		const toggle = toggles.get(value);
 		setFocusedValue(value);
-		toggle?.element?.focus();
+		toggles.all.get(value)?.element?.focus();
 	}
 
 	function setFocusVisible(visible: boolean) {
@@ -457,13 +365,11 @@ export function createToggleGroupContext(
 	}
 
 	function isToggleDisabled(value: ToggleGroupValue) {
-		if (isDisabled) return true;
-		void orderVersion;
-		return Boolean(toggles.get(value)?.isDisabled);
+		return isDisabled || !!toggles.all.get(value)?.isDisabled;
 	}
 
 	function isRegisteredElement(element: EventTarget | null) {
-		return readOrder().some((value) => toggles.get(value)?.element === element);
+		return toggles.sorted.some((toggle) => toggle.element === element);
 	}
 
 	function getTabIndex(value: ToggleGroupValue): 0 | -1 {
@@ -494,6 +400,7 @@ export function createToggleGroupContext(
 		registerToggle: asCommand(registerToggle),
 		unregisterToggle: asCommand(unregisterToggle),
 		setLive: asCommand(setLive),
+		settle,
 		setSelectionMode: asCommand(setSelectionMode),
 		setDisabled: asCommand(setDisabled),
 		setOrientation: asCommand(setOrientation),

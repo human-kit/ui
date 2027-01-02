@@ -5,6 +5,7 @@ import CheckboxControlledTest from './checkbox-controlled-test.svelte';
 import CheckboxFormTest from './checkbox-form-test.svelte';
 import CheckboxLabelTest from './checkbox-label-test.svelte';
 import CheckboxSubmitTest from './checkbox-submit-test.svelte';
+import CheckboxOneWayTest from './checkbox-one-way-test.svelte';
 import CheckboxTest from './checkbox-test.svelte';
 
 describe('Checkbox.Root', () => {
@@ -22,6 +23,25 @@ describe('Checkbox.Root', () => {
 
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('true');
 		expect(document.querySelector('[data-checked-state]')?.textContent).toBe('true');
+	});
+
+	it('is unchecked when a value without a binding goes back to undefined', async () => {
+		const screen = await render(CheckboxOneWayTest, { checked: true });
+		const state = () => document.querySelector('[role="checkbox"]')!.getAttribute('aria-checked');
+		expect(state()).toBe('true');
+		await screen.rerender({ checked: undefined, indeterminate: true });
+		expect(state()).toBe('mixed');
+		await screen.rerender({ indeterminate: undefined });
+		expect(state()).toBe('false');
+	});
+
+	// The component of the fixture binds the checkbox, and its own parent gives no value: Svelte
+	// forgets there what the checkbox wrote.
+	it('keeps its state when the component that binds it gets new props', async () => {
+		const screen = await render(CheckboxTest, { defaultChecked: true });
+		await screen.rerender({ name: 'other' });
+		const checkbox = document.querySelector('[role="checkbox"]')!;
+		expect(checkbox.getAttribute('aria-checked')).toBe('true');
 	});
 
 	it('supports defaultIndeterminate in uncontrolled mode', async () => {

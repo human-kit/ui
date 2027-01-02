@@ -1,34 +1,5 @@
 <script module lang="ts">
-	const ariaDateFormatterCache: Record<string, Intl.DateTimeFormat> = Object.create(null);
 	const todayLabelFormatterCache: Record<string, Intl.RelativeTimeFormat> = Object.create(null);
-
-	function getAriaDateFormatter(locale: string): Intl.DateTimeFormat {
-		let formatter = ariaDateFormatterCache[locale];
-		if (!formatter) {
-			formatter = new Intl.DateTimeFormat(locale, {
-				dateStyle: 'full',
-				timeZone: 'UTC'
-			});
-			ariaDateFormatterCache[locale] = formatter;
-		}
-		return formatter;
-	}
-
-	function formatAriaDateLabel(locale: string, date: string): string {
-		const [yearText, monthText, dayText] = date.split('-');
-		const year = Number(yearText);
-		const month = Number(monthText);
-		const day = Number(dayText);
-
-		if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
-			return date;
-		}
-
-		const parsed = new Date(Date.UTC(year, month - 1, day));
-		if (Number.isNaN(parsed.getTime())) return date;
-
-		return getAriaDateFormatter(locale).format(parsed);
-	}
 
 	function getTodayLabelFormatter(locale: string): Intl.RelativeTimeFormat {
 		let formatter = todayLabelFormatterCache[locale];
@@ -53,7 +24,12 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useCalendarContext } from '../root/context.svelte.js';
 	import { getCalendarMonthIndex } from '../grid/month-scope.js';
-	import { formatCalendarDate, getTodayUtcDate, parseCalendarDate } from '../root/date-utils.js';
+	import {
+		formatCalendarDate,
+		getGridFormat,
+		getTodayUtcDate,
+		parseCalendarDate
+	} from '../root/date-utils.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -73,7 +49,13 @@
 	const monthIndex = getCalendarMonthIndex();
 
 	const parsedDate = $derived(parseCalendarDate(date));
-	const dayLabel = $derived(parsedDate ? String(parsedDate.getUTCDate()) : '');
+	// Only the part of the day: some locales add a word to it, as the `日` of Japanese.
+	const dayLabel = $derived(
+		parsedDate &&
+			getGridFormat(calendar.locale, { day: 'numeric' })
+				.formatToParts(parsedDate)
+				.find((part) => part.type === 'day')?.value
+	);
 	// A disabled/readonly calendar must still SHOW its selection; only mutation
 	// is blocked (the context re-checks disabled/readonly in selectDate).
 	const isSelected = $derived(calendar.isSelected(date));
@@ -98,7 +80,9 @@
 	const isFocusDisabled = $derived(calendar.isDisabled || hidesOutsideDay);
 	const todayDate = formatCalendarDate(getTodayUtcDate());
 	const isToday = $derived(date === todayDate);
-	const ariaDateLabel = $derived(formatAriaDateLabel(calendar.locale, date));
+	const ariaDateLabel = $derived(
+		parsedDate ? getGridFormat(calendar.locale, { dateStyle: 'full' }).format(parsedDate) : date
+	);
 	const buttonAriaLabel = $derived(
 		isToday ? formatTodayDateLabel(calendar.locale, ariaDateLabel) : ariaDateLabel
 	);
@@ -144,16 +128,21 @@
 		if (document.activeElement !== buttonElement) {
 			buttonElement?.focus();
 		}
+		// The month of an outside day shows now, and its cell there takes the focus.
+		const isOutside = isOutsideMonth;
 		calendar.setFocusedValue(date);
 		if (!isSelectionDisabled) {
 			calendar.selectDate(date);
 		}
+		if (isOutside) calendar.requestFocus();
 	}
 
 	function handleFocus() {
 		if (isFocusDisabled) return;
 		hasDomFocus = true;
-		calendar.setFocusedValue(date);
+		// The start of a press gives the focus to an outside day. Its month must not show before the
+		// click: this cell would go away, and the click with it.
+		if (!isOutsideMonth) calendar.setFocusedValue(date);
 		calendar.setFocusVisible(shouldShowFocusVisible(buttonElement ?? null));
 	}
 
@@ -220,7 +209,15 @@
 		calendar.setHoveredValue(undefined);
 	}
 
+	// A tap also sends the mouse events, and no event tells that the finger is gone: the day would
+	// keep its hover until the next tap.
+	let isTouch = false;
+	function handlePointerenter(event: PointerEvent) {
+		isTouch = event.pointerType === 'touch';
+	}
+
 	function handleMouseenter(event: MouseEvent) {
+		if (isTouch) return;
 		if (isFocusDisabled) {
 			isHovered = false;
 			return;
@@ -343,6 +340,7 @@
 			onpointerdown={handlePointerdown}
 			onmousedown={handleMousedown}
 			onmouseup={handleMouseup}
+			onpointerenter={handlePointerenter}
 			onmouseenter={handleMouseenter}
 			onmouseleave={handleMouseleave}
 			onclick={handleClick}

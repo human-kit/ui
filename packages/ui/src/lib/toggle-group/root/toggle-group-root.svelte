@@ -4,6 +4,7 @@
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isShortcut } from '../../internal/shortcut.js';
 	import type {
 		ToggleGroupContext,
 		ToggleGroupOrientation,
@@ -106,7 +107,7 @@
 
 		keydown(event: KeyboardEvent) {
 			(this.props.onkeydown as ((event: KeyboardEvent) => void) | undefined)?.(event);
-			if (event.defaultPrevented) return;
+			if (event.defaultPrevented || isShortcut(event)) return;
 
 			const group = this.group;
 			const toggle = toggleOf(event);
@@ -211,18 +212,20 @@
 		toggleGroup.setLive(true);
 		return () => toggleGroup.setLive(false);
 	});
+	// A normal effect runs after the toggles left and came.
+	$effect(() => toggleGroup.settle());
 
-	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
-	// not reactive — re-checking `value !== undefined` would switch this on the moment our
-	// own write-back defines it, and a `defaultValue`-only group would start following the
-	// echo of its own changes.
-	if (untrack(() => ownProps.value !== undefined)) {
-		// A derived stops a spread that changes and gives the same value.
-		const given = $derived(ownProps.value);
-		$effect(() => {
-			toggleGroup.setSelectedValues(given);
-		});
-	}
+	// A parent that supplies `value` drives the selection, bound or not, also when the value comes
+	// later, for example with the data. When it is `undefined` at the start, a later `undefined` changes
+	// nothing: a component between the two gives it when it forgets what the group wrote.
+	// A derived stops a spread that changes and gives the same value.
+	const given = $derived(ownProps.value);
+	const startsGiven = untrack(() => given !== undefined);
+	$effect(() => {
+		// The copy reads each value: the group also follows an array that changes in place.
+		const next = given && [...given];
+		if (startsGiven || next) toggleGroup.setSelectedValues(next);
+	});
 
 	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, toggleGroup);
 

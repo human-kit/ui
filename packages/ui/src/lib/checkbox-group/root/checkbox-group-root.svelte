@@ -160,23 +160,23 @@
 		checkboxGroup.setLive(true);
 		return () => checkboxGroup.setLive(false);
 	});
+	// A normal effect runs after the checkboxes left and came.
+	$effect(() => checkboxGroup.settle());
 
-	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
-	// not reactive — re-checking `value !== undefined` would switch this on the moment our
-	// own write-back defines it, and a `defaultValue`-only group would start following the
-	// echo of its own changes.
-	if (untrack(() => ownProps.value !== undefined)) {
-		// A derived stops a spread that changes and gives the same value.
-		const given = $derived(ownProps.value);
-		// The group starts with this value already: the first run has nothing to adopt.
-		let adopted = untrack(() => given);
-		$effect(() => {
-			const next = given;
-			if (next === adopted) return;
-			adopted = undefined;
-			checkboxGroup.setSelectedValues(next);
-		});
-	}
+	// A parent that supplies `value` drives the selection, bound or not, also when the value comes
+	// later, for example with the data. When it is `undefined` at the start, a later `undefined` changes
+	// nothing: a component between the two gives it when it forgets what the group wrote.
+	// A derived stops a spread that changes and gives the same value.
+	const given = $derived(ownProps.value);
+	// The group starts with this value already: the first run has nothing to adopt.
+	let adopted: unknown = untrack(() => given) ?? null;
+	const startsGiven = adopted !== null;
+	$effect(() => {
+		// The copy reads each value: the group also follows an array that changes in place.
+		const next = given && [...given];
+		if ((startsGiven || next) && given !== adopted) checkboxGroup.setSelectedValues(next);
+		adopted = null;
+	});
 
 	const part = new GroupPart(ownProps, id, checkboxGroup);
 

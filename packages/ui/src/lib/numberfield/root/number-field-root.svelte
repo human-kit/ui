@@ -383,8 +383,9 @@
 	}
 
 	function syncFocusWithin() {
-		const activeElement = typeof document === 'undefined' ? null : document.activeElement;
-		const within = Boolean(rootRef && activeElement && rootRef.contains(activeElement));
+		// The focus of the document or of the shadow root that the field is in.
+		const activeElement = (rootRef?.getRootNode() as Document | undefined)?.activeElement;
+		const within = Boolean(activeElement && rootRef?.contains(activeElement));
 		setFlag(FOCUS_WITHIN, within);
 		if (!within || activeElement !== inputRef) {
 			setFlag(FOCUS_VISIBLE, false);
@@ -429,13 +430,17 @@
 	function commitInputValue() {
 		if (disabled || field?.disabled || readonly) return;
 
-		const parsed = parseNumberInput(inputValue, resolvedLocale, formatOptions);
-
-		if (parsed.kind === 'empty') {
-			commitParsedValue(null, true);
+		// This text gave its value when the user typed it. It is not read again: the format can show
+		// less than the value has, and a field that only had the focus keeps its value.
+		if (inputState === 'synced' || inputState === 'empty') {
+			if (valueInternal !== null && !allowOutOfRange) {
+				publishValue(clampNumber(valueInternal, min, max), true);
+			}
+			inputValue = formattedValue;
 			return;
 		}
 
+		const parsed = parseNumberInput(inputValue, resolvedLocale, formatOptions);
 		const committableValue =
 			parsed.kind === 'valid' || parsed.kind === 'partial' ? parsed.value : null;
 
@@ -627,7 +632,7 @@
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
 	// svelte-ignore state_referenced_locally
-	const render = browser ? rootClient : name ? rootServer : rootServerWithoutName;
+	const render = browser ? rootClient : (name ?? field?.name) ? rootServer : rootServerWithoutName;
 
 	function serverAttributes() {
 		return {
