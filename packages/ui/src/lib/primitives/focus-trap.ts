@@ -149,6 +149,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	let restoreFocus = resolveRestoreFocus(options);
 	let initialFocus = typeof options === 'boolean' ? undefined : options.initialFocus;
 	let pendingInitialFocusFrame: number | undefined;
+	let isWaiting = false;
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Tab' || event.defaultPrevented) return;
@@ -162,11 +163,14 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 
 		// A layer with no trap above the panel, such as a menu or a non-modal popover, is in a portal.
 		// `Tab` moves in it, and comes back to the panel after its last stop. The layer can have its
-		// own rule for the key, thus the trap waits until the event gets to the window. Each `Tab` runs
-		// the code below only one time.
+		// own rule for the key, thus the trap waits until the event gets to the window. That rule can
+		// move the focus out of the layer, as a menu does. Each `Tab` runs the code below one time.
 		const layer =
 			focused && isTargetInTopLayerAbove(node, focused) && focused.closest(TOP_LAYER_SELECTOR);
-		if (!layer !== (event.currentTarget === document)) return;
+		if (event.currentTarget === document) {
+			isWaiting = !!layer;
+			if (isWaiting) return;
+		} else if (!isWaiting) return;
 
 		// By place: a press can put the focus on an element that `Tab` does not reach, and after the
 		// last stop (or before the first one) the browser leaves the trap.
