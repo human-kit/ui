@@ -62,16 +62,17 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	$effect(() => {
 		const id = itemId;
 		const element = options.getElement();
-		ctx.registerItem(id, {
+		const data = {
 			textValue: options.getTextValue(),
 			element: element ?? undefined,
 			disabled: options.getDisabled(),
 			onSelect: options.getOnAction(),
 			closeOnSelect: options.getCloseOnSelect()
-		});
+		};
+		ctx.registerItem(id, data);
 		ctx.keyboardNav.updateItems();
 		return () => {
-			untrack(() => ctx.unregisterItem(id));
+			untrack(() => ctx.unregisterItem(id, data));
 		};
 	});
 

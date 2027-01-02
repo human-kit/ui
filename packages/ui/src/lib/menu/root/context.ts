@@ -116,7 +116,7 @@ export type MenuContext = {
 	/** Registers (or updates) an item. */
 	registerItem: (id: string | number, data: MenuItemData) => void;
 	/** Unregisters an item. */
-	unregisterItem: (id: string | number) => void;
+	unregisterItem: (id: string | number, data?: MenuItemData) => void;
 	/**
 	 * Whether the given item is currently highlighted (virtually focused).
 	 *

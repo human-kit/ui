@@ -108,16 +108,17 @@
 	// Activating it (Enter/Space via parent nav) opens the submenu instead of closing.
 	$effect(() => {
 		const id = itemId;
-		parentCtx.registerItem(id, {
+		const data = {
 			textValue,
 			element: triggerRef ?? undefined,
 			disabled,
 			closeOnSelect: false,
 			onSelect: () => openSubmenu('first')
-		});
+		};
+		parentCtx.registerItem(id, data);
 		parentCtx.keyboardNav.updateItems();
 		return () => {
-			untrack(() => parentCtx.unregisterItem(id));
+			untrack(() => parentCtx.unregisterItem(id, data));
 		};
 	});
 

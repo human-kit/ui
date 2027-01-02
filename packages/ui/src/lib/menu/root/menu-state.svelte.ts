@@ -259,7 +259,10 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		items.set(id, data);
 	}
 
-	function unregisterItem(id: string | number) {
+	function unregisterItem(id: string | number, data?: MenuItemData) {
+		// A value can move from one item to another one in the same update. The item that has it now
+		// keeps it.
+		if (data && items.get(id) !== data) return;
 		items.delete(id);
 	}
 
