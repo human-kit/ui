@@ -21,7 +21,8 @@
 	const ticks = $derived(horizontal ? ctx.xTicks : ctx.yTicks);
 	// Without a label of its own, the axis shows the label of its channel.
 	const label = $derived(labelProp ?? (horizontal ? ctx.xLabel : ctx.yLabel));
-	const range = $derived(horizontal ? ctx.xScale.range : ctx.yScale.range);
+	const scale = $derived(horizontal ? ctx.xScale : ctx.yScale);
+	const range = $derived(scale.range);
 	const offset = $derived(
 		sign > 0 ? (horizontal ? ctx.height : ctx.width) - ctx.margin[position] : ctx.margin[position]
 	);
@@ -44,7 +45,6 @@
 	});
 	$effect(() => registration.unregister);
 
-	let group: SVGGElement;
 	let ticksGroup: SVGGElement;
 	// The width of each label at the last measure, for a scale that leaves out labels that touch.
 	// Another font, or another size of the text at a breakpoint, changes the width of the first one.
@@ -76,14 +76,15 @@
 		// Another part can change the width or a margin in this pass of effects. The page then still
 		// shows the last range: measure after the next one is there.
 		const c = horizontal ? 'x' : 'y';
+		const group = ticksGroup.parentElement as Element as SVGGElement;
 		if (!group.querySelector(`[${c}1="${range[0]}"][${c}2="${range[1]}"]`)) return void measures++;
-		const band = (horizontal ? ctx.xScale : ctx.yScale).kind === 'band';
+		const band = scale.kind === 'band';
 		// Names that the CSS of the consumer turns can have room that their lengths and boxes do not
 		// show, thus all of them stay.
 		const style = band ? getComputedStyle(ticksGroup.querySelector('text')!) : undefined;
 		const turned = !!style && (style.transform !== 'none' || (style.rotate || 'none') !== 'none');
 		let step = 1;
-		if (horizontal && ctx.xScale.isStale) {
+		if (horizontal && scale.isStale) {
 			// A band scale leaves out the ticks whose labels would touch, thus the grid has the same.
 			if (turned) {
 				// The names turned after the scale left some out.
@@ -92,7 +93,7 @@
 					return void measures++;
 				}
 			} else if (
-				ctx.xScale.isStale(
+				scale.isStale(
 					ticks,
 					widths,
 					// Without a width from before, the result is not a number, and `isStale` finds the missing width.
@@ -153,7 +154,7 @@
 		reach() + (horizontal ? 10 : Math.max(0, ...ticks.map(({ label }) => textWidth(label))));
 	const dy = $derived(position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em');
 	// The label of a date can have a second line. A vertical axis has the two on one line.
-	const dates = $derived((horizontal ? ctx.xScale : ctx.yScale).kind === 'time');
+	const dates = $derived(scale.kind === 'time');
 	const lines = (label: string) =>
 		!dates ? [label] : horizontal ? label.split('\n') : [label.replace('\n', ' ')];
 	const secondLines = $derived(ticks.filter(({ label }) => lines(label)[1]));
@@ -164,9 +165,6 @@
 	place of a label depends on its axis only, thus the direction is fixed.
 -->
 <g
-	{@attach (node: SVGGElement) => {
-		group = node;
-	}}
 	class={className}
 	aria-hidden="true"
 	data-axis={position}
