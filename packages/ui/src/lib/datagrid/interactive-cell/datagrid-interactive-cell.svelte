@@ -11,6 +11,7 @@
 		children,
 		class: className = '',
 		style: styleProp,
+		columnIndex,
 		...restProps
 	}: DataGridInteractiveCellProps = $props();
 
@@ -26,6 +27,7 @@
 	let focusDelegate = $state<(() => HTMLElement | undefined) | undefined>(undefined);
 	row.registerCellToken(key, () => element);
 	const cellIndex = $derived.by(() => {
+		if (columnIndex !== undefined) return columnIndex;
 		void row.cellOrderEpoch;
 		return row.getCellIndex(key);
 	});

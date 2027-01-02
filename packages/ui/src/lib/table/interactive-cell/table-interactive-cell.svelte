@@ -15,7 +15,12 @@
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
-	let { children, class: className = '', ...restProps }: TableInteractiveCellProps = $props();
+	let {
+		children,
+		class: className = '',
+		columnIndex,
+		...restProps
+	}: TableInteractiveCellProps = $props();
 
 	const table = useTableContext();
 	const row = useTableRowContext();
@@ -27,6 +32,7 @@
 	// each such write Svelte goes through all the writes of the mount again.
 	row.registerCellToken(key, () => untrack(() => element));
 	const cellIndex = $derived.by(() => {
+		if (columnIndex !== undefined) return columnIndex;
 		void row.cellOrderEpoch;
 		return row.getCellIndex(key);
 	});
