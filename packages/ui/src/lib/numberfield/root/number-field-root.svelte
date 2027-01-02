@@ -631,7 +631,7 @@
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
 	// svelte-ignore state_referenced_locally
-	const render = browser ? rootClient : name ? rootServer : rootServerWithoutName;
+	const render = browser ? rootClient : (name ?? field?.name) ? rootServer : rootServerWithoutName;
 
 	function serverAttributes() {
 		return {

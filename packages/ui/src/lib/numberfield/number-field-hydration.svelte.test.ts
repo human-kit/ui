@@ -2,6 +2,7 @@ import { flushSync, hydrate, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
+import FieldControlsTest from '../field/root/field-controls-test.svelte';
 import NumberFieldTest from './number-field-test.svelte';
 
 const FIXTURE = 'src/lib/numberfield/number-field-test.svelte';
@@ -50,6 +51,24 @@ describe('NumberField, hydrated', () => {
 		expect(input.value).toBe('5');
 		expect(input.getAttribute('aria-valuenow')).toBe('5');
 		expect(hidden.value).toBe('5');
+	});
+
+	it('submits with the name of the field around it before hydration', async () => {
+		const props = { control: 'NumberField', name: 'amount' } as const;
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(
+			'src/lib/field/root/field-controls-test.svelte',
+			props
+		);
+		document.body.append(target);
+		const page = target;
+		const hidden = page.querySelector<HTMLInputElement>('[data-number-field-hidden-input]');
+		expect(hidden?.name).toBe('amount');
+
+		app = hydrate(FieldControlsTest, { target: page, props });
+		flushSync();
+		expect(page.querySelectorAll('[data-number-field-hidden-input]')).toHaveLength(1);
+		expect(page.querySelector('[data-number-field-hidden-input]')).toBe(hidden);
 	});
 
 	it('has no hidden input without a name, on the server and after hydration', async () => {
