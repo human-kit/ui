@@ -18,6 +18,12 @@ name: Release
 # reviewed pull request and only bypasses for admins, which the workflow token is
 # not. `changeset-release/main` carries no rules, which is why that push works.
 #
+# A release must not make a component worse. While changesets wait, `bench` compares the new
+# build with the last published version, in shards, and `release-branch` puts the result in
+# the release commit (`bench/history/<version>.json`). `publish` refuses a version without
+# that file, or with a regression that `bench/accepted.json` does not cover. Only the input
+# `bench_override_reason` of a manual run publishes against it. See bench/README.md.
+#
 # The jobs are apart so that no job has both the code of the dependencies and a
 # permission that can change something. `prepare` installs and builds with a token
 # that only reads. The jobs that push or publish install nothing: they use the files
@@ -31,6 +37,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bench_override_reason:
+        description: Publish although the benchmark stops the release. The reason stays in the summary.
+        type: string
+        required: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -108,11 +119,110 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The benchmark of the version that waits. Each shard measures its components of the new
+  # build and of the last published version in the same browser, so that the timings compare.
+  bench:
+    name: Bench
+    needs: prepare
+    if: needs.prepare.outputs.versioned == 'true' && github.ref == 'refs/heads/main'
+    # Pinned for the browser, as the tests are.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Build the version that waits
+        run: |
+          git apply "$RUNNER_TEMP/release/version.patch"
+          pnpm run build
+          pnpm --filter @human-kit/ui pack --out "$RUNNER_TEMP/package.tgz"
+
+      - name: Install Playwright Chromium
+        timeout-minutes: 10
+        run: pnpm exec playwright install chromium --with-deps
+
+      # `--no-gate`: the verdict is of all the shards together.
+      - name: Compare with the last published version
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: >-
+          node bench/run.mjs compare --base npm:latest --head "$RUNNER_TEMP/package.tgz"
+          --shard "$SHARD/8" --out "$RUNNER_TEMP/bench/part-$SHARD.json" --no-gate
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-part-${{ matrix.shard }}
+          path: ${{ runner.temp }}/bench
+          if-no-files-found: error
+          retention-days: 7
+
+  # Puts the shards together. It installs nothing.
+  bench-verdict:
+    name: Bench verdict
+    needs: [prepare, bench]
+    # Also after a shard that failed: the run is then incomplete, and cannot be published.
+    if: >-
+      !cancelled() && needs.prepare.outputs.versioned == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bench-part-*
+          path: ${{ runner.temp }}/parts
+
+      - name: Merge the shards
+        run: >-
+          node bench/run.mjs merge --in "$RUNNER_TEMP/parts"
+          --out "$RUNNER_TEMP/verdict/history.json" --summary "$RUNNER_TEMP/verdict/summary.md"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench
+          path: ${{ runner.temp }}/verdict
+          if-no-files-found: error
+          retention-days: 30
+
   release-branch:
     name: Release branch
-    needs: prepare
+    needs: [prepare, bench-verdict]
     # Only `main` has a release branch. A branch with a correction has its version already.
-    if: needs.prepare.outputs.versioned == 'true' && github.ref == 'refs/heads/main'
+    # The branch is pushed also when the benchmark failed: the version then cannot be
+    # published, and its pull request says why.
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      needs.prepare.outputs.versioned == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -124,6 +234,12 @@ jobs:
           name: release
           path: ${{ runner.temp }}/release
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.bench-verdict.result == 'success'
+        with:
+          name: bench
+          path: ${{ runner.temp }}/bench
+
       - name: Push the release branch
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -131,6 +247,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git apply --index "$RUNNER_TEMP/release/version.patch"
+          # The result of the benchmark travels with the version. The version comes from a job
+          # that ran the code of the dependencies, thus it is checked before it is a file name.
+          if [[ -f "$RUNNER_TEMP/bench/history.json" && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            mkdir -p bench/history
+            cp "$RUNNER_TEMP/bench/history.json" "bench/history/$VERSION.json"
+            git add "bench/history/$VERSION.json"
+          fi
           git commit -m "chore: version packages"
           git push --force origin HEAD:changeset-release/main
           {
@@ -139,6 +262,12 @@ jobs:
             echo "[Open the release pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...changeset-release/main?expand=1)"
             echo
             echo "Merging it publishes to npm."
+            echo
+            if [[ -f "$RUNNER_TEMP/bench/summary.md" ]]; then
+              cat "$RUNNER_TEMP/bench/summary.md"
+            else
+              echo "**The benchmark gave no result: this version cannot be published.**"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Only when there was nothing left to version — that is, the release branch has been
@@ -192,6 +321,14 @@ jobs:
         with:
           name: release
           path: ${{ runner.temp }}/release
+
+      # It reads the files of the benchmark and installs nothing. The reason of an override
+      # comes through the environment: it is text of a person, not a part of the script.
+      - name: Check the benchmark
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BENCH_OVERRIDE_REASON: ${{ inputs.bench_override_reason }}
+        run: node bench/check-release.mjs "$VERSION"
 
       - name: Publish
         run: node scripts/publish.mjs "$RUNNER_TEMP/release/package.tgz"

@@ -37,6 +37,9 @@ jobs:
 
       - run: pnpm run lint
 
+      # The statistics, the gate and the history of the benchmark.
+      - run: pnpm run bench:test
+
       # The release runs this script on main, where a failure leaves no release branch.
       - run: node scripts/gen-releases.mjs
 
@@ -573,3 +576,84 @@ jobs:
 
           echo "Changeset found:"
           echo "$CHANGESETS"
+
+  # The weight and the DOM of each component of the pull request, against the last version on
+  # npm. Both are the same on every machine, thus one run decides. Timings are measured at the
+  # release (see release.yml and bench/README.md).
+  bench:
+    name: Bench
+    # The release pull request has its own job below: its benchmark ran already.
+    if: >-
+      github.event_name == 'pull_request' &&
+      (github.head_ref != 'changeset-release/main' ||
+      github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-24.04
+    # A shard takes some 3 minutes. The install of the Playwright libraries can hang.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run build
+
+      - name: Read the Playwright version
+        id: playwright-version
+        run: |
+          echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Install Playwright deps (cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        # apt on a runner can hang, and nothing else stops it.
+        timeout-minutes: 5
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Compare with the last published version
+        env:
+          SHARD: ${{ matrix.shard }}/3
+        run: >-
+          node bench/run.mjs compare --base npm:latest --head packages/ui
+          --metrics weight,dom --shard "$SHARD" --summary "$GITHUB_STEP_SUMMARY"
+
+  # Red while the version of the release pull request has a regression that the owner did not
+  # accept, or no complete benchmark.
+  release-gate:
+    name: Release benchmark
+    if: github.head_ref == 'changeset-release/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Check the benchmark of the version
+        run: node bench/check-release.mjs "$(node -p "require('./packages/ui/package.json').version")"
