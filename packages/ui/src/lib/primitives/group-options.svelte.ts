@@ -85,6 +85,11 @@ export class GroupOptions<V> {
 			if (last.element !== element) {
 				last.element = element;
 				this.#sorted = null;
+				// An option that joins the others is not in the page yet. It can come before the first one.
+				const [first] = this.#options.values();
+				if (first.element?.isConnected && !element?.isConnected) {
+					queueMicrotask(() => this.#change());
+				}
 			}
 			return false;
 		}
