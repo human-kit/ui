@@ -21,6 +21,46 @@ it('keeps a tab stop when a toggle comes before the first one, with no selection
 	expect(focused()).not.toBe('b');
 });
 
+it('follows a value that comes after the mount, and one that changes in place', async () => {
+	let value = $state<(string | number)[] | undefined>();
+	await render(ToggleGroupItemsTest, {
+		props: {
+			items: ['a', 'b', 'c'],
+			selectionMode: 'multiple',
+			defaultValue: ['a'],
+			get value() {
+				return value;
+			},
+			set value(next) {
+				value = next;
+			}
+		}
+	});
+	expect(selected()).toEqual(['a']);
+
+	value = ['b'];
+	await expect.poll(selected).toEqual(['b']);
+	value.push('c');
+	await expect.poll(selected).toEqual(['b', 'c']);
+
+	await userEvent.click(toggle('a'));
+	expect(value).toEqual(['a', 'b', 'c']);
+	value.splice(0, 2);
+	await expect.poll(selected).toEqual(['c']);
+
+	value = [];
+	await expect.poll(selected).toEqual([]);
+});
+
+// The fixture binds the group, and its own parent gives no value: Svelte forgets there what the group
+// wrote when a prop changes.
+it('keeps the selection when the component that binds it gets new props', async () => {
+	const screen = await render(ToggleGroupItemsTest, { items: ['a', 'b'] });
+	await userEvent.click(toggle('b'));
+	await screen.rerender({ items: ['a', 'b', 'c'] });
+	expect(selected()).toEqual(['b']);
+});
+
 describe('a toggle that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value and the keyboard: %s', async (kind) => {
 		const changes: unknown[] = [];
