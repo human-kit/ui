@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
@@ -397,6 +397,36 @@ describe('NumberField', () => {
 
 		inputElement.blur();
 		await expect.poll(() => inputElement.value).toBe('0.5%');
+	});
+
+	it.each<[string, number, Intl.NumberFormatOptions | undefined]>([
+		['has more digits than its text', 1234.56789, undefined],
+		['is big and has a compact text', 1234567, { notation: 'compact' }]
+	])('keeps a value that %s when the focus passes', async (_, value, formatOptions) => {
+		const onChange = vi.fn();
+		const screen = await render(NumberFieldTest, { value, formatOptions, onChange });
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+		const text = input.value;
+
+		await userEvent.click(input);
+		await userEvent.keyboard('{Enter}');
+		await userEvent.tab();
+
+		await expect.element(input).not.toHaveFocus();
+		expect(input.value).toBe(text);
+		expect(getValueOutput()).toBe(String(value));
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('clamps a value of the page to the range when the focus leaves', async () => {
+		const screen = await render(NumberFieldTest, { value: 15, max: 10 });
+		const input = screen.getByRole('spinbutton', { name: 'Amount' }).element() as HTMLInputElement;
+
+		await userEvent.click(input);
+		await userEvent.tab();
+
+		await expect.poll(getValueOutput).toBe('10');
+		expect(input.value).toBe('10');
 	});
 
 	it('normalizes decimal-looking percent input when fraction digits are not allowed', async () => {

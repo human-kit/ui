@@ -429,13 +429,17 @@
 	function commitInputValue() {
 		if (disabled || field?.disabled || readonly) return;
 
-		const parsed = parseNumberInput(inputValue, resolvedLocale, formatOptions);
-
-		if (parsed.kind === 'empty') {
-			commitParsedValue(null, true);
+		// This text gave its value when the user typed it. It is not read again: the format can show
+		// less than the value has, and a field that only had the focus keeps its value.
+		if (inputState === 'synced' || inputState === 'empty') {
+			if (valueInternal !== null && !allowOutOfRange) {
+				publishValue(clampNumber(valueInternal, min, max), true);
+			}
+			inputValue = formattedValue;
 			return;
 		}
 
+		const parsed = parseNumberInput(inputValue, resolvedLocale, formatOptions);
 		const committableValue =
 			parsed.kind === 'valid' || parsed.kind === 'partial' ? parsed.value : null;
 
