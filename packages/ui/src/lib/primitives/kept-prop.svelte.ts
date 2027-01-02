@@ -14,7 +14,7 @@ export type KeptProp<T> = { value: T };
 export type CompareGiven<T> = (first: T) => (next: T) => boolean;
 
 /** Whether the parent binds the prop: it then has each value that the component writes. */
-const isBound = (props: object, key: string) =>
+export const isBound = (props: object, key: string) =>
 	untrack(() => !!Object.getOwnPropertyDescriptor(props, key)?.set);
 
 /**

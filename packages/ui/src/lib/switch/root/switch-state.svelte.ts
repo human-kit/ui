@@ -12,6 +12,7 @@ import {
 	type Attributes,
 	type CheckableProps
 } from '../../primitives/checkable.svelte.js';
+import { isBound } from '../../primitives/kept-prop.svelte.js';
 import type { SwitchContext } from './context.js';
 
 // The props that the root renders or handles itself; the others go to the element as they are
@@ -44,6 +45,9 @@ export class SwitchState extends Checkable implements SwitchContext {
 	readonly #initial: boolean;
 	// The checked state that the switch holds itself, for when no prop carries it.
 	#held = $state(false);
+	// A parent without a binding gave `checked` a value: from then, `undefined` is the off state. With a
+	// binding, `undefined` can be a component between the two that forgot what the switch wrote.
+	#isGiven = false;
 
 	constructor(props: SwitchProps, generatedId: string) {
 		super(props, generatedId, ROOT_PROPS);
@@ -62,11 +66,13 @@ export class SwitchState extends Checkable implements SwitchContext {
 		const props = this.props;
 		// Read in each case: the first press writes it while `checked` still has the value.
 		const held = this.#held;
+		const given = props.checked;
+		this.#isGiven ||= given !== undefined && !isBound(props, 'checked');
 		const checked = props.controlledChecked
-			? props.checked
+			? given
 			: this.holds('checked')
 				? held
-				: (props.checked ?? held);
+				: (given ?? (!this.#isGiven && held));
 		return (
 			(checked ? CHECKED : 0) |
 			(props.disabled ? DISABLED : 0) |
