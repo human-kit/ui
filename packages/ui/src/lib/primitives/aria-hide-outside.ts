@@ -240,11 +240,16 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 				// Covered by an ancestor this call already hid.
 				if (hasHiddenAncestor(node)) continue;
 				const parent = node.parentElement;
-				if (parent) {
+				if (
+					parent &&
 					// Added inside a target: it's part of the modal itself.
-					if (targets.some((target) => target === parent || target.contains(parent))) continue;
-					// Added inside an exempt surface (a top layer or live region we left alone).
-					if (parent.closest(EXEMPT_SELECTOR) !== null) continue;
+					(targets.some((target) => target === parent || target.contains(parent)) ||
+						// Added inside an exempt surface (a top layer or live region we left alone).
+						parent.closest(EXEMPT_SELECTOR) !== null)
+				) {
+					// The app can move an element of the page there, which this call hid.
+					if (affectedElements.delete(node)) restoreElement(node);
+					continue;
 				}
 				processAddedElement(node);
 			}

@@ -285,6 +285,27 @@ describe('hideOutside', () => {
 			});
 		});
 
+		it('gives back an element that the app moves into the target', async () => {
+			const target = document.createElement('div');
+			const moved = document.createElement('div');
+			moved.setAttribute('aria-hidden', 'false');
+			moved.innerHTML = '<button>In the page</button>';
+			document.body.append(target, moved);
+			const { restore } = hideOutside([target]);
+			const button = moved.querySelector('button')!;
+			button.focus();
+			expect(document.activeElement).not.toBe(button);
+
+			target.append(moved);
+			await expect.poll(() => moved.hasAttribute('inert')).toBe(false);
+			expect(moved.getAttribute('aria-hidden')).toBe('false');
+			button.focus();
+			expect(document.activeElement).toBe(button);
+
+			restore();
+			expect(moved.getAttribute('aria-hidden')).toBe('false');
+		});
+
 		it('stops observing after restore', async () => {
 			const target = document.createElement('div');
 			document.body.appendChild(target);
