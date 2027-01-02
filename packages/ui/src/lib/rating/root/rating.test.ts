@@ -766,6 +766,31 @@ describe('Rating', () => {
 		expect(boundValue()).toBe(1);
 	});
 
+	it('takes the click of a screen reader or of a voice command, which comes with no press', async () => {
+		const onChange = vi.fn();
+		const onChangeEnd = vi.fn();
+		const screen = await render(RatingTest, { onChange, onChangeEnd });
+		const third = screen.getByRole('radio', { name: '3 of 5' });
+
+		(third.element() as HTMLElement).click();
+		await expect.element(third).toHaveAttribute('aria-checked', 'true');
+		expect(boundValue()).toBe(3);
+		expect(onChangeEnd).toHaveBeenCalledOnce();
+
+		// The click of a mouse comes after its press, which did the work.
+		await userEvent.click(third);
+		expect(boundValue()).toBe(0);
+		expect(onChange).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([{ readonly: true }, { disabled: true }])('refuses that click when %o', async (state) => {
+		await render(RatingTest, { defaultValue: 1, ...state });
+
+		item(2).click();
+		await tick();
+		expect(boundValue()).toBe(1);
+	});
+
 	it('is a slider at a precision below 1, with one tab stop and the text of the value', async () => {
 		const screen = await render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
 

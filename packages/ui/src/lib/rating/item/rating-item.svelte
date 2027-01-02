@@ -236,11 +236,14 @@
 				// only when the focus sits on an item that is not the value: an empty rating.
 				event.preventDefault();
 				event.stopPropagation();
-				if (ctx.setValue(part.value, { reason: 'keyboard', event })) {
-					ctx.commitValue({ reason: 'keyboard', event });
-				}
+				select(part, event);
 				return;
 			}
+			case 'click':
+				// A screen reader or a voice command sends a `click` with no press before it. The press
+				// did the work of each other `click`.
+				if (!event.defaultPrevented && (event as MouseEvent).detail === 0) select(part, event);
+				return;
 			case 'focusin':
 				if (event.target !== node) return;
 				trackInteractionModality(event, node);
@@ -259,6 +262,12 @@
 				part.stopFocusVisible = null;
 				ctx.setItemFocus(part.index, false);
 				return;
+		}
+	}
+
+	function select({ ctx, value }: ItemPart, event: Event) {
+		if (ctx.setValue(value, { reason: 'keyboard', event })) {
+			ctx.commitValue({ reason: 'keyboard', event });
 		}
 	}
 
@@ -333,6 +342,7 @@ decides. In a slider the context gives no tabindex at all. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<span
 		data-rating-item="true"
+		onclick={handleItemEvent}
 		onpointerdown={handleItemEvent}
 		onpointermove={handleItemEvent}
 		onkeydown={handleItemEvent}
