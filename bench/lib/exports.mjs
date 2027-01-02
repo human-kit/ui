@@ -4,13 +4,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { ROOT } from './paths.mjs';
 
 // The parser that the build uses.
 const require = createRequire(join(ROOT, 'package.json'));
-const { parseAst } = await import(
-	new URL(`file:///${createRequire(require.resolve('vite')).resolve('rollup/parseAst')}`)
-);
+const parser = createRequire(require.resolve('vite')).resolve('rollup/parseAst');
+const { parseAst } = await import(pathToFileURL(parser).href);
 
 const nameOf = (node) => node.name ?? node.value;
 
