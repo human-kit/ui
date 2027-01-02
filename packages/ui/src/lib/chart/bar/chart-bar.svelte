@@ -63,7 +63,7 @@
 	});
 
 	// The domains must include the ends of a stack, and the data of a mark with its own data.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent() {

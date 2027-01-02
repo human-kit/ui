@@ -1,10 +1,9 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { read, type Channel } from '../internal/channel.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo } from '../internal/rect.js';
-	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
+	import { groupRows, ownExtent, withMissing } from '../internal/series.js';
 	import { swarm } from '../internal/swarm.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import {
@@ -98,15 +97,10 @@
 
 	const shapeOf = (si: number) => (symbol === 'auto' ? SYMBOLS[si % SYMBOLS.length] : symbol);
 
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own
-			? () => ({
-					x: inDataOrder(rows).map((p) => p.x),
-					y: inDataOrder(rows).map((p) => p.y)
-				})
-			: undefined,
+		extent: () => ownExtent(own, rows),
 		anchor: (si, i) => spots[si][i],
 		horizontal: () => horizontal,
 		list: true,

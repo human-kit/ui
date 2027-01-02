@@ -1,11 +1,10 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { shareFormat } from '../internal/number.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { point } from '../internal/point.svelte';
 	import { rectPath } from '../internal/rect.js';
-	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
+	import { groupRows, hasSize, onlyDrawn, ownExtent, withMissing } from '../internal/series.js';
 	import { cellCounts } from '../internal/waffle.js';
 	import {
 		getChartPoints,
@@ -88,10 +87,10 @@
 		grid.y + Math.floor(cell / across) * grid.size + (grid.size - grid.side) / 2
 	];
 
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own ? () => ({ x: points.map((p) => p.x), y: points.map((p) => p.y) }) : undefined,
+		extent: () => ownExtent(own, groups),
 		anchor(_, i) {
 			const [px, py] = place(starts[i] + Math.floor(Math.max(counts[i] - 1, 0) / 2));
 			return [px + grid.side / 2, py + grid.side / 2];

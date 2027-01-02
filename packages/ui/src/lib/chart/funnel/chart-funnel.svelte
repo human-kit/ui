@@ -1,12 +1,11 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { shareFormat } from '../internal/number.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance } from '../internal/rect.js';
-	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
+	import { groupRows, hasSize, onlyDrawn, ownExtent, withMissing } from '../internal/series.js';
 	import {
 		getChartPoints,
 		useChartContext,
@@ -67,10 +66,10 @@
 	const top = (i: number) => m.top + step * i + (step - height) / 2;
 
 	// A mark with data or channels of its own adds its values to the domains.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own ? () => ({ x: points.map((p) => p.x), y: points.map((p) => p.y) }) : undefined,
+		extent: () => ownExtent(own, groups),
 		anchor: (_, i) => [middle, top(i) + height / 2],
 		// All of the row of a stage is under the pointer: the last stages can be narrow.
 		distance: (_, i, px, py) =>

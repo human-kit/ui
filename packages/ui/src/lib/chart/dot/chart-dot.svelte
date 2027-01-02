@@ -1,10 +1,9 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
 	import { layout, round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
-	import { groupRows, inDataOrder } from '../internal/series.js';
+	import { groupRows, ownExtent } from '../internal/series.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartDotProps } from '../types.js';
@@ -72,15 +71,10 @@
 	const shapeOf = (si: number) => (symbol === 'auto' ? SYMBOLS[si % SYMBOLS.length] : symbol);
 
 	// A mark with data or channels of its own adds its values to the domains.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own
-			? () => {
-					const all = inDataOrder(rows);
-					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
-				}
-			: undefined,
+		extent: () => ownExtent(own, rows),
 		anchor: (si, i, { x, y } = layouts[si]) => [x[i], y[i]],
 		list: true,
 		horizontal: () => horizontal,

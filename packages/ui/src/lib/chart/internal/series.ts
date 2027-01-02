@@ -1,4 +1,5 @@
 import type {
+	ChartExtent,
 	ChartMissing,
 	ChartPoint,
 	ChartSeries,
@@ -143,6 +144,12 @@ export function inPlace<I>(items: readonly I[], place: (item: I) => number): I[]
  */
 export const inDataOrder = <P extends { index: number }>(groups: { points: P[] }[]) =>
 	groups.flatMap((s) => s.points).sort((a, b) => a.index - b.index);
+
+/** The values that a mark adds to the domains when its rows or its channels are its `own`. */
+export function ownExtent(own: boolean, groups: { points: ChartPoint[] }[]): ChartExtent {
+	const all = own ? inDataOrder(groups) : [];
+	return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
+}
 
 /** A key of a value for a stack: the same category, date or number gives the same key. */
 export function stackKey(value: ChartValue): string | number {

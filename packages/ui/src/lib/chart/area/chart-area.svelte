@@ -1,5 +1,4 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
@@ -64,7 +63,7 @@
 	// The radius of the point that has the focus.
 	const focusR = $derived(Math.max(r, focusRadius));
 
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent: () => ({

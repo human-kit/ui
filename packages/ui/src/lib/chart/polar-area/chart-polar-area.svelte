@@ -1,5 +1,4 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
@@ -114,7 +113,7 @@
 		)
 	);
 
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		// The tops of the stacks can be above each value of the data.
