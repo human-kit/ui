@@ -26,6 +26,7 @@ export class GroupOptions<V> {
 	// make that effect depend on the options.
 	#changes = 0;
 	#sorted: GroupOption<V>[] | null = null;
+	readonly #replaced = new Set<unknown>();
 
 	/** @param error The message for two options with one value. */
 	constructor(error: string) {
@@ -76,12 +77,21 @@ export class GroupOptions<V> {
 		return values.at((index + step) % values.length)!;
 	}
 
-	/** Adds an option, or follows a change of it. It gives `false` when only the element is new. */
+	/**
+	 * Adds an option, or follows a change of it. It gives `false` when only the element is new.
+	 *
+	 * The option of a new branch comes before the old one goes, and in a list with no keys the values
+	 * move from one option to the next: the new option takes the value. Only an option that comes back
+	 * for its value in the same update is a duplicate.
+	 */
 	register(option: GroupOption<V>): boolean {
 		const { value, element, owner } = option;
 		const last = this.#options.get(value);
-		if (last && last.owner !== owner) throw new Error(this.#error);
-		if (last && last.isDisabled === option.isDisabled && last.form === option.form) {
+		if (last && last.owner !== owner) {
+			if (!last.element?.isConnected || this.#replaced.has(owner)) throw new Error(this.#error);
+			this.#replaced.add(last.owner);
+			queueMicrotask(() => this.#replaced.clear());
+		} else if (last && last.isDisabled === option.isDisabled && last.form === option.form) {
 			if (last.element !== element) {
 				last.element = element;
 				this.#sorted = null;
@@ -98,8 +108,10 @@ export class GroupOptions<V> {
 		return true;
 	}
 
-	/** Removes an option. */
-	unregister(value: V): boolean {
+	/** Removes an option, unless another one has its value now. */
+	unregister(value: V, owner?: unknown): boolean {
+		this.#replaced.delete(owner);
+		if (owner && this.#options.get(value)?.owner !== owner) return false;
 		if (!this.#options.delete(value)) return false;
 		this.#change();
 		return true;

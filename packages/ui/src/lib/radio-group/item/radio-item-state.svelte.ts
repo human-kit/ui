@@ -198,7 +198,7 @@ export class RadioItemState implements RadioGroupItemContext, ContentHost, RestO
 
 	/** Leaves the group, as the radio goes away. */
 	unregister() {
-		this.group.unregisterRadio(this.#registered);
+		this.group.unregisterRadio(this.#registered, this.#owner);
 	}
 
 	#rootAttributes(view: number): Attributes {
@@ -239,9 +239,12 @@ export class RadioItemState implements RadioGroupItemContext, ContentHost, RestO
 		const isDisabled = Boolean(props.disabled);
 		const group = this.group;
 		untrack(() => {
-			if (this.#registered !== value) group.unregisterRadio(this.#registered);
+			const isMoved = this.#registered !== value;
+			if (isMoved) group.unregisterRadio(this.#registered, this.#owner);
 			this.#registered = value;
 			group.registerRadio(value, { isDisabled, element, owner: this.#owner });
+			// The focus stays on the element, which has another value now.
+			if (isMoved && element.matches(':focus')) group.setFocusedValue(value);
 		});
 		const view = this.view;
 		applyAttributes(element, this.#applied, this.#rootAttributes(view));

@@ -40,7 +40,7 @@ export type RadioGroupContext = {
 		value: RadioGroupValue,
 		options: { isDisabled?: boolean; element?: HTMLElement | null; owner?: symbol }
 	) => void;
-	unregisterRadio: (value: RadioGroupValue) => void;
+	unregisterRadio: (value: RadioGroupValue, owner?: symbol) => void;
 	setName: (name: string | undefined) => void;
 	setForm: (form: string | undefined) => void;
 	setDisabled: (disabled: boolean) => void;
@@ -152,8 +152,8 @@ export function createRadioGroupContext(
 		}
 	}
 
-	function unregisterRadio(value: RadioGroupValue) {
-		if (!radios.unregister(value)) return;
+	function unregisterRadio(value: RadioGroupValue, owner?: symbol) {
+		if (!radios.unregister(value, owner)) return;
 
 		if (focusedValue === value) {
 			focusedValue = null;
