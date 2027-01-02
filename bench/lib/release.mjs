@@ -3,6 +3,30 @@
 import { assess } from '../core/index.mjs';
 
 /**
+ * The verdict of what a history file holds: `cells` are only the values that changed, and a
+ * budget applies to every value of `components`.
+ */
+export function judgeStored({ components, cells, metrics, budgets, accepted, version }) {
+	const verdict = assess({
+		cells: cells.filter((cell) => cell.status !== 'over-budget'),
+		metrics,
+		accepted,
+		version
+	});
+	const measured = Object.entries(components).flatMap(([component, entry]) =>
+		metrics
+			.filter((metric) => metric.budget)
+			.flatMap((metric) => {
+				const head = entry.values?.[metric.id];
+				return head == null ? [] : [{ component, metric: metric.id, head, status: 'info' }];
+			})
+	);
+	verdict.failures.push(...assess({ cells: measured, metrics, budgets, version }).failures);
+	if (verdict.failures.length) verdict.status = 'fail';
+	return verdict;
+}
+
+/**
  * Returns `{ ok, reasons, verdict }`. `history` is the file of the version, or null.
  * The verdict is judged again against the current budgets and accepted regressions.
  */
@@ -25,24 +49,15 @@ export function releaseCheck({ history, version, sourceTree, metrics, budgets, a
 		reasons.push('the source of the package changed after the benchmark ran');
 	}
 
-	// Budgets apply to every stored value, not only to the values that changed.
-	const budgeted = metrics.filter((metric) => metric.budget);
-	const measured = Object.entries(history.components).flatMap(([component, entry]) =>
-		budgeted.flatMap((metric) => {
-			const head = entry.values?.[metric.id];
-			return head == null ? [] : [{ component, metric: metric.id, head, status: 'info' }];
-		})
-	);
-	const verdict = assess({
-		cells: stored.cells.filter((cell) => cell.status !== 'over-budget'),
+	const verdict = judgeStored({
+		components: history.components,
+		cells: stored.cells,
 		metrics,
+		budgets,
 		accepted,
 		version
 	});
-	const over = assess({ cells: measured, metrics, budgets, version }).failures;
-	verdict.failures.push(...over);
 	if (verdict.failures.length) {
-		verdict.status = 'fail';
 		reasons.push(`${verdict.failures.length} regression(s) that are not accepted`);
 	}
 	return {

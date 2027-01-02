@@ -38,6 +38,7 @@ import {
 	toolchain
 } from './lib/meta.mjs';
 import { HISTORY, PACKAGE_DIR, ROOT } from './lib/paths.mjs';
+import { judgeStored } from './lib/release.mjs';
 import { defaultJobs } from './lib/pool.mjs';
 import { published, resolveSubject } from './lib/subject.mjs';
 
@@ -204,7 +205,13 @@ function merge() {
 		allNames.every((name) => name in components) &&
 		parts.every((part) => GROUPS.every((group) => part.groups.includes(group)));
 
-	const verdict = assess({ cells, metrics, ...limits(), version: first.version });
+	const verdict = judgeStored({
+		components,
+		cells,
+		metrics,
+		...limits(),
+		version: first.version
+	});
 	const history = {
 		...emptyHistory(first.version),
 		date: new Date().toISOString(),
