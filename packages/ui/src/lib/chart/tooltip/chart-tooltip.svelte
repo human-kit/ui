@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { drawingOf } from '../internal/drawing.js';
 	import { onResize } from '../internal/resize.js';
 	import {
 		useChartContext,
@@ -194,15 +195,16 @@
 		const on = <E extends Event>(type: string, handler: (event: E) => void) =>
 			plot.addEventListener(type, handler as (event: Event) => void, controller);
 		const onPointer = (event: PointerEvent) => {
-			const { left, top } = plot.getBoundingClientRect();
+			const [left, top, size] = drawingOf(plot, ctx.width, ctx.height);
+			const x = (event.clientX - left) / size;
 			const next = row
-				? nearestInRow(event.clientX - left, event.clientY - top)
+				? nearestInRow(x, (event.clientY - top) / size)
 				: ctx.nearest(event.clientX, event.clientY);
 			if (closedAt !== null && contentOf(next) === closedAt) return;
 			closedAt = null;
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
-			pointerX = event.clientX - left;
+			pointerX = x;
 			finger = event.pointerType === 'touch' ? event : null;
 		};
 		on('pointermove', onPointer);
@@ -320,8 +322,14 @@
 				if (getComputedStyle(box).overflow !== 'visible') clips.push(box);
 			}
 		}
-		// Each box is four distances from the point: to its top, bottom, right and left.
-		const origin = plot.getBoundingClientRect();
+		const [plotLeft, plotTop, size] = drawingOf(plot, ctx.width, ctx.height);
+		/** How many pixels of the screen a pixel in a box has: CSS can scale the page. */
+		const zoomOf = (box: Element) => {
+			const [shown, own] = [box.getBoundingClientRect().width, (box as HTMLElement).offsetWidth];
+			// `offsetWidth` is a whole number: less than a pixel is its rounding.
+			return Math.abs(shown - own) < 1 ? 1 : shown / own || 1;
+		};
+		const zoom = zoomOf(figure);
 		// The box of a row is at one height: at the top of the plot, beside the rule. The one of
 		// horizontal bars is below the bars, at the end of the plot.
 		const middle = scale(keyOf(tip.point));
@@ -330,18 +338,17 @@
 			: flat
 				? [Math.max(...ctx.xScale.range), middle]
 				: [follow && hoveredId ? tip.x : middle, Math.min(...ctx.yScale.range)];
-		const [x, y] = [origin.left + px, origin.top + py];
-		const from = (left: number, top: number, right: number, bottom: number) => [
-			y - top,
-			bottom - y,
-			right - x,
-			x - left
-		];
-		const inside = (box: Element, left = 0, top = 0) =>
-			from(left, top, left + box.clientWidth, top + box.clientHeight);
+		const [x, y] = [plotLeft + px * size, plotTop + py * size];
+		// Each box is four distances from the point, in pixels of the figure: to its top, bottom, right
+		// and left.
+		const from = (left: number, top: number, right: number, bottom: number) =>
+			[y - top, bottom - y, right - x, x - left].map((distance) => distance / zoom);
+		const inside = (box: Element, left = 0, top = 0, k = 1) =>
+			from(left, top, left + box.clientWidth * k, top + box.clientHeight * k);
 		const within = (box: Element) => {
 			const { left, top } = box.getBoundingClientRect();
-			return inside(box, left + box.clientLeft, top + box.clientTop);
+			const k = zoomOf(box);
+			return inside(box, left + box.clientLeft * k, top + box.clientTop * k, k);
 		};
 
 		// The space to keep free: the sides and the bottom of the shape of the point, and what the
@@ -351,9 +358,9 @@
 		// corner of the plot as their place: the anchor is their place.
 		const own = plot.getElementById(id!)?.getBoundingClientRect();
 		const shape = own && own.width + own.height ? own : new DOMRect(x, y);
-		const down = shape.bottom - y < 2;
+		const down = (shape.bottom - y) / zoom < 2;
 		// A row keeps the band of its category free.
-		const band = [scale.bandwidth / 2, 0];
+		const band = [((scale.bandwidth / 2) * size) / zoom, 0];
 		const mark = row
 			? [0, 0, 1, 1].map((i) => band[flat ? i : 1 - i])
 			: from(shape.left, tip.horizontal || down ? shape.top : y, shape.right, shape.bottom);

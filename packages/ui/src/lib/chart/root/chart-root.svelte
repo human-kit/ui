@@ -5,6 +5,7 @@
 	import { hasModifier, move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
+	import { drawingOf } from '../internal/drawing.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { onResize } from '../internal/resize.js';
 	import { isValue } from '../internal/series.js';
@@ -607,8 +608,8 @@
 	 */
 	function nearest(clientX: number, clientY: number): string | null {
 		if (!plotElement) return null;
-		const box = plotElement.getBoundingClientRect();
-		const [px, py] = [clientX - box.left, clientY - box.top];
+		const [left, top, size] = drawingOf(plotElement, width, height);
+		const [px, py] = [(clientX - left) / size, (clientY - top) / size];
 		let best: string | null = null;
 		let distance = 40 * 40;
 		// By index: to take an array apart runs an iterator, and this is for each point at each move.
