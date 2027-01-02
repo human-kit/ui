@@ -1903,15 +1903,15 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		notifyWidth();
 	}
 
-	function measureIntrinsicElementWidth(cell: HTMLElement) {
-		const target = cell;
-		const clone = target.cloneNode(true) as HTMLElement;
+	/** A copy of a cell that takes the width of its content, for a place out of the table. */
+	function cloneForMeasure(cell: HTMLElement) {
+		const clone = cell.cloneNode(true) as HTMLElement;
 		for (const separator of clone.querySelectorAll('[role="separator"]')) {
 			separator.remove();
 		}
 
 		// Copy the cell's computed font so the clone inherits correct text metrics
-		// (the clone is appended to document.body which may have different font styles)
+		// (the clone goes at the end of the page, which may have different font styles)
 		const cellFont = getComputedStyle(cell);
 		clone.style.font = cellFont.font;
 		clone.style.letterSpacing = cellFont.letterSpacing;
@@ -1927,11 +1927,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		clone.style.minWidth = '0';
 		clone.style.overflow = 'visible';
 		clone.style.whiteSpace = 'nowrap';
-		document.body.appendChild(clone);
-
-		const width = Math.ceil(clone.getBoundingClientRect().width);
-		clone.remove();
-		return width;
+		return clone;
 	}
 
 	function measureColumnContentWidth(columnId: string) {
@@ -1941,32 +1937,39 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		const columnIndex = getColumnIndexByToken(registration.token);
 		if (columnIndex < 0) return undefined;
 
-		const measuredWidths: number[] = [];
+		const elements: HTMLElement[] = [];
 		for (const cell of cells.values()) {
-			const matchesHeader =
-				cell.section === 'header' && cell.columnToken === registration.token && cell.element;
-			const matchesBody =
-				cell.section === 'body' && cell.columnIndex === columnIndex && cell.element;
-			if (!matchesHeader && !matchesBody) continue;
-
-			const element = cell.element;
-			if (!element) continue;
-
-			const computedStyle = getComputedStyle(element);
-			const paddingX =
-				parseFloat(computedStyle.paddingLeft || '0') +
-				parseFloat(computedStyle.paddingRight || '0');
-			const borderX =
-				parseFloat(computedStyle.borderLeftWidth || '0') +
-				parseFloat(computedStyle.borderRightWidth || '0');
-			const contentWidth = measureIntrinsicElementWidth(element);
-
-			if (contentWidth <= 0) continue;
-			measuredWidths.push(Math.ceil(contentWidth + paddingX + borderX));
+			const isInColumn =
+				cell.section === 'header'
+					? cell.columnToken === registration.token
+					: cell.columnIndex === columnIndex;
+			if (isInColumn && cell.element) elements.push(cell.element);
 		}
+		if (elements.length === 0) return undefined;
 
-		if (measuredWidths.length === 0) return undefined;
-		return clampColumnWidth(columnId, Math.max(...measuredWidths));
+		const edges = elements.map((element) => {
+			const style = getComputedStyle(element);
+			return [
+				style.paddingLeft,
+				style.paddingRight,
+				style.borderLeftWidth,
+				style.borderRightWidth
+			].reduce((total, edge) => total + parseFloat(edge || '0'), 0);
+		});
+		// All the copies go in the page before the first read. With a read after each of them, the
+		// browser laid out the page once for each row.
+		const clones = elements.map(cloneForMeasure);
+		const root = elements[0].getRootNode();
+		const host = root instanceof ShadowRoot ? root : elements[0].ownerDocument.body;
+		host.append(...clones);
+		const widths = clones.map((clone) => Math.ceil(clone.getBoundingClientRect().width));
+		for (const clone of clones) clone.remove();
+
+		const widest = widths.reduce(
+			(max, width, index) => (width > 0 ? Math.max(max, Math.ceil(width + edges[index])) : max),
+			0
+		);
+		return widest > 0 ? clampColumnWidth(columnId, widest) : undefined;
 	}
 
 	function startColumnResize(columnId: string) {
