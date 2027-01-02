@@ -396,6 +396,25 @@ describe('Mention.Root', () => {
 			expect(hidden.value).toBe('@[Ana Gómez](user:1)');
 			expect(field().getAttribute('name')).toBeNull();
 		});
+
+		it.each(['input', 'textarea'] as const)(
+			'sends the value of the %s in its form, and none when it is disabled',
+			async (type) => {
+				const form = document.createElement('form');
+				form.id = 'mention-form';
+				document.body.append(form);
+				const sent = () => [...new FormData(form)];
+				const props = { field: type, name: 'message', defaultValue: '@[Ana Gómez](user:1)' };
+				const { rerender } = await render(MentionTest, {
+					...props,
+					fieldProps: { form: 'mention-form' }
+				});
+				expect(sent()).toEqual([['message', '@[Ana Gómez](user:1)']]);
+				await rerender({ fieldProps: { form: 'mention-form', disabled: true } });
+				expect(sent()).toEqual([]);
+				form.remove();
+			}
+		);
 	});
 
 	describe('Atomic delete', () => {
