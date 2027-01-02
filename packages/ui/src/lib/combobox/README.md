@@ -12,6 +12,7 @@
 - Prefer `ComboBox.Trigger` in new code. `ComboBox.Button` remains available as a compatibility alias.
 - Use `ComboBox.Clear` when you want a control that removes the input text and the selected value together.
 - Let the component filter the items. Do not filter them with `inputValue`: after a selection, that text is the name of the selected item. For a search on a server, set `filter={null}` and use `onInputChange`.
+- Give `items` to `ComboBox.Root` when the field starts with a value. The options are not in the DOM while the list is closed. Thus the input and the tags read the name from `items`.
 - With `filter={null}`, set `pending` in `onInputChange`, before a pause of your own. While it is `true`, the rows of an older text are not active: `Enter` and the arrow keys do not use them. A click still selects a row. If a request fails, remove the old rows.
 - Only `pending` set to `false` ends the wait. A row that was there at the change of the text stays inactive until then. An item with `onAction`, such as "Create …", is never old, also when it is a result. The keys use it. But `autoHighlight` does not highlight it while you wait. If there were rows at the change, `autoHighlight` highlights no row until the wait ends.
 - While `pending` stays `true`, the component cannot know that rows are for an older text. Drop the answer of an old request.

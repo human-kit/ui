@@ -17,7 +17,7 @@
 		/**
 		 * The accessible name of the button. The default is `Remove <tag label>`. Replace it to
 		 * translate the verb, or to name the tag with a different text. The default label is the raw
-		 * value when your code sets the selection and the option never goes into the DOM.
+		 * value when `items` of the root does not have it and its option was never in the DOM.
 		 */
 		'aria-label'?: string;
 	} & Omit<HTMLButtonAttributes, 'class' | 'children' | 'type' | 'onclick' | 'aria-label'>;

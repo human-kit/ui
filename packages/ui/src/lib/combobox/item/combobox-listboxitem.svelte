@@ -102,10 +102,10 @@
 		untrack(() => {
 			// Visible-item tracking includes disabled items so Status/Empty match
 			// what is actually rendered on screen.
-			if (visible && !isVisibleRegistered) {
-				ctx.registerVisibleItem(itemId);
+			if (visible) {
+				ctx.registerVisibleItem(itemId, label);
 				isVisibleRegistered = true;
-			} else if (!visible && isVisibleRegistered) {
+			} else if (isVisibleRegistered) {
 				ctx.unregisterVisibleItem(itemId);
 				isVisibleRegistered = false;
 			}

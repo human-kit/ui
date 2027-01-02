@@ -104,6 +104,12 @@ If a request fails, remove the old rows. When `pending` is `false`, the rows on 
 </ComboBox.Root>
 ```
 
+## A value at the start
+
+The options are not in the DOM while the list is closed. Give the array of the items to `items` on `ComboBox.Root`, thus the component has the name of a value that is selected at the start. The input shows that name, or each tag shows it, on the server too. Without `items`, the input stays empty and a tag shows the id, until the list opens one time.
+
+Each item needs an id in `id` or `value`, and a name in `textValue`, `name` or `label`.
+
 ## Tags for more than one selection
 
 Set `selectionMode="multiple"`, and show the selected values with `ComboBox.Tags`, `ComboBox.Tag`, and `ComboBox.TagRemove`. The popover stays open after each selection. If the input is empty, the `Backspace` key removes the last tag.

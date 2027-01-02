@@ -95,7 +95,7 @@ Give a form component a `name`, and the root makes a hidden native control that 
 
 ## Things that go wrong
 
-- The Select options are not in the DOM while the popover is closed. Give the same array to `items` on `Select.Root`, or the trigger shows the key of the value and not its text.
+- The Select options are not in the DOM while the popover is closed. Give the same array to `items` on `Select.Root`, or the trigger shows the key of the value and not its text. `ComboBox.Root` needs `items` too when it starts with a value: without it, the input is empty, and a tag shows the id.
 - `ComboBox` and `Autocomplete` filter their items. Give them all of the items. Do not filter the array with `inputValue`. After a selection, that text is the name of the selected item, thus the list shows only that item. Filter it yourself only for remote data, with `filter={null}` and `onInputChange`.
 - Give a `Menu.Item` an `onAction` function. It runs for a click, for the `Enter` key and for the `Space` key.
 - The date components use `YYYY-MM-DD` strings (the `CalendarDateValue` type), not `Date` objects.
