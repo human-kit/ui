@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import TimePickerTest from '../root/time-picker-test.svelte';
 import TimePickerEmptyTest from '../root/time-picker-empty-test.svelte';
 import TimePicker12hTest from '../root/time-picker-12h-test.svelte';
@@ -207,10 +207,17 @@ describe('TimePicker.Segment', () => {
 	])('takes the letters of the day period in %s: %s and %s', async (locale, am, pm) => {
 		await render(TimePickerLocaleTest, { locale });
 		const value = () => getLatestTestIdText('time-picker-value');
-		getSegment('dayPeriod').element().focus();
-		await userEvent.keyboard(am);
+		const segment = getSegment('dayPeriod').element();
+		segment.focus();
+		const press = async (key: string) => {
+			if (server.browser !== 'firefox') return userEvent.keyboard(key);
+			// For a letter that is not on a US keyboard, the driver of Firefox commits a composition. A
+			// keyboard that has the letter sends it as the `key`.
+			segment.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+		};
+		await press(am);
 		await expect.poll(value).toBe('02:30');
-		await userEvent.keyboard(pm);
+		await press(pm);
 		await expect.poll(value).toBe('14:30');
 	});
 
