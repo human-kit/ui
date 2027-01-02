@@ -116,4 +116,41 @@ describe('Chart.Bar labels', () => {
 		const bar = bars()[2].getBBox();
 		expect(Number(down.getAttribute('y'))).toBeCloseTo(bar.y + bar.height + 4, 1);
 	});
+
+	it('has no labels in a stacked layout, and draws the bars', async () => {
+		const { rerender } = await render(LabelsTest, { labels: true, layout: 'stacked' });
+		await settle();
+		expect(labels()).toHaveLength(0);
+		expect(bars()).toHaveLength(6);
+
+		await rerender({ layout: 'grouped' });
+		await settle();
+		expect(labels()).toHaveLength(6);
+		await rerender({ layout: 'stacked' });
+		await settle();
+		expect(labels()).toHaveLength(0);
+		expect(bars()).toHaveLength(6);
+	});
+
+	it.each([true, false])('makes room for labels that come later: vertical %s', async (vertical) => {
+		const text = () => 'USD 1,000';
+		/** The place of the plot: the ends of the longest bar. */
+		const place = () => JSON.stringify(bars()[0].getBBox());
+		const { rerender } = await render(LabelsTest, { vertical });
+		await settle();
+		const without = place();
+
+		await rerender({ labels: text });
+		await settle();
+		const svg = document.querySelector('svg')!.getBoundingClientRect();
+		for (const label of labels()) {
+			const box = label.getBoundingClientRect();
+			expect(box.top).toBeGreaterThanOrEqual(svg.top - 0.5);
+			expect(box.right).toBeLessThanOrEqual(svg.right + 0.5);
+		}
+		// The bars take the space again when the labels go.
+		await rerender({ labels: false });
+		await settle();
+		expect(place()).toBe(without);
+	});
 });
