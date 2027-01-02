@@ -43,7 +43,7 @@
 ## Accessibility
 
 - `MessageList.Viewport` is a `role="feed"` and a tab stop. `MessageList.Item` is an `<article>` with `aria-posinset` and `aria-setsize`.
-- `Page Up` and `Page Down` move the focus between the messages. `Home` and `End` go to the first and the last message. A message that is longer than the viewport scrolls first.
+- `Page Up` and `Page Down` move the focus between the messages. `Home` and `End` go to the first and the last message. A message that is longer than the viewport scrolls first, and so does a part of a message that scrolls and has the focus.
 - The list is not a live region. A screen reader reads an answer one time, when `streaming` goes to `false`, and it does not read the messages of the user.
 - `Shift`, `Ctrl`, `Alt` and `Meta` with these keys, and the keys in a text field, stay with the browser.
 - A smooth scroll is instant when the user asks for less motion.

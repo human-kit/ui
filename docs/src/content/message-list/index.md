@@ -188,7 +188,7 @@ The viewport counts its scroll from the end. Thus `scrollTop` is 0 at the latest
 ## Accessibility
 
 - The viewport is a `feed`, and each message is an `article` with its position. Give the viewport a name with `aria-label` or `aria-labelledby`.
-- The viewport is a tab stop. `Page Down` and `Page Up` move the focus to the next and the previous message. `Home` and `End` go to the first and the last message.
+- The viewport is a tab stop. `Page Down` and `Page Up` move the focus to the next and the previous message. `Home` and `End` go to the first and the last message. A part of a message that scrolls and has the focus, such as `Reasoning.Content`, scrolls to its end first.
 - A message that is longer than the viewport scrolls to its end first, and the next key press goes to the next message.
 - The message that has the focus stays in the page, also when it scrolls out of the viewport.
 - The list is not a live region. A `log` would read each new word of an answer, and each old message that a scroll brings into the page. The list announces one time each complete message of the others, up to 500 characters.

@@ -929,6 +929,16 @@ export class MessageListState implements MessageListContext {
 		if (event.shiftKey || (!step && key !== 'Home' && key !== 'End')) return;
 		// A text field in a message uses these keys.
 		if (target.isContentEditable || target.closest('input, textarea, select')) return;
+		// A part of a message that scrolls, such as the text of a reasoning, scrolls to its end first.
+		const { scrollTop, scrollHeight, clientHeight } = target;
+		const rest = step < 0 || key === 'Home' ? scrollTop : scrollHeight - clientHeight - scrollTop;
+		if (
+			rest > 1 &&
+			target !== this.viewport &&
+			/auto|scroll/.test(getComputedStyle(target).overflowY)
+		) {
+			return;
+		}
 
 		const last = this.#keys.length - 1;
 		const end = this.#distance + this.#height;
