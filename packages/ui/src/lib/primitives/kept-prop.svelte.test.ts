@@ -159,6 +159,17 @@ describe('the objects of `keptProp`', () => {
 		await expect.poll(value).toBe('written');
 	});
 
+	// Svelte makes a deep proxy of an object that a component writes in a prop with no binding. A
+	// list of a thousand files was then slow to read, and its items were not the ones of the page.
+	it('give back the list that the component wrote, and not a proxy of it', async () => {
+		const written = [{ id: 1 }];
+		const { component } = await render(KeptPropObjectsTest, { value: [], written });
+		await press('Write');
+		await settle();
+		expect(component.read()).toBe(written);
+		expect((component.read() as typeof written)[0]).toBe(written[0]);
+	});
+
 	it('write the binding of the parent with two rest proxies', async () => {
 		let bound = $state('a');
 		await render(KeptPropObjectsTest, {
