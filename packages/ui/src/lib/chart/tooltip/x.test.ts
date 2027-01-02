@@ -1,7 +1,8 @@
 import { flushSync, tick } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import XPlacesTest from './x-places-test.svelte';
 import XTest from './x-test.svelte';
 
 const plot = () => document.querySelector<SVGSVGElement>('svg[data-plot]')!;
@@ -37,6 +38,16 @@ describe('Chart.Tooltip mode="x"', () => {
 		// Far from each point: 90 pixels to the side.
 		await send('pointermove', 290, 30);
 		expect(key()).toBe('20');
+	});
+
+	it('asks only for the places of points that can be in the nearest row', async () => {
+		const onPlace = vi.fn();
+		await render(XPlacesTest, { onPlace });
+		onPlace.mockClear();
+		// Near the start of 1,000 points: the ones after it are farther and farther away.
+		await send('pointermove', 20, 100);
+		expect(key()).toBe('31');
+		expect(onPlace.mock.calls.length).toBeLessThan(60);
 	});
 
 	it('leaves out a series without a value at that x', async () => {

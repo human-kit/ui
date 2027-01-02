@@ -47,12 +47,16 @@
 	function nearestInRow(px: number, py: number) {
 		let best: string | null = null;
 		let least = Infinity;
+		// The scale is read once, not once for each point.
+		const [place, along] = [scale, flat ? py : px];
 		for (const { mark, series, points } of ctx.entries) {
 			points.forEach((point, index) => {
+				const away = Math.abs(place(keyOf(point)) - along);
+				// Most of the points are in a row that is farther away.
+				if (away > least) return;
 				const [x, y] = ctx.anchor(mark, series, index) ?? [NaN, NaN];
-				const [along, across] = flat ? [py, x - px] : [px, y - py];
 				// The distance across the axis is so small that it decides only in one row.
-				const distance = Math.abs(scale(keyOf(point)) - along) + Math.abs(across) / 1e6;
+				const distance = away + Math.abs(flat ? x - px : y - py) / 1e6;
 				if (distance < least) [best, least] = [ctx.pointId(mark, series, index), distance];
 			});
 		}
@@ -73,10 +77,9 @@
 		// one series, as a line on an area: the first one gives the value.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 		const inRow = new Map<string, ChartPoint>();
+		const key = keyOf(point);
 		for (const p of row ? ctx.entries.flatMap((entry) => entry.points) : [point]) {
-			if (p === point || (keyOf(p) === keyOf(point) && !inRow.has(p.series))) {
-				inRow.set(p.series, p);
-			}
+			if (p === point || (keyOf(p) === key && !inRow.has(p.series))) inRow.set(p.series, p);
 		}
 		// A tooltip that follows the pointer goes along with it, at the height of the point under it.
 		// The point that has the keyboard focus has no pointer, thus its tooltip stays at the point.

@@ -19,6 +19,8 @@ const harnesses = import.meta.glob('/src/lib/**/*-test.svelte', { eager: true })
 const SKIPPED: Record<string, string> = {
 	'chart/internal/custom-mark-only-test.svelte':
 		'A mark without its chart: `custom-mark-test.svelte` renders it in one.',
+	'chart/tooltip/x-mark-test.svelte':
+		'A mark without its chart: `x-places-test.svelte` renders it in one.',
 	'checkbox-group/label/checkbox-group-label-orphan-test.svelte':
 		'Throws on purpose: it tests a part used outside its root or a duplicate value.',
 	'checkbox-group/root/checkbox-group-duplicate-test.svelte':
