@@ -1,4 +1,4 @@
-import { tick } from 'svelte';
+import { mount, tick, unmount } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -27,6 +27,19 @@ describe('Field.Label', () => {
 	it('points at a native control with `for`', async () => {
 		await render(FieldControlsTest, { control: 'Input' });
 		expect((element('label') as HTMLLabelElement).control?.id).toBe('control');
+	});
+
+	it('points at the control in a shadow root', async () => {
+		const host = document.body.appendChild(document.createElement('div'));
+		const root = host.attachShadow({ mode: 'open' });
+		const app = mount(FieldControlsTest, { target: root, props: { control: 'Checkbox' } });
+		await tick();
+		const label = root.querySelector('label')!;
+		expect(label.control?.id).toBe('control');
+		await userEvent.click(label);
+		expect(root.querySelector('[role="checkbox"]')!.getAttribute('aria-checked')).toBe('true');
+		await unmount(app);
+		host.remove();
 	});
 
 	it('has no `for` in front of a set, and still moves the focus to it', async () => {

@@ -176,6 +176,27 @@ describe('SearchField', () => {
 		expect(document.activeElement).toBe(getInput());
 	});
 
+	it('does not open the keyboard of a phone when a touch on the clear button is a scroll', async () => {
+		const screen = await render(SearchFieldTest, { value: 'cats' });
+		const input = screen.getByRole('searchbox');
+		const clear = screen.getByRole('button', { name: 'Clear search' });
+		const touch = (type: string) =>
+			clear
+				.element()
+				.dispatchEvent(
+					new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch' })
+				);
+
+		touch('pointerdown');
+		touch('pointercancel');
+		await expect.element(input).not.toHaveFocus();
+		await expect.element(input).toHaveValue('cats');
+
+		await userEvent.click(clear);
+		await expect.element(input).toHaveFocus();
+		await expect.element(input).toHaveValue('');
+	});
+
 	it('disables the clear button while the field is empty', async () => {
 		await render(SearchFieldTest);
 		expect(getClear().disabled).toBe(true);

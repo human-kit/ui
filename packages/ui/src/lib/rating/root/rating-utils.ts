@@ -18,7 +18,8 @@ export function normalizeRatingCount(count: number): number {
 export function snapRatingValue(value: number, count: number, precision: number): number {
 	if (!Number.isFinite(value)) return 0;
 	const steps = Math.round(value / precision);
-	const maxSteps = Math.round(count / precision);
+	// The small term is for a precision like 0.1, where the division can be a little too low.
+	const maxSteps = Math.floor(count / precision + 1e-6);
 	const clamped = Math.min(Math.max(steps, 0), maxSteps);
 	const decimals = getDecimalCount(precision);
 	return Number((clamped * precision).toFixed(decimals));

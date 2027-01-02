@@ -101,6 +101,31 @@ describe('PinInput', () => {
 		expect(boundValue()).toBe('1934');
 	});
 
+	it.each([
+		['before', 0],
+		['after', 1]
+	])('writes over the character when the caret is %s it', async (_, caret) => {
+		await render(PinInputTest, { defaultValue: '1234' });
+
+		// A second press on a cell with the focus puts the caret beside its character.
+		await userEvent.click(cell(0));
+		cell(0).setSelectionRange(caret, caret);
+		await userEvent.keyboard('9');
+
+		expect(boundValue()).toBe('9234');
+		expect(document.activeElement).toBe(cell(1));
+	});
+
+	it.each(['٤٢', '４２', '४२'])('takes the digits %s of a different script', async (digits) => {
+		await render(PinInputTest);
+
+		await userEvent.click(cell(0));
+		await userEvent.keyboard(digits);
+
+		expect(boundValue()).toBe('42');
+		expect(cell(1).value).toBe('2');
+	});
+
 	it('reports the value one time when the last cell takes a character', async () => {
 		const onComplete = vi.fn();
 		await render(PinInputTest, { defaultValue: '123', onComplete });

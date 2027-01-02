@@ -7,6 +7,7 @@ import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { mountInDisabledFieldset } from '../../test-utils/disabled-fieldset.js';
 import type { SliderChangeDetails, SliderValue } from '../types.js';
 import SliderFormTest from './slider-form-test.svelte';
 import SliderTest from './slider-test.svelte';
@@ -650,6 +651,21 @@ describe('Slider', () => {
 			expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
 		});
 
+		it('does not move in a disabled fieldset', async () => {
+			const fieldset = mountInDisabledFieldset(SliderTest, { value: 20 });
+			const press = async () => {
+				await pointer(byTestId('track'), 'pointerdown', at(byTestId('track'), 0.75));
+				await pointer(byTestId('track'), 'pointerup', at(byTestId('track'), 0.75));
+			};
+
+			await press();
+			expect(boundValue()).toBe(20);
+
+			fieldset.disabled = false;
+			await press();
+			expect(boundValue()).toBe(75);
+		});
+
 		it('marks an invalid value on the input and the parts', async () => {
 			await render(SliderTest, { defaultValue: 25, invalid: true });
 
@@ -748,6 +764,31 @@ describe('Slider', () => {
 			expect(data.get('low')).toBe('20');
 			expect(data.get('high')).toBe('80');
 			expect(data.has('price')).toBe(false);
+		});
+
+		it('sends a value that is not on a step as it is', async () => {
+			const screen = await render(SliderFormTest, { defaultValue: 33, max: 99, step: 10 });
+			const form = document.querySelector('form') as HTMLFormElement;
+			const slider = screen.getByRole('slider', { name: 'Price' });
+
+			expect(new FormData(form).get('price')).toBe('33');
+
+			slider.element().focus();
+			await userEvent.keyboard('{End}');
+			await expect.element(slider).toHaveAttribute('aria-valuenow', '99');
+			expect(new FormData(form).get('price')).toBe('99');
+
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.element(slider).toHaveAttribute('aria-valuenow', '90');
+			expect(new FormData(form).get('price')).toBe('90');
+		});
+
+		it('sends the value that comes before its max', async () => {
+			const screen = await render(SliderFormTest, { defaultValue: 250 });
+			const form = document.querySelector('form') as HTMLFormElement;
+
+			await screen.rerender({ max: 500 });
+			expect(new FormData(form).get('price')).toBe('250');
 		});
 
 		it('returns to the default on a form reset', async () => {

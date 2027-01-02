@@ -4,7 +4,9 @@ not write the props object for `rest.valueOf()` would. -->
 	import { keptProp } from './kept-prop.svelte.js';
 
 	type Props = {
-		value?: string;
+		value?: unknown;
+		/** What the button writes. */
+		written?: unknown;
 		onlyRest?: boolean;
 		onObjects?: (props: object, rest: object) => void;
 	};
@@ -16,10 +18,12 @@ not write the props object for `rest.valueOf()` would. -->
 		() => value,
 		(next) => (value = next)
 	);
+	/** What the component reads after a write. */
+	export const read = () => kept.value;
 	const give = () => rest.onObjects?.(rest.valueOf(), rest);
 	give();
 </script>
 
-<button type="button" aria-label="Write" onclick={() => (kept.value = 'written')}>
+<button type="button" aria-label="Write" onclick={() => (kept.value = rest.written ?? 'written')}>
 	{kept.value}
 </button>

@@ -29,6 +29,10 @@ type Entry = {
 const isPromise = (value: unknown): value is Promise<unknown> =>
 	typeof (value as Promise<unknown> | null)?.then === 'function';
 
+/** Whether the user cannot change the field: also when the browser disables it in a `<fieldset>`. */
+const isOff = ({ disabled, element }: FormField) =>
+	disabled || !!(element?.querySelector(':disabled') && !element.querySelector(':enabled'));
+
 function toErrorMap(errors: FormErrors | null | undefined): ErrorMap {
 	const map: ErrorMap = {};
 	for (const key in errors) {
@@ -63,6 +67,8 @@ export class FormState implements FormHost {
 	#blurred: FormField | null = null;
 	// The number of changes, and of answers of the schema: an old answer has an old number.
 	#changes = 0;
+	// The number of resets: a submit that waits for its validation ends with the values it had.
+	#resets = 0;
 	#schemaRun = 0;
 	#output: unknown;
 
@@ -165,7 +171,7 @@ export class FormState implements FormHost {
 			while (path && !fields.has(path)) path = path.slice(0, Math.max(0, path.lastIndexOf('.')));
 			const field = fields.get(path);
 			if (!field) rest.push(...errors[key]);
-			else if (!field.disabled) shared.set(field, [...(shared.get(field) ?? []), ...errors[key]]);
+			else if (!isOff(field)) shared.set(field, [...(shared.get(field) ?? []), ...errors[key]]);
 		}
 		for (const [field, entry] of this.#fields) {
 			if (source === 'schema' && !entry.active) continue;
@@ -188,9 +194,10 @@ export class FormState implements FormHost {
 	#checkField(field: FormField, entry: Entry): Promise<void> | undefined {
 		entry.check?.abort();
 		entry.active = true;
-		entry.own = field.disabled ? NONE : nativeErrors(field, this.#locale());
+		const off = isOff(field);
+		entry.own = off ? NONE : nativeErrors(field, this.#locale());
 		const validate = field.props.validate;
-		if (field.disabled || entry.own.length || !validate) return;
+		if (off || entry.own.length || !validate) return;
 		const check = (entry.check = new AbortController());
 		const result = validate(field.value, check.signal);
 		if (!isPromise(result)) {
@@ -243,7 +250,7 @@ export class FormState implements FormHost {
 		const isValid = () =>
 			!this.#rest.length &&
 			[...this.#fields].every(([field, entry]) => {
-				return field.disabled || !(entry.own.length || entry.schema.length);
+				return !(entry.own.length || entry.schema.length) || isOff(field);
 			});
 		return pending ? pending.then(isValid) : isValid();
 	}
@@ -264,7 +271,7 @@ export class FormState implements FormHost {
 	focusFirstError(): boolean {
 		flushSync();
 		const first = [...this.#fields.keys()]
-			.filter((field) => field.invalid && !field.disabled && field.element)
+			.filter((field) => field.invalid && field.element && !isOff(field))
 			.sort((a, b) =>
 				a.element!.compareDocumentPosition(b.element!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 			)[0];
@@ -302,10 +309,12 @@ export class FormState implements FormHost {
 		stop();
 		this.validating = true;
 		const changes = this.#changes;
+		const resets = this.#resets;
+		const isReset = () => resets !== this.#resets;
 		void result
-			.finally(() => (this.validating = false))
+			.finally(() => isReset() || (this.validating = false))
 			.then((valid) => {
-				if (!form.isConnected) return;
+				if (isReset() || !form.isConnected) return;
 				// A value that changed in the meantime is validated again.
 				const passed = changes === this.#changes;
 				if (passed && !this.#allow(valid)) return;
@@ -352,8 +361,9 @@ export class FormState implements FormHost {
 		// later can still stop it.
 		setTimeout(() => {
 			if (!event.defaultPrevented) {
-				this.#waiting = this.submitted = false;
+				this.#waiting = this.submitted = this.validating = false;
 				this.#schemaRun++;
+				this.#resets++;
 				this.#rest = NONE;
 				// The fields hear of the first values, which are no change of the user.
 				flushSync();

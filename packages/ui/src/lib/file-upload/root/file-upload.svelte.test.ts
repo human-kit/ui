@@ -1,4 +1,4 @@
-import { flushSync, hydrate, tick, unmount } from 'svelte';
+import { flushSync, hydrate, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -237,6 +237,22 @@ describe('FileUpload', () => {
 		expect(onRemove.mock.calls.map(([one]) => one.name)).toEqual(['b', 'c', 'a']);
 	});
 
+	it('moves the focus in the document of the component', async () => {
+		const frame = document.body.appendChild(document.createElement('iframe'));
+		const page = frame.contentDocument!;
+		const files = ['1', '2'].map((id) => ({ id, name: `${id}.txt`, url: `/${id}` }));
+		const app = mount(FileUploadTest, { target: page.body, props: { defaultFiles: files } });
+		flushSync();
+		const remove = (name: string) =>
+			page.querySelector<HTMLButtonElement>(`[aria-label="Remove ${name}"]`)!;
+
+		remove('1.txt').focus();
+		remove('1.txt').click();
+		await expect.poll(() => page.activeElement?.getAttribute('aria-label')).toBe('Remove 2.txt');
+		await unmount(app);
+		frame.remove();
+	});
+
 	it('gives the memory of each preview back', async () => {
 		const made = vi.spyOn(URL, 'createObjectURL');
 		const back = vi.spyOn(URL, 'revokeObjectURL');
@@ -309,13 +325,16 @@ describe('FileUpload', () => {
 		expect(names()).toEqual(['new.pdf']);
 	});
 
-	it('goes back to the first files on a reset', async () => {
+	it('goes back to the first files on a reset, and tells them', async () => {
 		const defaultFiles = [{ id: '1', name: 'old.pdf', url: '/old.pdf' }];
-		await render(FileUploadTest, { name: 'doc', defaultFiles });
+		const onFilesChange = vi.fn();
+		await render(FileUploadTest, { name: 'doc', defaultFiles, onFilesChange });
 		await pick(file('a.txt'));
+		onFilesChange.mockClear();
 		await userEvent.click(button('Reset'));
 		await expect.poll(names).toEqual(['old.pdf']);
 		expect(form().getAll('doc')).toEqual(['/old.pdf']);
+		expect(onFilesChange.mock.calls).toEqual([[defaultFiles]]);
 	});
 
 	it('keeps the files when a handler stops the reset', async () => {
@@ -405,12 +424,54 @@ describe('FileUpload', () => {
 		expect(document.querySelector('[data-file-upload-rejections]')).toBeNull();
 	});
 
+	it('sends nothing when it goes away before the browser read the folder', async () => {
+		const { upload } = server();
+		const { unmount: leave } = await render(FileUploadTest, { upload });
+		let give = (_files: File) => {};
+		const entry = {
+			isFile: true,
+			name: 'a.txt',
+			fullPath: '/docs/a.txt',
+			file: (done: typeof give) => (give = done)
+		};
+		const rest = [entry];
+		const folder = {
+			isDirectory: true,
+			name: 'docs',
+			createReader: () => ({
+				readEntries: (done: (part: unknown[]) => void) => done(rest.splice(0))
+			})
+		};
+		const items = [{ kind: 'file', webkitGetAsEntry: () => folder, getAsFile: () => null }];
+		const event = new DragEvent('drop', { bubbles: true, cancelable: true });
+		Object.defineProperty(event, 'dataTransfer', { value: { items, types: ['Files'], files: [] } });
+		button('Drop files here').element().dispatchEvent(event);
+		await new Promise((resolve) => setTimeout(resolve));
+
+		await leave();
+		give(file('a.txt'));
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(upload).not.toHaveBeenCalled();
+	});
+
 	it('does nothing while it is disabled', async () => {
 		await render(FileUploadTest, { disabled: true, defaultFiles: [{ id: '1', name: 'a' }] });
 		expect((button('Choose files').element() as HTMLButtonElement).disabled).toBe(true);
 		expect((button('Remove a').element() as HTMLButtonElement).disabled).toBe(true);
 		await pick(file('b'));
 		expect(names()).toEqual(['a']);
+	});
+
+	it('sends no file again while it is disabled', async () => {
+		const { calls, upload } = server();
+		const { rerender } = await render(FileUploadTest, { upload });
+		await pick(file('a.txt'));
+		await calls[0].fail();
+		await rerender({ disabled: true });
+		await expect.element(button('Retry a.txt')).toBeDisabled();
+		await rerender({ disabled: false });
+		await userEvent.click(button('Retry a.txt'));
+		expect(calls).toHaveLength(2);
 	});
 
 	it('hydrates with no warning', { timeout: 30_000 }, async () => {

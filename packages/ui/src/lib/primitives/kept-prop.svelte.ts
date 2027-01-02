@@ -14,7 +14,7 @@ export type KeptProp<T> = { value: T };
 export type CompareGiven<T> = (first: T) => (next: T) => boolean;
 
 /** Whether the parent binds the prop: it then has each value that the component writes. */
-const isBound = (props: object, key: string) =>
+export const isBound = (props: object, key: string) =>
 	untrack(() => !!Object.getOwnPropertyDescriptor(props, key)?.set);
 
 /**
@@ -89,7 +89,9 @@ export function keptProp<T>(
 				// The parent can have a new value of its own, from a callback just before this. A read
 				// takes it first: without it, Svelte does not tell `own` about the next one.
 				void own;
-				own = get();
+				// Not `get()`: Svelte gives a deep proxy of an array or an object that a component writes
+				// in a prop with no binding. Each read of a long list then goes through that proxy.
+				own = next;
 			});
 		}
 	};

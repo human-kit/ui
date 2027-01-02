@@ -13,14 +13,8 @@ export function getPinInputPattern(type: PinInputType, pattern?: RegExp): RegExp
 
 /** The characters of a text that pass the test, in order. */
 export function filterPinInputText(text: string, pattern: RegExp): string {
-	let result = '';
-	for (const character of text) {
-		// A global pattern holds `lastIndex` between two tests, thus a fresh one each time.
-		if (new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, '')).test(character)) {
-			result += character;
-		}
-	}
-	return result;
+	// `search` and not `test`: a global pattern holds `lastIndex` between two tests.
+	return [...text].filter((character) => character.search(pattern) >= 0).join('');
 }
 
 /**

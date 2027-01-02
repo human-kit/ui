@@ -19,6 +19,7 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import { toAsciiDigits } from '../../internal/ascii-digits.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import {
@@ -229,7 +230,11 @@
 
 	function insertText(index: number, text: string, details: PinInputChangeDetails) {
 		if (pinInputContext.isDisabled || readonly) return;
-		const characters = filterPinInputText(text, getPinInputPattern(type(), pattern));
+		// A code has ASCII digits. A test of the consumer gets the characters as they are.
+		const characters = filterPinInputText(
+			pattern ? text : toAsciiDigits(text),
+			getPinInputPattern(type(), pattern)
+		);
 		if (!characters) return;
 
 		const current = currentValue();

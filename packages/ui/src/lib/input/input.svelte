@@ -169,6 +169,16 @@
 		return Number.isNaN(numeric) ? shown : numeric;
 	}
 
+	// In the middle of the text, the binding gives the key to the owner. It then compares the text that
+	// the owner made of it, such as the same one in capitals, and puts the caret back. At the end the
+	// caret stays at the end: an old Svelte puts it back in front of a longer text.
+	function adopt(value: unknown) {
+		typed.adopt(value);
+		// A letter after the caret. A field for a number has no caret, and its value has no letters.
+		if ((value as string | null)?.[inputRef?.selectionEnd as number])
+			keptValue.value = value as string;
+	}
+
 	type Handler = ((event: Event) => void) | null | undefined;
 
 	// One handler for every event of the input, which Svelte delegates to the root of the app.
@@ -180,7 +190,8 @@
 		let external: unknown;
 		switch (event.type) {
 			case 'input':
-				keptValue.value = input.value;
+				// The binding can have given this text to the owner.
+				if (input.value !== keptValue.value) keptValue.value = input.value;
 				external = onInputExternal;
 				break;
 			case 'focusin':
@@ -229,7 +240,7 @@
 		bind:this={() => inputRef, bindElement}
 		id={rest.sync ?? resolvedId}
 		{type}
-		bind:value={boundValue, typed.adopt}
+		bind:value={boundValue, adopt}
 		disabled={disabled || field?.disabled}
 		{readonly}
 		required={required || field?.required}

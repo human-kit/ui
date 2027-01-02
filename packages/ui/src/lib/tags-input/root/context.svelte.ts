@@ -108,8 +108,15 @@ export type TagsInputOptions = {
 	onReject: (rejection: TagsInputRejection) => void;
 };
 
-// The parent can write the old tags back in `onChange`. Only what is in the list is announced.
-const count = (tags: string[], tag: string) => tags.filter((other) => other === tag).length;
+/**
+ * How many times each tag is in the list. The parent can write the old tags back in `onChange`, and
+ * only what is in the list is announced.
+ */
+function countTags(tags: string[]) {
+	const counts: Record<string, number> = Object.create(null);
+	for (const tag of tags) counts[tag] = (counts[tag] ?? 0) + 1;
+	return (tag: string) => counts[tag] ?? 0;
+}
 
 export class TagsInputContext {
 	readonly options: TagsInputOptions;
@@ -387,9 +394,10 @@ export class TagsInputContext {
 			removed > 0 && (rejections.length > 0 || (added.length === 1 && added[0] === edited.value));
 		const messages: string[] = [];
 		if (added.length > 0 && !isSame) {
-			const previous = this.options.tags;
+			const before = countTags(this.options.tags);
 			this.#write(items, removed > 0 ? 'edit' : 'add');
-			const kept = added.filter((tag) => count(this.options.tags, tag) > count(previous, tag));
+			const now = countTags(this.options.tags);
+			const kept = added.filter((tag) => now(tag) > before(tag));
 			if (kept.length > 1) {
 				messages.push(localize(locale, TAGS_INPUT_ADDED_MANY, { count: kept.length }));
 			} else if (kept.length === 1) {
@@ -447,6 +455,7 @@ export class TagsInputContext {
 		if (index < 0 || !this.canEdit) return;
 		const { tags, locale } = this.options;
 		const hadFocus = this.root?.contains(this.root.ownerDocument.activeElement);
+		const before = countTags(tags);
 
 		this.#write(
 			this.items.filter((item) => item.id !== id),
@@ -454,8 +463,9 @@ export class TagsInputContext {
 		);
 		this.#active = stay ? markAfterRemoval(index, tags.length) : null;
 		this.rejection = null;
-		if (count(this.options.tags, tags[index]) < count(tags, tags[index])) {
-			this.#announce(localize(locale, TAG_REMOVED, { tag: tags[index] }));
+		const tag = tags[index];
+		if (countTags(this.options.tags)(tag) < before(tag)) {
+			this.#announce(localize(locale, TAG_REMOVED, { tag }));
 		}
 		// The remove button goes away with its tag, and it can have the focus.
 		if (hadFocus) this.focusField();

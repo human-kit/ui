@@ -120,6 +120,17 @@
 
 	// The setter of `bind:this`, in place of an effect.
 	function bindElement(node: HTMLInputElement | null) {
+		// The server's markup takes keys, and the code of a message, before the page hydrates. The
+		// text goes across the cells in a microtask, when each of them has its element.
+		const typed = node && node.value !== node.defaultValue ? node.value : '';
+		if (typed) {
+			queueMicrotask(() => {
+				const active = document.activeElement as HTMLElement | null;
+				ctx.insertText(index, typed, { reason: 'input' });
+				// The person can be in a different field by now.
+				if (!active?.matches('[data-pin-input-cell]')) active?.focus();
+			});
+		}
 		inputRef = node;
 		element = node;
 		if (!node) {
@@ -136,20 +147,21 @@
 		const node = event.currentTarget;
 		const raw = node.value;
 		const character = cell.character;
-		// A browser that fills a code from a message writes it whole into one cell. What the user
-		// typed is what the cell has past the character it had.
+		const { inputType = '', data } = event as unknown as InputEvent;
+		// What the user typed can come before or after the character that the cell has. A browser
+		// that fills a code from a message writes it whole into one cell, and some of them do not
+		// tell the text: it is then what the cell has past the character it had.
 		const inserted =
-			character && raw.startsWith(character) && raw.length > character.length
-				? raw.slice(character.length)
-				: raw;
+			inputType === 'insertText' && data
+				? data
+				: character && raw.startsWith(character) && raw.length > character.length
+					? raw.slice(character.length)
+					: raw;
 
 		// A soft keyboard can delete without a `Backspace` key event (it sends only the `input`
 		// event). The value is the source of the character, so the DOM edit is undone below, and the
 		// deletion goes to the context as the `Backspace` key does.
-		const deleted =
-			character !== '' &&
-			raw === '' &&
-			((event as unknown as InputEvent).inputType ?? '').startsWith('delete');
+		const deleted = character !== '' && raw === '' && inputType.startsWith('delete');
 
 		// The value is the source of the character: put back what the value says, and let the
 		// context answer the text. A refused character then leaves no trace.

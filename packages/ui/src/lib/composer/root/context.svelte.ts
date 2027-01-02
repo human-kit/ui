@@ -12,6 +12,7 @@ import {
 	type Transaction
 } from '../../internal/editor/state/index.js';
 import { EditorView } from '../../internal/editor/view/index.js';
+import { fileMatchesAccept, parseAccept } from '../../primitives/files.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
 import { FILE_UPLOAD_MORE, FILE_UPLOAD_TYPE, localize } from '../../internal/localized-strings.js';
 import {
@@ -179,24 +180,6 @@ const FORMAT_LABELS: Partial<Record<ComposerCommandName, string>> = {
 function defaultAnnouncement(name: ComposerFormatName, active: boolean): string | null {
 	const label = FORMAT_LABELS[name];
 	return label ? `${label} ${active ? 'on' : 'off'}` : null;
-}
-
-function parseAccept(accept: string | undefined): string[] {
-	return (accept ?? '')
-		.split(',')
-		.map((token) => token.trim().toLowerCase())
-		.filter(Boolean);
-}
-
-function fileMatches(file: File, tokens: string[]): boolean {
-	if (tokens.length === 0) return true;
-	const name = file.name.toLowerCase();
-	const type = file.type.toLowerCase();
-	return tokens.some((token) => {
-		if (token.startsWith('.')) return name.endsWith(token);
-		if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1));
-		return type === token;
-	});
 }
 
 /** The files of a paste or a drop whose content also brings an image: those images go in. */
@@ -835,7 +818,7 @@ export class ComposerContext {
 		const added: ComposerAttachment[] = [];
 		const rejected: File[] = [];
 		for (const file of files) {
-			if (!fileMatches(file, tokens)) {
+			if (!fileMatchesAccept(file, tokens)) {
 				rejected.push(file);
 				continue;
 			}

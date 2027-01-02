@@ -7,6 +7,7 @@ import {
 	expectFocusVisibleImpliesFocusWithin,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { mountInDisabledFieldset } from '../../test-utils/disabled-fieldset.js';
 import { wait } from '../../test-utils/real-input.js';
 import { createTouchMove } from '../../test-utils/touch.js';
 import type { RatingChangeDetails } from '../types.js';
@@ -766,6 +767,40 @@ describe('Rating', () => {
 		expect(boundValue()).toBe(1);
 	});
 
+	it('takes the click of a screen reader or of a voice command, which comes with no press', async () => {
+		const onChange = vi.fn();
+		const onChangeEnd = vi.fn();
+		const screen = await render(RatingTest, { onChange, onChangeEnd });
+		const third = screen.getByRole('radio', { name: '3 of 5' });
+
+		(third.element() as HTMLElement).click();
+		await expect.element(third).toHaveAttribute('aria-checked', 'true');
+		expect(boundValue()).toBe(3);
+		expect(onChangeEnd).toHaveBeenCalledOnce();
+
+		// The click of a mouse comes after its press, which did the work.
+		await userEvent.click(third);
+		expect(boundValue()).toBe(0);
+		expect(onChange).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([{ readonly: true }, { disabled: true }])('refuses that click when %o', async (state) => {
+		await render(RatingTest, { defaultValue: 1, ...state });
+
+		item(2).click();
+		await tick();
+		expect(boundValue()).toBe(1);
+	});
+
+	it('does not go past the count when the precision does not divide it', async () => {
+		await render(RatingTest, { defaultValue: 4, precision: 0.4 });
+
+		byTestId('root').focus();
+		await userEvent.keyboard('{End}');
+		expect(boundValue()).toBe(4.8);
+		expect(byTestId('root').getAttribute('aria-valuemax')).toBe('5');
+	});
+
 	it('is a slider at a precision below 1, with one tab stop and the text of the value', async () => {
 		const screen = await render(RatingTest, { defaultValue: 2.5, precision: 0.5 });
 
@@ -838,6 +873,25 @@ describe('Rating', () => {
 		expect(onChange).not.toHaveBeenCalled();
 		expect(byTestId('root').getAttribute('data-disabled')).toBe('true');
 		expect(byTestId('root').getAttribute('aria-disabled')).toBe('true');
+	});
+
+	it('changes nothing in a disabled fieldset', async () => {
+		const fieldset = mountInDisabledFieldset(RatingTest, { value: 2 });
+		const press = async () => {
+			await pointer(item(3), 'pointerdown');
+			await pointer(item(3), 'pointerup');
+			await pointer(byTestId('root'), 'pointerleave');
+		};
+
+		await press();
+		item(1).focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(boundValue()).toBe(2);
+		expect(outputText()).toBe('2 of 5');
+
+		fieldset.disabled = false;
+		await press();
+		expect(boundValue()).toBe(4);
 	});
 
 	it('keeps the items in the tab order while readonly, and changes nothing', async () => {

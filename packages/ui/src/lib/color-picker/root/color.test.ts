@@ -28,6 +28,14 @@ describe('color', () => {
 		expect(parseColor('hsb(240, 100%, 100%)')).toEqual({ h: 240, s: 100, b: 100, a: 1 });
 	});
 
+	it('reads the percents and the degrees of CSS', () => {
+		expect(parseColor('rgb(51 102 204 / 50%)')).toEqual({ ...parseColor('#3366cc'), a: 0.5 });
+		expect(parseColor('rgba(51, 102, 204, 25%)')?.a).toBe(0.25);
+		expect(parseColor('rgb(100%, 0%, 0%)')).toEqual(parseColor('#ff0000'));
+		expect(parseColor('hsl(210deg 50% 50%)')).toEqual(parseColor('hsl(210, 50%, 50%)'));
+		expect(parseColor('hsb(210deg 50% 50% / 10%)')).toEqual({ h: 210, s: 50, b: 50, a: 0.1 });
+	});
+
 	it('answers null for a text that names no color', () => {
 		expect(parseColor('')).toBeNull();
 		expect(parseColor('not a color')).toBeNull();

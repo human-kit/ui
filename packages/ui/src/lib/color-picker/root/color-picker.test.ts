@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { mountInDisabledFieldset } from '../../test-utils/disabled-fieldset.js';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 import ColorPickerFormTest from './color-picker-form-test.svelte';
 import ColorPickerTest from './color-picker-test.svelte';
@@ -179,6 +180,15 @@ describe('ColorPicker', () => {
 		expect(boundValue()).toBe('#0000ff');
 	});
 
+	it('takes the alpha of a CSS color from the hex field', async () => {
+		await render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true });
+
+		await userEvent.fill(byTestId('hex'), 'rgb(0 255 0 / 25%)');
+		await userEvent.keyboard('{Enter}');
+
+		expect(boundValue()).toBe('#00ff0040');
+	});
+
 	it('takes the hex field back to the color when the text names no color', async () => {
 		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 
@@ -273,6 +283,27 @@ describe('ColorPicker', () => {
 
 		expect(byTestId('swatch-0').tabIndex).toBe(-1);
 		expect(byTestId('swatch-1').tabIndex).toBe(0);
+	});
+
+	it('follows the order of the page when a swatch comes before the others', async () => {
+		const screen = await render(ColorPickerTest, {
+			defaultValue: '#123456',
+			swatches: ['#00ff00', '#0000ff']
+		});
+		const swatch = (name: string) => screen.getByRole('option', { name });
+
+		// A list of the last colors gets a new one at its start.
+		await screen.rerender({ swatches: ['#ff0000', '#00ff00', '#0000ff'] });
+		await expect.element(swatch('#ff0000')).toHaveAttribute('tabindex', '0');
+		await expect.element(swatch('#00ff00')).toHaveAttribute('tabindex', '-1');
+
+		(swatch('#ff0000').element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.element(swatch('#00ff00')).toHaveFocus();
+		await userEvent.keyboard('{End}');
+		await expect.element(swatch('#0000ff')).toHaveFocus();
+		await userEvent.keyboard('{Home}');
+		await expect.element(swatch('#ff0000')).toHaveFocus();
 	});
 
 	it('hides the eye dropper of a browser that has none', async () => {
@@ -382,6 +413,25 @@ describe('ColorPicker', () => {
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(byTestId('after'));
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('changes nothing in a disabled fieldset', async () => {
+		const onChangeEnd = vi.fn();
+		const fieldset = mountInDisabledFieldset(ColorPickerTest, { value: '#ff0000', onChangeEnd });
+		const press = async (id: string, fractionX: number) => {
+			await pointerAt(byTestId(id), 'pointerdown', fractionX);
+			await pointerAt(byTestId(id), 'pointerup', fractionX);
+			byTestId(id).click();
+			await tick();
+		};
+
+		for (const id of ['area', 'hue-slider', 'swatch-1']) await press(id, 0.5);
+		expect(boundValue()).toBe('#ff0000');
+		expect(onChangeEnd).not.toHaveBeenCalled();
+
+		fieldset.disabled = false;
+		await press('swatch-1', 0.5);
+		expect(boundValue()).toBe('#00ff00');
 	});
 
 	it('changes nothing while readonly', async () => {

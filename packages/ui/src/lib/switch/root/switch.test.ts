@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import SwitchControlledTest from './switch-controlled-test.svelte';
 import SwitchFormTest from './switch-form-test.svelte';
 import SwitchLabelTest from './switch-label-test.svelte';
+import SwitchOneWayTest from './switch-one-way-test.svelte';
 import SwitchTest from './switch-test.svelte';
 
 describe('Switch.Root', () => {
@@ -259,6 +260,23 @@ describe('Switch.Root', () => {
 		input?.click();
 
 		await expect.poll(() => switchRoot.element()?.getAttribute('aria-checked')).toBe('true');
+	});
+
+	it('is off when a value without a binding goes back to undefined', async () => {
+		const screen = await render(SwitchOneWayTest, { checked: true });
+		const root = document.querySelector('[role="switch"]')!;
+		expect(root.getAttribute('aria-checked')).toBe('true');
+		await screen.rerender({ checked: undefined });
+		expect(root.getAttribute('aria-checked')).toBe('false');
+	});
+
+	// The component of the fixture binds the switch, and its own parent gives no value: Svelte
+	// forgets there what the switch wrote.
+	it('keeps its state when the component that binds it gets new props', async () => {
+		const screen = await render(SwitchTest, { defaultChecked: true });
+		const root = document.querySelector('[role="switch"]')!;
+		await screen.rerender({ name: 'other' });
+		expect(root.getAttribute('aria-checked')).toBe('true');
 	});
 
 	it('restores the default state when the form resets', async () => {

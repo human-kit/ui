@@ -2,7 +2,7 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { browser } from '../../internal/environment.js';
-	import { forwardHiddenInputFocus, stopHiddenInputClick } from '../../primitives/hidden-input.js';
+	import { forwardHiddenInputFocus } from '../../primitives/hidden-input.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import { useRadioGroupContext } from '../root/context.svelte.js';
 	import { setRadioGroupItemContext } from './context.js';
@@ -91,7 +91,7 @@
 		type="radio"
 		aria-hidden="true"
 		data-radio-group-input="true"
-		onclick={stopHiddenInputClick}
+		onclick={handleRadioEvent}
 		onchange={handleRadioEvent}
 		onfocusin={forwardHiddenInputFocus}
 		style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"

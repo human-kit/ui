@@ -41,7 +41,7 @@ async function fill() {
 	await userEvent.fill(input('email'), 'ada@example.com');
 	await userEvent.click(element('plan-trigger'));
 	await userEvent.click(page.getByRole('option', { name: 'Team' }));
-	await userEvent.click(page.getByRole('checkbox'));
+	await userEvent.click(page.getByRole('checkbox').first());
 }
 
 describe('Form, submit', () => {
@@ -109,6 +109,17 @@ describe('Form, submit', () => {
 		await press('Draft');
 		expect(onSubmit).toHaveBeenCalledOnce();
 		expect(text('email-error')).toBe('');
+	});
+
+	it('asks for no value in a disabled fieldset', async () => {
+		const schema = schemaOf((value) =>
+			'colors' in value ? [] : [{ message: 'Choose one', path: ['colors'] }]
+		);
+		const { onSubmit } = await setup({ fieldsetDisabled: true, schema });
+		await fill();
+		await press('Save');
+		expect(text('colors-error')).toBe('');
+		expect(onSubmit).toHaveBeenCalledOnce();
 	});
 
 	it('lets the browser show the error of a control in no field', async () => {
@@ -365,6 +376,27 @@ describe('Form, reset', () => {
 		expect(element('plan-trigger').textContent).toContain('Choose');
 		expect(document.querySelectorAll('[data-dirty],[data-touched],[data-invalid]')).toHaveLength(0);
 		expect(new FormData(form()).get('terms')).toBeNull();
+	});
+
+	it('ends a submit that waits for its validation', async () => {
+		const releases: ((issues: Issue[]) => void)[] = [];
+		const schema = schemaOf(() => new Promise((resolve) => releases.push(resolve)));
+		const { onSubmit } = await setup({ schema });
+		await fill();
+		await press('Save');
+		expect(text('state')).toBe('validating');
+		await press('Reset');
+		await expect.poll(() => text('state')).toBe('idle');
+
+		await fill();
+		await press('Save');
+		releases[0]([]);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(text('state')).toBe('validating');
+		expect(onSubmit).not.toHaveBeenCalled();
+		releases.at(-1)!([]);
+		await expect.poll(() => onSubmit.mock.calls.length).toBe(1);
+		expect(onSubmit.mock.calls[0][0].values).toMatchObject({ email: 'ada@example.com' });
 	});
 });
 

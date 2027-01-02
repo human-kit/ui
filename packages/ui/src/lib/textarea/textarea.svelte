@@ -147,13 +147,7 @@
 		const currentMinRows = minRows;
 		const currentMaxRows = maxRows;
 
-		if (!textAreaRef) return;
-
-		if (!autoResize) {
-			textAreaRef.style.height = '';
-			textAreaRef.style.overflowY = '';
-			return;
-		}
+		if (!autoResize || !textAreaRef) return;
 
 		void currentValue;
 		void currentMinRows;
@@ -162,9 +156,13 @@
 		void tick().then(resizeTextArea);
 	});
 
+	// A derived stops a spread that changes and gives the same value.
+	const resizes = $derived(!!autoResize);
 	$effect(() => {
-		if (!autoResize || !textAreaRef || typeof ResizeObserver === 'undefined') return;
+		if (!resizes || !textAreaRef || typeof ResizeObserver === 'undefined') return;
 
+		const { style } = textAreaRef;
+		const { height, overflowY } = style;
 		const observer = new ResizeObserver(() => {
 			resizeTextArea();
 		});
@@ -173,6 +171,9 @@
 
 		return () => {
 			observer.disconnect();
+			// Without `autoResize`, the height is the one of the consumer, or of the user who dragged it.
+			style.height = height;
+			style.overflowY = overflowY;
 		};
 	});
 
@@ -197,6 +198,10 @@
 			isBorderBox
 		);
 
+		// The margin takes the height of the field for the measurement. Without it the page is shorter for
+		// a moment, and the browser moves the scroll position of the page up.
+		const { marginBottom } = textArea.style;
+		textArea.style.marginBottom = style.height;
 		textArea.style.height = 'auto';
 
 		const scrollHeight = isBorderBox
@@ -207,6 +212,7 @@
 			maxHeight === undefined ? desiredHeight : Math.min(desiredHeight, maxHeight);
 
 		textArea.style.height = `${resolvedHeight}px`;
+		textArea.style.marginBottom = marginBottom;
 		textArea.style.overflowY =
 			maxHeight !== undefined && desiredHeight > maxHeight ? 'auto' : 'hidden';
 	}
@@ -250,8 +256,19 @@
 		focusVisible = false;
 	}
 
-	function handleInput(event: Event) {
-		keptValue.value = (event.currentTarget as HTMLTextAreaElement).value;
+	// In the middle of the text, the binding gives the key to the owner. It then compares the text that
+	// the owner made of it, such as the same one in capitals, and puts the caret back. At the end the
+	// caret stays at the end: an old Svelte puts it back in front of a longer text.
+	function adopt(value: unknown) {
+		typed.adopt(value);
+		// A letter after the caret.
+		if ((value as string)[textAreaRef?.selectionEnd as number]) keptValue.value = value as string;
+	}
+
+	function handleInput() {
+		const text = textAreaRef!.value;
+		// The binding can have given this text to the owner.
+		if (text !== keptValue.value) keptValue.value = text;
 		resizeTextArea();
 	}
 
@@ -280,7 +297,7 @@
 	style={serverSize?.style ?? attributes.style}
 	bind:this={textAreaRef}
 	id={resolvedId}
-	bind:value={() => typed.read(keptValue.value), typed.adopt}
+	bind:value={() => typed.read(keptValue.value), adopt}
 	{disabled}
 	{readonly}
 	{required}
