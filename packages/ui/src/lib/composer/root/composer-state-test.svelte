@@ -8,9 +8,11 @@
 		onValue?: (value: ComposerValue | undefined) => void;
 		/** `bind:value`, or `value` with `onValueChange`. */
 		mode?: 'bind' | 'controlled';
+		/** What the parent keeps of a new value. */
+		keep?: (next: ComposerValue) => ComposerValue;
 	};
 
-	let { initial, onContext, onValue, mode = 'bind' }: Props = $props();
+	let { initial, onContext, onValue, mode = 'bind', keep }: Props = $props();
 
 	// A deep `$state`, as a consumer writes it: the bound value is a proxy.
 	// svelte-ignore state_referenced_locally
@@ -35,12 +37,16 @@
 	}
 </script>
 
-{#if mode === 'bind'}
+{#if mode === 'bind' && keep}
+	<Composer.Root bind:value={() => value, (next) => (value = next && keep(next))} bind:context>
+		<Composer.Content aria-label="Message" data-testid="content" />
+	</Composer.Root>
+{:else if mode === 'bind'}
 	<Composer.Root bind:value bind:context>
 		<Composer.Content aria-label="Message" data-testid="content" />
 	</Composer.Root>
 {:else}
-	<Composer.Root {value} onValueChange={(next) => (value = next)} bind:context>
+	<Composer.Root {value} onValueChange={(next) => (value = keep?.(next) ?? next)} bind:context>
 		<Composer.Content aria-label="Message" data-testid="content" />
 	</Composer.Root>
 {/if}
