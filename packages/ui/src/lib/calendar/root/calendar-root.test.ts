@@ -265,6 +265,23 @@ describe('Calendar', () => {
 		expect(day('2026-02-11').getAttribute('aria-disabled')).toBeNull();
 	});
 
+	it('keeps the day with the focus in view when it shows fewer months', async () => {
+		const screen = await render(CalendarRootTest, {
+			visibleMonths: 2,
+			defaultValue: '2026-02-26'
+		});
+		const day = (date: string) =>
+			document.querySelector<HTMLElement>(`[role="button"][data-date="${date}"]`);
+		day('2026-02-26')!.focus();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(day('2026-03-05'));
+
+		// As on a phone that turns on its side.
+		await screen.rerender({ visibleMonths: 1, defaultValue: '2026-02-26' });
+		await expect.element(screen.getByRole('heading')).toHaveTextContent('March 2026');
+		expect(day('2026-03-05')!.tabIndex).toBe(0);
+	});
+
 	it('moves focus with arrow keys across dates', async () => {
 		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const day = getGridCellByDate('2026-02-10');

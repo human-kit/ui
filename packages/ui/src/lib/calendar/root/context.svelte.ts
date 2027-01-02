@@ -460,6 +460,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		previousUnavailableFn = nextUnavailableFn;
 		previousMinValue = nextMinValue;
 		previousMaxValue = nextMaxValue;
+		const visibleMonthsChanged = nextVisibleMonths !== previousVisibleMonths;
 		previousVisibleMonths = nextVisibleMonths;
 		previousShowOutsideDays = nextShowOutsideDays;
 		previousLocale = nextLocale;
@@ -509,6 +510,8 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		previousValue = snapshotExternalValue(nextValue);
 		previousDefaultValue = snapshotExternalValue(nextDefaultValue);
 		const shouldApplyValue = valueChanged || selectionModeChanged;
+		// Fewer months can leave out the day with the focus, and then no day has the tab stop.
+		if (visibleMonthsChanged) ensureVisible(currentFocused);
 		const shouldApplyDefaultValue = defaultValueChanged || selectionModeChanged;
 
 		if (selectionMode === 'single') {
