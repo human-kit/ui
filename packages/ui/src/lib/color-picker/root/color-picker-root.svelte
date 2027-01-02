@@ -167,8 +167,13 @@
 		});
 	});
 
+	/** Whether the user cannot change the color. An area is no native control for a fieldset. */
+	function isLocked() {
+		return disabled || readonly || !!rootRef?.closest('fieldset:disabled');
+	}
+
 	function setColor(next: Color, details: ColorPickerChangeDetails): boolean {
-		if (disabled || readonly) return false;
+		if (isLocked()) return false;
 		const clamped = clampColor(next);
 		if (colorsAreEqual(clamped, currentColor)) return false;
 		const nextText = formatColor(clamped, format, alpha);
@@ -206,7 +211,7 @@
 
 	function setText(nextText: string, details: ColorPickerChangeDetails): boolean {
 		const parsed = parseColor(nextText);
-		if (!parsed) return false;
+		if (!parsed || isLocked()) return false;
 		// A text without an alpha in a picker that holds one keeps the alpha that is there.
 		const next =
 			alpha && !/^(#([\da-f]{4}|[\da-f]{8})|rgba|hsla|hsba|hsva|.*\/)/i.test(nextText.trim())

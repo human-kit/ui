@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { mountInDisabledFieldset } from '../../test-utils/disabled-fieldset.js';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 import ColorPickerFormTest from './color-picker-form-test.svelte';
 import ColorPickerTest from './color-picker-test.svelte';
@@ -412,6 +413,25 @@ describe('ColorPicker', () => {
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(byTestId('after'));
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('changes nothing in a disabled fieldset', async () => {
+		const onChangeEnd = vi.fn();
+		const fieldset = mountInDisabledFieldset(ColorPickerTest, { value: '#ff0000', onChangeEnd });
+		const press = async (id: string, fractionX: number) => {
+			await pointerAt(byTestId(id), 'pointerdown', fractionX);
+			await pointerAt(byTestId(id), 'pointerup', fractionX);
+			byTestId(id).click();
+			await tick();
+		};
+
+		for (const id of ['area', 'hue-slider', 'swatch-1']) await press(id, 0.5);
+		expect(boundValue()).toBe('#ff0000');
+		expect(onChangeEnd).not.toHaveBeenCalled();
+
+		fieldset.disabled = false;
+		await press('swatch-1', 0.5);
+		expect(boundValue()).toBe('#00ff00');
 	});
 
 	it('changes nothing while readonly', async () => {
