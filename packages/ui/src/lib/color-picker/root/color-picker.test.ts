@@ -179,6 +179,15 @@ describe('ColorPicker', () => {
 		expect(boundValue()).toBe('#0000ff');
 	});
 
+	it('takes the alpha of a CSS color from the hex field', async () => {
+		await render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true });
+
+		await userEvent.fill(byTestId('hex'), 'rgb(0 255 0 / 25%)');
+		await userEvent.keyboard('{Enter}');
+
+		expect(boundValue()).toBe('#00ff0040');
+	});
+
 	it('takes the hex field back to the color when the text names no color', async () => {
 		await render(ColorPickerTest, { defaultValue: '#ff0000' });
 

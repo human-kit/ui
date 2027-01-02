@@ -209,7 +209,7 @@
 		if (!parsed) return false;
 		// A text without an alpha in a picker that holds one keeps the alpha that is there.
 		const next =
-			alpha && !/^(#([\da-f]{4}|[\da-f]{8})|rgba|hsla|hsba|hsva)/i.test(nextText.trim())
+			alpha && !/^(#([\da-f]{4}|[\da-f]{8})|rgba|hsla|hsba|hsva|.*\/)/i.test(nextText.trim())
 				? { ...parsed, a: currentColor.a }
 				: parsed;
 		setColor(next, details);

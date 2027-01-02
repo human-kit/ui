@@ -219,12 +219,15 @@ function keepPosition(next: Color, previous: Color): Color {
 const HEX = /^#?([\da-f]{3,8})$/i;
 const FUNCTIONAL = /^(rgba?|hsla?|hsba?|hsva?)\(([^)]+)\)$/i;
 
-function parseNumbers(body: string): number[] {
+/** The numbers of a function of CSS. `full` is the value of 100% in the first three. */
+function parseNumbers(body: string, full: number): number[] {
 	return body
 		.split(/[\s,/]+/)
-		.map((part) => part.trim())
 		.filter(Boolean)
-		.map((part) => (part.endsWith('%') ? Number(part.slice(0, -1)) : Number(part)));
+		.map((part, index) => {
+			const number = Number(part.replace(/(%|deg)$/i, ''));
+			return part.endsWith('%') ? (number * (index === 3 ? 1 : full)) / 100 : number;
+		});
 }
 
 /** Reads a text into a color. It answers null for a text that names no color. */
@@ -255,7 +258,7 @@ export function parseColor(text: string): Color | null {
 	const functional = FUNCTIONAL.exec(value);
 	if (!functional) return null;
 	const name = functional[1].toLowerCase();
-	const numbers = parseNumbers(functional[2]);
+	const numbers = parseNumbers(functional[2], name.startsWith('rgb') ? 255 : 100);
 	if (numbers.length < 3 || numbers.some((number) => Number.isNaN(number))) return null;
 
 	const alpha = numbers[3] === undefined ? 1 : clamp(numbers[3], 0, 1);
