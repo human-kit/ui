@@ -209,7 +209,15 @@
 		calendar.setHoveredValue(undefined);
 	}
 
+	// A tap also sends the mouse events, and no event tells that the finger is gone: the day would
+	// keep its hover until the next tap.
+	let isTouch = false;
+	function handlePointerenter(event: PointerEvent) {
+		isTouch = event.pointerType === 'touch';
+	}
+
 	function handleMouseenter(event: MouseEvent) {
+		if (isTouch) return;
 		if (isFocusDisabled) {
 			isHovered = false;
 			return;
@@ -332,6 +340,7 @@
 			onpointerdown={handlePointerdown}
 			onmousedown={handleMousedown}
 			onmouseup={handleMouseup}
+			onpointerenter={handlePointerenter}
 			onmouseenter={handleMouseenter}
 			onmouseleave={handleMouseleave}
 			onclick={handleClick}

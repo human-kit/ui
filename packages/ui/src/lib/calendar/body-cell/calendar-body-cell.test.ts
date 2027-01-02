@@ -230,4 +230,16 @@ describe('Calendar.BodyCell', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(() => document.activeElement?.getAttribute('data-date')).toBe('2026-03-04');
 	});
+
+	it('has no hover after a tap, and keeps the one of a mouse', async () => {
+		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
+		const day = getDayButton('2026-02-12').element();
+		await tap(day);
+		await expect.poll(() => day.getAttribute('data-selected')).toBe('true');
+		expect(day.hasAttribute('data-hovered')).toBe(false);
+
+		await userEvent.hover(getDayButton('2026-02-18').element());
+		await userEvent.hover(day);
+		await expect.poll(() => day.getAttribute('data-hovered')).toBe('true');
+	});
 });
