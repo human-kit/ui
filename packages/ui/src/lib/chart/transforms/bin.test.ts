@@ -72,4 +72,9 @@ describe('bin', () => {
 			expect(new Set(out.map((b) => b.label)).size).toBe(out.length);
 		}
 	});
+
+	it('makes one bin for values that differ only by a rounding error', () => {
+		const rows = [{ v: 0.3 }, { v: 0.1 + 0.2 }, { v: 0.3 }];
+		expect(bin(rows, { value: 'v' }).map(({ count }) => count)).toEqual([3]);
+	});
 });

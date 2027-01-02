@@ -17,6 +17,23 @@ describe('ticks', () => {
 		expect(ticks(0, NaN)).toEqual([]);
 		expect(ticks(0, 1, 0)).toEqual([]);
 	});
+
+	it('gives one tick for two ends that differ only by a rounding error', () => {
+		for (const value of [0.3, 100.1, 1e-9, 1e20]) {
+			const next = value * (1 + Number.EPSILON);
+			expect(next).toBeGreaterThan(value);
+			expect(ticks(value, next, 5)).toEqual([value]);
+			expect(ticks(-next, -value, 5)).toEqual([-next]);
+		}
+	});
+
+	it('counts between large whole numbers, and ends where a number has no next one', () => {
+		// The time in microseconds.
+		const start = 1_700_000_000_000_000;
+		expect(ticks(start, start + 4, 4)).toEqual([0, 1, 2, 3, 4].map((i) => start + i));
+		expect(ticks(1e16, 1e16 + 64, 50)).toEqual([1e16]);
+		expect(ticks(0, 1e300, 5)).toHaveLength(6);
+	});
 });
 
 describe('nice', () => {
@@ -38,6 +55,12 @@ describe('scaleLinear', () => {
 
 	it('puts every value in the middle for an empty domain', () => {
 		expect(scaleLinear([5, 5], [0, 100])(5)).toBe(50);
+	});
+
+	it('does the same for a domain that is only a rounding error', () => {
+		const scale = scaleLinear([0.3, 0.1 + 0.2], [0, 100]);
+		expect([scale(0.3), scale(0.1 + 0.2)]).toEqual([50, 50]);
+		expect(scale.ticks(5).map(scale.tickFormat(5, 'en'))).toEqual(['0.3']);
 	});
 
 	it('writes a value with one more decimal than the ticks, and three digits at least', () => {
