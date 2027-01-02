@@ -22,6 +22,25 @@ it('keeps a tab stop when a radio comes before the first one, with no selection'
 	expect(focused()).not.toBe('b');
 });
 
+it('follows a value that comes after the mount', async () => {
+	const screen = await render(RadioGroupItemsTest, { items: ['a', 'b'], defaultValue: 'a' });
+	expect(checked()).toEqual(['a']);
+
+	await screen.rerender({ value: 'b' });
+	expect(checked()).toEqual(['b']);
+	await screen.rerender({ value: null });
+	expect(checked()).toEqual([]);
+});
+
+// The fixture binds the group, and its own parent gives no value: Svelte forgets there what the group
+// wrote when a prop changes.
+it('keeps the selection when the component that binds it gets new props', async () => {
+	const screen = await render(RadioGroupItemsTest, { items: ['a', 'b'] });
+	await userEvent.click(document.querySelector('[data-testid="b"]')!);
+	await screen.rerender({ items: ['a', 'b', 'c'] });
+	expect(checked()).toEqual(['b']);
+});
+
 describe('a radio that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value and the keyboard: %s', async (kind) => {
 		const screen = await render(RadioGroupReplaceTest, { kind });

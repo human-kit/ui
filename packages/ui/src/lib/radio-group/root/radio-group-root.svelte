@@ -231,17 +231,15 @@
 	writeBindable(ownProps, 'context', radioGroup);
 	field?.track(() => radioGroup.selectedValue);
 
-	// A parent that supplies `value` drives the selection, bound or not. Latched at init, not
-	// reactive — re-checking `value !== undefined` would switch this on the moment our own
-	// write-back defines it, and a `defaultValue`-only group would start following the echo of
-	// its own changes.
-	if (untrack(() => ownProps.value !== undefined)) {
-		// A derived stops a spread that changes and gives the same value.
-		const given = $derived(ownProps.value);
-		$effect(() => {
-			radioGroup.setSelectedValue(given);
-		});
-	}
+	// A parent that supplies `value` drives the selection, bound or not, also when the value comes
+	// later, for example with the data. When it is `undefined` at the start, a later `undefined` changes
+	// nothing: a component between the two gives it when it forgets what the group wrote.
+	// A derived stops a spread that changes and gives the same value.
+	const given = $derived(ownProps.value);
+	const startsGiven = untrack(() => given !== undefined);
+	$effect(() => {
+		if (startsGiven || given !== undefined) radioGroup.setSelectedValue(given);
+	});
 
 	const part = new GroupPart(ownProps, id, radioGroup);
 
