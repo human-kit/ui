@@ -71,3 +71,17 @@ let systemLocale: string | undefined;
 export function getSystemLocale(): string {
 	return (systemLocale ??= new Intl.DateTimeFormat().resolvedOptions().locale);
 }
+
+/**
+ * The locale of a component: `locale`, or the one of the runtime when there is none or when the tag
+ * is not valid. `Intl` throws for such a tag, and the tag can come from a request: `*` is a usual
+ * value of `Accept-Language`. One request must not stop the page.
+ */
+export function resolveLocale(locale: string | undefined): string {
+	try {
+		if (Intl.getCanonicalLocales(locale).length) return locale!;
+	} catch {
+		// Not a tag.
+	}
+	return getSystemLocale();
+}

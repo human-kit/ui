@@ -2,7 +2,7 @@
 	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
-	import { getSystemLocale } from '../../internal/intl-cache.js';
+	import { resolveLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDateRangePickerContext, type DateRangePickerContext } from './context.js';
 	import type {
@@ -176,7 +176,7 @@
 		if (!localeStore) return undefined;
 		return $localeStore;
 	});
-	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
+	const resolvedLocale = $derived(resolveLocale(localeFromContext));
 
 	$effect(() => {
 		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
