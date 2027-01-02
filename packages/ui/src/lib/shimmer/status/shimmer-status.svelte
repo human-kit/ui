@@ -25,7 +25,7 @@
 	 * label, thus the live region of the root reads each label once.
 	 */
 	class StatusPart extends ShimmerPart implements ShimmerStatusState {
-		position = $state(0);
+		position = $state.raw(0);
 
 		constructor(
 			props: Record<string | symbol, unknown>,

@@ -39,7 +39,7 @@
 		$effect(() => unregister);
 	}
 
-	let focusVisible = $state(false);
+	let focusVisible = $state.raw(false);
 	let stopFocusVisible: (() => void) | null = null;
 </script>
 

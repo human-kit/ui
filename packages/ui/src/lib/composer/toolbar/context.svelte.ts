@@ -5,7 +5,7 @@ import { getContext, setContext } from 'svelte';
  * keys move it (see `createKeyboardNavigation`), and a focus on a control moves it too.
  */
 export class ComposerToolbarContext {
-	tabStop: string | null = $state(null);
+	tabStop: string | null = $state.raw(null);
 	readonly #ids: string[] = [];
 
 	/** Adds a control. The first control is the tab stop. Returns the function that removes it. */

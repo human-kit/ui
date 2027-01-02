@@ -54,9 +54,9 @@
 	const ctx = useMentionContext('Mention.Popup');
 	const controller = ctx.controller;
 
-	let popupRef = $state<HTMLDivElement | null>(null);
-	let side = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
-	let zIndex = $state(getFloatingLayerZIndex());
+	let popupRef = $state.raw<HTMLDivElement | null>(null);
+	let side = $state.raw<'top' | 'right' | 'bottom' | 'left'>('bottom');
+	let zIndex = $state.raw(getFloatingLayerZIndex());
 	const popupStyle = $derived(layerStyle(zIndex, style));
 
 	$effect(() => {

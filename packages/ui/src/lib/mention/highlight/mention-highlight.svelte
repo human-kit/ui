@@ -53,7 +53,7 @@
 		});
 	}
 
-	let layer = $state<HTMLDivElement | null>(null);
+	let layer = $state.raw<HTMLDivElement | null>(null);
 
 	$effect(() => {
 		element = layer;

@@ -132,9 +132,9 @@ export class MentionController<T = unknown> {
 	match = $state.raw<MentionMatch | null>(null);
 	/** The suggestions for the current query. */
 	items = $state.raw<readonly T[]>([]);
-	status = $state<MentionStatus>('idle');
+	status = $state.raw<MentionStatus>('idle');
 	/** Bumped when the anchor of the suggestions moves, so that the popup positions again. */
-	anchorVersion = $state(0);
+	anchorVersion = $state.raw(0);
 	/** True from `compositionstart` to `compositionend`. */
 	composing = false;
 	/** The ids of the disabled options. */

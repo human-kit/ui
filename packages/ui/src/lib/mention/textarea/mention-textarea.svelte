@@ -71,7 +71,7 @@
 	);
 
 	const ctx = useMentionContext('Mention.Textarea');
-	let inputRef = $state<HTMLTextAreaElement | null>(null);
+	let inputRef = $state.raw<HTMLTextAreaElement | null>(null);
 
 	const host = useMentionTextField(
 		ctx,

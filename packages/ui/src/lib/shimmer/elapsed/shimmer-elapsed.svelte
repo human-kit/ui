@@ -29,7 +29,7 @@
 	 * each second would hide every other message.
 	 */
 	class ElapsedPart extends ShimmerPart implements ShimmerElapsedState {
-		now = $state(Date.now());
+		now = $state.raw(Date.now());
 
 		constructor(
 			props: Record<string | symbol, unknown>,

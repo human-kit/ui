@@ -28,10 +28,10 @@
 	}
 
 	class ShimmerState extends ShimmerPart implements ShimmerContext {
-		reducedMotion = $state(false);
-		startedAt = $state(0);
-		endedAt = $state<number | null>(null);
-		#settled = $state(false);
+		reducedMotion = $state.raw(false);
+		startedAt = $state.raw(0);
+		endedAt = $state.raw<number | null>(null);
+		#settled = $state.raw(false);
 		// The value of `active` that the run follows; it changes in `follow`.
 		#running: boolean;
 		#stopSettle: (() => void) | null = null;

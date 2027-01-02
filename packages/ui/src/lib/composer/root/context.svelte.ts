@@ -264,7 +264,7 @@ export class ComposerContext {
 	#view: EditorView | null = $state.raw(null);
 	#end: ReturnType<typeof watchEnd> | null = null;
 	#attachments: ComposerAttachment[] = $state.raw([]);
-	#focused = $state(false);
+	#focused = $state.raw(false);
 	/** The last document that the parent gave. The value itself can change in place later. */
 	#given: ProseMirrorNode | null;
 	// Not state: nothing renders the abort controllers of the running uploads.

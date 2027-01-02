@@ -53,7 +53,7 @@ export type MentionTextFieldOptions = {
 type Pending = MentionFieldState & { start: number; inputType?: string };
 
 export class MentionTextField implements MentionHostAdapter {
-	text = $state('');
+	text = $state.raw('');
 	ranges = $state.raw<MentionRange[]>([]);
 	element = $state.raw<TextField | null>(null);
 	readonly multiline: boolean;
