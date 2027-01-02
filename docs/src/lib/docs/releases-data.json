@@ -1,7 +1,33 @@
 [
 	{
+		"version": "1.23.3",
+		"date": "2027-01-02T11:26:19.650Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 429,
+						"prUrl": "https://github.com/human-kit/ui/pull/429",
+						"html": "<p>A part that a press makes smaller no longer moves what is placed from it. A floating panel takes the\nbox of its anchor without the <code>scale</code> of the anchor, as a property or in <code>transform</code>, so a trigger\nthat sinks under the finger keeps its panel in place. <code>Tabs.Indicator</code> and\n<code>NavigationMenu.Indicator</code> do the same with the tab and the trigger that they mark.</p>"
+					},
+					{
+						"pr": 430,
+						"prUrl": "https://github.com/human-kit/ui/pull/430",
+						"html": "<p>The first touch on a control no longer restyles the full page. The rule that stops the long press and the double tap now goes in the page as the code of the first control loads. Before, it went in at the first touch, and a new style sheet can make the browser restyle each element. A shadow root and a second document get the rule at their first touch, as before.</p>"
+					},
+					{
+						"pr": 431,
+						"prUrl": "https://github.com/human-kit/ui/pull/431",
+						"html": "<p><code>Tabs.Root</code> with <code>controlledValue</code> now shows only the value that the parent gives. Before, a click or an arrow key moved the selection before the parent answered, and it stayed moved when the parent refused.</p>\n<p>This changes what an app sees if it passes <code>controlledValue</code> and never sends the new value back: the tabs no longer move. Send the value from <code>onChange</code> down to <code>value</code>, or remove <code>controlledValue</code> and use <code>bind:value</code>.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.23.2",
-		"date": "2027-01-01T07:59:19.671Z",
+		"date": "2027-01-01T08:23:14-03:00",
 		"sections": [
 			{
 				"type": "Patch",

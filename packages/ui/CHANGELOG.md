@@ -1,5 +1,20 @@
 # @human-kit/ui
 
+## 1.23.3
+
+### Patch Changes
+
+- [#429](https://github.com/human-kit/ui/pull/429) [`5b68d78`](https://github.com/human-kit/ui/commit/5b68d787366c55bc46c4a543eba9f1bfda1bc015) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A part that a press makes smaller no longer moves what is placed from it. A floating panel takes the
+  box of its anchor without the `scale` of the anchor, as a property or in `transform`, so a trigger
+  that sinks under the finger keeps its panel in place. `Tabs.Indicator` and
+  `NavigationMenu.Indicator` do the same with the tab and the trigger that they mark.
+
+- [#430](https://github.com/human-kit/ui/pull/430) [`b39ae73`](https://github.com/human-kit/ui/commit/b39ae736805249b7ecd619c234bcdec8429f1c95) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - The first touch on a control no longer restyles the full page. The rule that stops the long press and the double tap now goes in the page as the code of the first control loads. Before, it went in at the first touch, and a new style sheet can make the browser restyle each element. A shadow root and a second document get the rule at their first touch, as before.
+
+- [#431](https://github.com/human-kit/ui/pull/431) [`cedc0fc`](https://github.com/human-kit/ui/commit/cedc0fc3878a42d2b292fb1672767713e7099d67) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Tabs.Root` with `controlledValue` now shows only the value that the parent gives. Before, a click or an arrow key moved the selection before the parent answered, and it stayed moved when the parent refused.
+
+  This changes what an app sees if it passes `controlledValue` and never sends the new value back: the tabs no longer move. Send the value from `onChange` down to `value`, or remove `controlledValue` and use `bind:value`.
+
 ## 1.23.2
 
 ### Patch Changes
