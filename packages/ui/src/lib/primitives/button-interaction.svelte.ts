@@ -154,7 +154,7 @@ export abstract class ButtonInteractionBase {
 
 /** The interaction state with its flags in a signal, for a part whose template reads them. */
 export class ButtonInteraction extends ButtonInteractionBase {
-	flags = $state(0);
+	flags = $state.raw(0);
 }
 
 // The events that a component gives to its one handler (`onclick={handleEvent}`...). On an

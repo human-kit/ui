@@ -42,7 +42,7 @@
 
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let internalOpen = $state(untrack(() => defaultOpen));
+	let internalOpen = $state.raw(untrack(() => defaultOpen));
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.

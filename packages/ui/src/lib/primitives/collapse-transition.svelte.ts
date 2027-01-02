@@ -154,11 +154,11 @@ class Transition implements CollapseTransition {
 		this.#forceMount = forceMount;
 		const isOpen = open();
 		this.#previousOpen = isOpen;
-		this.mounted = $state(isOpen || forceMount());
-		this.status = $state(undefined);
+		this.mounted = $state.raw(isOpen || forceMount());
+		this.status = $state.raw(undefined);
 		// A closed panel is hidden, so its measure is 0: it starts there instead of measuring it.
-		this.height = $state(isOpen ? undefined : 0);
-		this.width = $state(isOpen ? undefined : 0);
+		this.height = $state.raw(isOpen ? undefined : 0);
+		this.width = $state.raw(isOpen ? undefined : 0);
 	}
 
 	follow() {

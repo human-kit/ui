@@ -63,8 +63,8 @@
 
 	// The run of the step, for when the props do not give its times.
 	const running = $derived(status === 'running');
-	let ranAt = $state(Date.now());
-	let stoppedAt = $state<number>();
+	let ranAt = $state.raw(Date.now());
+	let stoppedAt = $state.raw<number>();
 	let wasRunning = untrack(() => running);
 	$effect.pre(() => {
 		if (running === wasRunning) return;

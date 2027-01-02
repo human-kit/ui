@@ -7,7 +7,7 @@
  * holds the rest, and `controlledOpen` stops the write-back.
  */
 export class OpenState {
-	#internal = $state(false);
+	#internal = $state.raw(false);
 	readonly #open: () => boolean | undefined;
 	readonly #controlled: () => boolean;
 	readonly #write: (open: boolean) => void;

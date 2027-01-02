@@ -61,8 +61,8 @@
 	// Set while the auto close waits for the focus to leave the content.
 	let stopWaitingForFocus: (() => void) | undefined;
 
-	let reducedMotion = $state(false);
-	let atBottom = $state(true);
+	let reducedMotion = $state.raw(false);
+	let atBottom = $state.raw(true);
 	// The running steps in a plain array, and a new object on each change for the readers. The
 	// teardown of one step and the effect of the next step can run in one batch, where a read of
 	// a state can give the value from before the batch.

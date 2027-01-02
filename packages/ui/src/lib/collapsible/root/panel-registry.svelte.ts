@@ -10,7 +10,7 @@ import type { CollapsibleContext } from './context.js';
  */
 export class PanelRegistry {
 	#count = 0;
-	missing = $state(false);
+	missing = $state.raw(false);
 
 	/** The trigger calls this after it mounts: with no panel by then, `missing` turns on. */
 	check() {
