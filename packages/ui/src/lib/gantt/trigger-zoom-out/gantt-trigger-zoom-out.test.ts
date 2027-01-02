@@ -13,21 +13,21 @@ const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="$
 
 describe('Gantt.TriggerZoomOut', () => {
 	it('goes to the next farther scale, and stops at the last one', async () => {
-		show({ scale: 'quarter' });
+		await show({ scale: 'quarter' });
 		expect(get('zoom-out').textContent?.trim()).toBe('Zoom out');
 		get('zoom-out').click();
 		await expect.poll(() => get('root').dataset.scale).toBe('year');
 		await expect.poll(() => get('zoom-out').getAttribute('aria-disabled')).toBe('true');
 	});
 
-	it('has a name in the language of the page', () => {
-		show({ locale: 'es' });
+	it('has a name in the language of the page', async () => {
+		await show({ locale: 'es' });
 		expect(get('zoom-out').textContent?.trim()).toBe('Alejar');
 	});
 
 	it('runs the onclick of the consumer, which can prevent the zoom', async () => {
 		const onclick = vi.fn((event: Event) => event.preventDefault());
-		show({ scale: 'day', trigger: { onclick } });
+		await show({ scale: 'day', trigger: { onclick } });
 		get('zoom-out').click();
 		expect(onclick).toHaveBeenCalledOnce();
 		await new Promise((resolve) => setTimeout(resolve, 50));

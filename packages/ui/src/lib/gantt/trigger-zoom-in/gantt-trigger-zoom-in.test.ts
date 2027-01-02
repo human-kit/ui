@@ -13,21 +13,21 @@ const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="$
 
 describe('Gantt.TriggerZoomIn', () => {
 	it('goes to the next nearer scale, and stops at the last one', async () => {
-		show({ scale: 'day' });
+		await show({ scale: 'day' });
 		expect(get('zoom-in').textContent?.trim()).toBe('Zoom in');
 		get('zoom-in').click();
 		await expect.poll(() => get('root').dataset.scale).toBe('hour');
 		await expect.poll(() => get('zoom-in').getAttribute('aria-disabled')).toBe('true');
 	});
 
-	it('has a name in the language of the page', () => {
-		show({ locale: 'es' });
+	it('has a name in the language of the page', async () => {
+		await show({ locale: 'es' });
 		expect(get('zoom-in').textContent?.trim()).toBe('Acercar');
 	});
 
 	it('runs the onclick of the consumer, which can prevent the zoom', async () => {
 		const onclick = vi.fn((event: Event) => event.preventDefault());
-		show({ scale: 'day', trigger: { onclick } });
+		await show({ scale: 'day', trigger: { onclick } });
 		get('zoom-in').click();
 		expect(onclick).toHaveBeenCalledOnce();
 		await new Promise((resolve) => setTimeout(resolve, 50));

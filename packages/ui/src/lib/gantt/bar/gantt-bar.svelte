@@ -88,8 +88,9 @@
 			class={classes.barTitle}
 			data-gantt-bar-title
 			style="position:var(--gantt-bar-title-position,sticky);inset-inline-start:var(--gantt-bar-title-inset,var(--gantt-label-width,14rem));"
-			>{item.task.title}</span
 		>
+			{item.task.title}
+		</span>
 	{/if}
 	{#if edges}
 		<span

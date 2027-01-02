@@ -7,7 +7,7 @@ const scale = () => document.querySelector<HTMLElement>('[data-gantt-root]')?.da
 
 describe('Gantt.Root, with props in a spread', () => {
 	it('keeps the scale that the user chose when another prop changes', async () => {
-		render(GanttKeptTest);
+		await render(GanttKeptTest);
 		expect(scale()).toBe('day');
 		await userEvent.click(page.getByRole('button', { name: 'Zoom out', exact: true }));
 		const zoomed = scale();

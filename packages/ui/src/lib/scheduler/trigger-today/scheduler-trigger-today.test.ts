@@ -11,16 +11,16 @@ describe('Scheduler.TriggerToday', () => {
 
 	it('goes to today in the time zone of the scheduler', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-05-20T03:00:00Z') });
-		show({ view: 'day', timeZone: 'America/Bogota' });
+		await show({ view: 'day', timeZone: 'America/Bogota' });
 		expect(get('today').dataset.current).toBeUndefined();
 		get('today').click();
 		await expect.poll(() => get('heading').textContent?.trim()).toBe('Tuesday, May 19, 2026');
 		expect(get('today').dataset.current).toBe('true');
 	});
 
-	it('runs the onclick of the consumer, which can prevent the move', () => {
+	it('runs the onclick of the consumer, which can prevent the move', async () => {
 		const onclick = vi.fn((event: Event) => event.preventDefault());
-		const { component } = show({ date: '2020-01-01', trigger: { onclick } }) as unknown as {
+		const { component } = (await show({ date: '2020-01-01', trigger: { onclick } })) as unknown as {
 			component: { read: () => { date: string } };
 		};
 		get('today').click();

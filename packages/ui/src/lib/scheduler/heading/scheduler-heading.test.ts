@@ -12,7 +12,7 @@ describe('Scheduler.Heading', () => {
 		['month', /^March 2026$/],
 		['agenda', /^Mar 11\s–\sApr 9, 2026$/]
 	])('names the dates of the %s view', async (view, text) => {
-		show({ view });
+		await show({ view });
 		await expect.poll(() => get('heading').textContent?.trim()).toMatch(text);
 		expect(get('heading').getAttribute('aria-live')).toBe('polite');
 	});
@@ -27,12 +27,12 @@ describe('Scheduler.Heading', () => {
 			day: { weekday: 'short', month: 'short', day: 'numeric' },
 			week: { month: 'short', day: 'numeric' }
 		};
-		show({ view, heading: { format } });
+		await show({ view, heading: { format } });
 		await expect.poll(() => get('heading').textContent?.trim()).toMatch(text);
 	});
 
 	it('uses the language of the page', async () => {
-		show({ view: 'month', locale: 'es' });
+		await show({ view: 'month', locale: 'es' });
 		await expect.poll(() => get('heading').textContent?.trim()).toBe('marzo de 2026');
 	});
 });

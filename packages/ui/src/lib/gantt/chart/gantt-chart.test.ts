@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 describe('Gantt.Chart', () => {
-	it('is a tree grid with its headers and its rows', () => {
-		show();
+	it('is a tree grid with its headers and its rows', async () => {
+		await show();
 		const chart = get('chart');
 		expect(chart.getAttribute('role')).toBe('treegrid');
 		expect(chart.getAttribute('aria-label')).toBe('Gantt chart');
@@ -31,15 +31,15 @@ describe('Gantt.Chart', () => {
 		expect(chart.querySelectorAll('[role="gridcell"]')).toHaveLength(3);
 	});
 
-	it('takes the focus to scroll the time only when it has no rows', () => {
-		show({ tasks: [] });
+	it('takes the focus to scroll the time only when it has no rows', async () => {
+		await show({ tasks: [] });
 		expect(get('chart').tabIndex).toBe(0);
 	});
 
 	it('gives your classes to its elements', async () => {
 		const keys = ['header', 'labelHeader', 'axis', 'row', 'label', 'toggle', 'link'];
 		keys.push('bar', 'barTitle', 'resizeHandle');
-		show({
+		await show({
 			classes: Object.fromEntries(keys.map((key) => [key, `my-${key}`])),
 			dependencies: [{ from: 1, to: 2 }]
 		});
@@ -50,8 +50,8 @@ describe('Gantt.Chart', () => {
 		expect(counts).toEqual([1, 1, 1, 3, 3, 3, 1, 3, 2, 2]);
 	});
 
-	it('gives one class to the units, and one to the columns behind the bars', () => {
-		show({ classes: { columnHeader: 'unit', columnGroup: 'group', column: 'column' } });
+	it('gives one class to the units, and one to the columns behind the bars', async () => {
+		await show({ classes: { columnHeader: 'unit', columnGroup: 'group', column: 'column' } });
 		expect(all('.unit').length).toBeGreaterThan(10);
 		expect(all('.column')).toHaveLength(all('.unit').length);
 		expect(all('.group').length).toBeGreaterThan(0);
@@ -60,7 +60,7 @@ describe('Gantt.Chart', () => {
 
 	it('changes only the elements of the class that changes', async () => {
 		const classes = { row: 'a', column: 'b', bar: 'c' };
-		const screen = show({ classes });
+		const screen = await show({ classes });
 		const records: MutationRecord[] = [];
 		const observer = new MutationObserver((list) => records.push(...list));
 		await expect.poll(() => all('[data-gantt-row]').length).toBe(3);
@@ -74,7 +74,7 @@ describe('Gantt.Chart', () => {
 	});
 
 	it('gives the height of its header to your styles, and follows it', async () => {
-		show({ classes: { header: 'my-header' } });
+		await show({ classes: { header: 'my-header' } });
 		const header = all('.my-header')[0];
 		const height = () => get('chart').style.getPropertyValue('--gantt-header-height');
 		await expect.poll(height).toBe(`${header.offsetHeight}px`);
@@ -89,12 +89,12 @@ describe('Gantt.Chart', () => {
 	])('shows the current time on the scale of the %s when you ask', async (scale, text) => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-03-03T14:42:00Z') });
 		const props = { scale, timeZone: 'America/Bogota' };
-		const screen = show(props);
+		const screen = await show(props);
 		await expect.poll(() => all('[data-gantt-now]').length).toBe(1);
 		expect(all('[data-gantt-now-label]')).toHaveLength(0);
 		screen.unmount();
 
-		show({ ...props, classes: { nowLabel: 'my-now' }, chart: { nowLabel: true } });
+		await show({ ...props, classes: { nowLabel: 'my-now' }, chart: { nowLabel: true } });
 		await expect.poll(() => all('[data-gantt-header] .my-now').length).toBe(1);
 		const label = all('.my-now')[0];
 		expect(label.textContent?.trim()).toMatch(text);
@@ -105,7 +105,7 @@ describe('Gantt.Chart', () => {
 
 	it('keeps the names and the time scale on the screen during a scroll', async () => {
 		const many = Array.from({ length: 50 }, (_, id) => ({ id, title: 'x', start: '2026-03-02' }));
-		show({ tasks: [...many, { id: 'late', title: 'Late', start: '2027-03-02' }] });
+		await show({ tasks: [...many, { id: 'late', title: 'Late', start: '2027-03-02' }] });
 		const chart = get('chart');
 		chart.scrollTo(2000, 400);
 		// A browser puts the scroll on a pixel of the device, thus it can stop a little short of 2000.

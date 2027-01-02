@@ -37,7 +37,7 @@ afterEach(() => {
 
 describe('Scheduler.TimeGrid', () => {
 	it('opens at the scroll time', async () => {
-		show({ grid: { scrollTime: '12:00' } });
+		await show({ grid: { scrollTime: '12:00' } });
 		const grid = get('time-grid');
 		const body = grid.querySelector<HTMLElement>('[data-scheduler-body]')!;
 		await expect.poll(() => Math.round(grid.scrollTop)).toBe(Math.round(body.offsetHeight / 2));
@@ -48,7 +48,7 @@ describe('Scheduler.TimeGrid', () => {
 
 		it('scrolls to the time when the content can scroll that far', async () => {
 			// No scrollbar that takes room: the box of the grid has the same size before and after.
-			show({
+			await show({
 				style: '--scheduler-slot-height:0.1rem',
 				grid: { style: 'height:400px;scrollbar-width:none', scrollTime: '12:00' }
 			});
@@ -63,7 +63,7 @@ describe('Scheduler.TimeGrid', () => {
 		});
 
 		it('does not scroll after the user scrolled', async () => {
-			show({
+			await show({
 				style: '--scheduler-slot-height:0.5rem',
 				grid: { style: 'height:400px;scrollbar-width:none', scrollTime: '20:00' }
 			});
@@ -80,7 +80,7 @@ describe('Scheduler.TimeGrid', () => {
 
 	it('hides the row of the full days', async () => {
 		const events = [{ id: 1, start: '2026-03-10', end: '2026-03-10' }];
-		show({ events, grid: { hideAllDay: true } });
+		await show({ events, grid: { hideAllDay: true } });
 		await expect.poll(() => document.querySelector('[data-scheduler-body]')).not.toBeNull();
 		expect(document.querySelector('[data-scheduler-all-day-row]')).toBeNull();
 		expect(document.querySelector('[data-scheduler-event]')).toBeNull();
@@ -90,25 +90,25 @@ describe('Scheduler.TimeGrid', () => {
 		['en-US', '9 AM'],
 		['en-GB', '09:00']
 	])('writes the hours of %s', async (locale, text) => {
-		show({ locale, dayStart: '09:00', dayEnd: '10:00' });
+		await show({ locale, dayStart: '09:00', dayEnd: '10:00' });
 		expect(document.querySelector('[data-scheduler-time-label]')?.textContent?.trim()).toBe(text);
 	});
 
 	it('takes the focus to scroll the hours only when nothing in it can', async () => {
-		show();
+		await show();
 		expect(get('time-grid').tabIndex).toBe(0);
 	});
 
 	it('leaves the tab stop to the events', async () => {
-		show({ events: [{ id: 1, start: '2026-03-10', end: '2026-03-10' }] });
+		await show({ events: [{ id: 1, start: '2026-03-10', end: '2026-03-10' }] });
 		await expect.poll(() => document.querySelector('[data-scheduler-event]')).not.toBeNull();
 		expect(get('time-grid').hasAttribute('tabindex')).toBe(false);
 	});
 
-	it('gives your classes to its elements', () => {
+	it('gives your classes to its elements', async () => {
 		const keys = ['header', 'columnHeader', 'resourceHeader', 'allDayRow', 'allDayCell'];
 		keys.push('allDayLabel', 'axis', 'timeLabel', 'slot', 'column', 'range');
-		show({
+		await show({
 			classes: Object.fromEntries(keys.map((key) => [key, `my-${key}`])),
 			resources: [{ id: 'a' }],
 			ranges: [{ start: '2026-03-10', end: '2026-03-10' }]
@@ -120,7 +120,7 @@ describe('Scheduler.TimeGrid', () => {
 
 	it('changes only the elements of the class that changes', async () => {
 		const classes = { slot: 'a', column: 'b' };
-		const screen = show({ classes });
+		const screen = await show({ classes });
 		const records: MutationRecord[] = [];
 		const observer = new MutationObserver((list) => records.push(...list));
 		observer.observe(get('root'), { subtree: true, childList: true, attributes: true });
@@ -132,7 +132,7 @@ describe('Scheduler.TimeGrid', () => {
 	});
 
 	it('gives the height of its header to your styles, and follows it', async () => {
-		show({ classes: { header: 'my-header' } });
+		await show({ classes: { header: 'my-header' } });
 		const grid = get('time-grid');
 		const header = grid.querySelector<HTMLElement>('.my-header')!;
 		const height = () => grid.style.getPropertyValue('--scheduler-header-height');
@@ -143,12 +143,12 @@ describe('Scheduler.TimeGrid', () => {
 
 	it('shows the current time on the hours when you ask for it, in the time zone', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-03-11T14:42:00Z') });
-		const screen = show({ timeZone: 'America/Bogota' });
+		const screen = await show({ timeZone: 'America/Bogota' });
 		await expect.poll(() => all('[data-scheduler-now]').length).toBe(1);
 		expect(all('[data-scheduler-now-label]')).toHaveLength(0);
 		screen.unmount();
 
-		show({
+		await show({
 			timeZone: 'America/Bogota',
 			classes: { nowLabel: 'my-now' },
 			grid: { nowLabel: true }
@@ -162,7 +162,7 @@ describe('Scheduler.TimeGrid', () => {
 
 	it('shows no current time in a different week', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-05-20T10:00:00Z') });
-		show({ grid: { nowLabel: true } });
+		await show({ grid: { nowLabel: true } });
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		expect(all('[data-scheduler-now-label]')).toHaveLength(0);
 	});
@@ -172,7 +172,7 @@ describe('Scheduler.TimeGrid: the script of the server HTML', () => {
 	// The script of the server runs while the page parses. Here it runs on a grid that the
 	// component made, and it must put the grid where the component puts it.
 	it('scrolls to the time and the date, as the component does', async () => {
-		show({
+		await show({
 			date: '2026-03-11',
 			view: 'week',
 			grid: {
@@ -211,7 +211,7 @@ describe('Scheduler.TimeGrid: the script of the server HTML', () => {
 	});
 
 	it('is gone when the component has mounted', async () => {
-		show({});
+		await show({});
 		const ours = () =>
 			[...document.querySelectorAll('script')].filter((node) =>
 				node.textContent?.includes('currentScript')
@@ -227,7 +227,7 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 
 	it('shows the slot that a click creates', async () => {
 		const created: { start: string; end: string }[] = [];
-		show({
+		await show({
 			onCreate: (change: { start: string; end: string }) => created.push(change),
 			classes: { hover: 'my-hover' }
 		});
@@ -247,7 +247,7 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 	});
 
 	it('changes nothing in the document while the pointer stays in the slot', async () => {
-		show({ onCreate });
+		await show({ onCreate });
 		await hover('2026-03-10', 601);
 		const records: MutationRecord[] = [];
 		const observer = new MutationObserver((list) => records.push(...list));
@@ -261,7 +261,7 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 
 	it('hides over an event, over a blocked range, for a finger and after a scroll', async () => {
 		const ranges = [{ start: '2026-03-11T14:00:00Z', end: '2026-03-11T15:00:00Z' }];
-		show({ onCreate, events, ranges });
+		await show({ onCreate, events, ranges });
 		await expect.poll(() => all('[data-scheduler-event]').length).toBe(1);
 		await hover('2026-03-10', 800);
 		expect(slot()).not.toBeNull();
@@ -279,7 +279,7 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 	});
 
 	it('has the width of a column for the keyboard too', async () => {
-		show({ onCreate });
+		await show({ onCreate });
 		const cursor = document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
 		const column = document.querySelector<HTMLElement>('[data-scheduler-column]')!;
 		await expect.poll(() => cursor.offsetWidth).toBe(column.offsetWidth);
@@ -288,7 +288,7 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 	// The cursor is invisible without the focus. If it had the class at all times, a style such as a
 	// ring would be there when it is not, and the focus would change nothing that a style can tell.
 	it('gives the class of a selection to the cursor of the keyboard only with the focus', async () => {
-		show({ onCreate, classes: { selection: 'my-selection' } });
+		await show({ onCreate, classes: { selection: 'my-selection' } });
 		const cursor = document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
 		expect(cursor.classList.contains('my-selection')).toBe(false);
 		cursor.focus();
@@ -298,7 +298,7 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 	});
 
 	it('does not show when the user cannot create an event', async () => {
-		show();
+		await show();
 		await hover('2026-03-10', 610);
 		expect(slot()).toBeNull();
 	});

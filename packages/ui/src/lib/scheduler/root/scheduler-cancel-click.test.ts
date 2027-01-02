@@ -82,7 +82,7 @@ function drag(target: Element) {
 
 async function show(props: Record<string, unknown> = {}) {
 	const calls = { press: vi.fn(), create: vi.fn(), change: vi.fn() };
-	const view = render(SchedulerTest, {
+	const view = await render(SchedulerTest, {
 		props: {
 			firstDayOfWeek: 'mon',
 			events: [meeting],

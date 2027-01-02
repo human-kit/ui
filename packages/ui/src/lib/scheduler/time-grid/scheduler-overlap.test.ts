@@ -60,7 +60,7 @@ function hit(id: number, x: number, y: number) {
 
 describe('Scheduler: the place of events at the same time', () => {
 	it('tells the column, the number of columns and the span', async () => {
-		show();
+		await show();
 		await ready();
 		const values = places.map((id) =>
 			['column', 'columns', 'span'].map((name) => variable(eventOf(id), name)).join(' ')
@@ -69,7 +69,7 @@ describe('Scheduler: the place of events at the same time', () => {
 	});
 
 	it.each(['ltr', 'rtl'])('gives equal columns without a style of yours: %s', async (dir) => {
-		show({ dir });
+		await show({ dir });
 		await ready();
 		for (const id of places) {
 			const event = eventOf(id);
@@ -87,7 +87,7 @@ describe('Scheduler: the place of events at the same time', () => {
 	});
 
 	it('gives the full width to a new event, with the mouse and with the keyboard', async () => {
-		show({ onCreate: () => {} });
+		await show({ onCreate: () => {} });
 		await ready();
 		const cursor = document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
 		const { left, right, top, height } = box(column());
@@ -120,7 +120,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	afterEach(() => styles.remove());
 
 	it('puts each event over the ones before it, up to the end of the column', async () => {
-		show({ classes });
+		await show({ classes });
 		await ready();
 		const { left, right, width } = box(column());
 		const insets = places.map((id) => (box(eventOf(id)).left - left) / width);
@@ -129,7 +129,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	});
 
 	it('puts it at the other side on a right-to-left page', async () => {
-		show({ classes, dir: 'rtl' });
+		await show({ classes, dir: 'rtl' });
 		await ready();
 		const { left, right, width } = box(column());
 		expect((right - box(eventOf(3)).right) / width).toBeCloseTo(0.6, 2);
@@ -137,7 +137,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	});
 
 	it('gives the pointer the event that the user sees', async () => {
-		show({ classes });
+		await show({ classes });
 		await ready();
 		const { width } = box(column());
 		expect(hit(1, 5, 3)).toBe('1');
@@ -151,7 +151,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	});
 
 	it('stays below the header and the hours, with any order', async () => {
-		show({ classes: { event: 'over', header: 'my-header', axis: 'my-axis' } });
+		await show({ classes: { event: 'over', header: 'my-header', axis: 'my-axis' } });
 		await ready();
 		const event = eventOf(3);
 		event.style.zIndex = '20';
@@ -164,7 +164,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	});
 
 	it('moves an event that is partly below, and shows the drag on top', async () => {
-		const screen = show({ classes });
+		const screen = await show({ classes });
 		await ready();
 		const { left, top, width } = box(eventOf(1));
 		const from = document.elementFromPoint(left + 5, top + 30)!;
@@ -185,7 +185,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	});
 
 	it('resizes an event at the part of its edge that the user sees', async () => {
-		const screen = show({ classes });
+		const screen = await show({ classes });
 		await ready();
 		const { left, bottom } = box(eventOf(2));
 		await userEvent.hover(eventOf(2), { position: { x: 5, y: box(eventOf(2)).height - 2 } });
@@ -204,7 +204,7 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 	});
 
 	it('goes through the events in the order of time, with the focus on top', async () => {
-		show({ classes });
+		await show({ classes });
 		await ready();
 		get('time-grid').focus();
 		eventOf(1).focus();

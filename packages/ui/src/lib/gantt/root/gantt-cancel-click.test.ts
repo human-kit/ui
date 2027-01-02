@@ -70,7 +70,7 @@ function drag(target: Element) {
 
 async function show(props: Record<string, unknown> = {}) {
 	const calls = { press: vi.fn(), change: vi.fn() };
-	const view = render(GanttTest, {
+	const view = await render(GanttTest, {
 		props: { tasks, onTaskPress: calls.press, onTaskChange: calls.change, ...props }
 	} as never);
 	await expect.poll(() => bar()).toBeTruthy();

@@ -152,8 +152,9 @@
 				class="order-3 grid w-full grid-cols-4 border {line} @xl:flex @xl:w-auto"
 			>
 				{#each views as name (name)}
-					<ToggleGroup.Item value={name} class="{control} capitalize {tab}">{name}</ToggleGroup.Item
-					>
+					<ToggleGroup.Item value={name} class="{control} capitalize {tab}">
+						{name}
+					</ToggleGroup.Item>
 				{/each}
 			</ToggleGroup.Root>
 		</div>

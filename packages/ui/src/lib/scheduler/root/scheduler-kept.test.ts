@@ -8,7 +8,7 @@ const firstDay = () =>
 
 describe('Scheduler.Root, with props in a spread', () => {
 	it('keeps the date that the user chose when another prop changes', async () => {
-		render(SchedulerKeptTest);
+		await render(SchedulerKeptTest);
 		const start = firstDay();
 		await userEvent.click(page.getByRole('button', { name: 'Next', exact: true }));
 		const moved = firstDay();

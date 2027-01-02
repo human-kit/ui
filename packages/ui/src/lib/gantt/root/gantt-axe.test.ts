@@ -18,7 +18,7 @@ describe('Gantt with tasks has no axe violation', () => {
 		['with a row for each task', { tasks, dependencies: [{ from: 1, to: 2 }] }],
 		['with many tasks in one row', { tasks: bookings, rows: [{ id: 'r', title: 'Room' }] }]
 	])('%s', async (_, props) => {
-		render(GanttTest, { props } as never);
+		await render(GanttTest, { props } as never);
 		await expect.poll(() => document.querySelector('[data-gantt-bar]')).not.toBeNull();
 		expect(await axeViolations()).toBe('');
 	});

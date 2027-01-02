@@ -884,8 +884,9 @@
 					<!-- The name of a long unit stays on the screen. The box has no width, thus the end of the unit never pushes the name under the names: the end cuts it. -->
 					<span
 						style="position:sticky;inset-inline-start:calc({LABEL} + 0.5rem);display:block;width:0;white-space:nowrap;text-align:start;"
-						>{groupText(group)}</span
 					>
+						{groupText(group)}
+					</span>
 				</div>
 			{/each}
 			{#each units as unit (unit.start)}

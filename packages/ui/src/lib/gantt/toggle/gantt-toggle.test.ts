@@ -13,16 +13,16 @@ const toggle = (id: string | number) =>
 	document.querySelector<HTMLElement>(`[data-gantt-row="${id}"] [data-gantt-label] [aria-hidden]`)!;
 
 describe('Gantt.Toggle', () => {
-	it('shows the state of a group, and only takes its place in the other rows', () => {
-		show();
+	it('shows the state of a group, and only takes its place in the other rows', async () => {
+		await show();
 		expect(toggle('a').dataset.expanded).toBe('true');
 		expect(getComputedStyle(toggle('a')).visibility).toBe('visible');
 		expect(getComputedStyle(toggle(2)).visibility).toBe('hidden');
 		expect(toggle(2).hasAttribute('data-gantt-toggle')).toBe(false);
 	});
 
-	it('is a target of 24 px for a finger', () => {
-		show();
+	it('is a target of 24 px for a finger', async () => {
+		await show();
 		const { width, height } = toggle('a').getBoundingClientRect();
 		expect(width).toBeGreaterThanOrEqual(24);
 		expect(height).toBeGreaterThanOrEqual(24);

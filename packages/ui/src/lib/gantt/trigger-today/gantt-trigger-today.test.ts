@@ -20,14 +20,14 @@ const offset = () => {
 
 describe('Gantt.TriggerToday', () => {
 	it('brings the line of the current time to the middle', async () => {
-		show();
+		await show();
 		get('today').click();
 		await expect.poll(offset).toBeLessThan(20);
 	});
 
 	it('runs the onclick of the consumer, which can prevent the move', async () => {
 		const onclick = vi.fn((event: Event) => event.preventDefault());
-		show({ trigger: { onclick } });
+		await show({ trigger: { onclick } });
 		get('today').click();
 		expect(onclick).toHaveBeenCalledOnce();
 		await new Promise((resolve) => setTimeout(resolve, 100));

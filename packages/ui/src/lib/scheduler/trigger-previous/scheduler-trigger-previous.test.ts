@@ -10,19 +10,19 @@ describe('Scheduler.TriggerPrevious', () => {
 		['day', 'Tuesday, March 10, 2026'],
 		['month', 'February 2026']
 	])('goes one page back in the %s view', async (view, text) => {
-		show({ view });
+		await show({ view });
 		get('previous').click();
 		await expect.poll(() => get('heading').textContent?.trim()).toBe(text);
 	});
 
-	it('has a name in the language of the page', () => {
-		show({ locale: 'es' });
+	it('has a name in the language of the page', async () => {
+		await show({ locale: 'es' });
 		expect(get('previous').getAttribute('aria-label')).toBe('Anterior');
 	});
 
-	it('runs the onclick of the consumer, which can prevent the move', () => {
+	it('runs the onclick of the consumer, which can prevent the move', async () => {
 		const onclick = vi.fn((event: Event) => event.preventDefault());
-		const { component } = show({ trigger: { onclick } }) as unknown as {
+		const { component } = (await show({ trigger: { onclick } })) as unknown as {
 			component: { read: () => { date: string } };
 		};
 		get('previous').click();

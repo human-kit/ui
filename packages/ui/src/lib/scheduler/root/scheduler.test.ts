@@ -2,7 +2,7 @@ import { flushSync, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import axe from 'axe-core';
+import { axeViolations } from '../../test-utils/axe.js';
 import { createTouchMove } from '../../test-utils/touch.js';
 import type { SchedulerChange, SchedulerEvent } from '../types.js';
 import SchedulerTest from './scheduler-test.svelte';
@@ -80,10 +80,10 @@ function drag(source: HTMLElement, from: { x: number; y: number }, to: { x: numb
 	};
 }
 
-function show(props: Record<string, unknown> = {}) {
+async function show(props: Record<string, unknown> = {}) {
 	// The grid is as tall as its day: a point of a time is on the grid, and not far outside of it.
 	const grid = { style: 'height:2400px', ...(props.grid as object) };
-	const result = render(SchedulerTest, {
+	const result = await render(SchedulerTest, {
 		props: { firstDayOfWeek: 'mon', ...props, grid }
 	} as never);
 	return { ...result, harness: result.component as unknown as Harness };
@@ -100,7 +100,7 @@ afterEach(() => {
 
 describe('Scheduler views', () => {
 	it('shows the seven days of the week, and the events in their columns', async () => {
-		show({ events: [meeting, trip] });
+		await show({ events: [meeting, trip] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const headers = document.querySelectorAll('[data-scheduler-column-header]');
 		expect(Array.from(headers, (node) => node.textContent?.trim())).toEqual([
@@ -125,7 +125,7 @@ describe('Scheduler views', () => {
 	});
 
 	it('puts a bar of three days over three columns', async () => {
-		show({ events: [trip] });
+		await show({ events: [trip] });
 		await expect.poll(() => eventOf(2)).toBeTruthy();
 		const rect = eventOf(2).getBoundingClientRect();
 		expect(rect.left).toBeCloseTo(column('2026-03-10').getBoundingClientRect().left, 0);
@@ -133,7 +133,7 @@ describe('Scheduler views', () => {
 	});
 
 	it('shows a number of days from the date, without the hidden ones', async () => {
-		show({ days: 3, date: '2026-03-13', hiddenWeekdays: ['sat', 'sun'] });
+		await show({ days: 3, date: '2026-03-13', hiddenWeekdays: ['sat', 'sun'] });
 		const dates = () =>
 			Array.from(
 				document.querySelectorAll<HTMLElement>('[data-scheduler-column]'),
@@ -147,7 +147,7 @@ describe('Scheduler views', () => {
 	});
 
 	it('shows only the hours between dayStart and dayEnd', async () => {
-		show({ events: [meeting], dayStart: '08:00', dayEnd: '12:00', slotMinutes: 60 });
+		await show({ events: [meeting], dayStart: '08:00', dayEnd: '12:00', slotMinutes: 60 });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		expect(document.querySelectorAll('[data-scheduler-slot]')).toHaveLength(4);
 		const { top, height } = column('2026-03-09').getBoundingClientRect();
@@ -161,7 +161,7 @@ describe('Scheduler views', () => {
 			start: '2026-03-10',
 			end: '2026-03-10'
 		}));
-		const { harness } = show({ view: 'month', events: many });
+		const { harness } = await show({ view: 'month', events: many });
 		await expect.poll(() => day('2026-03-10').querySelectorAll(EVENT).length).toBe(3);
 		expect(document.querySelectorAll('[data-scheduler-week]')).toHaveLength(6);
 		expect(day('2026-02-23').getAttribute('data-outside-month')).toBe('true');
@@ -179,7 +179,7 @@ describe('Scheduler views', () => {
 			start: '2026-03-10',
 			end: '2026-03-10'
 		}));
-		show({ view: 'month', events: many, onMorePress, month: { maxEvents: 1 } });
+		await show({ view: 'month', events: many, onMorePress, month: { maxEvents: 1 } });
 		await expect.poll(() => document.querySelector('[data-scheduler-more]')).toBeTruthy();
 		const more = document.querySelector<HTMLElement>('[data-scheduler-more]')!;
 		more.click();
@@ -187,7 +187,7 @@ describe('Scheduler views', () => {
 	});
 
 	it('continues a bar on the next week of a month', async () => {
-		show({ view: 'month', events: [{ id: 1, start: '2026-03-13', end: '2026-03-17' }] });
+		await show({ view: 'month', events: [{ id: 1, start: '2026-03-13', end: '2026-03-17' }] });
 		await expect.poll(() => eventsOf(1).length).toBe(2);
 		expect(eventsOf(1)[0].dataset.continuesAfter).toBe('true');
 		expect(eventsOf(1)[1].dataset.continuesBefore).toBe('true');
@@ -195,7 +195,7 @@ describe('Scheduler views', () => {
 	});
 
 	it('lists the days with an event in the agenda', async () => {
-		show({ view: 'agenda', events: [meeting, trip] });
+		await show({ view: 'agenda', events: [meeting, trip] });
 		await expect
 			.poll(() => document.querySelectorAll('[data-scheduler-agenda-day]').length)
 			.toBe(2);
@@ -205,14 +205,14 @@ describe('Scheduler views', () => {
 	});
 
 	it('says that the agenda is empty', async () => {
-		show({ view: 'agenda', locale: 'es' });
+		await show({ view: 'agenda', locale: 'es' });
 		await expect.poll(() => get('agenda').textContent?.trim()).toBe('Sin eventos');
 	});
 
 	it('goes to the next and the previous page, and to today', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-05-20T10:00:00Z') });
 		const onDateChange = vi.fn();
-		const { harness } = show({ onDateChange });
+		const { harness } = await show({ onDateChange });
 		get('next').click();
 		expect(harness.read().date).toBe('2026-03-18');
 		get('previous').click();
@@ -229,7 +229,7 @@ describe('Scheduler views', () => {
 
 	it('tells the dates on the screen, one time for each change', async () => {
 		const onRangeChange = vi.fn();
-		show({ onRangeChange });
+		await show({ onRangeChange });
 		await tick();
 		get('next').click();
 		await tick();
@@ -240,7 +240,7 @@ describe('Scheduler views', () => {
 	});
 
 	it('gives each resource its own columns, and an event without one to each', async () => {
-		show({
+		await show({
 			view: 'day',
 			date: '2026-03-09',
 			resources: [
@@ -259,14 +259,14 @@ describe('Scheduler views', () => {
 		expect(column('2026-03-09', 1).getAttribute('aria-label')).toBe('Monday, March 9, Room B');
 	});
 
-	it('refuses a time without a zone', () => {
-		expect(() =>
+	it('refuses a time without a zone', async () => {
+		await expect(
 			show({ events: [{ id: 9, title: 'Bad', start: '2026-03-09T09:00:00', end: '2026-03-09' }] })
-		).toThrow(/the event "Bad"/);
+		).rejects.toThrow(/the event "Bad"/);
 	});
 
 	it('shows the clock change of a day', async () => {
-		show({ timeZone: 'America/New_York', date: '2026-03-08' });
+		await show({ timeZone: 'America/New_York', date: '2026-03-08' });
 		await expect.poll(() => document.querySelector('[data-scheduler-clock-change]')).toBeTruthy();
 		const change = document.querySelector<HTMLElement>('[data-scheduler-clock-change]')!;
 		expect(change.dataset.schedulerClockChange).toBe('gap');
@@ -282,7 +282,7 @@ describe('Scheduler views', () => {
 				end: new Date(start + 3_600_000).toISOString()
 			};
 		});
-		show({ events, date: '2021-03-10' });
+		await show({ events, date: '2021-03-10' });
 		await expect.poll(() => document.querySelectorAll(EVENT).length).toBe(14);
 	});
 });
@@ -297,7 +297,7 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 	};
 
 	it('shows the date of the root at the start, and again when the page changes', async () => {
-		show({ date: '2026-03-11', view: 'week', grid });
+		await show({ date: '2026-03-11', view: 'week', grid });
 		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);
 		expect(get('time-grid').scrollLeft).toBeGreaterThan(0);
 		await userEvent.click(get('next'));
@@ -305,7 +305,7 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 	});
 
 	it('keeps the corner and the label of the all-day row at the start', async () => {
-		show({ date: '2026-03-11', view: 'week', events: [trip], grid });
+		await show({ date: '2026-03-11', view: 'week', events: [trip], grid });
 		await expect.poll(() => get('time-grid').scrollLeft).toBeGreaterThan(0);
 		const left = get('time-grid').getBoundingClientRect().left;
 		for (const selector of ['[data-scheduler-corner]', '[data-scheduler-all-day-label]']) {
@@ -315,7 +315,7 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 	});
 
 	it('leaves the place of a user who scrolled', async () => {
-		show({ date: '2026-03-11', view: 'week', grid });
+		await show({ date: '2026-03-11', view: 'week', grid });
 		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);
 		get('time-grid').dispatchEvent(new WheelEvent('wheel', { deltaX: 50 }));
 		get('time-grid').scrollLeft = 0;
@@ -343,7 +343,7 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 	const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
 
 	it('keeps the event that a key drag takes to a different page in sight', async () => {
-		show({ events: [meeting], grid });
+		await show({ events: [meeting], grid });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await settle();
 		eventOf(1).focus();
@@ -358,7 +358,7 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 	});
 
 	it('shows the event that a refused key drop takes back', async () => {
-		show({ events: [meeting], date: '2026-03-09', grid, canChange: () => false });
+		await show({ events: [meeting], date: '2026-03-09', grid, canChange: () => false });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await settle();
 		eventOf(1).focus();
@@ -371,7 +371,7 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 	});
 
 	it('shows the event that has the focus after PageDown', async () => {
-		show({ events: [meeting, friday], grid });
+		await show({ events: [meeting, friday], grid });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await settle();
 		eventOf(1).focus();
@@ -384,7 +384,7 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 	it('does not scroll the hours when the focus goes to the all-day row', async () => {
 		const bar = { id: 2, title: 'Trip', start: '2026-03-09', end: '2026-03-09' };
 		const noon = { ...meeting, start: '2026-03-10T12:00:00Z', end: '2026-03-10T13:00:00Z' };
-		show({ events: [bar, noon], date: '2026-03-09', grid: { style: 'height:400px' } });
+		await show({ events: [bar, noon], date: '2026-03-09', grid: { style: 'height:400px' } });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await settle();
 		get('time-grid').scrollTop = 500;
@@ -398,7 +398,7 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 
 	it('takes an event that gets the focus of the keyboard out from under the header', async () => {
 		const later = { ...meeting, id: 3, start: '2026-03-09T15:00:00Z', end: '2026-03-09T16:00:00Z' };
-		show({ events: [meeting, later], date: '2026-03-09', grid: { style: 'height:400px' } });
+		await show({ events: [meeting, later], date: '2026-03-09', grid: { style: 'height:400px' } });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await settle();
 		eventOf(3).focus();
@@ -415,7 +415,7 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 	});
 
 	it('shows the empty time of the keyboard on the next page', async () => {
-		show({ onCreate: () => {}, date: '2026-03-13', grid });
+		await show({ onCreate: () => {}, date: '2026-03-13', grid });
 		await tick();
 		await settle();
 		const cursor = () => document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
@@ -462,7 +462,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 		'scrolls to the last day while a move stays at the edge (%s)',
 		async (dir) => {
 			const onEventChange = vi.fn();
-			show({ ...week, dir, events: [meeting], onEventChange });
+			await show({ ...week, dir, events: [meeting], onEventChange });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			const from = at('2026-03-09', 550);
 			const to = inGrid(354, from.y, dir);
@@ -478,7 +478,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 	);
 
 	it('scrolls while a new selection of full days stays at the edge', async () => {
-		show({ ...week, onCreate: vi.fn() });
+		await show({ ...week, onCreate: vi.fn() });
 		await tick();
 		const cell = document.querySelector<HTMLElement>('[data-scheduler-all-day="2026-03-09"]')!;
 		const { left, top, height } = cell.getBoundingClientRect();
@@ -491,7 +491,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 
 	it('scrolls while a resize stays at the edge, to the day under the pointer', async () => {
 		const bar = { id: 2, title: 'Trip', start: '2026-03-09', end: '2026-03-09' };
-		const { harness } = show({ ...week, events: [bar] });
+		const { harness } = await show({ ...week, events: [bar] });
 		await expect.poll(() => eventOf(2)).toBeTruthy();
 		hover(eventOf(2));
 		const edge = eventOf(2).querySelector<HTMLElement>('[data-scheduler-resize="end"]')!;
@@ -505,7 +505,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 	});
 
 	it('glides to the day of the drop, without a jump', async () => {
-		const { harness } = show({ ...week, events: [meeting] });
+		const { harness } = await show({ ...week, events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const from = at('2026-03-09', 550);
 		// Away from the edges: the test sets the scroll of the drag itself.
@@ -529,7 +529,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 		['the loss of the window', () => window.dispatchEvent(new Event('blur'))],
 		['a cancelled pointer', () => fire(window, 'pointercancel', { x: 0, y: 0 })]
 	])('gives the snap back after %s', async (_, stop) => {
-		show({ ...week, events: [meeting] });
+		await show({ ...week, events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const from = at('2026-03-09', 550);
 		drag(eventOf(1), from, inGrid(200, from.y));
@@ -541,7 +541,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 	});
 
 	it('gives the snap back when the scheduler goes away', async () => {
-		const { unmount } = show({ ...week, events: [meeting] });
+		const { unmount } = await show({ ...week, events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const element = box();
 		const from = at('2026-03-09', 550);
@@ -553,7 +553,7 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 
 	it('leaves no inline value on a grid that has its snap from a class', async () => {
 		style.textContent += '.snaps{scroll-snap-type:x mandatory !important}';
-		show({ ...week, grid: { style: base, class: 'snaps' }, events: [meeting] });
+		await show({ ...week, grid: { style: base, class: 'snaps' }, events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const from = at('2026-03-09', 550);
 		const { drop } = drag(eventOf(1), from, inGrid(200, from.y));
@@ -604,7 +604,7 @@ describe('Scheduler: a drag of hours near a side of the grid', () => {
 
 	/** The column of Wednesday starts 100px before the hours: its two sides are out of sight. */
 	async function showWednesday(props: Record<string, unknown> = {}) {
-		const result = show({ date: '2026-03-11', grid, events: [wednesday], ...props });
+		const result = await show({ date: '2026-03-11', grid, events: [wednesday], ...props });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		// Firefox rounds a scroll to device pixels.
 		await expect.poll(() => box().scrollLeft).toBeCloseTo(800, 0);
@@ -734,7 +734,7 @@ describe('Scheduler: the first move of a finger', () => {
 	// A first move that lands outside of the pressed element must be one that the page can cancel:
 	// the browser finds the listener of the grid there.
 	it('cancels the move far from the pressed event, only during a drag', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const far = [column('2026-03-12'), get('time-grid').querySelector('[data-scheduler-header]')!];
 		expect(far.map(cancels)).toEqual([false, false]);
@@ -748,7 +748,7 @@ describe('Scheduler: the first move of a finger', () => {
 	});
 
 	it('does the same in the month, after a change of view', async () => {
-		const { harness } = show({ events: [meeting] });
+		const { harness } = await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const listening = watch();
 		harness.setView('month');
@@ -766,7 +766,7 @@ describe('Scheduler: the first move of a finger', () => {
 		'listens to no finger in a read-only %s, and does once it is not',
 		async (view) => {
 			const listening = watch();
-			const { rerender } = show({ view, events: [meeting], readonly: true });
+			const { rerender } = await show({ view, events: [meeting], readonly: true });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			expect(listening()).toEqual([]);
 			await rerender({ readonly: false });
@@ -778,7 +778,7 @@ describe('Scheduler: the first move of a finger', () => {
 describe('Scheduler pointer', () => {
 	it('moves an event to a different day and time', async () => {
 		const onEventChange = vi.fn();
-		const { harness } = show({ events: [meeting], onEventChange });
+		const { harness } = await show({ events: [meeting], onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const { drop } = drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670));
 		expect(get('root').dataset.dragging).toBe('move');
@@ -802,7 +802,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('marks an event as pressed from the press to the lift, and not after a cancel', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const { left, top } = eventOf(1).getBoundingClientRect();
 		const point = { x: left + 10, y: top + 10 };
@@ -820,7 +820,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('resizes an event at its end and at its start', async () => {
-		const { harness } = show({ events: [meeting] });
+		const { harness } = await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		hover(eventOf(1));
 		const edge = (name: string) =>
@@ -832,7 +832,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('takes the time out of an event that goes to the row at the top', async () => {
-		const { harness } = show({ events: [meeting] });
+		const { harness } = await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const row = document
 			.querySelector('[data-scheduler-all-day="2026-03-12"]')!
@@ -847,7 +847,7 @@ describe('Scheduler pointer', () => {
 		['below the grid', { dx: 0, dy: 1500 }]
 	])('cancels a drop far %s', async (_, { dx, dy }) => {
 		const onEventChange = vi.fn();
-		const { harness } = show({ events: [meeting], onEventChange });
+		const { harness } = await show({ events: [meeting], onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const from = at('2026-03-09', 550);
 		const grid = get('time-grid').getBoundingClientRect();
@@ -867,7 +867,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('moves an event to a different resource', async () => {
-		const { harness } = show({
+		const { harness } = await show({
 			view: 'day',
 			date: '2026-03-09',
 			resources: [{ id: 'a' }, { id: 'b' }],
@@ -879,7 +879,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('keeps the time of an event that moves in a month', async () => {
-		const { harness } = show({ view: 'month', events: [meeting] });
+		const { harness } = await show({ view: 'month', events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const center = (node: HTMLElement) => {
 			const { left, top, width, height } = node.getBoundingClientRect();
@@ -890,7 +890,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('takes the change back when the callback refuses it', async () => {
-		const { harness } = show({ events: [meeting], onEventChange: () => false });
+		const { harness } = await show({ events: [meeting], onEventChange: () => false });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670)).drop();
 		expect(harness.read().events[0]).toEqual(meeting);
@@ -908,7 +908,7 @@ describe('Scheduler pointer', () => {
 	])('shows the change while a promise waits, and it %s', async (_, settle, back) => {
 		let run = () => {};
 		const gate = new Promise<void>((resolve) => (run = resolve));
-		const { harness } = show({
+		const { harness } = await show({
 			events: [meeting],
 			onEventChange: () => gate.then<void | boolean>(settle)
 		});
@@ -925,7 +925,7 @@ describe('Scheduler pointer', () => {
 
 	it('writes nothing with controlledEvents', async () => {
 		const onEventChange = vi.fn();
-		const { harness } = show({ events: [meeting], controlledEvents: true, onEventChange });
+		const { harness } = await show({ events: [meeting], controlledEvents: true, onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670)).drop();
 		expect(onEventChange).toHaveBeenCalledOnce();
@@ -935,7 +935,7 @@ describe('Scheduler pointer', () => {
 	it('does not drop in a blocked range, or where canChange says no', async () => {
 		const onEventChange = vi.fn();
 		const canChange = vi.fn((change: SchedulerChange) => !change.start.startsWith('2026-03-13'));
-		show({
+		await show({
 			events: [meeting],
 			onEventChange,
 			canChange,
@@ -954,7 +954,7 @@ describe('Scheduler pointer', () => {
 	it.each([{ readonly: true }, { events: [{ ...meeting, disabled: true }] }])(
 		'does not move an event with %j',
 		async (props) => {
-			show({ events: [meeting], ...props });
+			await show({ events: [meeting], ...props });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			hover(eventOf(1));
 			const { drop } = drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670));
@@ -967,7 +967,7 @@ describe('Scheduler pointer', () => {
 
 	it('cancels with Escape, with the loss of the window, and with a cancelled pointer', async () => {
 		const onEventChange = vi.fn();
-		show({ events: [meeting], onEventChange });
+		await show({ events: [meeting], onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const stops = [
 			() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
@@ -989,7 +989,7 @@ describe('Scheduler pointer', () => {
 		const onCreate = vi.fn();
 		const onEventPress = vi.fn();
 		const onEventChange = vi.fn();
-		show({ events: [meeting], onCreate, onEventPress, onEventChange });
+		await show({ events: [meeting], onCreate, onEventPress, onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const release = (on: HTMLElement, point: { x: number; y: number }) => {
 			fire(window, 'pointerup', point);
@@ -1021,7 +1021,7 @@ describe('Scheduler pointer', () => {
 
 	it('creates an event with a drag, and with a click', async () => {
 		const onCreate = vi.fn();
-		show({ onCreate });
+		await show({ onCreate });
 		await tick();
 		const { drop } = drag(column('2026-03-10'), at('2026-03-10', 610), at('2026-03-10', 700));
 		expect(document.querySelector('[data-scheduler-selection]')).not.toBeNull();
@@ -1047,7 +1047,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('selects no time without onCreate', async () => {
-		show();
+		await show();
 		await tick();
 		drag(column('2026-03-10'), at('2026-03-10', 610), at('2026-03-10', 700));
 		expect(document.querySelector('[data-scheduler-selection]')).toBeNull();
@@ -1055,7 +1055,7 @@ describe('Scheduler pointer', () => {
 	});
 
 	it('scrolls for a finger that moves first, and drags for one that stays', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const touch = { pointerType: 'touch' };
 		const from = at('2026-03-09', 550);
@@ -1074,7 +1074,7 @@ describe('Scheduler pointer', () => {
 	it('gives a press for a finger that holds an event and lifts without a move', async () => {
 		const onEventPress = vi.fn();
 		const onEventChange = vi.fn();
-		show({ events: [meeting], onEventPress, onEventChange });
+		await show({ events: [meeting], onEventPress, onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const touch = { pointerType: 'touch' };
 		const from = at('2026-03-09', 550);
@@ -1104,7 +1104,7 @@ describe('Scheduler pointer', () => {
 		}
 
 		it('does not take an edge before a tap, and a swipe on it scrolls', async () => {
-			show({ events: [meeting] });
+			await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			fire(eventOf(1), 'pointerover', middle(eventOf(1)), touch);
 			flushSync();
@@ -1121,7 +1121,7 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('moves the event when a finger holds an edge that is not active', async () => {
-			show({ events: [meeting] });
+			await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			const { left, bottom, width } = eventOf(1).getBoundingClientRect();
 			const from = { x: left + width / 2, y: bottom - 2 };
@@ -1132,7 +1132,7 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('activates the handles of an event that a finger taps', async () => {
-			show({ events: [meeting] });
+			await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			tap(eventOf(1));
 			flushSync();
@@ -1144,7 +1144,7 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('activates the handles when a hold starts a drag', async () => {
-			show({ events: [meeting] });
+			await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			const from = middle(eventOf(1));
 			fire(eventOf(1), 'pointerdown', from, touch);
@@ -1154,7 +1154,7 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('resizes at once with an active handle, and with no wait', async () => {
-			const { harness } = show({ events: [meeting] });
+			const { harness } = await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			tap(eventOf(1));
 			flushSync();
@@ -1171,7 +1171,7 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('hides the handles with a press somewhere else, and with Escape', async () => {
-			show({
+			await show({
 				events: [
 					meeting,
 					{ ...meeting, id: 3, start: '2026-03-10T09:00:00Z', end: '2026-03-10T10:00:00Z' }
@@ -1196,7 +1196,7 @@ describe('Scheduler pointer', () => {
 
 		// A field on the page can have the focus while the handles show, such as one in a dialog.
 		it('keeps the handles for the Escape of an IME composition', async () => {
-			show({ events: [meeting] });
+			await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			tap(eventOf(1));
 			flushSync();
@@ -1208,7 +1208,7 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('does not make a handle for a mouse wait, and does not select with a click', async () => {
-			const { harness } = show({ events: [meeting] });
+			const { harness } = await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			hover(eventOf(1));
 			await drag(edgeOf('end'), at('2026-03-09', 600), at('2026-03-09', 690)).drop();
@@ -1222,7 +1222,7 @@ describe('Scheduler pointer', () => {
 		it('puts the handles of the active event over an event that covers it', async () => {
 			const style = document.head.appendChild(document.createElement('style'));
 			style.textContent = '.custom{--scheduler-event-inset:0%;--scheduler-event-width:auto;}';
-			show({
+			await show({
 				custom: true,
 				events: [
 					{ ...meeting, start: '2026-03-09T01:00:00Z', end: '2026-03-09T02:00:00Z' },
@@ -1254,7 +1254,7 @@ describe('Scheduler pointer', () => {
 		};
 
 		it('stops a double tap from zooming, and a long press from selecting text', async () => {
-			show({ events: [meeting] });
+			await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			expect(getComputedStyle(get('time-grid')).touchAction).toBe('manipulation');
 			expect(selectOf(eventOf(1))).toBe('none');
@@ -1267,14 +1267,14 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('gives the month view and the agenda the same, and leaves a read-only event alone', async () => {
-			show({ view: 'month', events: [meeting], readonly: true });
+			await show({ view: 'month', events: [meeting], readonly: true });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			expect(getComputedStyle(get('month-grid')).touchAction).toBe('manipulation');
 			expect(selectOf(eventOf(1))).not.toBe('none');
 		});
 
 		it('gives the number of a day a place of 24 px that a finger can tap', async () => {
-			show({ view: 'month', events: [] });
+			await show({ view: 'month', events: [] });
 			await expect.poll(() => day('2026-03-11')).toBeTruthy();
 			const label = day('2026-03-11').querySelector<HTMLElement>('[data-scheduler-day-label]')!;
 			const { width, height } = label.getBoundingClientRect();
@@ -1283,13 +1283,13 @@ describe('Scheduler pointer', () => {
 		});
 
 		it('gives the agenda the same', async () => {
-			show({ view: 'agenda', events: [meeting] });
+			await show({ view: 'agenda', events: [meeting] });
 			await expect.poll(() => get('agenda')).toBeTruthy();
 			expect(getComputedStyle(get('agenda')).touchAction).toBe('manipulation');
 		});
 
 		it('keeps a part of a short event free to move it', async () => {
-			show({ events: [{ ...meeting, end: '2026-03-09T09:15:00Z' }], snapMinutes: 15 });
+			await show({ events: [{ ...meeting, end: '2026-03-09T09:15:00Z' }], snapMinutes: 15 });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			tap(eventOf(1));
 			flushSync();
@@ -1307,7 +1307,7 @@ describe('Scheduler pointer', () => {
 
 	it('gives a press to onEventPress, and leaves the controls in an event alone', async () => {
 		const onEventPress = vi.fn();
-		show({ events: [meeting], onEventPress, custom: true });
+		await show({ events: [meeting], onEventPress, custom: true });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		get('inner-1').click();
 		expect(onEventPress).not.toHaveBeenCalled();
@@ -1345,7 +1345,7 @@ describe('Scheduler: the edges on demand', () => {
 	};
 
 	it('builds no edge before the pointer comes, and builds them for one event', async () => {
-		show({ events: [meeting, other] });
+		await show({ events: [meeting, other] });
 		await expect.poll(() => eventOf(3)).toBeTruthy();
 		expect(document.querySelectorAll('[data-scheduler-resize]')).toHaveLength(0);
 		expect(eventOf(1).dataset.resizable).toBe('true');
@@ -1360,7 +1360,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('keeps the edges while the pointer goes over a part of the event, and drops them when it leaves', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		hover(eventOf(1));
 		out(eventOf(1), eventOf(1).querySelector('[data-scheduler-event-title]'));
@@ -1372,7 +1372,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('gives the edges to a pen, and not to a finger', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'), { pointerType: 'touch' });
 		flushSync();
@@ -1389,7 +1389,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('takes a pen that did not hover as a finger: a tap selects the event, and then the edges come', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const pen = { pointerType: 'pen', buttons: 1 };
 		const from = edgePoint(eventOf(1), 'end');
@@ -1404,7 +1404,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('has the edge under the pointer at once, and the cursor of it', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'));
 		flushSync();
@@ -1420,7 +1420,7 @@ describe('Scheduler: the edges on demand', () => {
 	] as const)(
 		'resizes with a press on the %s edge that comes before the pointer came over the event',
 		async (edge, expected, field) => {
-			const { harness } = show({ events: [meeting] });
+			const { harness } = await show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			expect(edgesOf(eventOf(1))).toEqual([]);
 			const from = edgePoint(eventOf(1), edge);
@@ -1439,7 +1439,7 @@ describe('Scheduler: the edges on demand', () => {
 	);
 
 	it('moves the event with a press on the body that comes before the pointer', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const from = edgePoint(eventOf(1), 'end');
 		fire(eventOf(1), 'pointerdown', { x: from.x, y: from.y - 20 });
@@ -1450,7 +1450,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('keeps the edges while a resize runs outside of the event, and drops them at the end', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		hover(eventOf(1));
 		const from = edgePoint(eventOf(1), 'end');
@@ -1468,7 +1468,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('does not build edges for an event that cannot be edited, or that has no edge to pull', async () => {
-		show({ events: [meeting], readonly: true });
+		await show({ events: [meeting], readonly: true });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		hover(eventOf(1));
 		expect(edgesOf(eventOf(1))).toEqual([]);
@@ -1476,7 +1476,7 @@ describe('Scheduler: the edges on demand', () => {
 	});
 
 	it('resizes with a real mouse: it comes over the edge, presses, moves and lets go', async () => {
-		const { harness } = show({ events: [meeting] });
+		const { harness } = await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const { height } = eventOf(1).getBoundingClientRect();
 		const target = column('2026-03-09');
@@ -1503,7 +1503,7 @@ describe('Scheduler keyboard', () => {
 	];
 
 	it('has one tab stop for the events, and arrow keys between them', async () => {
-		show({ events });
+		await show({ events });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		get('next').focus();
 		await press('{Tab}');
@@ -1524,7 +1524,7 @@ describe('Scheduler keyboard', () => {
 
 	it('moves an event with the arrow keys', async () => {
 		const onEventChange = vi.fn();
-		const { harness } = show({ events, onEventChange });
+		const { harness } = await show({ events, onEventChange });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' ');
@@ -1539,7 +1539,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('changes the end with Shift, and cancels with Escape', async () => {
-		const { harness } = show({ events });
+		const { harness } = await show({ events });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' ');
@@ -1553,7 +1553,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('moves an event to a different page, and keeps the focus on it', async () => {
-		const { harness } = show({ events });
+		const { harness } = await show({ events });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' ');
@@ -1565,7 +1565,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('says that a key drop on a place that canChange refuses did not happen, and where the event is', async () => {
-		const { harness } = show({ events, canChange: () => false });
+		const { harness } = await show({ events, canChange: () => false });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' {ArrowRight}{Enter}');
@@ -1583,7 +1583,7 @@ describe('Scheduler keyboard', () => {
 	])(
 		'goes back to the page before the pick-up with Escape in the %s view (%s), with the focus on the event',
 		async (view, keys, date) => {
-			const { harness } = show({ events, view, date });
+			const { harness } = await show({ events, view, date });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			eventOf(1).focus();
 			await press(' ');
@@ -1598,7 +1598,7 @@ describe('Scheduler keyboard', () => {
 	);
 
 	it('keeps half of a short event for the move: each edge is a quarter of it at the most', async () => {
-		show({
+		await show({
 			events: [
 				{ id: 9, title: 'Short', start: '2026-03-09T09:00:00Z', end: '2026-03-09T09:15:00Z' }
 			]
@@ -1618,7 +1618,7 @@ describe('Scheduler keyboard', () => {
 			start: `2026-03-${day}T09:00:00Z`,
 			end: `2026-03-${day}T${end}:00Z`
 		});
-		show({
+		await show({
 			events: [
 				at(1, 10, '09:15'),
 				at(2, 11, '09:30'),
@@ -1651,7 +1651,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('reads the direction at the pick-up, also when it changed after the mount', async () => {
-		const { harness } = show({ events });
+		const { harness } = await show({ events });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		get('time-grid').closest('[dir]')!.setAttribute('dir', 'rtl');
 		eventOf(1).focus();
@@ -1660,7 +1660,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('goes between the grid and the row at the top', async () => {
-		const { harness } = show({ events, dayStart: '09:00' });
+		const { harness } = await show({ events, dayStart: '09:00' });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' ');
@@ -1672,7 +1672,7 @@ describe('Scheduler keyboard', () => {
 
 	it('presses an event with Enter', async () => {
 		const onEventPress = vi.fn();
-		show({ events, onEventPress });
+		await show({ events, onEventPress });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press('{Enter}');
@@ -1682,7 +1682,7 @@ describe('Scheduler keyboard', () => {
 
 	it('creates an event at an empty time', async () => {
 		const onCreate = vi.fn();
-		show({ onCreate, grid: { scrollTime: '10:00' } });
+		await show({ onCreate, grid: { scrollTime: '10:00' } });
 		await tick();
 		const cursor = () => document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
 		cursor().focus();
@@ -1702,7 +1702,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('goes to the next page from the last column', async () => {
-		const { harness } = show({ onCreate: () => {}, view: 'day' });
+		const { harness } = await show({ onCreate: () => {}, view: 'day' });
 		await tick();
 		document.querySelector<HTMLElement>('[data-scheduler-cursor]')!.focus();
 		await press('{ArrowRight}');
@@ -1711,7 +1711,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('goes through the days and the events of a month', async () => {
-		const { harness } = show({ view: 'month', events });
+		const { harness } = await show({ view: 'month', events });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		day('2026-03-02').focus();
 		await press('{ArrowDown}');
@@ -1732,7 +1732,7 @@ describe('Scheduler keyboard', () => {
 
 	it('creates an event on a day of a month', async () => {
 		const onCreate = vi.fn();
-		show({ view: 'month', onCreate });
+		await show({ view: 'month', onCreate });
 		await tick();
 		day('2026-03-18').focus();
 		await press('{Enter}');
@@ -1748,7 +1748,7 @@ describe('Scheduler keyboard', () => {
 		['week', { onCreate: () => {} }],
 		['agenda', {}]
 	])('keeps the focus in the %s view when the next page has no event (%o)', async (view, props) => {
-		const { harness } = show({ events, view, date: '2026-03-09', ...props });
+		const { harness } = await show({ events, view, date: '2026-03-09', ...props });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press('{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}');
@@ -1767,7 +1767,7 @@ describe('Scheduler keyboard', () => {
 			start: '2026-03-10',
 			end: '2026-03-10'
 		}));
-		show({ view: 'month', events: [meeting, ...full] });
+		await show({ view: 'month', events: [meeting, ...full] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' {ArrowRight}{Enter}');
@@ -1783,7 +1783,7 @@ describe('Scheduler keyboard', () => {
 				start: '2026-03-10',
 				end: '2026-03-10'
 			}));
-			const { harness } = show({ view: 'month', events: full });
+			const { harness } = await show({ view: 'month', events: full });
 			await expect.poll(() => eventOf(20)).toBeTruthy();
 			document.querySelector<HTMLElement>(control)!.focus();
 			await press('{Enter}');
@@ -1794,7 +1794,10 @@ describe('Scheduler keyboard', () => {
 
 	it('keeps the focus on an event that a promise refuses', async () => {
 		let answer: (accepted: boolean) => void = () => {};
-		show({ events, onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve)) });
+		await show({
+			events,
+			onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve))
+		});
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' {ArrowRight}{Enter}');
@@ -1805,7 +1808,7 @@ describe('Scheduler keyboard', () => {
 	});
 
 	it('changes the left and right keys in a right-to-left page', async () => {
-		show({ events, dir: 'rtl' });
+		await show({ events, dir: 'rtl' });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		expect(column('2026-03-09').getBoundingClientRect().left).toBeGreaterThan(
 			column('2026-03-10').getBoundingClientRect().left
@@ -1839,7 +1842,7 @@ describe('Scheduler: the weeks of a clock change', () => {
 				start: `${from}T09:00:00${before}`,
 				end: `${from}T10:30:00${before}`
 			};
-			const { harness } = show({ events: [event], date: from, timeZone });
+			const { harness } = await show({ events: [event], date: from, timeZone });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			const moved = () => spanOf(harness.read().events[0]);
 			await drag(eventOf(1), at(from, 560), at(to, 560)).drop();
@@ -1855,7 +1858,11 @@ describe('Scheduler: the weeks of a clock change', () => {
 	it('moves an event up over the hour that the clock skips', async () => {
 		// 03:00 to 04:00, the first time after the change. 02:00 to 03:00 does not exist.
 		const event = { id: 1, start: '2026-03-29T01:00:00Z', end: '2026-03-29T02:00:00Z' };
-		const { harness } = show({ events: [event], date: '2026-03-29', timeZone: 'Europe/Madrid' });
+		const { harness } = await show({
+			events: [event],
+			date: '2026-03-29',
+			timeZone: 'Europe/Madrid'
+		});
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' {ArrowUp}{Enter}');
@@ -1871,7 +1878,7 @@ describe('Scheduler: the weeks of a clock change', () => {
 
 describe('Scheduler lifecycle', () => {
 	it('shows the events that come later, and drops the ones that go', async () => {
-		const { harness } = show({ events: [meeting] });
+		const { harness } = await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const node = eventOf(1);
 		harness.setEvents([meeting, { ...meeting, id: 5 }]);
@@ -1884,7 +1891,7 @@ describe('Scheduler lifecycle', () => {
 	});
 
 	it('leaves no listener after an unmount in a drag', async () => {
-		const { unmount } = show({ events: [meeting] });
+		const { unmount } = await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const add = vi.spyOn(window, 'addEventListener');
 		drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670));
@@ -1899,7 +1906,7 @@ describe('Scheduler lifecycle', () => {
 	it.each(['day', 'week', 'month', 'agenda'])(
 		'has no axe violation in the %s view',
 		async (view) => {
-			show({
+			await show({
 				view,
 				date: '2026-03-09',
 				events: [meeting, trip],
@@ -1907,10 +1914,7 @@ describe('Scheduler lifecycle', () => {
 				resources: [{ id: 'a', title: 'Room A' }]
 			});
 			await expect.poll(() => eventOf(1)).toBeTruthy();
-			const result = await axe.run(get('root'), {
-				rules: { 'color-contrast': { enabled: false } }
-			});
-			expect(result.violations.map((violation) => violation.id)).toEqual([]);
+			expect(await axeViolations(get('root'))).toBe('');
 		}
 	);
 });
@@ -1929,7 +1933,7 @@ describe('Scheduler: the mark of a drop', () => {
 	});
 
 	it('stays on the event until its animation ends', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		const from = at('2026-03-09', 550);
 		await drag(eventOf(1), from, at('2026-03-11', 550)).drop();
@@ -1943,7 +1947,7 @@ describe('Scheduler: the mark of a drop', () => {
 
 	it('does not wait for an animation without an end', async () => {
 		styles.sheet!.insertRule('[data-scheduler-event-title]{animation:land 1s infinite}');
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 550)).drop();
 		expect(dropped()).toBe(1);
@@ -1955,7 +1959,7 @@ describe('Scheduler: the mark of a drop', () => {
 	});
 
 	it('is for a drop with the keyboard too', async () => {
-		show({ events: [meeting] });
+		await show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		eventOf(1).focus();
 		await press(' {ArrowRight} ');
@@ -1969,7 +1973,7 @@ describe('Scheduler: the mark of a drop', () => {
 		['on a bad place', { canChange: () => false }, '2026-03-11'],
 		['at the same place', {}, '2026-03-09']
 	])('does not come for a drop that is %s', async (_, props, date) => {
-		show({ events: [meeting], ...props });
+		await show({ events: [meeting], ...props });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at(date, 552)).drop();
 		expect(dropped()).toBe(0);
@@ -1977,7 +1981,7 @@ describe('Scheduler: the mark of a drop', () => {
 
 	it('goes when a promise refuses the change', async () => {
 		let answer!: (accepted: boolean) => void;
-		show({
+		await show({
 			events: [meeting],
 			onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve))
 		});
@@ -1993,8 +1997,8 @@ describe('Scheduler, two schedulers on one page', () => {
 	const roots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-scheduler-root]'));
 
 	it('keeps the keys and the ids of one scheduler in that scheduler', async () => {
-		const one = show({ events: [meeting] });
-		const two = show({ events: [meeting] });
+		const one = await show({ events: [meeting] });
+		const two = await show({ events: [meeting] });
 		await expect.poll(() => eventsOf(1).length).toBe(2);
 		const ids = Array.from(document.querySelectorAll('[id]'), (node) => node.id);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -2011,7 +2015,7 @@ describe('Scheduler, two schedulers on one page', () => {
 
 describe('Scheduler, events that touch', () => {
 	it('keeps a gap between an event that ends and one that starts then', async () => {
-		show({
+		await show({
 			events: [
 				{ id: 1, title: 'One', start: '2026-03-09T09:00:00Z', end: '2026-03-09T10:00:00Z' },
 				{ id: 2, title: 'Two', start: '2026-03-09T10:00:00Z', end: '2026-03-09T11:00:00Z' }
@@ -2035,7 +2039,7 @@ describe('Scheduler, a time or a date that ends with a period', () => {
 		['a drop of days', 'fr-FR', days, '{ArrowRight}', {}],
 		['a refused place for days', 'fr-FR', days, '{ArrowRight}', { canChange: () => false }]
 	])('ends what it says of %s with one period', async (_, locale, event, key, more) => {
-		show({ events: [event], locale, date: event.start.slice(0, 10), ...more });
+		await show({ events: [event], locale, date: event.start.slice(0, 10), ...more });
 		await expect.poll(() => eventOf(event.id)).toBeTruthy();
 		eventOf(event.id).focus();
 		await press(' ');

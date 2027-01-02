@@ -8,8 +8,8 @@ import GanttTest from './gantt-test.svelte';
 
 type Read = { tasks: GanttTask[]; scale: string; expandedKeys: (string | number)[] | undefined };
 
-function show(props: Record<string, unknown> = {}) {
-	const screen = render(GanttTest, { props } as never);
+async function show(props: Record<string, unknown> = {}) {
+	const screen = await render(GanttTest, { props } as never);
 	return screen.component as unknown as {
 		read: () => Read;
 		setTasks: (tasks: GanttTask[]) => void;
@@ -85,7 +85,7 @@ afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
 
 describe('Gantt rows and bars', () => {
 	it('draws a row and a bar for each task, and a summary for a group', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		expect(rows()).toEqual(['a', '1', '2', '3']);
 		// Three days of 40 pixels.
@@ -98,14 +98,14 @@ describe('Gantt rows and bars', () => {
 	});
 
 	it('puts a bar in the column of its first day', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const unit = document.querySelector<HTMLElement>('[data-gantt-unit="2026-03-02"]')!;
 		expect(bar(1).getBoundingClientRect().left).toBeCloseTo(unit.getBoundingClientRect().left, 0);
 	});
 
 	it('opens at the first task', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		await expect
 			.poll(() => {
@@ -117,7 +117,7 @@ describe('Gantt rows and bars', () => {
 	});
 
 	it('opens at your date', async () => {
-		show({ tasks: TASKS, defaultDate: '2026-04-01' });
+		await show({ tasks: TASKS, defaultDate: '2026-04-01' });
 		const unit = () =>
 			document
 				.querySelector<HTMLElement>('[data-gantt-unit="2026-04-01"]')
@@ -128,7 +128,7 @@ describe('Gantt rows and bars', () => {
 	});
 
 	it('takes new tasks', async () => {
-		const { setTasks } = show({ tasks: TASKS });
+		const { setTasks } = await show({ tasks: TASKS });
 		await ready();
 		setTasks([...TASKS, task(9, '2026-03-10')]);
 		await expect.poll(() => bar(9)).toBeTruthy();
@@ -137,7 +137,7 @@ describe('Gantt rows and bars', () => {
 	});
 
 	it('works with no tasks', async () => {
-		show();
+		await show();
 		await expect.poll(() => document.querySelector('[data-gantt-now]')).not.toBeNull();
 		expect(rows()).toEqual([]);
 		expect(get('chart').getAttribute('aria-rowcount')).toBe('1');
@@ -145,7 +145,7 @@ describe('Gantt rows and bars', () => {
 
 	it('draws only the rows and the bars on the screen', async () => {
 		const tasks = Array.from({ length: 5000 }, (_, id) => task(id, '2026-03-02', '2026-03-04'));
-		show({ tasks });
+		await show({ tasks });
 		await ready();
 		expect(rows().length).toBeLessThan(30);
 		expect(get('chart').getAttribute('aria-rowcount')).toBe('5001');
@@ -160,7 +160,7 @@ describe('Gantt rows and bars', () => {
 		// The chart opens at today: the clock must stay far from the far task.
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-03-09T12:00:00Z'));
-		show({ tasks: [task(1, '2020-01-01'), task(2, '2026-12-31')], scale: 'hour' });
+		await show({ tasks: [task(1, '2020-01-01'), task(2, '2026-12-31')], scale: 'hour' });
 		await ready();
 		expect(document.querySelectorAll('[data-gantt-unit]').length).toBeLessThan(60);
 		expect(bar(2)).toBeNull();
@@ -171,7 +171,7 @@ describe('Gantt rows and bars', () => {
 describe('Gantt groups', () => {
 	it('closes and opens a group with its icon', async () => {
 		const onExpandedKeysChange = vi.fn();
-		const { read } = show({ tasks: TASKS, onExpandedKeysChange });
+		const { read } = await show({ tasks: TASKS, onExpandedKeysChange });
 		await ready();
 		expect(row('a').getAttribute('aria-expanded')).toBe('true');
 		row('a').querySelector<HTMLElement>('[data-gantt-toggle]')!.click();
@@ -184,13 +184,13 @@ describe('Gantt groups', () => {
 	});
 
 	it('starts with your open groups', async () => {
-		show({ tasks: TASKS, expandedKeys: [] });
+		await show({ tasks: TASKS, expandedKeys: [] });
 		await ready();
 		expect(rows()).toEqual(['a', '3']);
 	});
 
 	it('tells the level and the place of a row', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		expect(row(2).getAttribute('aria-level')).toBe('2');
 		expect(row(2).getAttribute('aria-posinset')).toBe('2');
@@ -207,7 +207,7 @@ describe('Gantt scales', () => {
 		['month', '2026-03-02', 4],
 		['year', '2026-03-02', 4]
 	])('draws one day with the %s scale', async (scale, date, width) => {
-		show({ tasks: [task(1, date)], scale });
+		await show({ tasks: [task(1, date)], scale });
 		await ready();
 		expect(bar(1).getBoundingClientRect().width).toBeCloseTo(width, 0);
 		expect(document.querySelectorAll('[data-gantt-unit]').length).toBeGreaterThan(3);
@@ -215,7 +215,7 @@ describe('Gantt scales', () => {
 
 	it('goes through the scales, and stops at the ends', async () => {
 		const onScaleChange = vi.fn();
-		const { read } = show({ tasks: TASKS, scales: ['day', 'month'], onScaleChange });
+		const { read } = await show({ tasks: TASKS, scales: ['day', 'month'], onScaleChange });
 		await ready();
 		expect(get('zoom-in').getAttribute('aria-disabled')).toBe('true');
 		get('zoom-out').click();
@@ -227,7 +227,7 @@ describe('Gantt scales', () => {
 	});
 
 	it('keeps the middle of the screen in place', async () => {
-		const { setScale } = show({ tasks: [task(1, '2024-01-01'), task(2, '2026-12-31')] });
+		const { setScale } = await show({ tasks: [task(1, '2024-01-01'), task(2, '2026-12-31')] });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = 20_000;
@@ -246,7 +246,7 @@ describe('Gantt scales', () => {
 	});
 
 	it('goes to today, also when it is far from the tasks', async () => {
-		show({ tasks: [task(1, '2020-01-01')] });
+		await show({ tasks: [task(1, '2020-01-01')] });
 		await ready();
 		expect(document.querySelector('[data-gantt-now]')).toBeNull();
 		get('today').click();
@@ -260,7 +260,7 @@ describe('Gantt scales', () => {
 	});
 
 	it('writes the units in the language of the page', async () => {
-		show({ tasks: TASKS, scale: 'quarter', locale: 'es' });
+		await show({ tasks: TASKS, scale: 'quarter', locale: 'es' });
 		await ready();
 		expect(document.querySelector('[data-gantt-unit]')?.textContent?.trim()).toMatch(/^T[1-4]$/);
 		expect(document.querySelector('[data-gantt-label-header]')?.textContent?.trim()).toBe('Tarea');
@@ -269,7 +269,7 @@ describe('Gantt scales', () => {
 
 describe('Gantt time zones', () => {
 	it('puts a time in the zone of the screen', async () => {
-		show({
+		await show({
 			tasks: [task(1, '2026-03-02T23:00:00Z', '2026-03-03T01:00:00Z')],
 			scale: 'hour',
 			timeZone: 'Asia/Tokyo'
@@ -285,7 +285,7 @@ describe('Gantt time zones', () => {
 
 	it('gives back the offset of the zone', async () => {
 		const onTaskChange = vi.fn();
-		show({
+		await show({
 			tasks: [task(1, '2026-03-02T14:00:00Z', '2026-03-02T16:00:00Z')],
 			timeZone: 'America/Bogota',
 			onTaskChange
@@ -302,7 +302,7 @@ describe('Gantt time zones', () => {
 describe('Gantt pointer', () => {
 	it('moves a bar by full days', async () => {
 		const onTaskChange = vi.fn();
-		const { read } = show({ tasks: TASKS, onTaskChange });
+		const { read } = await show({ tasks: TASKS, onTaskChange });
 		await ready();
 		drag(bar(1), 85, 0, { drop: false });
 		await expect.poll(preview).not.toBeNull();
@@ -322,7 +322,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('marks a bar as pressed from the press to the lift, and not after a cancel', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const box = bar(1).getBoundingClientRect();
 		const [x, y] = [box.left + 10, box.top + 5];
@@ -340,7 +340,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('changes each side of a bar', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		await hover(bar(1));
 		drag(bar(1).querySelector('[data-gantt-resize="end"]')!, 80);
@@ -388,14 +388,14 @@ describe('Gantt pointer', () => {
 		document.querySelector<HTMLElement>('[data-gantt-unit]')!.getBoundingClientRect().width;
 
 	it('moves the start by the way of the pointer when the preview passes the start of the chart', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		await pull(handle(1, 'start'), -dayWidth());
 		expect(read().tasks[1].start).toBe('2026-03-01');
 	});
 
 	it('does the same for two days, and when the start goes later', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		await pull(handle(1, 'start'), -2 * dayWidth());
 		expect(read().tasks[1].start).toBe('2026-02-28');
@@ -405,7 +405,7 @@ describe('Gantt pointer', () => {
 
 	it('moves the end by the way of the pointer near the end of the chart', async () => {
 		const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-24')];
-		const { read } = show({ tasks });
+		const { read } = await show({ tasks });
 		await ready();
 		const chart = get('chart');
 		const edge = handle(2, 'end');
@@ -419,14 +419,14 @@ describe('Gantt pointer', () => {
 	});
 
 	it('does the same with the week scale', async () => {
-		const { read } = show({ tasks: TASKS, scale: 'week' });
+		const { read } = await show({ tasks: TASKS, scale: 'week' });
 		await ready();
 		await pull(handle(1, 'start'), -dayWidth() / 7);
 		expect(read().tasks[1].start).toBe('2026-03-01');
 	});
 
 	it('moves a bar by the way of the pointer near the start of the chart', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		const box = bar(1).getBoundingClientRect();
 		await sweep(bar(1), box.left + 30, box.top + box.height / 2, -2 * dayWidth());
@@ -436,7 +436,7 @@ describe('Gantt pointer', () => {
 
 	it('scrolls through the dates of the chart at the edge, and stops at the end of them', async () => {
 		// Dates past the screen: the chart has room to scroll.
-		show({ tasks: TASKS, end: '2026-05-31' });
+		await show({ tasks: TASKS, end: '2026-05-31' });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = 80;
@@ -468,7 +468,7 @@ describe('Gantt pointer', () => {
 
 	it('does not scroll for a press in the zone of the edge', async () => {
 		// Dates past the screen: the chart has room to scroll.
-		show({ tasks: TASKS, end: '2026-05-31' });
+		await show({ tasks: TASKS, end: '2026-05-31' });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = 80;
@@ -499,7 +499,7 @@ describe('Gantt pointer', () => {
 		async (scale) => {
 			// A long bar: a bar of three days is too narrow for edges with the month scale.
 			const tasks = TASKS.map((item) => (item.id === 1 ? { ...item, end: '2026-06-30' } : item));
-			const { read } = show({ tasks, scale });
+			const { read } = await show({ tasks, scale });
 			await ready();
 			const days = daysOf(scale);
 			const pixels = pixelsOf(scale);
@@ -516,7 +516,7 @@ describe('Gantt pointer', () => {
 		'scrolls no farther than the end of the chart, with the %s scale',
 		async (scale) => {
 			const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-30')];
-			const { read } = show({ tasks, scale });
+			const { read } = await show({ tasks, scale });
 			await ready();
 			const chart = get('chart');
 			const edge = handle(2, 'end');
@@ -537,7 +537,7 @@ describe('Gantt pointer', () => {
 	it('does not move after a drop that ends a fraction of a pixel past the edge', async () => {
 		// A day of 40.5 px: the days do not end on whole pixels.
 		const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-30')];
-		const { read } = show({ tasks, unitWidth: 40.5 });
+		const { read } = await show({ tasks, unitWidth: 40.5 });
 		await ready();
 		const chart = get('chart');
 		const edge = handle(2, 'end');
@@ -570,7 +570,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('goes by a quarter of an hour with the hour scale', async () => {
-		const { read } = show({
+		const { read } = await show({
 			tasks: [task(1, '2026-03-02T10:00:00Z', '2026-03-02T12:00:00Z')],
 			scale: 'hour'
 		});
@@ -587,7 +587,7 @@ describe('Gantt pointer', () => {
 		'goes by snapMinutes=%i with the hour scale (a drag of %ipx)',
 		async (snapMinutes, x, start) => {
 			const onTaskChange = vi.fn();
-			const { read } = show({
+			const { read } = await show({
 				tasks: [task(1, '2026-03-02T10:00:00Z', '2026-03-02T12:00:00Z')],
 				scale: 'hour',
 				snapMinutes,
@@ -601,7 +601,10 @@ describe('Gantt pointer', () => {
 
 	it('does not move a group, a disabled task, or a task of a read-only chart', async () => {
 		const onTaskChange = vi.fn();
-		show({ tasks: [...TASKS, task(8, '2026-03-02', undefined, { disabled: true })], onTaskChange });
+		await show({
+			tasks: [...TASKS, task(8, '2026-03-02', undefined, { disabled: true })],
+			onTaskChange
+		});
 		await ready();
 		drag(bar('a'), 80);
 		drag(bar(8), 80);
@@ -611,7 +614,7 @@ describe('Gantt pointer', () => {
 
 	it('has no handles when it is read-only', async () => {
 		const onTaskPress = vi.fn();
-		show({ tasks: TASKS, readonly: true, onTaskPress });
+		await show({ tasks: TASKS, readonly: true, onTaskPress });
 		await ready();
 		expect(document.querySelector('[data-gantt-resize]')).toBeNull();
 		expect(bar(1).hasAttribute('aria-describedby')).toBe(false);
@@ -621,7 +624,7 @@ describe('Gantt pointer', () => {
 
 	it('refuses a bad place', async () => {
 		const onTaskChange = vi.fn();
-		show({
+		await show({
 			tasks: TASKS,
 			onTaskChange,
 			canChange: ({ start }: GanttTaskChange) => start < '2026-03-03'
@@ -636,7 +639,7 @@ describe('Gantt pointer', () => {
 
 	it('keeps a task in the dates of the chart', async () => {
 		const onTaskChange = vi.fn();
-		show({ tasks: TASKS, start: '2026-03-02', end: '2026-03-31', onTaskChange });
+		await show({ tasks: TASKS, start: '2026-03-02', end: '2026-03-31', onTaskChange });
 		await ready();
 		expect(document.querySelector('[data-gantt-unit]')?.getAttribute('data-gantt-unit')).toBe(
 			'2026-03-02'
@@ -647,7 +650,7 @@ describe('Gantt pointer', () => {
 
 	it('waits for a promise, and goes back when it fails', async () => {
 		let settle: (value: boolean) => void = () => {};
-		const { read } = show({
+		const { read } = await show({
 			tasks: TASKS,
 			onTaskChange: () => new Promise<boolean>((resolve) => (settle = resolve))
 		});
@@ -664,7 +667,7 @@ describe('Gantt pointer', () => {
 
 	it('writes nothing with controlledTasks', async () => {
 		const onTaskChange = vi.fn();
-		const { read } = show({ tasks: TASKS, controlledTasks: true, onTaskChange });
+		const { read } = await show({ tasks: TASKS, controlledTasks: true, onTaskChange });
 		await ready();
 		drag(bar(1), 80);
 		expect(onTaskChange).toHaveBeenCalledOnce();
@@ -673,7 +676,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('grows the chart for a bar that goes past its start', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		drag(bar(1), -200, 0, { drop: false });
 		await expect.poll(() => preview()).not.toBeNull();
@@ -686,7 +689,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('keeps the other bars in place when the first one moves later', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const before = bar(3).getBoundingClientRect().left;
 		drag(bar(1), 120);
@@ -696,7 +699,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('takes a finger only after it stays', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		drag(bar(1), 80, 0, { touch: true });
 		await tick();
@@ -713,7 +716,7 @@ describe('Gantt pointer', () => {
 	it('gives a press for a finger that holds a bar and lifts without a move', async () => {
 		const onTaskPress = vi.fn();
 		const onTaskChange = vi.fn();
-		show({ tasks: TASKS, onTaskPress, onTaskChange });
+		await show({ tasks: TASKS, onTaskPress, onTaskChange });
 		await ready();
 		const box = bar(1).getBoundingClientRect();
 		const touch = { pointerType: 'touch' };
@@ -748,7 +751,7 @@ describe('Gantt pointer', () => {
 		}
 
 		it('does not take an edge before a tap, and a swipe on it scrolls', async () => {
-			show({ tasks: TASKS });
+			await show({ tasks: TASKS });
 			await ready();
 			bar(1).dispatchEvent(pointer('pointerover', 0, 0, { ...touch, buttons: 0 }));
 			await tick();
@@ -764,7 +767,7 @@ describe('Gantt pointer', () => {
 		});
 
 		it('moves the bar when a finger holds an edge that is not active', async () => {
-			show({ tasks: TASKS });
+			await show({ tasks: TASKS });
 			await ready();
 			const { x, y } = endOf(bar(1));
 			bar(1).dispatchEvent(pointer('pointerdown', x, y, touch));
@@ -774,7 +777,7 @@ describe('Gantt pointer', () => {
 		});
 
 		it('activates the handles of a bar that a finger taps, or holds', async () => {
-			show({ tasks: TASKS });
+			await show({ tasks: TASKS });
 			await ready();
 			tap(bar(1));
 			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
@@ -795,7 +798,7 @@ describe('Gantt pointer', () => {
 		});
 
 		it('resizes at once with an active handle, and hides it on Escape', async () => {
-			const { read } = show({ tasks: TASKS });
+			const { read } = await show({ tasks: TASKS });
 			await ready();
 			tap(bar(1));
 			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
@@ -812,7 +815,7 @@ describe('Gantt pointer', () => {
 		});
 
 		it('hides the handles with a press somewhere else', async () => {
-			show({ tasks: TASKS });
+			await show({ tasks: TASKS });
 			await ready();
 			tap(bar(1));
 			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
@@ -823,7 +826,7 @@ describe('Gantt pointer', () => {
 
 		// A field on the page can have the focus while the handles show, such as one in a dialog.
 		it('keeps the handles for the Escape of an IME composition', async () => {
-			show({ tasks: TASKS });
+			await show({ tasks: TASKS });
 			await ready();
 			tap(bar(1));
 			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
@@ -837,7 +840,7 @@ describe('Gantt pointer', () => {
 		});
 
 		it('keeps the mouse as it was, and stops zoom and the menu of a long press', async () => {
-			const { read } = show({ tasks: TASKS });
+			const { read } = await show({ tasks: TASKS });
 			await ready();
 			expect(getComputedStyle(document.querySelector('[data-gantt-chart]')!).touchAction).toBe(
 				'manipulation'
@@ -855,7 +858,7 @@ describe('Gantt pointer', () => {
 
 	it('presses a bar and a name, but not after a drag', async () => {
 		const onTaskPress = vi.fn();
-		show({ tasks: TASKS, onTaskPress });
+		await show({ tasks: TASKS, onTaskPress });
 		await ready();
 		await userEvent.click(bar(2));
 		expect(onTaskPress.mock.calls[0][0]).toMatchObject({ id: 2 });
@@ -867,7 +870,7 @@ describe('Gantt pointer', () => {
 	it('leaves a control in a bar alone', async () => {
 		const onTaskPress = vi.fn();
 		const onTaskChange = vi.fn();
-		show({ tasks: TASKS, custom: true, onTaskPress, onTaskChange });
+		await show({ tasks: TASKS, custom: true, onTaskPress, onTaskChange });
 		await ready();
 		get('inner-1').click();
 		drag(get('inner-1'), 80);
@@ -888,7 +891,7 @@ describe('Gantt: the first move of a finger', () => {
 	};
 
 	it('cancels the move far from the pressed bar, only during a drag', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const far = [row(2), get('chart').querySelector('[data-gantt-header]')!];
 		expect(far.map(cancels)).toEqual([false, false]);
@@ -908,7 +911,7 @@ describe('Gantt: the first move of a finger', () => {
 			add.mock.contexts.filter(
 				(node, index) => add.mock.calls[index][0] === 'touchmove' && node instanceof HTMLElement
 			);
-		show({ tasks: TASKS, readonly: true });
+		await show({ tasks: TASKS, readonly: true });
 		await ready();
 		expect(listening()).toEqual([]);
 		add.mockRestore();
@@ -916,7 +919,7 @@ describe('Gantt: the first move of a finger', () => {
 
 	it('listens on an editable chart', async () => {
 		const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const nodes = add.mock.contexts.filter((_, index) => add.mock.calls[index][0] === 'touchmove');
 		expect(nodes).toContain(get('chart'));
@@ -936,7 +939,7 @@ describe('Gantt with rows', () => {
 	];
 
 	it('puts tasks at the same time on two lines', async () => {
-		show({ tasks: BOOKINGS, rows: ROWS });
+		await show({ tasks: BOOKINGS, rows: ROWS });
 		await ready();
 		expect(rows()).toEqual(['r1', 'r2']);
 		expect(row('r1').offsetHeight).toBe(80);
@@ -945,14 +948,14 @@ describe('Gantt with rows', () => {
 	});
 
 	it('moves a task to a different row with the pointer', async () => {
-		const { read } = show({ tasks: BOOKINGS, rows: ROWS });
+		const { read } = await show({ tasks: BOOKINGS, rows: ROWS });
 		await ready();
 		drag(bar(3), 0, -60);
 		await expect.poll(() => read().tasks[2]).toMatchObject({ rowId: 'r1', start: '2026-03-02' });
 	});
 
 	it('moves a task to a different row with the keyboard, and keeps the focus on it', async () => {
-		const { read } = show({ tasks: BOOKINGS, rows: ROWS });
+		const { read } = await show({ tasks: BOOKINGS, rows: ROWS });
 		await ready();
 		bar(3).focus();
 		await userEvent.keyboard(' {ArrowUp} ');
@@ -961,7 +964,7 @@ describe('Gantt with rows', () => {
 	});
 
 	it('goes between the tasks of a row', async () => {
-		show({ tasks: BOOKINGS, rows: ROWS });
+		await show({ tasks: BOOKINGS, rows: ROWS });
 		await ready();
 		name('r1').focus();
 		await userEvent.keyboard('{ArrowRight}');
@@ -995,20 +998,20 @@ describe('Gantt, the edge of the chart above and below', () => {
 	}
 
 	it('does not scroll the rows for a move of a task along the dates', async () => {
-		show({ tasks });
+		await show({ tasks });
 		await ready();
 		expect(await hold(bar(1))).toBe(0);
 	});
 
 	it('does not scroll the rows for a resize', async () => {
-		show({ tasks, rows: IDS.map((id) => ({ id: `r${id}` })) });
+		await show({ tasks, rows: IDS.map((id) => ({ id: `r${id}` })) });
 		await ready();
 		await hover(bar(1));
 		expect(await hold(bar(1).querySelector<HTMLElement>('[data-gantt-resize="end"]')!)).toBe(0);
 	});
 
 	it('scrolls the rows for a move that can go to a different row', async () => {
-		show({ tasks, rows: IDS.map((id) => ({ id: `r${id}` })) });
+		await show({ tasks, rows: IDS.map((id) => ({ id: `r${id}` })) });
 		await ready();
 		expect(await hold(bar(1))).toBeGreaterThan(0);
 	});
@@ -1018,7 +1021,7 @@ describe('Gantt dependencies', () => {
 	const link = () => document.querySelectorAll<SVGPathElement>('[data-gantt-link]');
 
 	it('draws a line, and marks a broken one', async () => {
-		show({
+		await show({
 			tasks: TASKS,
 			dependencies: [
 				{ from: 1, to: 2 },
@@ -1034,7 +1037,7 @@ describe('Gantt dependencies', () => {
 	});
 
 	it('follows a bar during a drag', async () => {
-		show({ tasks: TASKS, dependencies: [{ from: 1, to: 2 }] });
+		await show({ tasks: TASKS, dependencies: [{ from: 1, to: 2 }] });
 		await ready();
 		const before = link()[0].getAttribute('d');
 		drag(bar(2), 80, 0, { drop: false });
@@ -1044,7 +1047,7 @@ describe('Gantt dependencies', () => {
 	});
 
 	it('goes to the group when it is closed', async () => {
-		show({
+		await show({
 			tasks: TASKS,
 			dependencies: [
 				{ from: 1, to: 2 },
@@ -1060,7 +1063,7 @@ describe('Gantt dependencies', () => {
 
 describe('Gantt keyboard', () => {
 	it('is one tab stop', async () => {
-		show({ tasks: TASKS, readonly: true });
+		await show({ tasks: TASKS, readonly: true });
 		await ready();
 		get('today').focus();
 		await userEvent.keyboard('{Tab}');
@@ -1073,7 +1076,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('goes through the rows, and opens and closes a group', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		name('a').focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -1093,7 +1096,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('goes to a row that is not in the document yet', async () => {
-		show({ tasks: Array.from({ length: 3000 }, (_, id) => task(id, '2026-03-02')) });
+		await show({ tasks: Array.from({ length: 3000 }, (_, id) => task(id, '2026-03-02')) });
 		await ready();
 		name(0).focus();
 		await userEvent.keyboard('{End}');
@@ -1105,7 +1108,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('moves a task, and says each step', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' ');
@@ -1122,7 +1125,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('changes the end with Shift, and moves a page', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' {Shift>}{ArrowRight}{/Shift} ');
@@ -1137,7 +1140,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('cancels with Escape', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' {ArrowRight}{Escape}');
@@ -1147,7 +1150,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('goes back to the view of the pick-up with Escape, and has no limit for the keys', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		const chart = get('chart');
 		const before = chart.scrollLeft;
@@ -1164,7 +1167,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('says that a key drop on a place that canChange refuses did not happen, and where the task is', async () => {
-		const { read } = show({ tasks: TASKS, canChange: () => false });
+		const { read } = await show({ tasks: TASKS, canChange: () => false });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' {ArrowRight}{Enter}');
@@ -1175,7 +1178,7 @@ describe('Gantt keyboard', () => {
 	});
 
 	it('says where the task is when onTaskChange does not accept the change', async () => {
-		const { read } = show({ tasks: TASKS, onTaskChange: () => false });
+		const { read } = await show({ tasks: TASKS, onTaskChange: () => false });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' {ArrowRight}{Enter}');
@@ -1187,7 +1190,7 @@ describe('Gantt keyboard', () => {
 
 	it('presses a task with Enter', async () => {
 		const onTaskPress = vi.fn();
-		show({ tasks: TASKS, onTaskPress });
+		await show({ tasks: TASKS, onTaskPress });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard('{Enter}');
@@ -1197,7 +1200,7 @@ describe('Gantt keyboard', () => {
 
 describe('Gantt from right to left', () => {
 	it('starts on the right, and moves with the arrow on the left', async () => {
-		const { read } = show({ tasks: TASKS, dir: 'rtl' });
+		const { read } = await show({ tasks: TASKS, dir: 'rtl' });
 		await ready();
 		await expect
 			.poll(() =>
@@ -1214,7 +1217,7 @@ describe('Gantt from right to left', () => {
 
 describe('Gantt from right to left, at the edge of the chart', () => {
 	it('moves the start by the way of the pointer when the preview passes the start', async () => {
-		const { read } = show({ tasks: TASKS, dir: 'rtl' });
+		const { read } = await show({ tasks: TASKS, dir: 'rtl' });
 		await ready();
 		await hover(bar(1));
 		const edge = bar(1).querySelector<HTMLElement>('[data-gantt-resize="start"]')!;
@@ -1241,8 +1244,8 @@ describe('Gantt, two charts on one page', () => {
 		root.querySelectorAll('[data-gantt-bar]:not([data-preview])');
 
 	it('keeps the keys, the drags and the ids of one chart in that chart', async () => {
-		const one = show({ tasks: [task(1, '2026-03-02', '2026-03-04')] });
-		const two = show({ tasks: [task(1, '2026-03-02', '2026-03-04')] });
+		const one = await show({ tasks: [task(1, '2026-03-02', '2026-03-04')] });
+		const two = await show({ tasks: [task(1, '2026-03-02', '2026-03-04')] });
 		await expect.poll(() => roots().length).toBe(2);
 		await expect.poll(() => barsOf(roots()[1]).length).toBe(1);
 		const [first, second] = roots();
@@ -1267,7 +1270,7 @@ describe('Gantt, a row with no bar on the screen', () => {
 	const side = (id: number) => row(id).getAttribute('data-offscreen');
 
 	it('tells where its bars are, and a press on the name brings them into view', async () => {
-		const { read } = show({ tasks: far });
+		const { read } = await show({ tasks: far });
 		await ready();
 		const chart = get('chart');
 		await expect.poll(() => side(2), { timeout: 3000 }).toBe('after');
@@ -1289,7 +1292,7 @@ describe('Gantt, a row with no bar on the screen', () => {
 	});
 
 	it('moves at once when the key is Enter', async () => {
-		show({ tasks: far });
+		await show({ tasks: far });
 		await ready();
 		await expect.poll(() => side(2), { timeout: 3000 }).toBe('after');
 		name(2).focus();
@@ -1302,7 +1305,7 @@ describe('Gantt, a row with no bar on the screen', () => {
 
 describe('Gantt, the name of a group in the header', () => {
 	it('stays whole at the start of its group, and the end of the group cuts it', async () => {
-		show({ tasks: [task(1, '2026-02-10', '2026-04-20')], scale: 'day' });
+		await show({ tasks: [task(1, '2026-02-10', '2026-04-20')], scale: 'day' });
 		await ready();
 		const chart = get('chart');
 		const label = document.querySelector<HTMLElement>('[data-gantt-label-header]')!;
@@ -1353,7 +1356,7 @@ describe('Gantt, the end of the dates', () => {
 	]);
 
 	it.each(cases)('has no room past the last date (%s, %s)', async (scale, dir) => {
-		show({ tasks: [task(1, '2026-03-02', '2026-04-20')], scale, dir });
+		await show({ tasks: [task(1, '2026-03-02', '2026-04-20')], scale, dir });
 		await ready();
 		await toEnd(dir);
 		const [scroll, dates] = rooms();
@@ -1371,7 +1374,7 @@ describe('Gantt, the end of the dates', () => {
 		const dates = { start: '2026-03-11', end: '2026-05-12' };
 		// The second task goes past your last date: it must not give the chart more room.
 		const tasks = [task(1, '2026-03-11', '2026-03-20'), task(2, '2026-05-01', '2026-08-01')];
-		show({ ...dates, tasks, scale, dir });
+		await show({ ...dates, tasks, scale, dir });
 		await ready();
 		expect(outside()).toBeLessThan(1);
 		await toEnd(dir);
@@ -1387,7 +1390,7 @@ describe('Gantt, the end of the dates', () => {
 		['2026-03-30', 'ltr'],
 		['2026-03-30', 'rtl']
 	])('keeps the name of the last month whole, up to %s (%s)', async (end, dir) => {
-		show({ tasks: [task(1, '2026-02-02', end)], dir });
+		await show({ tasks: [task(1, '2026-02-02', end)], dir });
 		await ready();
 		await toEnd(dir);
 		const groups = Array.from(get('chart').querySelectorAll<HTMLElement>('[data-gantt-group]'));
@@ -1402,7 +1405,7 @@ describe('Gantt, the end of the dates', () => {
 	});
 
 	it('has room to open at your date, with its columns to the end of the screen', async () => {
-		show({ tasks: TASKS, defaultDate: '2026-04-01' });
+		await show({ tasks: TASKS, defaultDate: '2026-04-01' });
 		// The bars are before that date: none of them is in the document.
 		await expect
 			.poll(() => document.querySelector('[data-gantt-unit="2026-04-01"]'))
@@ -1417,7 +1420,7 @@ describe('Gantt, the end of the dates', () => {
 	});
 
 	it('keeps the dates that it had while a drag moves the start of the chart', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const last = () => units().at(-1)!.dataset.ganttUnit;
 		const before = last();
@@ -1431,7 +1434,7 @@ describe('Gantt, the end of the dates', () => {
 	it('has no room for the label of the current time past the last date', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-03-31T23:30:00Z'));
-		show({ tasks: TASKS, end: '2026-03-31', chart: { nowLabel: true } });
+		await show({ tasks: TASKS, end: '2026-03-31', chart: { nowLabel: true } });
 		await expect.poll(() => document.querySelector('[data-gantt-now-label]')).not.toBeNull();
 		await toEnd('ltr');
 		const [scroll, dates] = rooms();
@@ -1442,7 +1445,7 @@ describe('Gantt, the end of the dates', () => {
 
 describe('Gantt, the title of a bar that is cut', () => {
 	it('stays in view at the right of the names', async () => {
-		show({ tasks: [task(1, '2026-03-02', '2026-03-20')] });
+		await show({ tasks: [task(1, '2026-03-02', '2026-03-20')] });
 		await ready();
 		const chart = get('chart');
 		const names = 200;
@@ -1464,7 +1467,7 @@ describe('Gantt, the edges of a narrow bar', () => {
 	it.each(['quarter', 'year'])(
 		'gives no edges to a bar under 24 px, and the middle moves it, with the %s scale',
 		async (scale) => {
-			const { read } = show({ tasks: TASKS, scale });
+			const { read } = await show({ tasks: TASKS, scale });
 			await ready();
 			expect(bar(1).getBoundingClientRect().width).toBeLessThan(24);
 			expect(bar(1).querySelector('[data-gantt-resize]')).toBeNull();
@@ -1481,7 +1484,7 @@ describe('Gantt, the edges of a narrow bar', () => {
 	);
 
 	it('keeps half of a bar for the move: each edge is a quarter of it at the most', async () => {
-		show({ tasks: [task(1, '2026-03-02', '2026-03-03')], scale: 'week' });
+		await show({ tasks: [task(1, '2026-03-02', '2026-03-03')], scale: 'week' });
 		await ready();
 		const width = bar(1).getBoundingClientRect().width;
 		expect(width).toBeGreaterThanOrEqual(24);
@@ -1497,7 +1500,7 @@ describe('Gantt, direction changed after the mount', () => {
 	const turn = () => get('chart').closest('[dir]')!.setAttribute('dir', 'rtl');
 
 	it('reads the direction when a drag starts', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		turn();
 		drag(bar(1), -40);
@@ -1505,7 +1508,7 @@ describe('Gantt, direction changed after the mount', () => {
 	});
 
 	it('reads the direction when the keys pick a task up', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		turn();
 		bar(1).focus();
@@ -1517,7 +1520,7 @@ describe('Gantt, direction changed after the mount', () => {
 describe('Gantt life', () => {
 	it('stops a drag and its listeners when it leaves the page', async () => {
 		const onTaskChange = vi.fn();
-		const screen = render(GanttTest, { props: { tasks: TASKS, onTaskChange } } as never);
+		const screen = await render(GanttTest, { props: { tasks: TASKS, onTaskChange } } as never);
 		await ready();
 		drag(bar(1), 80, 0, { drop: false });
 		screen.unmount();
@@ -1546,7 +1549,7 @@ describe('Gantt sizes in CSS', () => {
 	const frames = () => new Promise((resolve) => setTimeout(resolve, 80));
 
 	it('puts the bars and the rows by your sizes', async () => {
-		show({ tasks: TASKS, chart: sizes('2rem', '10px') });
+		await show({ tasks: TASKS, chart: sizes('2rem', '10px') });
 		await ready();
 		expect(row(2).offsetHeight).toBe(32);
 		const box = row(2).getBoundingClientRect();
@@ -1562,7 +1565,7 @@ describe('Gantt sizes in CSS', () => {
 	});
 
 	it('takes a different height for the bar of a group', async () => {
-		show({ tasks: TASKS, chart: { style: 'height:400px;--gantt-summary-height:6px' } });
+		await show({ tasks: TASKS, chart: { style: 'height:400px;--gantt-summary-height:6px' } });
 		await ready();
 		expect(bar('a').offsetHeight).toBe(6);
 		expect(bar(1).offsetHeight).toBe(24);
@@ -1571,7 +1574,7 @@ describe('Gantt sizes in CSS', () => {
 	});
 
 	it('takes a size for one bar', async () => {
-		show({ tasks: TASKS, custom: true });
+		await show({ tasks: TASKS, custom: true });
 		await ready();
 		const before = bar(1).getBoundingClientRect();
 		bar(1).style.setProperty('--gantt-bar-height', '10px');
@@ -1584,7 +1587,7 @@ describe('Gantt sizes in CSS', () => {
 		['before the page tells the new scroll', false],
 		['after it', true]
 	])('keeps the row at the top when the density changes, %s', async (_, first) => {
-		show({ tasks: many });
+		await show({ tasks: many });
 		await ready();
 		const chart = get('chart');
 		chart.scrollTop = 40 * 3000;
@@ -1611,7 +1614,7 @@ describe('Gantt sizes in CSS', () => {
 		document.head.append(sheet);
 		await page.viewport(600, 700);
 		try {
-			show({ tasks: many });
+			await show({ tasks: many });
 			await ready();
 			get('chart').scrollTop = 30 * 1000;
 			await expect.poll(topRow).toBe('1000');
@@ -1625,7 +1628,7 @@ describe('Gantt sizes in CSS', () => {
 	});
 
 	it('reads no layout during a scroll', async () => {
-		show({ tasks: many });
+		await show({ tasks: many });
 		await ready();
 		await frames();
 		const spies = [
@@ -1644,7 +1647,7 @@ describe('Gantt sizes in CSS', () => {
 	});
 
 	it('draws a line from the middle of a bar to the middle of the other', async () => {
-		show({
+		await show({
 			tasks: TASKS,
 			dependencies: [{ from: 1, to: 2 }],
 			chart: sizes('56px', '14px')
@@ -1660,7 +1663,7 @@ describe('Gantt sizes in CSS', () => {
 
 	it('finds the row under the pointer', async () => {
 		const onTaskChange = vi.fn();
-		show({
+		await show({
 			tasks: [task(1, '2026-03-02', '2026-03-03', { rowId: 'x' })],
 			rows: [{ id: 'x' }, { id: 'y' }, { id: 'z' }],
 			chart: sizes('24px', '16px'),
@@ -1684,7 +1687,7 @@ describe('Gantt: the mark of a drop', () => {
 	afterEach(() => styles.remove());
 
 	it('stays on the bar until its animation ends', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		drag(bar(1), 85);
 		await expect.poll(() => bar(1).dataset.dropped).toBe('true');
@@ -1695,7 +1698,7 @@ describe('Gantt: the mark of a drop', () => {
 	});
 
 	it('is for a drop with the keyboard too, and goes at the next pick up', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' {ArrowRight} ');
@@ -1710,7 +1713,7 @@ describe('Gantt: the mark of a drop', () => {
 		['on a bad place', { canChange: () => false }, 85],
 		['at the same place', {}, 6]
 	])('does not come for a drop that is %s', async (_, props, x) => {
-		show({ tasks: TASKS, ...props });
+		await show({ tasks: TASKS, ...props });
 		await ready();
 		drag(bar(1), x);
 		await tick();
@@ -1745,7 +1748,7 @@ describe('Gantt, the edges on demand', () => {
 	};
 
 	it('builds no edge before the pointer comes, and builds them for one bar', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		expect(document.querySelectorAll('[data-gantt-resize]')).toHaveLength(0);
 		expect(bar(1).dataset.resizable).toBe('true');
@@ -1765,7 +1768,7 @@ describe('Gantt, the edges on demand', () => {
 	});
 
 	it('gives the edges to a pen that hovers, and not to a finger or to a pen that touches', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		over(bar(1), { pointerType: 'touch' });
 		expect(edgesOf(bar(1))).toEqual([]);
@@ -1781,7 +1784,7 @@ describe('Gantt, the edges on demand', () => {
 	it.each(['end', 'start'] as const)(
 		'resizes with a press on the %s edge that comes before the pointer came over the bar',
 		async (side) => {
-			const { read } = show({ tasks: TASKS });
+			const { read } = await show({ tasks: TASKS });
 			await ready();
 			expect(edgesOf(bar(1))).toEqual([]);
 			const from = sidePoint(bar(1), side);
@@ -1798,7 +1801,7 @@ describe('Gantt, the edges on demand', () => {
 	);
 
 	it('moves the bar with a press in the middle that comes before the pointer', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		drag(bar(1), 40, 0, { drop: false });
 		await expect.poll(() => get('root').dataset.dragging).toBe('move');
@@ -1806,7 +1809,7 @@ describe('Gantt, the edges on demand', () => {
 	});
 
 	it('keeps the edges while a resize runs outside of the bar, and drops them at the end', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		over(bar(1));
 		const from = sidePoint(bar(1), 'end');
@@ -1826,7 +1829,7 @@ describe('Gantt, the edges on demand', () => {
 	});
 
 	it('takes a pen that did not hover as a finger: a tap selects the bar, and then the edges come', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		const pen = { pointerType: 'pen', buttons: 1 };
 		const { x, y } = sidePoint(bar(1), 'end');
@@ -1838,7 +1841,7 @@ describe('Gantt, the edges on demand', () => {
 	});
 
 	it('resizes with a real mouse: it comes over the edge, presses, moves and lets go', async () => {
-		const { read } = show({ tasks: TASKS });
+		const { read } = await show({ tasks: TASKS });
 		await ready();
 		const { width, height } = bar(1).getBoundingClientRect();
 		const target = bar(2);
@@ -1856,7 +1859,7 @@ describe('Gantt, the text of a time', () => {
 		const tasks = Array.from({ length: 6 }, (_, id) =>
 			task(id + 1, `2026-03-0${id + 1}`, `2026-03-0${id + 3}`)
 		);
-		const { setScale } = show({ tasks });
+		const { setScale } = await show({ tasks });
 		await ready();
 		const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatRange');
 		setScale('week');
@@ -1870,7 +1873,10 @@ describe('Gantt, the text of a time', () => {
 	});
 
 	it('formats a task again when its dates change', async () => {
-		const { setTasks } = show({ tasks: [task(1, '2026-03-02', '2026-03-04')], locale: 'en-US' });
+		const { setTasks } = await show({
+			tasks: [task(1, '2026-03-02', '2026-03-04')],
+			locale: 'en-US'
+		});
 		await ready();
 		expect(bar(1).getAttribute('aria-label')).toMatch(/Mar 2/);
 		setTasks([task(1, '2026-03-02', '2026-03-05')]);
@@ -1903,7 +1909,7 @@ describe('Gantt, the end of a drag', () => {
 	it('does nothing with the release after Escape: no change and no press', async () => {
 		const onTaskPress = vi.fn();
 		const onTaskChange = vi.fn();
-		show({ tasks: TASKS, onTaskPress, onTaskChange });
+		await show({ tasks: TASKS, onTaskPress, onTaskChange });
 		await ready();
 		const end = async () => {
 			await hover(bar(1));
@@ -1933,7 +1939,7 @@ describe('Gantt, the end of a drag', () => {
 
 	it('changes nothing for a release far outside the chart, and shows it before', async () => {
 		const onTaskChange = vi.fn();
-		show({ tasks: TASKS, onTaskChange });
+		await show({ tasks: TASKS, onTaskChange });
 		await ready();
 		const chart = get('chart').getBoundingClientRect();
 		const { x, y } = centerOf(bar(1));
@@ -1965,7 +1971,7 @@ describe('Gantt, the end of a drag', () => {
 				saved.push(change.start);
 				return false;
 			};
-			show({ tasks: TASKS, onTaskChange, dir });
+			await show({ tasks: TASKS, onTaskChange, dir });
 			await ready();
 			const chart = get('chart').getBoundingClientRect();
 			const [end, toEnd] = dir === 'rtl' ? [chart.left, -1] : [chart.right, 1];
@@ -1988,7 +1994,7 @@ describe('Gantt, the end of a drag', () => {
 				task(2, '2026-03-10', '2026-03-11'),
 				task(3, '2026-06-30')
 			];
-			const { read } = show({ tasks, dir });
+			const { read } = await show({ tasks, dir });
 			await ready();
 			const sign = dir === 'rtl' ? -1 : 1;
 			get('chart').scrollLeft = 200 * sign;
@@ -2017,7 +2023,7 @@ describe('Gantt, the end of a drag', () => {
 	])(
 		'stays where it is for a move of a long bar that stays on the screen (%s, %s)',
 		async (dir, pointerType) => {
-			const { read } = show({ tasks: [task(1, '2026-03-02', '2026-06-01')], dir });
+			const { read } = await show({ tasks: [task(1, '2026-03-02', '2026-06-01')], dir });
 			await ready();
 			const chart = get('chart');
 			const sign = dir === 'rtl' ? -1 : 1;
@@ -2045,7 +2051,7 @@ describe('Gantt, the end of a drag', () => {
 	] as const)(
 		'stays where it is for a resize of the %s that stays on the screen',
 		async (side, start, end, scroll) => {
-			const { read } = show({ tasks: [task(1, start, end), task(2, '2026-07-01')] });
+			const { read } = await show({ tasks: [task(1, start, end), task(2, '2026-07-01')] });
 			await ready();
 			const chart = get('chart');
 			chart.scrollLeft = scroll;
@@ -2063,7 +2069,7 @@ describe('Gantt, the end of a drag', () => {
 	);
 
 	it('brings the side of a resize that goes under the names into view, and no more', async () => {
-		const { read } = show({ tasks: [task(1, '2026-03-10', '2026-06-01')] });
+		const { read } = await show({ tasks: [task(1, '2026-03-10', '2026-06-01')] });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = 200;
@@ -2093,7 +2099,7 @@ describe('Gantt, the end of a drag', () => {
 		];
 		const rows = ['A', 'B', 'C'].map((id) => ({ id, title: id }));
 		const chartProps = { style: 'height:160px;--gantt-label-width:200px' };
-		const { read } = show({ tasks, rows, chart: chartProps, defaultDate: '2026-03-30' });
+		const { read } = await show({ tasks, rows, chart: chartProps, defaultDate: '2026-03-30' });
 		await ready();
 		const chart = get('chart');
 		const box = chart.getBoundingClientRect();
@@ -2138,7 +2144,7 @@ describe('Gantt, a zoom out and in', () => {
 		['a place in the middle', 2345],
 		['the end of the chart', 1e6]
 	])('comes back to the same middle date at %s', async (_, at) => {
-		const { read } = show({ tasks: long });
+		const { read } = await show({ tasks: long });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = at;
@@ -2157,7 +2163,7 @@ describe('Gantt, the focus when the chart changes', () => {
 	const focused = () => document.activeElement as HTMLElement;
 
 	it('goes to the row that takes the place of a deleted task', async () => {
-		const { setTasks } = show({ tasks: TASKS });
+		const { setTasks } = await show({ tasks: TASKS });
 		await ready();
 		bar(2).focus();
 		setTasks(TASKS.filter((item) => item.id !== 2));
@@ -2172,7 +2178,7 @@ describe('Gantt, the focus when the chart changes', () => {
 			task(2, '2026-03-09', '2026-03-10', { rowId: 'r1' })
 		];
 		const rows = [{ id: 'r1', title: 'Room' }];
-		const { setTasks } = show({ tasks, rows });
+		const { setTasks } = await show({ tasks, rows });
 		await ready();
 		bar(2).focus();
 		setTasks([tasks[0]]);
@@ -2180,7 +2186,7 @@ describe('Gantt, the focus when the chart changes', () => {
 	});
 
 	it('goes to the chart when its last task goes', async () => {
-		const { setTasks } = show({ tasks: [task(1, '2026-03-02')] });
+		const { setTasks } = await show({ tasks: [task(1, '2026-03-02')] });
 		await ready();
 		bar(1).focus();
 		setTasks([]);
@@ -2189,7 +2195,7 @@ describe('Gantt, the focus when the chart changes', () => {
 
 	it('stays on a task that new tasks move in the list', async () => {
 		const tasks = [task(1, '2026-03-02'), task(2, '2026-03-03'), task(3, '2026-03-04')];
-		const { setTasks } = show({ tasks });
+		const { setTasks } = await show({ tasks });
 		await ready();
 		for (const id of [1, 2, 3]) {
 			bar(id).focus();
@@ -2205,7 +2211,7 @@ describe('Gantt, the focus when the chart changes', () => {
 	});
 
 	it('goes to the group when it closes around the task', async () => {
-		show({ tasks: TASKS });
+		await show({ tasks: TASKS });
 		await ready();
 		bar(2).focus();
 		row('a').querySelector<HTMLElement>('[data-gantt-toggle]')!.click();
@@ -2221,7 +2227,11 @@ describe('Gantt, the focus when the chart changes', () => {
 			];
 			let answer!: (value: boolean) => void;
 			const onTaskChange = () => new Promise<boolean>((resolve) => (answer = resolve));
-			show({ tasks: [task(1, '2026-03-02', '2026-03-04', { rowId: 'r1' })], rows, onTaskChange });
+			await show({
+				tasks: [task(1, '2026-03-02', '2026-03-04', { rowId: 'r1' })],
+				rows,
+				onTaskChange
+			});
 			await ready();
 			bar(1).focus();
 			await userEvent.keyboard(' {ArrowDown}{Enter}');
@@ -2239,7 +2249,7 @@ describe('Gantt, the focus when the chart changes', () => {
 
 	it('brings a bar that the keyboard comes back to out from under the names', async () => {
 		const tasks = [task(1, '2026-03-02', '2026-03-12'), task(2, '2026-03-13', '2026-06-30')];
-		show({ tasks });
+		await show({ tasks });
 		await ready();
 		const chart = get('chart');
 		// The chart is one tab stop: the focus comes back to the bar from the button after it.
@@ -2258,7 +2268,7 @@ describe('Gantt, the focus when the chart changes', () => {
 		['covers the screen', 900],
 		['ends at half of the screen', 3400]
 	])('does not move for a wide bar that %s', async (_, scroll) => {
-		show({ tasks: [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')] });
+		await show({ tasks: [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')] });
 		await ready();
 		const chart = get('chart');
 		bar(1).focus();
@@ -2273,7 +2283,7 @@ describe('Gantt, the focus when the chart changes', () => {
 	});
 
 	it('brings a wide bar that shows only a small part', async () => {
-		show({ tasks: [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')] });
+		await show({ tasks: [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')] });
 		await ready();
 		const chart = get('chart');
 		bar(1).focus();
@@ -2310,7 +2320,7 @@ describe('Gantt, the focus when the chart changes', () => {
 	};
 
 	it('goes with the arrow keys to the line of a bar in a tall row, not to its top', async () => {
-		show(tallChart);
+		await show(tallChart);
 		await ready();
 		bar('b').focus();
 		const chart = get('chart');
@@ -2323,7 +2333,7 @@ describe('Gantt, the focus when the chart changes', () => {
 	});
 
 	it('does not move for a Tab back to a bar of a tall row', async () => {
-		show(tallChart);
+		await show(tallChart);
 		await ready();
 		const chart = get('chart');
 		bar('b').focus();
@@ -2343,7 +2353,9 @@ describe('Gantt, the focus when the chart changes', () => {
 
 describe('Gantt, the focus of a row that the scroll takes off the screen', () => {
 	it('stays on the bar through a long scroll', async () => {
-		show({ tasks: Array.from({ length: 500 }, (_, id) => task(id, '2026-03-02', '2026-03-04')) });
+		await show({
+			tasks: Array.from({ length: 500 }, (_, id) => task(id, '2026-03-02', '2026-03-04'))
+		});
 		await ready();
 		bar(8).focus();
 		for (const top of [40 * 300, 0, 40 * 6, 40 * 14, 40 * 499, 40 * 2]) {
@@ -2363,7 +2375,7 @@ describe('Gantt, what goes under the names', () => {
 				task(2, '2026-03-05', '2026-06-30'),
 				task(3, '2026-03-02', '2026-03-03')
 			];
-			show({ tasks, dir, dependencies: [{ from: 2, to: 3 }] });
+			await show({ tasks, dir, dependencies: [{ from: 2, to: 3 }] });
 			await ready();
 			get('chart').scrollLeft = dir === 'rtl' ? -300 : 300;
 			await expect
@@ -2386,7 +2398,10 @@ describe('Gantt, what goes under the names', () => {
 
 describe('Gantt, the handles of a short bar', () => {
 	it('leaves a finger 24 px of the bar to move it', async () => {
-		show({ tasks: [task(1, '2026-03-02'), task(2, '2026-03-05', '2026-03-12')], unitWidth: 28 });
+		await show({
+			tasks: [task(1, '2026-03-02'), task(2, '2026-03-05', '2026-03-12')],
+			unitWidth: 28
+		});
 		await ready();
 		const touch = { pointerType: 'touch' };
 		for (const [id, body] of [
@@ -2417,7 +2432,7 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 	const long = [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')];
 
 	async function pickUp(tasks: GanttTask[], scroll: number) {
-		show({ tasks });
+		await show({ tasks });
 		await ready();
 		get('chart').scrollLeft = scroll;
 		await expect.poll(() => bar(1)).toBeTruthy();
@@ -2479,7 +2494,7 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 		['rtl', 'a resize, then a move', [later, '{ArrowLeft}']]
 	])('stays where the keys went after a key drop (%s, %s)', async (dir, _, keys) => {
 		const tasks = [task(1, '2026-03-16', '2026-03-20'), task(2, '2026-07-01')];
-		const { read } = show({ tasks, dir });
+		const { read } = await show({ tasks, dir });
 		await ready();
 		const chart = get('chart');
 		bar(1).focus();
@@ -2501,7 +2516,7 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 			task(2, '2026-07-01', '2026-07-01', { rowId: 'B' })
 		];
 		const rows = ['A', 'B'].map((id) => ({ id, title: id }));
-		const { read } = show({ tasks, rows, defaultDate: '2026-05-20' });
+		const { read } = await show({ tasks, rows, defaultDate: '2026-05-20' });
 		await ready();
 		const chart = get('chart');
 		bar(1).focus();
@@ -2559,7 +2574,7 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 			// The first line is free after March 5.
 			...lines('C', { start: '2026-03-01', end: '2026-03-05' })
 		];
-		const { read } = show(two(tasks, ['B', 'C']));
+		const { read } = await show(two(tasks, ['B', 'C']));
 		await ready();
 		const chart = get('chart');
 		const box = bar('b').getBoundingClientRect();
@@ -2582,7 +2597,7 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 
 	const under = [task('b', '2026-03-03', '2026-03-04', { rowId: 'B' }), ...lines('T')];
 	const atBottom = async () => {
-		show({ ...two(under, ['T', 'B']), dependencies: [{ from: 'b', to: 29 }] });
+		await show({ ...two(under, ['T', 'B']), dependencies: [{ from: 'b', to: 29 }] });
 		await ready();
 		const chart = get('chart');
 		chart.scrollTop = chart.scrollHeight;
@@ -2633,7 +2648,7 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 			task('b', '2026-03-03', '2026-03-03', { rowId: 'C' }),
 			...lines('C', { start: '2026-03-01', end: '2026-03-05' })
 		];
-		const { read } = show(two(tasks, ['C']));
+		const { read } = await show(two(tasks, ['C']));
 		await ready();
 		const chart = get('chart');
 		chart.scrollTop = chart.scrollHeight;
@@ -2655,7 +2670,7 @@ describe('Gantt, a time that ends with a period', () => {
 		['a refused change', { onTaskChange: () => false }]
 	])('ends what it says of %s with one period', async (_, more) => {
 		const said = () => document.querySelector('[data-live-announcer]')?.textContent ?? '';
-		show({ tasks, locale: 'es-US', ...more });
+		await show({ tasks, locale: 'es-US', ...more });
 		await ready();
 		bar(1).focus();
 		await userEvent.keyboard(' ');
@@ -2737,7 +2752,7 @@ describe('Gantt, the line of the copy of a drag', () => {
 		['a move to a different row', up, () => drag(0, -1), 1],
 		['a key move to a different row', up, () => keys('{ArrowUp}'), 1]
 	])('draws the copy where %s drops the bar', async (_, tasks, start, line) => {
-		const { read } = show({ tasks, rows, defaultDate: '2026-03-02' });
+		const { read } = await show({ tasks, rows, defaultDate: '2026-03-02' });
 		await ready();
 		const before = JSON.stringify(read().tasks);
 		const drop = await start();
@@ -2751,7 +2766,7 @@ describe('Gantt, the line of the copy of a drag', () => {
 
 	// A row does not change its height during a drag.
 	it('keeps the copy on the first line when the line of the drop is not in the row yet', async () => {
-		show({ tasks: [of('a', 'w', '02', '08'), of('b', 'm', '03', '04')], rows });
+		await show({ tasks: [of('a', 'w', '02', '08'), of('b', 'm', '03', '04')], rows });
 		await ready();
 		const height = row('a').offsetHeight;
 		const drop = await keys('{ArrowUp}');
@@ -2763,7 +2778,7 @@ describe('Gantt, the line of the copy of a drag', () => {
 	});
 
 	it.each(['Escape', 'pointercancel'])('leaves the line of the bar after %s', async (end) => {
-		show({ tasks: overlapping, rows, defaultDate: '2026-03-02' });
+		await show({ tasks: overlapping, rows, defaultDate: '2026-03-02' });
 		await ready();
 		const { top } = bar('m').getBoundingClientRect();
 		await drag(3);

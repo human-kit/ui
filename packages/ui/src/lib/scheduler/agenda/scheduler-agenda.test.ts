@@ -13,7 +13,7 @@ describe('Scheduler.Agenda', () => {
 			end: `2026-03-11T${hour}:30:00Z`
 		});
 		const events = [at(1, '15'), at(2, '09'), { id: 3, start: '2026-03-11', end: '2026-03-11' }];
-		show({ view: 'agenda', events });
+		await show({ view: 'agenda', events });
 		const ids = () =>
 			Array.from(
 				document.querySelectorAll<HTMLElement>('[data-scheduler-event]'),
@@ -24,13 +24,17 @@ describe('Scheduler.Agenda', () => {
 
 	it('shows only its number of days', async () => {
 		const events = [{ id: 1, start: '2026-03-20', end: '2026-03-20' }];
-		show({ view: 'agenda', events, agendaDays: 5 });
+		await show({ view: 'agenda', events, agendaDays: 5 });
 		await expect.poll(() => get('agenda').textContent?.trim()).toBe('No events');
 	});
 
 	it('gives your classes to its elements', async () => {
 		const events = [{ id: 1, start: '2026-03-12', end: '2026-03-13' }];
-		show({ view: 'agenda', events, classes: { agendaDay: 'my-day', agendaHeader: 'my-header' } });
+		await show({
+			view: 'agenda',
+			events,
+			classes: { agendaDay: 'my-day', agendaHeader: 'my-header' }
+		});
 		await expect.poll(() => document.querySelectorAll('.my-day').length).toBe(2);
 		expect(document.querySelectorAll('.my-day > .my-header')).toHaveLength(2);
 	});

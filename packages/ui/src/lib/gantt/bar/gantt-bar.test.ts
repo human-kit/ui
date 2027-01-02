@@ -14,8 +14,8 @@ const show = (props: Record<string, unknown> = {}) =>
 const bar = (id: string | number) => document.querySelector<HTMLElement>(`[data-task-id="${id}"]`)!;
 
 describe('Gantt.Bar', () => {
-	it('is a button with the title, the dates and the progress', () => {
-		show();
+	it('is a button with the title, the dates and the progress', async () => {
+		await show();
 		expect(bar(1).getAttribute('role')).toBe('button');
 		expect(bar(1).getAttribute('aria-label')).toMatch(/^Design, Mar 2\s–\s4, 2026, 100%$/);
 		expect(bar(1).dataset.complete).toBe('true');
@@ -24,7 +24,7 @@ describe('Gantt.Bar', () => {
 	});
 
 	it('tells that a task is a milestone, and has no edge to resize it', async () => {
-		show();
+		await show();
 		await expect.poll(() => bar(1).getBoundingClientRect().width).toBeGreaterThan(0);
 		// A new page under a pointer that did not move gets no pointerover: the pointer goes away first.
 		await userEvent.unhover(bar(1));
@@ -37,8 +37,8 @@ describe('Gantt.Bar', () => {
 		expect(bar(1).querySelector('[data-gantt-resize]')).toBeNull();
 	});
 
-	it('gives no way to move a group', () => {
-		show();
+	it('gives no way to move a group', async () => {
+		await show();
 		expect(bar('a').dataset.summary).toBe('true');
 		expect(bar('a').dataset.editable).toBeUndefined();
 	});
@@ -50,13 +50,13 @@ describe('Gantt.Bar', () => {
 		document.head.append(sheet);
 		const title = () => bar(1).querySelector<HTMLElement>('[data-gantt-bar-title]')!;
 
-		const screen = show();
+		const screen = await show();
 		await expect.poll(() => bar(1).getBoundingClientRect().width).toBeGreaterThan(0);
 		expect(getComputedStyle(title()).position).toBe('sticky');
 		expect(getComputedStyle(title()).insetInlineStart).not.toBe('auto');
 		screen.unmount();
 
-		show({ classes: { barTitle: 'beside' } });
+		await show({ classes: { barTitle: 'beside' } });
 		await expect.poll(() => bar(1).getBoundingClientRect().width).toBeGreaterThan(0);
 		expect(getComputedStyle(title()).position).toBe('absolute');
 		expect(title().getBoundingClientRect().left).toBeCloseTo(
@@ -66,8 +66,8 @@ describe('Gantt.Bar', () => {
 		sheet.remove();
 	});
 
-	it('takes the class of the root and its own', () => {
-		show({ classes: { bar: 'from-root' }, custom: true });
+	it('takes the class of the root and its own', async () => {
+		await show({ classes: { bar: 'from-root' }, custom: true });
 		expect(bar(1).className).toBe('from-root custom');
 	});
 });

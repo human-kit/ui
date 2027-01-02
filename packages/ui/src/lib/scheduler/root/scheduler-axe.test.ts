@@ -16,7 +16,7 @@ const events = [
 
 describe('Scheduler with events has no axe violation', () => {
 	it.each(['day', 'week', 'month', 'agenda'])('in the %s view', async (view) => {
-		render(SchedulerTest, { props: { events, view, onCreate: () => {} } } as never);
+		await render(SchedulerTest, { props: { events, view, onCreate: () => {} } } as never);
 		await expect.poll(() => document.querySelector('[data-scheduler-event]')).not.toBeNull();
 		expect(await axeViolations()).toBe('');
 	});

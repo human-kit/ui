@@ -10,7 +10,7 @@ const node = () => document.querySelector<HTMLElement>('[data-scheduler-event]')
 
 describe('Scheduler.Event', () => {
 	it('is a button with the title, the day and the time', async () => {
-		show({ events: [event] });
+		await show({ events: [event] });
 		await expect.poll(node).not.toBeNull();
 		expect(node().getAttribute('role')).toBe('button');
 		expect(node().getAttribute('aria-label')).toMatch(/^Talk, Wednesday, March 11, 9:00/);
@@ -20,13 +20,13 @@ describe('Scheduler.Event', () => {
 	});
 
 	it('names an event without a title', async () => {
-		show({ events: [{ ...event, title: undefined }] });
+		await show({ events: [{ ...event, title: undefined }] });
 		await expect.poll(node).not.toBeNull();
 		expect(node().getAttribute('aria-label')).toMatch(/^No title, /);
 	});
 
 	it('has an edge to resize on each side, but not where the event goes on', async () => {
-		show({ events: [{ id: 1, start: '2026-03-01', end: '2026-03-11' }] });
+		await show({ events: [{ id: 1, start: '2026-03-01', end: '2026-03-11' }] });
 		await expect.poll(node).not.toBeNull();
 		await userEvent.hover(node());
 		await expect.poll(() => node().querySelector('[data-scheduler-resize]')).not.toBeNull();
@@ -41,7 +41,7 @@ describe('Scheduler.Event', () => {
 			eventTime: 'my-time',
 			resizeHandle: 'edge'
 		};
-		const screen = show({ events: [event], classes });
+		const screen = await show({ events: [event], classes });
 		await expect.poll(node).not.toBeNull();
 		await userEvent.hover(node());
 		await expect.poll(() => node().querySelectorAll('.edge')).toHaveLength(2);
@@ -50,7 +50,7 @@ describe('Scheduler.Event', () => {
 		expect(node().querySelector('.my-time')?.textContent).toMatch(/^9:00/);
 		expect(node().querySelectorAll('.edge')).toHaveLength(2);
 		screen.unmount();
-		show({ events: [event], classes, custom: true });
+		await show({ events: [event], classes, custom: true });
 		await expect.poll(node).not.toBeNull();
 		expect(node().className).toBe('my-event custom');
 	});
@@ -71,13 +71,13 @@ describe('Scheduler.Event: the time of an event over midnight', () => {
 	const label = () => clean(node().getAttribute('aria-label'));
 
 	it('tells the weekday of the side that is on a different day', async () => {
-		show({ view: 'agenda', events: [night] });
+		await show({ view: 'agenda', events: [night] });
 		await expect.poll(texts).toEqual(['10:00 PM – Thu 6:00 AM', 'Wed 10:00 PM – 6:00 AM']);
 		expect(label()).toBe('Night, Wednesday, March 11, 10:00 PM – Thursday, March 12, 6:00 AM');
 	});
 
 	it.each(['week', 'day'])('has the same text in each part of the %s view', async (view) => {
-		show({ view, days: 2, date: '2026-03-11', events: [night] });
+		await show({ view, days: 2, date: '2026-03-11', events: [night] });
 		await expect.poll(texts).toContain('10:00 PM – Thu 6:00 AM');
 		if (view === 'week') expect(texts()).toContain('Wed 10:00 PM – 6:00 AM');
 	});
@@ -89,12 +89,12 @@ describe('Scheduler.Event: the time of an event over midnight', () => {
 		['ar-EG', ['١٠:٠٠ م – الخميس ٦:٠٠ ص', 'الأربعاء ١٠:٠٠ م – ٦:٠٠ ص']]
 	])('uses the clock and the words of %s', async (locale, expected) => {
 		const dir = locale === 'ar-EG' ? 'rtl' : 'ltr';
-		show({ view: 'agenda', events: [night], locale, dir });
+		await show({ view: 'agenda', events: [night], locale, dir });
 		await expect.poll(texts).toEqual(expected);
 	});
 
 	it('tells the two weekdays in the middle of some nights', async () => {
-		show({ view: 'agenda', events: [{ ...night, end: '2026-03-14T06:00:00Z' }] });
+		await show({ view: 'agenda', events: [{ ...night, end: '2026-03-14T06:00:00Z' }] });
 		await expect
 			.poll(texts)
 			.toEqual([
@@ -107,15 +107,15 @@ describe('Scheduler.Event: the time of an event over midnight', () => {
 
 	it('tells the date when a weekday is not clear, and for a bar across days', async () => {
 		const long = { ...night, end: '2026-03-18T06:00:00Z' };
-		const screen = show({ view: 'agenda', events: [long] });
+		const screen = await show({ view: 'agenda', events: [long] });
 		await expect.poll(() => texts()[0]).toBe('10:00 PM – Mar 18, 6:00 AM');
 		screen.unmount();
-		show({ view: 'month', events: [{ ...night, end: '2026-03-14T06:00:00Z' }] });
+		await show({ view: 'month', events: [{ ...night, end: '2026-03-14T06:00:00Z' }] });
 		await expect.poll(() => texts()[0]).toBe('Mar 11, 10:00 PM – Mar 14, 6:00 AM');
 	});
 
 	it('gives no day to an event that ends at midnight', async () => {
-		show({ view: 'agenda', events: [{ ...night, end: '2026-03-12T00:00:00Z' }] });
+		await show({ view: 'agenda', events: [{ ...night, end: '2026-03-12T00:00:00Z' }] });
 		await expect.poll(texts).toEqual(['10:00 PM – 12:00 AM']);
 		expect(label()).toBe('Night, Wednesday, March 11, 10:00 PM – 12:00 AM');
 	});
@@ -125,7 +125,7 @@ describe('Scheduler.Event: the time of an event over midnight', () => {
 		['2026-03-07', '2026-03-08T03:00:00Z', '2026-03-08T10:00:00Z', 'Sun', 'Sat'],
 		['2026-10-31', '2026-11-01T02:00:00Z', '2026-11-01T11:00:00Z', 'Sun', 'Sat']
 	])('shows the clock on the wall in the night of %s', async (date, start, end, next, before) => {
-		show({
+		await show({
 			view: 'agenda',
 			date,
 			timeZone: 'America/New_York',
