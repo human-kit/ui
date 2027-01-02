@@ -138,6 +138,8 @@ export class MessageListState implements MessageListContext {
 	#settled: 'no' | 'empty' | 'yes' = 'no';
 	#wasStreaming = false;
 	#focused: MessageKey | null = null;
+	/** The message that had the focus before the last render. */
+	#lost: MessageKey | null = null;
 	#selected: readonly [number, number] | null = null;
 	/** Only the text selection stopped the list: it follows again when the selection goes. */
 	#paused = false;
@@ -309,6 +311,7 @@ export class MessageListState implements MessageListContext {
 	/** The rows to render now. Called from a derived, which tracks `items` and `#version`. */
 	view(items: readonly unknown[]): MessageListView {
 		void this.#version;
+		this.#lost = this.#focused;
 		this.#sync(items);
 		const count = this.#keys.length;
 		const indexes: number[] = [];
@@ -671,6 +674,16 @@ export class MessageListState implements MessageListContext {
 		this.#appended = [];
 		const before = this.#before ?? [];
 		this.#before = null;
+		const lost = this.#lost;
+		this.#lost = null;
+		const page = this.viewport?.ownerDocument;
+		// The focus of a message that went away is on the body now, unless the app moved it.
+		if (lost !== null && !this.#keys.includes(lost) && page?.activeElement === page?.body) {
+			const from = before.slice(before.indexOf(lost));
+			const next = from.find((key) => this.#keyNow(before, key) !== undefined);
+			if (this.#isOther) this.viewport?.focus({ preventScroll: true });
+			else this.#focus(this.#keys.indexOf(this.#keyNow(before, next!)!));
+		}
 		const first = before.indexOf(this.firstUnreadKey!);
 		if (first >= 0) {
 			const left = before.slice(first).map((key) => this.#keyNow(before, key));
@@ -877,9 +890,12 @@ export class MessageListState implements MessageListContext {
 		return null;
 	}
 
-	/** Gives the focus to a message, which can come into the page with the next render. */
+	/**
+	 * Gives the focus to a message, which can come into the page with the next render. -1 is the
+	 * last one.
+	 */
 	#focus(index: number, options?: { focusVisible: true }) {
-		const key = this.#keys[index];
+		const key = this.#keys.at(index)!;
 		void tick().then(() => {
 			this.#itemElement(this.#keys.indexOf(key))?.focus({ preventScroll: true, ...options });
 		});
