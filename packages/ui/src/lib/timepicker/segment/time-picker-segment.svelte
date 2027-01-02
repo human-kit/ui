@@ -3,7 +3,7 @@
 	import type { TimePickerSegmentPart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isComposingKey } from '../../internal/composition.js';
-	import { segmentText } from '../../internal/segment-text.js';
+	import { segmentText, toDigit } from '../../internal/segment-text.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -175,8 +175,9 @@
 			if (character === 'p') timePicker.setSegmentValue('dayPeriod', 'PM');
 			return character === 'a' || character === 'p';
 		}
-		if (!/^\d$/.test(data)) return;
-		const didComplete = timePicker.typeSegmentDigit(segment.type, data);
+		const digit = toDigit(data);
+		if (!digit) return;
+		const didComplete = timePicker.typeSegmentDigit(segment.type, digit);
 		if (didComplete) {
 			timePicker.focusNextSegment(segment.type);
 		}
@@ -289,9 +290,10 @@
 			return;
 		}
 
-		if (event.key.length === 1 && /\d/.test(event.key)) {
+		const digit = toDigit(event.key);
+		if (digit) {
 			event.preventDefault();
-			const didComplete = timePicker.typeSegmentDigit(segment.type, event.key);
+			const didComplete = timePicker.typeSegmentDigit(segment.type, digit);
 			if (didComplete) {
 				timePicker.focusNextSegment(segment.type);
 			}

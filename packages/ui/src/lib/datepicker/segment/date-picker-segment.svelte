@@ -19,7 +19,7 @@
 	import type { DatePickerSegmentPart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isComposingKey } from '../../internal/composition.js';
-	import { segmentText } from '../../internal/segment-text.js';
+	import { segmentText, toDigit } from '../../internal/segment-text.js';
 	import { useDatePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -177,8 +177,9 @@
 	// A soft keyboard sends no key that says the digit, only the text.
 	function insertText(data: string) {
 		if (segment.type === 'literal' || datePicker.isDisabled || datePicker.isReadOnly) return;
-		if (!/^\d$/.test(data)) return;
-		const didComplete = datePicker.typeSegmentDigit(segment.type, data);
+		const digit = toDigit(data);
+		if (!digit) return;
+		const didComplete = datePicker.typeSegmentDigit(segment.type, digit);
 		if (didComplete) {
 			datePicker.focusNextSegment(segment.type);
 		}
@@ -269,9 +270,10 @@
 			return;
 		}
 
-		if (event.key.length === 1 && /\d/.test(event.key)) {
+		const digit = toDigit(event.key);
+		if (digit) {
 			event.preventDefault();
-			const didComplete = datePicker.typeSegmentDigit(segment.type, event.key);
+			const didComplete = datePicker.typeSegmentDigit(segment.type, digit);
 			if (didComplete) {
 				datePicker.focusNextSegment(segment.type);
 			}

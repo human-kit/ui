@@ -19,7 +19,7 @@
 	import type { DatePickerSegmentPart, DateRangePickerRangePart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isComposingKey } from '../../internal/composition.js';
-	import { segmentText } from '../../internal/segment-text.js';
+	import { segmentText, toDigit } from '../../internal/segment-text.js';
 	import { useDateRangePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -190,8 +190,9 @@
 	function insertText(data: string) {
 		if (segment.type === 'literal' || dateRangePicker.isDisabled || dateRangePicker.isReadOnly)
 			return;
-		if (!/^\d$/.test(data)) return;
-		const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, data);
+		const digit = toDigit(data);
+		if (!digit) return;
+		const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, digit);
 		if (didComplete) {
 			dateRangePicker.focusNextSegment(part, segment.type);
 		}
@@ -282,9 +283,10 @@
 			return;
 		}
 
-		if (event.key.length === 1 && /\d/.test(event.key)) {
+		const digit = toDigit(event.key);
+		if (digit) {
 			event.preventDefault();
-			const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, event.key);
+			const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, digit);
 			if (didComplete) {
 				dateRangePicker.focusNextSegment(part, segment.type);
 			}

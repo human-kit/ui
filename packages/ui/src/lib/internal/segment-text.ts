@@ -1,3 +1,10 @@
+import { toAsciiDigits } from './ascii-digits.js';
+
+/** The ASCII digit for one decimal digit of any script, such as `٥`. `undefined` for another text. */
+export function toDigit(text: string): string | undefined {
+	return /^\p{Nd}$/u.test(text) ? toAsciiDigits(text) : undefined;
+}
+
 /**
  * The segments of a date or a time are `contenteditable`, so that a phone shows its keyboard, but
  * only the picker writes in them. A `beforeinput` stops most edits. It cannot stop the text of an

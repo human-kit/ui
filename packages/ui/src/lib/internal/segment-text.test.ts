@@ -99,6 +99,26 @@ describe.each(PICKERS)('$name segments and IME composition', (picker) => {
 	});
 });
 
+describe.each(PICKERS)('$name segments and the digits of a script', (picker) => {
+	// The digit 7 in Arabic, Persian, Devanagari, Bengali and in the full width of a Japanese keyboard.
+	it.each(['٧', '۷', '७', '৭', '７'])('takes %s', async (digit) => {
+		const { segment, text } = await setup(picker);
+		if (server.browser === 'chromium') {
+			// A hardware keyboard sends the digit as the `key`.
+			await cdp().send('Input.dispatchKeyEvent', { type: 'keyDown', key: digit } as never);
+			await expect.poll(() => Number(segment.textContent)).toBe(7);
+			expect(document.activeElement).not.toBe(segment);
+			segment.focus();
+			await userEvent.keyboard('{Backspace}');
+			await expect.poll(() => segment.textContent!.trim()).not.toBe(text);
+		}
+		// The keyboard of a phone sends only the text.
+		await userEvent.keyboard(digit);
+		await expect.poll(() => Number(segment.textContent)).toBe(7);
+		expect(document.activeElement).not.toBe(segment);
+	});
+});
+
 /**
  * One step of the keyboard of a phone: `data` is all of its composition. A browser without CDP
  * cannot compose, thus it writes what a composition writes.
