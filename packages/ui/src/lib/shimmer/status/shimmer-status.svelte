@@ -132,15 +132,16 @@
 		});
 		// One timer per label. A change of the label, the interval or the state starts it again, and a
 		// new array with the same labels does not: a parent can give one at each word of an answer.
-		const turn = $derived(part.cycling && `${part.interval} ${part.index} ${part.label}`);
+		let timer: ReturnType<typeof setTimeout>;
+		let turn: string | false = false;
 		$effect(() => {
-			if (!turn) return;
-			const timer = setTimeout(
-				() => part.next(),
-				untrack(() => part.interval)
-			);
-			return () => clearTimeout(timer);
+			const next = part.cycling && `${part.interval} ${part.index} ${part.label}`;
+			if (next === turn) return;
+			turn = next;
+			clearTimeout(timer);
+			if (next) timer = setTimeout(() => part.next(), part.interval);
 		});
+		$effect(() => () => clearTimeout(timer));
 	}
 
 	// svelte-ignore state_referenced_locally
