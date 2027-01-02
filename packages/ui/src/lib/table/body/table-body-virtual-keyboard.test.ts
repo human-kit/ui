@@ -109,6 +109,8 @@ describe('Table keyboard over a virtualized body', () => {
 		await setup();
 		expect(selectedIds()).toEqual(['HC-0001']);
 
+		// The row with the focus stays in the page: without it, the anchor leaves with the others.
+		(document.activeElement as HTMLElement).blur();
 		await scrollTo(500);
 		expect(row('HC-0001')).toBeNull();
 

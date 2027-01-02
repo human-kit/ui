@@ -130,17 +130,11 @@
 
 	// Plain (non-reactive) memo of the last window, used only to keep the derived
 	// value's identity stable across recomputations that produce the same window.
-	let lastVisibleRange:
-		{ from: number; to: number; topSpacerHeight: number; bottomSpacerHeight: number } | undefined;
+	let lastVisibleRange: { from: number; to: number } | undefined;
 
 	const visibleRange = $derived.by(() => {
 		if (!virtualizer || !virtualizerEnabled || itemList.length === 0) {
-			return {
-				from: 0,
-				to: Math.max(itemList.length - 1, 0),
-				topSpacerHeight: 0,
-				bottomSpacerHeight: 0
-			};
+			return { from: 0, to: Math.max(itemList.length - 1, 0) };
 		}
 
 		const rowHeight = virtualizer.rowHeight;
@@ -198,11 +192,6 @@
 				? Math.min(rowCount - 1, from + length - 1)
 				: Math.max(from, Math.min(rowCount - 1, Math.ceil((rawTo + 1) / block) * block - 1));
 
-		const topSpacerHeight = offsets ? offsets[from] : from * rowHeight;
-		const bottomSpacerHeight = offsets
-			? Math.max(0, offsets[rowCount] - offsets[to + 1])
-			: Math.max(0, (rowCount - to - 1) * rowHeight);
-
 		// Return the *same object* when nothing about the window changed. Scrolling
 		// within a block recomputes this on every scroll event, and a fresh object
 		// would invalidate `renderedItems`, allocate a new slice and make the keyed
@@ -211,19 +200,54 @@
 		if (
 			lastVisibleRange !== undefined &&
 			lastVisibleRange.from === from &&
-			lastVisibleRange.to === to &&
-			lastVisibleRange.topSpacerHeight === topSpacerHeight &&
-			lastVisibleRange.bottomSpacerHeight === bottomSpacerHeight
+			lastVisibleRange.to === to
 		) {
 			return lastVisibleRange;
 		}
 
-		lastVisibleRange = { from, to, topSpacerHeight, bottomSpacerHeight };
+		lastVisibleRange = { from, to };
 		return lastVisibleRange;
 	});
+	// The row with the focus, when it is out of the window: it stays in the page. Without it, a wheel
+	// scroll took away the focus, or a field that the user edits in a cell. `-1`: there is no such row.
+	const keptIndex = $derived.by(() => {
+		const id = table.focusedBodyRowId;
+		if (!virtualizerEnabled || id === undefined) return -1;
+		let index = table.getLogicalBodyRowIndex(id);
+		// The table gets new items a moment after the body.
+		if (itemList[index]?.id !== id) index = itemList.findIndex((item) => item.id === id);
+		return index < visibleRange.from || index > visibleRange.to ? index : -1;
+	});
+	// The space between the window and the row above. An item of the list, so that the row stays in
+	// the same `each` when the window leaves it and comes back.
+	const gap = { id: Symbol('gap') } as unknown as T;
 	const renderedItems = $derived.by(() => {
 		if (!virtualizerEnabled) return itemList;
-		return itemList.slice(visibleRange.from, visibleRange.to + 1);
+		const rendered = itemList.slice(visibleRange.from, visibleRange.to + 1);
+		if (keptIndex >= 0) {
+			const kept = itemList[keptIndex];
+			if (keptIndex < visibleRange.from) rendered.unshift(kept, gap);
+			else rendered.push(gap, kept);
+		}
+		return rendered;
+	});
+	/** The heights of the rows that are not in the page: above, below and in the gap. */
+	const spacers = $derived.by(() => {
+		if (!virtualizer || !virtualizerEnabled) return { top: 0, gap: 0, bottom: 0 };
+		const { from, to } = visibleRange;
+		const topOf = (index: number) =>
+			rowOffsets ? rowOffsets[index] : index * virtualizer.rowHeight;
+		const isAbove = keptIndex >= 0 && keptIndex < from;
+		const isBelow = keptIndex > to;
+		return {
+			top: topOf(isAbove ? keptIndex : from),
+			gap: isAbove
+				? topOf(from) - topOf(keptIndex + 1)
+				: isBelow
+					? topOf(keptIndex) - topOf(to + 1)
+					: 0,
+			bottom: topOf(itemList.length) - topOf((isBelow ? keptIndex : to) + 1)
+		};
 	});
 
 	// With `virtualizer.recycle`, each rendered item is drawn by a numbered row slot. An item that
@@ -350,6 +374,18 @@
 	});
 </script>
 
+{#snippet spacer(place: string, height: number)}
+	<tr aria-hidden="true" data-virtual-spacer={place}>
+		<td colspan={bodyColumnCount} style="padding:0;border:0;height:0;">
+			<div aria-hidden="true" style={`height:${height}px;`}></div>
+		</td>
+	</tr>
+{/snippet}
+
+{#snippet gapRow()}
+	{@render spacer('gap', spacers.gap)}
+{/snippet}
+
 <tbody
 	bind:this={bodyElement}
 	class={className}
@@ -358,26 +394,16 @@
 	{...restProps}
 >
 	{#if isItemsMode}
-		{#if virtualizerEnabled && visibleRange.topSpacerHeight > 0}
-			<tr aria-hidden="true" data-virtual-spacer="top">
-				<td colspan={bodyColumnCount} style="padding:0;border:0;height:0;">
-					<div aria-hidden="true" style={`height:${visibleRange.topSpacerHeight}px;`}></div>
-				</td>
-			</tr>
+		{#if spacers.top > 0}
+			{@render spacer('top', spacers.top)}
 		{/if}
 
 		{#each renderedItems as item, index (slotKeys ? slotKeys[index] : item.id)}
-			{#if children}
-				{@render (children as Snippet<[T]>)(item)}
-			{/if}
+			{@render (item === gap ? gapRow : (children as Snippet<[T]> | undefined))?.(item)}
 		{/each}
 
-		{#if virtualizerEnabled && visibleRange.bottomSpacerHeight > 0}
-			<tr aria-hidden="true" data-virtual-spacer="bottom">
-				<td colspan={bodyColumnCount} style="padding:0;border:0;height:0;">
-					<div aria-hidden="true" style={`height:${visibleRange.bottomSpacerHeight}px;`}></div>
-				</td>
-			</tr>
+		{#if spacers.bottom > 0}
+			{@render spacer('bottom', spacers.bottom)}
 		{/if}
 
 		{#if empty && isEmpty}

@@ -203,6 +203,16 @@
 		lastVisibleRange = { from, to };
 		return lastVisibleRange;
 	});
+	// The row with the focus, when it is out of the window: it stays in the page. Without it, a wheel
+	// scroll took away the focus, or a field that the user edits in a cell. `-1`: there is no such row.
+	const keptIndex = $derived.by(() => {
+		const id = table.focusedBodyRowId;
+		if (!virtualizerEnabled || id === undefined) return -1;
+		let index = table.getLogicalBodyRowIndex(id);
+		// The table gets new items a moment after the body.
+		if (itemList[index]?.id !== id) index = itemList.findIndex((item) => item.id === id);
+		return index < visibleRange.from || index > visibleRange.to ? index : -1;
+	});
 	/** The height of all the items: rows are placed inside it, not stacked. */
 	const totalHeight = $derived.by(() => {
 		if (!virtualizer || !virtualizerEnabled) return 0;
@@ -210,7 +220,11 @@
 	});
 	const renderedItems = $derived.by(() => {
 		if (!virtualizerEnabled) return itemList;
-		return itemList.slice(visibleRange.from, visibleRange.to + 1);
+		const rendered = itemList.slice(visibleRange.from, visibleRange.to + 1);
+		if (keptIndex >= 0) {
+			rendered.splice(keptIndex < visibleRange.from ? 0 : rendered.length, 0, itemList[keptIndex]);
+		}
+		return rendered;
 	});
 
 	// With `virtualizer.recycle`, each rendered item is drawn by a numbered row slot. An item that
@@ -247,9 +261,10 @@
 		// Built whole on every change and only read, like `slotOf` above.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const tops = new Map<string | number, number>();
-		for (let index = visibleRange.from; index <= visibleRange.to; index += 1) {
+		const place = (index: number) =>
 			tops.set(itemList[index].id, rowOffsets ? rowOffsets[index] : index * virtualizer.rowHeight);
-		}
+		for (let index = visibleRange.from; index <= visibleRange.to; index += 1) place(index);
+		if (keptIndex >= 0) place(keptIndex);
 		return tops;
 	});
 	setDataGridSectionContext({

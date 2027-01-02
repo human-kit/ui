@@ -55,16 +55,22 @@
 	{/if}
 </DataGrid.Root>
 
-<button type="button" data-testid="reverse" onclick={() => (rows = [...rows].reverse())}></button>
+<button type="button" data-testid="reverse" onclick={() => (rows = [...rows].reverse())}>
+	reverse
+</button>
 <button
 	type="button"
 	data-testid="reverse-columns"
 	onclick={() => (columns = [...columns].reverse())}
-></button>
-<button type="button" data-testid="drop-city" onclick={() => (columns = ['name', 'zip'])}></button>
-<button type="button" data-testid="remove-b" onclick={() => remove('b')}></button>
-<button type="button" data-testid="remove-d" onclick={() => remove('d')}></button>
-<button type="button" data-testid="clear" onclick={() => (rows = [])}></button>
+>
+	reverse-columns
+</button>
+<button type="button" data-testid="drop-city" onclick={() => (columns = ['name', 'zip'])}>
+	drop-city
+</button>
+<button type="button" data-testid="remove-b" onclick={() => remove('b')}>remove-b</button>
+<button type="button" data-testid="remove-d" onclick={() => remove('d')}>remove-d</button>
+<button type="button" data-testid="clear" onclick={() => (rows = [])}>clear</button>
 <button
 	type="button"
 	data-testid="remove-b-and-focus"
@@ -72,5 +78,7 @@
 		remove('b');
 		other?.focus();
 	}}
-></button>
+>
+	remove-b-and-focus
+</button>
 <input bind:this={other} data-testid="other" aria-label="Other" />

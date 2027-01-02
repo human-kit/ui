@@ -327,6 +327,11 @@ export type TableContext = {
 	notifyBodyRowsMoved: () => void;
 	/** Notes the element that has the focus. `null` when the focus is not in the table. */
 	setFocusedElement: (element: HTMLElement | null) => void;
+	/**
+	 * The key of the body row with the focus, or with a control that has it. A virtualized body
+	 * keeps this row in the page.
+	 */
+	readonly focusedBodyRowId: TableSelectionKey | undefined;
 	/** Gives the focus back when the rows or the columns that just changed took it. */
 	settleFocus: () => void;
 	/**
@@ -348,6 +353,8 @@ export type TableContext = {
 	getLogicalBodyRowCount: () => number;
 	/** `id` is the key of the row now: with `recycle`, the registration gets it a moment later. */
 	getRowAriaIndex: (token: string, id?: TableSelectionKey) => number | undefined;
+	/** The place of a key in the `items` of the body, or `-1`. */
+	getLogicalBodyRowIndex: (id: TableSelectionKey) => number;
 	isRowSelected: (id: TableSelectionKey | undefined) => boolean;
 	isRowFocused: (token: string) => boolean;
 	isRowFocusTarget: (token: string) => boolean;
@@ -1978,14 +1985,15 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	/** The element of the table with the focus, also just after it left the page. */
 	let focusedElement: HTMLElement | null = null;
 	/** The key of the body row that holds it. */
-	let focusedBodyRowId: TableSelectionKey | undefined;
+	let focusedBodyRowId = $state.raw<TableSelectionKey>();
 
 	function setFocusedElement(element: HTMLElement | null) {
 		focusedElement = element;
-		focusedBodyRowId = undefined;
+		let id: TableSelectionKey | undefined;
 		for (const row of element ? rows.values() : []) {
-			if (row.section === 'body' && row.element?.contains(element)) focusedBodyRowId = row.id;
+			if (row.section === 'body' && row.element?.contains(element)) id = row.id;
 		}
+		focusedBodyRowId = id;
 	}
 
 	// A `focusout` comes before or after the observer, or not at all: it depends on the browser.
@@ -2911,6 +2919,39 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return true;
 	}
 
+	/**
+	 * The next body row, when it is not in the page. The row with the focus stays in a virtualized
+	 * body that scrolled away from it, thus the next row in the page can be a far one.
+	 */
+	function getUnmountedNeighbour(direction: 'up' | 'down') {
+		const current = getFocusedRowId();
+		if (!logicalBodyRowIds || current === null) return undefined;
+		const step = direction === 'up' ? -1 : 1;
+		let index = getLogicalBodyRowIndex(current);
+		if (index < 0) return undefined;
+		do index += step;
+		while (index in logicalBodyRowIds && isRowDisabled(logicalBodyRowIds[index]));
+		const id = logicalBodyRowIds[index];
+		return id === undefined || findBodyRowTokenById(id) ? undefined : id;
+	}
+
+	/** Moves the focus to a body row that can be out of the page, in the same column. */
+	function focusFarRow(
+		id: TableSelectionKey,
+		direction: 'up' | 'down',
+		interaction: TableSelectionInteraction
+	) {
+		const previousId = getFocusedRowId();
+		const target = focusedRowTarget
+			? { edge: focusedRowTarget.edge }
+			: keyboardNavigation === 'row'
+				? { edge: 'start' as const }
+				: { col: getFocusedCoord()?.col ?? -1 };
+		void focusBodyRowById(id, target).then((landed) => {
+			if (landed) syncSelectionAfterFocusMove(direction, interaction, previousId);
+		});
+	}
+
 	function moveFocus(
 		direction: 'up' | 'down' | 'left' | 'right',
 		interaction: TableSelectionInteraction = {}
@@ -2919,6 +2960,14 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		// cell is the previous one in DOM order, so invert before navigating.
 		if ((direction === 'left' || direction === 'right') && isRtlLayout()) {
 			direction = direction === 'left' ? 'right' : 'left';
+		}
+
+		if (direction === 'up' || direction === 'down') {
+			const neighbour = getUnmountedNeighbour(direction);
+			if (neighbour !== undefined) {
+				focusFarRow(neighbour, direction, interaction);
+				return;
+			}
 		}
 
 		if (keyboardNavigation === 'row' && moveRowFocus(direction, interaction)) return;
@@ -3106,7 +3155,6 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		const ids = getFocusableBodyRowIds();
 		if (ids.length === 0) return;
 		const currentId = getFocusedRowId();
-		const coord = getFocusedCoord();
 		const pageSize = Math.max(1, bodyScroller?.getPageSize() ?? 10);
 		const currentIndex = currentId === null ? -1 : ids.indexOf(currentId);
 		const nextIndex =
@@ -3119,14 +3167,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 						Math.max(0, currentIndex + (direction === 'down' ? pageSize : -pageSize))
 					);
 		if (nextIndex === currentIndex) return;
-		const target = focusedRowTarget
-			? { edge: focusedRowTarget.edge }
-			: keyboardNavigation === 'row'
-				? { edge: 'start' as const }
-				: { col: coord?.col ?? -1 };
-		void focusBodyRowById(ids[nextIndex], target).then((landed) => {
-			if (landed) syncSelectionAfterFocusMove(direction, interaction, currentId);
-		});
+		focusFarRow(ids[nextIndex], direction, interaction);
 	}
 
 	function moveToRowStart() {
@@ -3491,7 +3532,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		unregisterRow: asCommand(unregisterRow),
 		observeRowChildren,
 		notifyBodyRowsMoved: asCommand(notifyBodyRowsMoved),
-		setFocusedElement,
+		setFocusedElement: asCommand(setFocusedElement),
+		get focusedBodyRowId() {
+			return focusedBodyRowId;
+		},
 		settleFocus: asCommand(settleFocus),
 		pressRowFromDoubleClick: asCommand(pressRowFromDoubleClick),
 		setLogicalBodyRows: asCommand(setLogicalBodyRows),
@@ -3502,6 +3546,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		getBodyRowCount,
 		getLogicalBodyRowCount,
 		getRowAriaIndex,
+		getLogicalBodyRowIndex,
 		isRowSelected,
 		isRowFocused,
 		isRowFocusTarget,
