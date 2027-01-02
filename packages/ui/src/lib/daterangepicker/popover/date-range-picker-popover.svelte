@@ -5,8 +5,13 @@
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
 	import { composeEventHandlers, sanitizeDateRangePickerProps } from '../internal/strict-props.js';
 	import { DATE_PICKER_CALENDAR, localize } from '../../internal/localized-strings.js';
-	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import {
+		getInteractionModality,
+		trackInteractionModality
+	} from '../../primitives/input-modality.js';
 	import { fieldAnchor } from '../../internal/field-anchor.js';
+	import { keepFocusInPanel } from '../../internal/panel-focus.svelte.js';
+	import { applyTriggerSelectionCloseState } from '../../datepicker/root/focus-controller.js';
 
 	type ForbiddenPopoverProp = 'open' | 'triggerRef' | 'onOpenChange' | 'id';
 
@@ -67,7 +72,17 @@
 
 	function handleOpenChange(nextOpen: boolean, details: PopoverOpenChangeDetails) {
 		dateRangePicker.onOpenChange(nextOpen, details);
+		// A read-only picker has no trigger: the focus goes back to the input. After a scroll it would
+		// move the page to the input again.
+		if (!nextOpen && !dateRangePicker.triggerRef && details.reason !== 'scroll') {
+			applyTriggerSelectionCloseState(dateRangePicker.inputRef, getInteractionModality());
+		}
 	}
+
+	keepFocusInPanel(
+		() => dateRangePicker.open && dateRangePicker.isDisabled,
+		() => document.getElementById(dialogId)
+	);
 
 	function resolveInitialCalendarFocus(): HTMLElement | null {
 		const dialog = document.getElementById(dialogId);

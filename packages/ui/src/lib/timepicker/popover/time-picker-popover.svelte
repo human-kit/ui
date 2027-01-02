@@ -5,8 +5,12 @@
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
 	import { composeEventHandlers, sanitizeTimePickerProps } from '../internal/strict-props.js';
 	import { TIME_PICKER_NAME, localize } from '../../internal/localized-strings.js';
-	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import {
+		getInteractionModality,
+		trackInteractionModality
+	} from '../../primitives/input-modality.js';
 	import { fieldAnchor } from '../../internal/field-anchor.js';
+	import { applyTriggerSelectionCloseState } from '../../datepicker/root/focus-controller.js';
 
 	type ForbiddenPopoverProp = 'open' | 'triggerRef' | 'onOpenChange' | 'id';
 	type TimePickerPopoverProps = Omit<ComponentProps<typeof Popover.Content>, ForbiddenPopoverProp>;
@@ -60,6 +64,11 @@
 
 	function handleOpenChange(nextOpen: boolean, details: PopoverOpenChangeDetails) {
 		timePicker.onOpenChange(nextOpen, details);
+		// A read-only picker has no trigger: the focus goes back to the input. After a scroll it would
+		// move the page to the input again.
+		if (!nextOpen && !timePicker.triggerRef && details.reason !== 'scroll') {
+			applyTriggerSelectionCloseState(timePicker.inputRef, getInteractionModality());
+		}
 	}
 
 	function handlePointerDown(event: MouseEvent) {
