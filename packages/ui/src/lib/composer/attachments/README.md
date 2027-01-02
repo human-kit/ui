@@ -16,3 +16,5 @@ Description: A `div` for the list of attachments. Its snippet gets the attachmen
 Data attributes: `data-composer-attachments`, `data-empty`, `data-uploading`.
 
 An attachment has `id`, `file`, `name`, `size`, `type`, `status` (`'uploading'`, `'done'` or `'error'`), `progress` (0 to 1), `url`, `previewUrl`, `error` and `inline`.
+
+`remove` and `retry` keep the focus of a keyboard user. When the button that the user pressed goes away, the editor takes the focus.
