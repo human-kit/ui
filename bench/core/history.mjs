@@ -29,6 +29,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { compareVersions, parseVersion } from './semver.mjs';
+import { sameLine, toolchainLine } from './toolchain.mjs';
 
 export const SCHEMA = 1;
 
@@ -106,8 +107,29 @@ export function writeHistory(dir, history) {
 	return file;
 }
 
-/** Adds the values of `patch` to `base`: a run that measured some metrics keeps the others. */
-export function mergeHistory(base, patch) {
+// Whether some value of `base` has no new value in `patch`, and no reason why it has none.
+const losesValues = (base, patch) =>
+	Object.entries(base.components).some(([name, old]) => {
+		const next = patch.components?.[name];
+		if (next?.absent) return false;
+		return Object.keys(old.values ?? {}).some(
+			(metric) => next?.values?.[metric] == null && !next?.errors?.[metric.split('.')[0]]
+		);
+	});
+
+/**
+ * Adds the values of `patch` to `base`: a run that measured some metrics keeps the others. It
+ * keeps nothing from another line of the toolchain, and refuses when that would lose a value.
+ */
+export function mergeHistory(base, patch, breaking) {
+	const from = toolchainLine(base.toolchain, breaking);
+	const to = toolchainLine(patch.toolchain, breaking);
+	const moved = !sameLine(from, to);
+	if (moved && losesValues(base, patch)) {
+		throw new Error(
+			`${base.version} was measured with ${from}, and these values with ${to}: one file does not hold both. Measure all its groups in one run, or write to an empty folder.`
+		);
+	}
 	const merged = { ...base };
 	for (const key of ['date', 'commit', 'machine', 'toolchain', 'calibration', 'verdict']) {
 		if (patch[key] != null) merged[key] = patch[key];
@@ -115,7 +137,7 @@ export function mergeHistory(base, patch) {
 	merged.components = { ...base.components };
 	for (const [name, entry] of Object.entries(patch.components ?? {})) {
 		const old = merged.components[name];
-		if (!old || entry.absent || old.absent) {
+		if (!old || entry.absent || old.absent || moved) {
 			merged.components[name] = entry;
 			continue;
 		}

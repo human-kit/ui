@@ -27,6 +27,7 @@ import {
 	reportMarkdown,
 	serializeBudgets,
 	serializeHistory,
+	toolchainLine,
 	verdictMarkdown,
 	writeHistory
 } from './index.mjs';
@@ -401,4 +402,97 @@ test('budgets come from the measured values and go up only when asked', () => {
 		raised.budgets
 	);
 	assert.throws(() => parseSlack('2'), /percent/);
+});
+
+const on = (vite, version, gzip) =>
+	release(version, { 'weight.gzip': gzip }, { toolchain: { vite, svelte: '5.64.0', node: '25' } });
+
+test('only a new major of the bundler or the compiler starts a line', () => {
+	assert.equal(toolchainLine({ vite: '7.3.8', svelte: '5.64.0', node: '25' }), 'vite 7, svelte 5');
+	assert.equal(toolchainLine({ vite: '7.9.0', svelte: '5.70.1', node: '22' }), 'vite 7, svelte 5');
+	assert.equal(toolchainLine(null), null);
+});
+
+const moved = [
+	on('7.3.8', '1.0.0', 10000),
+	on('7.3.8', '1.1.0', 10100),
+	on('8.4.6', '1.2.0', 12000),
+	on('8.4.6', '1.3.0', 12600)
+];
+
+test('the report compares nothing across a break of the toolchain', () => {
+	// 10100 to 12000 is the bundler; 12000 to 12600 is the library.
+	const found = regressions(moved, metrics);
+	assert.deepEqual(
+		found.map((r) => [r.version, r.against]),
+		[['1.3.0', '1.2.0']]
+	);
+	const [best] = bestSoFar(moved, metrics, 'weight.gzip');
+	assert.deepEqual([best.best, best.bestVersion], [12000, '1.2.0']);
+	const text = reportMarkdown({ title: 'R', histories: moved, metrics });
+	assert.match(text, /Toolchain break at 1\.2\.0\*\* \(vite 7, svelte 5 to vite 8, svelte 5\)/);
+	assert.match(
+		reportHtml({ title: 'R', histories: moved, metrics }),
+		/"breaks":\[false,false,true,false\]/
+	);
+});
+
+test('a history of another line replaces the old values or is refused', () => {
+	const old = release(
+		'1.0.0',
+		{ 'weight.gzip': 1, 'dom.elements': 2 },
+		{ toolchain: { vite: '7.3.8' } }
+	);
+	const next = { vite: '8.4.6' };
+	const part = { toolchain: next, components: { button: { values: { 'weight.gzip': 3 } } } };
+	assert.throws(() => mergeHistory(old, part), /vite 7.*vite 8/);
+	const all = mergeHistory(old, {
+		toolchain: next,
+		components: { button: { values: { 'weight.gzip': 3 }, errors: { dom: 'no browser' } } }
+	});
+	assert.deepEqual(all.components.button, {
+		values: { 'weight.gzip': 3 },
+		errors: { dom: 'no browser' }
+	});
+	// Another patch release of the same bundler adds to what is there.
+	const added = mergeHistory(old, { ...part, toolchain: { vite: '7.4.0' } });
+	assert.equal(added.components.button.values['dom.elements'], 2);
+});
+
+test('budgets of another toolchain fail the run until all are set again', () => {
+	const cells = [{ component: 'button', metric: 'weight.gzip', status: 'pass', head: 900 }];
+	const run = (budgetLine) =>
+		assess({
+			cells,
+			metrics,
+			budgets: { button: 5000 },
+			budgetLine,
+			toolchain: { vite: '8.4.6', svelte: '5.64.0' },
+			version: '1.1.0'
+		});
+	assert.equal(run('vite 8, svelte 5').status, 'pass');
+	assert.equal(run(null).status, 'pass');
+	const stale = run('vite 7, svelte 5');
+	assert.equal(stale.status, 'fail');
+	assert.equal(stale.failures[0].status, 'stale-budgets');
+	assert.match(verdictMarkdown(stale, metrics), /of vite 7, svelte 5, and this run uses vite 8/);
+
+	const input = {
+		components: { button: { values: { 'weight.gzip': 1000 } } },
+		metrics,
+		budgets: { button: 900 },
+		budgetLine: 'vite 7, svelte 5',
+		line: 'vite 8, svelte 5'
+	};
+	assert.throws(() => proposeBudgets(input), /--raise/);
+	assert.equal(proposeBudgets({ ...input, raise: true }).budgets.button, 1020);
+	assert.throws(
+		() => proposeBudgets({ ...input, raise: true, budgets: { button: 900, dialog: 900 } }),
+		/Not measured: dialog/
+	);
+	assert.equal(
+		serializeBudgets({ button: 1 }, null, 'vite 8'),
+		'{\n\t"$toolchain": "vite 8",\n\t"button": 1\n}\n'
+	);
+	assert.deepEqual(parseBudgets({ $toolchain: 'vite 8', button: 1 }), { button: 1 });
 });

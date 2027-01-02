@@ -5,6 +5,7 @@
 import { formatChange, formatValue } from './format.mjs';
 import { DEFAULT_RULES, judge } from './gate.mjs';
 import { compareVersions } from './semver.mjs';
+import { sameLine, toolchainLine } from './toolchain.mjs';
 
 // A stored value is a number, or `{ value, relative }` for a timing. Timings of two releases can
 // come from two machines, so their change is read on the value relative to the calibration.
@@ -36,12 +37,28 @@ function changeOf(metric, before, after, rules) {
 	};
 }
 
+// Where the line of the toolchain changes: [{ version, from, to, index }].
+function breaksOf(ordered, breaking) {
+	const found = [];
+	let last = null;
+	ordered.forEach((history, index) => {
+		const line = toolchainLine(history.toolchain, breaking);
+		if (!sameLine(last, line)) {
+			found.push({ version: history.version, from: last, to: line, index });
+		}
+		last = line ?? last;
+	});
+	return found;
+}
+
 /**
  * The rows of the report: for each component and metric, one entry per version. Each change is
- * against the closest older version that has the value.
+ * against the closest older version that has the value, and there is none across a break of the
+ * toolchain.
  */
-export function buildTable(histories, metrics, rules = DEFAULT_RULES) {
+export function buildTable(histories, metrics, rules = DEFAULT_RULES, breaking) {
 	const ordered = [...histories].sort((a, b) => compareVersions(a.version, b.version));
+	const lines = ordered.map((h) => toolchainLine(h.toolchain, breaking));
 	const versions = ordered.map((h) => h.version);
 	const components = [...new Set(ordered.flatMap((h) => Object.keys(h.components)))].sort();
 	const table = {};
@@ -50,8 +67,9 @@ export function buildTable(histories, metrics, rules = DEFAULT_RULES) {
 		for (const component of components) {
 			let previous = null;
 			let previousVersion = null;
+			let previousLine = null;
 			let any = false;
-			const cells = ordered.map((history) => {
+			const cells = ordered.map((history, index) => {
 				const entry = history.components[component];
 				const stored = entry?.values?.[metric.id];
 				if (stored == null) {
@@ -59,8 +77,11 @@ export function buildTable(histories, metrics, rules = DEFAULT_RULES) {
 					return error ? { error } : null;
 				}
 				any = true;
-				const change = previous == null ? null : changeOf(metric, previous, stored, rules);
-				const result = { value: raw(stored), change, against: previousVersion };
+				const across = previous != null && !sameLine(previousLine, lines[index]);
+				const change =
+					previous == null || across ? null : changeOf(metric, previous, stored, rules);
+				const result = { value: raw(stored), change, against: across ? null : previousVersion };
+				previousLine = lines[index] ?? previousLine;
 				previous = stored;
 				previousVersion = history.version;
 				return result;
@@ -69,12 +90,12 @@ export function buildTable(histories, metrics, rules = DEFAULT_RULES) {
 		}
 		if (Object.keys(rows).length) table[metric.id] = rows;
 	}
-	return { versions, components, table, ordered };
+	return { versions, components, table, ordered, breaks: breaksOf(ordered, breaking) };
 }
 
 /** Every change for the worse, worst first. `metric` and `version` filter the list. */
-export function regressions(histories, metrics, { metric, version, rules } = {}) {
-	const { versions, table } = buildTable(histories, metrics, rules);
+export function regressions(histories, metrics, { metric, version, rules, breaking } = {}) {
+	const { versions, table } = buildTable(histories, metrics, rules, breaking);
 	const found = [];
 	for (const [id, rows] of Object.entries(table)) {
 		if (metric && id !== metric) continue;
@@ -104,20 +125,23 @@ const finite = (value) => (Number.isFinite(value) ? value : Math.sign(value) * 1
 /**
  * For each component of the latest version: the lowest value of a metric in the history, the
  * newest version that had it, and how far the latest is from it. Worst first. `above` says that
- * the distance is more than the gate lets one release add.
+ * the distance is more than the gate lets one release add. Only the versions of the line of the
+ * toolchain of the latest one count.
  */
-export function bestSoFar(histories, metrics, id, rules = DEFAULT_RULES) {
+export function bestSoFar(histories, metrics, id, rules = DEFAULT_RULES, breaking) {
 	const metric = metrics.find((m) => m.id === id);
 	if (!metric) throw new Error(`unknown metric "${id}"`);
 	const ordered = [...histories].sort((a, b) => compareVersions(a.version, b.version));
 	const latest = ordered.at(-1);
+	const line = toolchainLine(latest?.toolchain, breaking);
+	const comparables = ordered.filter((h) => sameLine(toolchainLine(h.toolchain, breaking), line));
 	const rows = [];
 	for (const [component, entry] of Object.entries(latest?.components ?? {})) {
 		const now = entry.values?.[id];
 		if (now == null) continue;
 		let best = now;
 		let bestVersion = latest.version;
-		for (const history of [...ordered].reverse()) {
+		for (const history of [...comparables].reverse()) {
 			const stored = history.components[component]?.values?.[id];
 			if (stored != null && comparable(stored) < comparable(best)) {
 				best = stored;
@@ -153,12 +177,26 @@ function formatDistance(metric, row) {
 	return sign ? `${sign}${Math.abs(row.percent).toFixed(1)}%` : '';
 }
 
-export function reportMarkdown({ title, histories, metrics, limit = 15, rules, bestMetric }) {
-	const { versions } = buildTable(histories, metrics, rules);
+export function reportMarkdown({
+	title,
+	histories,
+	metrics,
+	limit = 15,
+	rules,
+	bestMetric,
+	breaking
+}) {
+	const { versions, breaks } = buildTable(histories, metrics, rules, breaking);
 	const byId = new Map(metrics.map((m) => [m.id, m]));
 	const latest = versions.at(-1);
 	const lines = [`## ${title}`, '', `${versions.length} versions, up to \`${latest}\`.`, ''];
-	const rows = regressions(histories, metrics, { version: latest, rules });
+	for (const at of breaks) {
+		lines.push(
+			`**Toolchain break at ${at.version}** (${at.from} to ${at.to}): no value is compared across it.`,
+			''
+		);
+	}
+	const rows = regressions(histories, metrics, { version: latest, rules, breaking });
 	lines.push(`### Changes for the worse in ${latest} (${rows.length})`, '');
 	if (rows.length) {
 		lines.push('| component | metric | before | after | change |', '|---|---|---:|---:|---:|');
@@ -176,7 +214,7 @@ export function reportMarkdown({ title, histories, metrics, limit = 15, rules, b
 		bestMetric ?? (metrics.find((m) => m.budget) ?? metrics.find((m) => m.kind === 'weight'))?.id;
 	if (id) {
 		const metric = byId.get(id);
-		const above = bestSoFar(histories, metrics, id, rules).filter((row) => row.above);
+		const above = bestSoFar(histories, metrics, id, rules, breaking).filter((row) => row.above);
 		lines.push('', `### Above the best so far: ${metric.label} (${above.length})`, '');
 		if (above.length) {
 			lines.push('| component | best | in | latest | distance |', '|---|---:|---|---:|---:|');
@@ -246,6 +284,7 @@ function client() {
 		let path = '';
 		let pen = 'M';
 		values.forEach((v, i) => {
+			if (data.breaks[i]) pen = 'M';
 			if (v == null) return (pen = 'M');
 			path += `${pen}${(2 + i * step).toFixed(1)} ${(22 - ((v - min) / span) * 20).toFixed(1)}`;
 			pen = 'L';
@@ -297,9 +336,12 @@ function client() {
 		});
 		order.append(button);
 		head.append(order);
-		data.versions.forEach((v, i) =>
-			head.append(el('th', v, data.toolchainChanged[i] ? 'toolchain' : ''))
-		);
+		data.versions.forEach((v, i) => {
+			const th = el('th', v, data.breaks[i] ? 'toolchain' : '');
+			th.title = data.lines[i] || '';
+			if (data.breaks[i]) th.append(el('small', ` ${data.lines[i]}`));
+			head.append(th);
+		});
 		const body = table.createTBody();
 		const query = find.value.trim().toLowerCase();
 		const best = data.best[pick.value] || {};
@@ -320,7 +362,7 @@ function client() {
 			row.append(bestCell(best[component]));
 			cells.forEach((c, i) => {
 				const td = row.insertCell();
-				if (data.toolchainChanged[i]) td.style.borderLeft = '2px solid #888';
+				if (data.breaks[i]) td.style.borderLeft = '2px solid #888';
 				if (!c) {
 					td.className = 'absent';
 					td.textContent = '·';
@@ -354,8 +396,8 @@ const escapeHtml = (text) =>
 		(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
 	);
 
-export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
-	const { versions, table, ordered } = buildTable(histories, metrics, rules);
+export function reportHtml({ title, histories, metrics, rules, worst = 12, breaking }) {
+	const { versions, table, ordered, breaks } = buildTable(histories, metrics, rules, breaking);
 	const byId = new Map(metrics.map((m) => [m.id, m]));
 	const used = metrics.filter((m) => table[m.id]);
 	const compact = {};
@@ -379,7 +421,7 @@ export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
 	const best = {};
 	for (const metric of used) {
 		best[metric.id] = Object.fromEntries(
-			bestSoFar(histories, metrics, metric.id, rules).map((row) => [
+			bestSoFar(histories, metrics, metric.id, rules, breaking).map((row) => [
 				row.component,
 				[
 					formatValue(row.best, metric.unit),
@@ -391,14 +433,14 @@ export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
 			])
 		);
 	}
-	const toolchains = ordered.map((h) => JSON.stringify(h.toolchain ?? null));
 	const data = {
 		versions,
 		table: compact,
 		best,
-		toolchainChanged: toolchains.map((t, i) => i > 0 && t !== toolchains[i - 1])
+		lines: ordered.map((h) => toolchainLine(h.toolchain, breaking)),
+		breaks: ordered.map((_, i) => breaks.some((at) => at.index === i))
 	};
-	const all = regressions(histories, metrics, { rules });
+	const all = regressions(histories, metrics, { rules, breaking });
 	const releases = [...versions]
 		.reverse()
 		.map((version) => {
@@ -427,7 +469,7 @@ export function reportHtml({ title, histories, metrics, rules, worst = 12 }) {
 </head>
 <body>
 <h1>${escapeHtml(title)}</h1>
-<p>Best so far is the lowest value of the history, and under it the distance of the latest version from it. Each other cell is a version and its change against the previous version that has the value. Red with ▲ is worse, blue with ▼ is better. A dot means the version does not have the component. A dark line marks a change of toolchain. The change of a timing is read relative to the calibration, and it is only indicative: the two versions did not run together.</p>
+<p>Best so far is the lowest value of the history, and under it the distance of the latest version from it. Each other cell is a version and its change against the previous version that has the value. Red with ▲ is worse, blue with ▼ is better. A dot means the version does not have the component. A dark line marks a new major version of the bundler or the compiler: no value is compared across it, and best so far starts again there. The change of a timing is read relative to the calibration, and it is only indicative: the two versions did not run together.</p>
 <div class="filters">
 <label>Metric <select id="metric">${used.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}</option>`).join('')}</select></label>
 <label><input type="checkbox" id="only"> Only components with a regression</label>

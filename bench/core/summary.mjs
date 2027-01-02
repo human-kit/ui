@@ -61,6 +61,12 @@ export function verdictMarkdown(verdict, metrics, title = 'Benchmark verdict') {
 			['budget', (row, metric) => formatValue(row.budget, metric.unit)]
 		)
 	];
+	const stale = verdict.failures.find((c) => c.status === 'stale-budgets');
+	if (stale) {
+		parts.push(
+			`### Budgets of another toolchain\n\nThe budgets are of ${stale.budgetLine}, and this run uses ${stale.line}. The owner sets them again.\n`
+		);
+	}
 	const broken = verdict.failures.filter((c) => c.status === 'broken');
 	if (broken.length) {
 		parts.push(

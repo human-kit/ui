@@ -7,6 +7,7 @@
 // the metric that the per-component budgets apply to.
 
 import { mannWhitney, median } from './stats.mjs';
+import { sameLine, toolchainLine } from './toolchain.mjs';
 
 export const DEFAULT_RULES = {
 	// Deterministic bytes: worse by more than 2 % and by more than 0.1 kB.
@@ -134,12 +135,32 @@ export function overBudget(cells, metrics, budgets) {
 		.map((c) => ({ ...c, status: 'over-budget', budget: budgets[c.component] }));
 }
 
+// A budget is a number of bytes of one toolchain. On another one it says nothing, and the run
+// fails until the owner sets the budgets again: to skip them would remove the limit in silence.
+function budgetFailures(cells, metrics, budgets, budgetLine, toolchain, breaking) {
+	const line = toolchainLine(toolchain, breaking);
+	if (!Object.keys(budgets).length || sameLine(budgetLine, line)) {
+		return overBudget(cells, metrics, budgets);
+	}
+	const metric = metrics.find((m) => m.budget)?.id;
+	return [{ component: 'budgets', metric, status: 'stale-budgets', budgetLine, line }];
+}
+
 /**
  * The verdict of a run. `cells` are judged cells ({ component, metric, status, base, head }).
  * Accepted regressions turn into `accepted`; a budget is not something to accept here, the
  * owner raises the budget.
  */
-export function assess({ cells, metrics, budgets = {}, accepted = [], version }) {
+export function assess({
+	cells,
+	metrics,
+	budgets = {},
+	accepted = [],
+	version,
+	toolchain,
+	budgetLine,
+	breaking
+}) {
 	const failures = [];
 	const warnings = [];
 	const covered = [];
@@ -158,7 +179,7 @@ export function assess({ cells, metrics, budgets = {}, accepted = [], version })
 		} else if (cell.status === 'warn' || cell.status === 'missing') warnings.push(cell);
 		else if (cell.status === 'improved') improved.push(cell);
 	}
-	failures.push(...overBudget(cells, metrics, budgets));
+	failures.push(...budgetFailures(cells, metrics, budgets, budgetLine, toolchain, breaking));
 	return {
 		status: failures.length ? 'fail' : 'pass',
 		failures,
