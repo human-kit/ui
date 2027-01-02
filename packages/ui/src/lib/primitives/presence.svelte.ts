@@ -147,15 +147,15 @@ export function createPresence(
 	getElement: () => HTMLElement | null | undefined,
 	options: PresenceOptions = {}
 ): Presence {
-	let isMounted = $state(options.initiallyMounted ?? false);
+	let isMounted = $state.raw(options.initiallyMounted ?? false);
 	// A node that is in the DOM from the first render, such as a toast, must paint its first frame
 	// in the enter state. The effect below runs after the mount, and a layout read in between
 	// (a measure, a floating position) would fix the final styles first: the enter would then
 	// play backwards before it plays forwards. So the enter state starts here, at creation.
-	let isStarting = $state(!options.initiallyMounted && untrack(getOpen));
-	let phase = $state<Phase | undefined>(untrack(() => isStarting) ? 'enter' : undefined);
+	let isStarting = $state.raw(!options.initiallyMounted && untrack(getOpen));
+	let phase = $state.raw<Phase | undefined>(untrack(() => isStarting) ? 'enter' : undefined);
 	/** The exit ended, and the node waits for the layer around it. */
-	let isWaiting = $state(false);
+	let isWaiting = $state.raw(false);
 
 	// Mount on open; flip to the exit phase on close while staying mounted for the animation.
 	$effect(() => {
