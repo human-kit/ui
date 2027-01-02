@@ -390,6 +390,8 @@ export type DataGridContext = {
 	unregisterCell: (key: string) => void;
 	isCellFocused: (key: string) => boolean;
 	isCellTabStop: (key: string) => boolean;
+	/** Whether the cell is the tab stop of a table that does not have the focus. */
+	isDefaultTabStop: (key: string) => boolean;
 	isRowTabStop: (token: string) => boolean;
 	focusCellByKey: (key: string | null) => void;
 	focusRowByToken: (token: string, edge: DataGridRowFocusEdge) => void;
@@ -2410,7 +2412,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		}
 		cells.set(cell.key, cell);
 		indexCellByRow(cell);
-		if (defaultFocusKey === null) {
+		if (defaultFocusKey === null && !isCellColumnHidden(cell)) {
 			const row = rows.get(cell.rowToken);
 			if (cell.section === 'header' || (row && !isRowDisabled(row.id, row.disabled))) {
 				defaultFocusKey = cell.key;
@@ -2469,7 +2471,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			const isHeader = row?.section === 'header';
 			if (!isHeader && isRowDisabled(row?.id, row?.disabled)) continue;
 			const [first] = getRowCells(rowToken)
-				.filter((cell) => isHeader || (cell.element && getColumnIndex(cell) >= 0))
+				.filter((cell) => (isHeader || cell.element) && getColumnIndex(cell) >= 0)
 				.sort((left, right) => getColumnIndex(left) - getColumnIndex(right));
 			if (first) return first.key;
 		}
@@ -2489,6 +2491,10 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	function isCellTabStop(key: string) {
 		if (focusedCellKey) return focusedCellKey === key;
 		return focusedRowTarget === null && defaultFocusKey === key;
+	}
+
+	function isDefaultTabStop(key: string) {
+		return defaultFocusKey === key;
 	}
 
 	function isRowTabStop(token: string) {
@@ -3607,6 +3613,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 		unregisterCell: asCommand(unregisterCell),
 		isCellFocused,
 		isCellTabStop,
+		isDefaultTabStop,
 		isRowTabStop,
 		focusCellByKey: asCommand(focusCellByKey),
 		focusRowByToken: asCommand(focusRowByToken),

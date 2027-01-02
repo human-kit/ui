@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import {
 		setTableCellContext,
 		useTableColumnContext,
@@ -118,10 +118,10 @@
 	});
 	const headerTabIndex = $derived.by(() => {
 		if (isHidden || focusDelegate) return undefined;
-		// `untrack` keeps the pre-runes contract: the header roving tab stop is
-		// intentionally NOT focus-reactive (focusing a non-default header must
-		// not steal the grid's Tab stop) — see the sort-trigger tab-stop test.
-		return untrack(() => table.isCellTabStop(key)) ? 0 : -1;
+		// The focus does not move the tab stop of the header (focusing a non-default header must
+		// not steal the grid's Tab stop) — see the sort-trigger tab-stop test. It moves when the
+		// first column hides or comes back.
+		return table.isDefaultTabStop(key) ? 0 : -1;
 	});
 	// A pinned header cell stays put while the rest scroll under it. Its z-index (3)
 	// sits above the column resizers (z-index 2) so their handles slide underneath
