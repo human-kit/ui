@@ -1,3 +1,4 @@
+import { mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -13,7 +14,12 @@ afterEach(() => {
 });
 
 const byId = (id: string) => document.getElementById(id)!;
-const active = () => document.activeElement?.id;
+/** The id of what has the focus, also in a shadow root. */
+function active() {
+	let element = document.activeElement;
+	while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+	return element?.id;
+}
 
 /** A trap with `html`, between two buttons that it must not reach. */
 function trap(html: string) {
@@ -122,6 +128,60 @@ describe('focusTrap', () => {
 		trap(`${out}<button id="a">A</button><button id="b">B</button>${out}`);
 		expect(await stops('a', 2)).toEqual(['b', 'a']);
 		expect(await stops('b', 2, true)).toEqual(['a', 'b']);
+	});
+
+	it.each([
+		[
+			'a closed <details>',
+			'<details><summary id="c">More</summary><button>In it</button></details>'
+		],
+		[
+			'a part that is hidden until the user finds it',
+			'<button id="c">C</button><div hidden="until-found"><button>In it</button></div>'
+		]
+	])('goes over the content of %s at the end', async (_, html) => {
+		trap(`<button id="a">A</button>${html}`);
+		expect(await stops('a', 2)).toEqual(['c', 'a']);
+		expect(await stops('a', 1, true)).toEqual(['c']);
+	});
+
+	describe('a web component', () => {
+		/** Gives the element with the id `id` an open shadow root. */
+		function shadow(id: string, html: string) {
+			byId(id).attachShadow({ mode: 'open' }).innerHTML = html;
+		}
+
+		it('is reached at the two ends', async () => {
+			trap('<div id="first"></div><button id="b">B</button><div id="last"></div>');
+			shadow('first', '<input id="f1" /><input id="f2" />');
+			shadow('last', '<input id="l1" /><button tabindex="-1">Out</button><input id="l2" />');
+			expect(await stops('b', 6)).toEqual(['l1', 'l2', 'f1', 'f2', 'b', 'l1']);
+			expect(await stops('b', 6, true)).toEqual(['f2', 'f1', 'l2', 'l1', 'b', 'f2']);
+		});
+
+		it('gives what it shows in its slot at the place of the slot', async () => {
+			trap('<button id="a">A</button><div id="last"><button id="slotted">Slotted</button></div>');
+			shadow('last', '<button id="l1">1</button><slot></slot><button id="l2">2</button>');
+			expect(await stops('a', 4)).toEqual(['l1', 'slotted', 'l2', 'a']);
+			expect(await stops('a', 3, true)).toEqual(['l2', 'slotted', 'l1']);
+		});
+
+		it('gets the focus back when it has the trigger', async () => {
+			const host = document.createElement('div');
+			document.body.append(host);
+			const app = mount(FocusTrapTest, { target: host.attachShadow({ mode: 'open' }) });
+			cleanup = () => {
+				void unmount(app);
+				host.remove();
+			};
+			const trigger = host.shadowRoot!.querySelector('button')!;
+			await userEvent.click(trigger);
+			const input = page.getByRole('textbox', { name: 'Search' });
+			await expect.poll(() => document.activeElement).toBe(input.element());
+			await userEvent.keyboard('{Escape}');
+			await expect.element(input).not.toBeInTheDocument();
+			await expect.poll(() => host.shadowRoot!.activeElement).toBe(trigger);
+		});
 	});
 
 	it('stops on an editable element', async () => {

@@ -54,7 +54,10 @@ export const PORTAL_SELECTOR = '[data-hk-portal]';
  * - live regions (see `LIVE_REGION_SELECTOR`).
  */
 const SURFACE_SELECTOR = `${PORTAL_SELECTOR}, ${TOP_LAYER_SELECTOR}, ${TOOLTIP_SELECTOR}`;
-const EXEMPT_SELECTOR = `${PORTAL_SELECTOR}, ${TOP_LAYER_SELECTOR}, ${TOOLTIP_SELECTOR}, ${LIVE_REGION_SELECTOR}`;
+const EXEMPT_SELECTOR = `${SURFACE_SELECTOR}, ${LIVE_REGION_SELECTOR}`;
+
+/** What a page has next to its content. */
+const NOT_CONTENT_SELECTOR = 'script, style, link';
 
 interface HideOutsideResult {
 	/** Call this to restore the original state */
@@ -80,7 +83,6 @@ function hideElement(element: Element): void {
 
 	if (existing) {
 		existing.count += 1;
-		hiddenState.set(element, existing);
 	} else {
 		hiddenState.set(element, {
 			count: 1,
@@ -97,25 +99,13 @@ function restoreElement(element: Element): void {
 	const existing = hiddenState.get(element);
 	if (!existing) return;
 
-	if (existing.count > 1) {
-		existing.count -= 1;
-		hiddenState.set(element, existing);
-		return;
-	}
-
-	if (!existing.hadInert) {
-		element.removeAttribute('inert');
-	} else {
-		element.setAttribute('inert', '');
-	}
-
-	if (existing.ariaHidden === null) {
-		element.removeAttribute('aria-hidden');
-	} else {
-		element.setAttribute('aria-hidden', existing.ariaHidden);
-	}
-
+	existing.count -= 1;
+	if (existing.count > 0) return;
 	hiddenState.delete(element);
+
+	if (!existing.hadInert) element.removeAttribute('inert');
+	if (existing.ariaHidden === null) element.removeAttribute('aria-hidden');
+	else element.setAttribute('aria-hidden', existing.ariaHidden);
 }
 
 /**
@@ -158,14 +148,7 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 		for (let i = 0; i < children.length; i++) {
 			const child = children[i];
 
-			const tagName = child.tagName;
-			if (tagName === 'SCRIPT' || tagName === 'STYLE' || tagName === 'LINK') {
-				continue;
-			}
-
-			if (targetSet.has(child)) {
-				continue;
-			}
+			if (child.matches(NOT_CONTENT_SELECTOR) || targetSet.has(child)) continue;
 
 			// Live regions are skipped entirely (see LIVE_REGION_SELECTOR). Note that top layers
 			// already present at activation are NOT exempt here: they sit BELOW the new modal
@@ -206,8 +189,7 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 
 	/** Applies the walk() rules — plus the top-layer exemption — to a node added while active. */
 	function processAddedElement(element: Element): void {
-		const tagName = element.tagName;
-		if (tagName === 'SCRIPT' || tagName === 'STYLE' || tagName === 'LINK') return;
+		if (element.matches(NOT_CONTENT_SELECTOR)) return;
 		// A move is also an addition: to hide the element again would add a count that the restore
 		// does not take back.
 		if (targetSet.has(element) || affectedElements.has(element)) return;
@@ -240,11 +222,16 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 				// Covered by an ancestor this call already hid.
 				if (hasHiddenAncestor(node)) continue;
 				const parent = node.parentElement;
-				if (parent) {
+				if (
+					parent &&
 					// Added inside a target: it's part of the modal itself.
-					if (targets.some((target) => target === parent || target.contains(parent))) continue;
-					// Added inside an exempt surface (a top layer or live region we left alone).
-					if (parent.closest(EXEMPT_SELECTOR) !== null) continue;
+					(targets.some((target) => target === parent || target.contains(parent)) ||
+						// Added inside an exempt surface (a top layer or live region we left alone).
+						parent.closest(EXEMPT_SELECTOR) !== null)
+				) {
+					// The app can move an element of the page there, which this call hid.
+					if (affectedElements.delete(node)) restoreElement(node);
+					continue;
 				}
 				processAddedElement(node);
 			}

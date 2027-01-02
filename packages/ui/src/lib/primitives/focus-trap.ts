@@ -3,7 +3,12 @@
  * Traps keyboard focus within a container element.
  */
 
-import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, isTargetInTopLayerAbove } from './click-outside.js';
+import { deepActiveElement } from '../internal/active-element.js';
+import {
+	HIDE_OUTSIDE_EXEMPT_ATTRIBUTE,
+	isTargetInTopLayerAbove,
+	TOP_LAYER_SELECTOR
+} from './click-outside.js';
 import { focusWithModality, getInteractionModality, returnFocusTo } from './input-modality.js';
 import { waitForPage } from './page-release.js';
 
@@ -12,20 +17,9 @@ import { waitForPage } from './page-release.js';
 // move the page to an element that the user scrolled away from.
 const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
 
-const FOCUSABLE_SELECTOR = [
-	'a[href]',
-	'area[href]',
-	'button',
-	'input',
-	'select',
-	'textarea',
-	'audio[controls]',
-	'video[controls]',
-	'iframe',
-	'summary',
-	'[tabindex]',
-	'[contenteditable]:not([contenteditable="false"])'
-].join(', ');
+const FOCUSABLE_SELECTOR =
+	'a[href],area[href],button,input,select,textarea,audio[controls],video[controls],iframe,' +
+	'summary,[tabindex],[contenteditable]:not([contenteditable="false"])';
 
 /**
  * Active traps in activation order. Only the topmost trap handles Tab: with
@@ -94,25 +88,40 @@ function isRadioStop(element: HTMLElement, _: number, elements: HTMLElement[]): 
 	const group = (elements as HTMLInputElement[]).filter(
 		(other) => other.type === type && other.name === name && other.form === form
 	);
-	const active = group.find((radio) => radio === document.activeElement);
+	const active = group.find((radio) => radio === deepActiveElement());
 	return element === (active ?? group.find((radio) => radio.checked) ?? group[0]);
+}
+
+function isTabbable(element: Element): boolean {
+	return (
+		element.matches(FOCUSABLE_SELECTOR) &&
+		// A link or a button with a negative `tabindex` takes the focus, but not from `Tab`.
+		!(Number(element.getAttribute('tabindex')) < 0) &&
+		// Also for a control in a `<fieldset disabled>`.
+		!element.matches(':disabled') &&
+		// The content of a closed `<details>` has boxes, and it does not take the focus.
+		(element.checkVisibility?.() ?? element.getClientRects().length > 0) &&
+		getComputedStyle(element).visibility !== 'hidden'
+	);
+}
+
+/**
+ * Adds to `stops` each of the elements, and of what they show, that a `Tab` can reach, and `also`.
+ * A web component shows its open shadow root, and a slot there shows what the component got.
+ */
+function addStops(elements: Iterable<Element>, stops: HTMLElement[], also?: Element | null) {
+	for (const element of elements) {
+		if (element.hasAttribute('inert')) continue;
+		if (element === also || isTabbable(element)) stops.push(element as HTMLElement);
+		const slotted = (element as HTMLSlotElement).assignedElements?.();
+		addStops(slotted?.length ? slotted : (element.shadowRoot ?? element).children, stops, also);
+	}
+	return stops;
 }
 
 /** The elements in `container` that a `Tab` can reach, in DOM order. */
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
-	const elements = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-		(element) =>
-			// A link or a button with a negative `tabindex` takes the focus, but not from `Tab`.
-			!(Number(element.getAttribute('tabindex')) < 0) &&
-			// Also for a control in a `<fieldset disabled>`.
-			!element.matches(':disabled') &&
-			// getClientRects covers display:none and detached nodes while still
-			// accepting position:fixed descendants (whose offsetParent is null).
-			element.getClientRects().length > 0 &&
-			element.closest('[inert]') === null &&
-			getComputedStyle(element).visibility !== 'hidden'
-	);
-	return elements.filter(isRadioStop);
+	return container.closest('[inert]') ? [] : addStops(container.children, []).filter(isRadioStop);
 }
 
 /** Whether the focus is on nothing, or still in `container` that is closing. */
@@ -140,43 +149,38 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	let restoreFocus = resolveRestoreFocus(options);
 	let initialFocus = typeof options === 'boolean' ? undefined : options.initialFocus;
 	let pendingInitialFocusFrame: number | undefined;
+	let isWaiting = false;
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Tab') return;
+		if (event.key !== 'Tab' || event.defaultPrevented) return;
 		// Only the topmost active trap arbitrates Tab; ancestor traps under a
 		// nested overlay must not intercept it.
 		if (!isTopmost()) return;
 		// A surface that stays reachable behind the modal, such as a toast viewport, manages its
 		// own Tab while the focus is in it, and sends the focus back on its own.
-		if (document.activeElement?.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`)) return;
+		const focused = document.activeElement;
+		if (focused?.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`)) return;
 
-		const focusableElements = getFocusableElements(node);
-		if (focusableElements.length === 0) {
+		// A layer with no trap above the panel, such as a menu or a non-modal popover, is in a portal.
+		// `Tab` moves in it, and comes back to the panel after its last stop. The layer can have its
+		// own rule for the key, thus the trap waits until the event gets to the window. That rule can
+		// move the focus out of the layer, as a menu does. Each `Tab` runs the code below one time.
+		const layer =
+			focused && isTargetInTopLayerAbove(node, focused) && focused.closest(TOP_LAYER_SELECTOR);
+		if (event.currentTarget === document) {
+			isWaiting = !!layer;
+			if (isWaiting) return;
+		} else if (!isWaiting) return;
+
+		// By place: a press can put the focus on an element that `Tab` does not reach, and after the
+		// last stop (or before the first one) the browser leaves the trap.
+		const active = deepActiveElement();
+		const stops = addStops(layer ? [layer] : node.children, [], active).filter(isRadioStop);
+		const at = stops.indexOf(active as HTMLElement);
+		const next = event.shiftKey ? -1 : 0;
+		if (at === -1 || at === (next ? 0 : stops.length - 1)) {
 			event.preventDefault();
-			node.focus();
-			return;
-		}
-
-		const firstElement = focusableElements[0];
-		const lastElement = focusableElements[focusableElements.length - 1];
-		const focusIsInside = node.contains(document.activeElement);
-
-		if (!focusIsInside) {
-			event.preventDefault();
-			firstElement.focus();
-			return;
-		}
-
-		// By place and not by identity: a press can put the focus on an element that `Tab` does not
-		// reach, and after the last stop (or before the first one) the browser leaves the trap.
-		const active = document.activeElement!;
-		const target = event.shiftKey ? firstElement : lastElement;
-		const direction = event.shiftKey
-			? Node.DOCUMENT_POSITION_PRECEDING
-			: Node.DOCUMENT_POSITION_FOLLOWING;
-		if (active === node || !(active.compareDocumentPosition(target) & direction)) {
-			event.preventDefault();
-			(event.shiftKey ? lastElement : firstElement).focus();
+			(getFocusableElements(node).at(next) ?? node).focus();
 		}
 	}
 
@@ -191,7 +195,8 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		}
 		if (!owing) {
 			const trigger = typeof options === 'object' && options.trigger;
-			trap.previous = (focusedBefore === document.body && trigger) || focusedBefore;
+			trap.previous =
+				(focusedBefore === document.body && trigger) || (deepActiveElement() as HTMLElement);
 			trap.parent = activeTraps.at(-1);
 		} else if (owing !== trap) {
 			({ previous: trap.previous, parent: trap.parent } = owing);
@@ -233,6 +238,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		});
 
 		document.addEventListener('keydown', handleKeydown, true);
+		window.addEventListener('keydown', handleKeydown);
 	}
 
 	function deactivate() {
@@ -247,6 +253,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		}
 
 		document.removeEventListener('keydown', handleKeydown, true);
+		window.removeEventListener('keydown', handleKeydown);
 
 		// A modal marks the page `inert` until its own cleanup runs, which can come after this one in
 		// the same update, and `focus()` on an inert element does nothing. The retry costs nothing
@@ -270,7 +277,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			if (waitForPage(previous, returnFocus, true)) return;
 			returnFocusTo(previous, FOCUS_WITHOUT_SCROLL);
 		}
-		trap.owesFocus = document.activeElement !== previous;
+		trap.owesFocus = deepActiveElement() !== previous;
 	}
 
 	if (enabled) {

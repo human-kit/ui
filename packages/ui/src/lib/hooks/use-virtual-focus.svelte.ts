@@ -28,7 +28,7 @@
  */
 
 import { untrack } from 'svelte';
-import { VersionedMap } from '../primitives/versioned-collections.svelte.js';
+import { VersionedMap, VersionedSet } from '../primitives/versioned-collections.svelte.js';
 
 export type VirtualFocusOptions = {
 	/** Unique ID prefix for item identification */
@@ -88,19 +88,29 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 
 	// Internal state
 	let focusedId: string | number | null = $state(null);
-	let itemIds: (string | number)[] = $state.raw([]);
+	// A set, and the array of it that a reader gets: a list of thousands registers and unregisters
+	// each item on its own, and a copy of the array for each one is quadratic.
+	const registered = new VersionedSet<string | number>();
+	let registeredIds: (string | number)[] | null = null;
 	const itemLabels = new VersionedMap<string | number, string>();
 	let pendingFocusDirection: 'first' | 'last' | null = $state(null);
 	let cachedItemOrder: (string | number)[] | null = $state.raw(null);
 	// Tracks the scheduled consumption of a pending direction (see register).
 	let consumptionScheduled = false;
 
+	/** The registered ids, in the order of the registration: the same array until one changes. */
+	function getItemIds(): (string | number)[] {
+		// Also with the array there: this read is what tracks the set.
+		void registered.size;
+		return (registeredIds ??= [...registered]);
+	}
+
 	/**
 	 * Smart page size calculation based on number of registered items.
 	 * Ensures PageUp/PageDown jump a reasonable amount regardless of list size.
 	 */
 	const pageSize = $derived(
-		itemIds.length === 0 ? 10 : Math.max(5, Math.min(10, Math.ceil(itemIds.length / 3)))
+		registered.size === 0 ? 10 : Math.max(5, Math.min(10, Math.ceil(registered.size / 3)))
 	);
 
 	/** The ids that the keys can go to, in order. */
@@ -130,7 +140,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		const itemElements = queryRoot.querySelectorAll(selector);
 
 		if (itemElements.length === 0) {
-			cachedItemOrder = itemIds;
+			cachedItemOrder = getItemIds();
 			return cachedItemOrder;
 		}
 
@@ -141,7 +151,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		// A plain map: it is made, read and dropped in this call.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const idsByText = new Map<string, string | number>();
-		for (const id of itemIds) {
+		for (const id of registered) {
 			if (!idsByText.has(String(id))) idsByText.set(String(id), id);
 		}
 
@@ -228,18 +238,19 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 
 	// Registration functions
 	function register(id: string | number, label: string) {
-		if (!itemIds.includes(id)) {
-			itemIds = [...itemIds, id];
+		if (!registered.has(id)) {
+			registered.add(id);
+			registeredIds = null;
 			cachedItemOrder = null; // Invalidate cache
 		}
 		itemLabels.set(id, label);
 
 		// Apply pending focus if this is the target item
-		if (pendingFocusDirection !== null && itemIds.length > 0) {
+		if (pendingFocusDirection !== null) {
 			// A direction that meets a skipped item is dropped with this batch: it must not
 			// move the focus when other items come later.
 			const skipped = untrack(() => skips?.(id));
-			if (!skipped && pendingFocusDirection === 'first' && itemIds[0] === id) {
+			if (!skipped && pendingFocusDirection === 'first' && getItemIds()[0] === id) {
 				focusedId = id;
 				pendingFocusDirection = null;
 			} else if (!skipped && pendingFocusDirection === 'last') {
@@ -264,7 +275,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 	}
 
 	function unregister(id: string | number) {
-		itemIds = itemIds.filter((i) => i !== id);
+		if (registered.delete(id)) registeredIds = null;
 		itemLabels.delete(id);
 		cachedItemOrder = null; // Invalidate cache
 		// A virtualized list unmounts a row whenever it scrolls out of the window, and the item
@@ -287,7 +298,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		// If items are already registered (e.g. reopening while they are still
 		// mounted during the exit animation), no new registration will consume
 		// the direction, so apply it immediately.
-		if (direction !== null && itemIds.length > 0) {
+		if (direction !== null && registered.size > 0) {
 			if (direction === 'first') {
 				first();
 			} else {
@@ -300,7 +311,8 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 
 	function reset() {
 		focusedId = null;
-		itemIds = [];
+		registered.clear();
+		registeredIds = null;
 		itemLabels.clear();
 		cachedItemOrder = null;
 		pendingFocusDirection = null;
@@ -315,7 +327,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 			return focusedId;
 		},
 		get itemIds() {
-			return itemIds;
+			return getItemIds();
 		},
 		get itemLabels() {
 			return itemLabels;

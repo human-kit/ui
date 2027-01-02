@@ -355,10 +355,11 @@ export class PreviewCardContext {
 		if (openCard && openCard !== this && !this.#isInside(openCard)) openCard.close('other-card');
 		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the one card that is open on the page
 		openCard = lastCard = this;
-		document.addEventListener('keydown', this.#handleKeydown, true);
+		// Before the focus trap of a dialog around the links, which takes `Tab` on the last one.
+		window.addEventListener('keydown', this.#handleKeydown, true);
 		document.addEventListener('pointermove', this.#handleMove);
 		return () => {
-			document.removeEventListener('keydown', this.#handleKeydown, true);
+			window.removeEventListener('keydown', this.#handleKeydown, true);
 			document.removeEventListener('pointermove', this.#handleMove);
 			if (openCard === this) openCard = this.parent?.isOpen ? this.parent : null;
 			lastCloseAt = Date.now();

@@ -182,6 +182,14 @@ export class UploadQueue {
 		return file;
 	}
 
+	/** Stops the uploads of the files that the owner took out of the list. Call it when the list changes. */
+	sync() {
+		const gone = [...this.#controllers.keys()].filter((id) => !this.find(id));
+		if (gone.length === 0) return;
+		for (const id of gone) this.#stop(id);
+		this.#next();
+	}
+
 	clear() {
 		this.destroy();
 		this.#options.files = [];

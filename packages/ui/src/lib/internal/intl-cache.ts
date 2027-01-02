@@ -9,7 +9,7 @@
 const MAX_ENTRIES = 256;
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-function remember<T>(cache: Map<string, T>, key: string, value: T): T {
+function remember<K, T>(cache: Map<K, T>, key: K, value: T): T {
 	// A cap, not an LRU: distinct locale/option pairs are few in a real app, and the cap only
 	// guards against options built fresh on every render with changing values.
 	if (cache.size >= MAX_ENTRIES) cache.clear();
@@ -37,7 +37,7 @@ export function getNumberFormat(
 	const formatter =
 		numberFormats.get(key) ?? remember(numberFormats, key, new Intl.NumberFormat(locale, options));
 	if (frozen) {
-		if (byLocale) byLocale.set(locale, formatter);
+		if (byLocale) remember(byLocale, locale, formatter);
 		else numberFormatsByOptions.set(options, new Map([[locale, formatter]]));
 	}
 	return formatter;

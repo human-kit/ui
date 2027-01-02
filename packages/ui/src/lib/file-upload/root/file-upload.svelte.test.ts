@@ -154,6 +154,20 @@ describe('FileUpload', () => {
 		await vi.waitFor(() => expect(rows()[0].contains(document.activeElement)).toBe(true));
 	});
 
+	it('stops the upload of a file that the parent takes away, and sends the next one', async () => {
+		const { calls, upload } = server();
+		const screen = await render(FileUploadTest, { upload, concurrency: 1 });
+		await pick(file('a.txt'));
+		expect(calls.map((call) => call.name)).toEqual(['a.txt']);
+
+		await screen.rerender({ files: [] });
+		expect(names()).toEqual([]);
+		expect(calls[0].signal.aborted).toBe(true);
+
+		await pick(file('b.txt'));
+		expect(calls.map((call) => call.name)).toEqual(['a.txt', 'b.txt']);
+	});
+
 	it('stops the uploads when it goes away', async () => {
 		const { calls, upload } = server();
 		const view = await render(FileUploadTest, { upload });

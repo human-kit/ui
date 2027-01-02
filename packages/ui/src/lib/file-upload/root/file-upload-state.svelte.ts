@@ -217,5 +217,6 @@ export class FileUploadState implements FileUploadContext {
 	clearRejections = () => {
 		this.#rejections = [];
 	};
+	sync = () => this.#queue.sync();
 	destroy = () => this.#queue.destroy();
 }

@@ -148,11 +148,14 @@ export function clickOutside(node: HTMLElement, options: ClickOutsideOptions) {
 	function handleClick(event: MouseEvent) {
 		const { handler, enabled = true, ignore, consumePress = true } = options;
 		const target = event.target as Node;
+		// The path and not the target: on the document, the target of a press in a shadow root is its
+		// host, and the host is not in a trigger that is in that root.
+		const path = event.composedPath();
 
 		if (
 			!enabled ||
-			node.contains(target) ||
-			ignore?.some((el) => el?.contains(target)) ||
+			path.includes(node) ||
+			ignore?.some((el) => el && path.includes(el)) ||
 			// Don't trigger if clicking on a top-layer element stacked above this node
 			// (a nested popover/dialog/menu). An enclosing ancestor overlay still dismisses.
 			(isTargetInTopLayerAbove(node, target) &&

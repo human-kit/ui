@@ -47,6 +47,39 @@ describe('floating position', () => {
 		expect(panel.style.top).toBe('333px');
 		expect(arrow.style.left).toBe('46.5px');
 	});
+
+	it.each([
+		['leaves the page', (anchor: HTMLElement) => anchor.remove()],
+		['is hidden', (anchor: HTMLElement) => (anchor.style.display = 'none')]
+	])('keeps its place when the anchor %s', async (_, hide) => {
+		const anchor = document.createElement('button');
+		anchor.style.cssText = 'position: absolute; left: 150px; top: 200px; width: 60px; height: 20px';
+		const panel = document.createElement('div');
+		panel.style.cssText = 'position: fixed; width: 80px; height: 30px';
+		document.body.append(anchor, panel);
+		const action = floating(panel, { anchor, placement: 'bottom-start' });
+		const place = () => {
+			const { left, top } = panel.getBoundingClientRect();
+			return [left, top];
+		};
+		await expect.poll(place).toEqual([150, 228]);
+
+		hide(anchor);
+		// The observers tell of the change in the frames after it, and a resize asks for a place too.
+		for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+		window.dispatchEvent(new Event('resize'));
+		await new Promise(requestAnimationFrame);
+		expect(place()).toEqual([150, 228]);
+
+		// It follows an anchor that comes back.
+		anchor.style.cssText = 'position: absolute; left: 50px; top: 100px; width: 60px; height: 20px';
+		document.body.append(anchor);
+		await expect.poll(place).toEqual([50, 128]);
+
+		action.destroy();
+		anchor.remove();
+		panel.remove();
+	});
 });
 
 // A panel that grows from `--transform-origin` must start at its anchor. The point is thus on the

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { useVirtualFocus } from './use-virtual-focus.svelte.js';
 
 function flushMicrotasks() {
@@ -72,6 +72,36 @@ describe('useVirtualFocus', () => {
 			expect(nav.itemIds).toEqual(['a', 'b']);
 			expect(nav.itemLabels.get('a')).toBe('A');
 			expect(nav.itemLabels.get('b')).toBe('B');
+		});
+
+		it('keeps the order of the registration, and gives the same array until an item changes', () => {
+			const nav = useVirtualFocus({ instanceId: 'vf-order' });
+
+			for (const id of ['a', 2, 'c']) nav.register(id, String(id));
+			nav.register('a', 'Again');
+			expect(nav.itemIds).toEqual(['a', 2, 'c']);
+			const before = nav.itemIds;
+			expect(nav.itemIds).toBe(before);
+
+			nav.unregister('a');
+			nav.register('a', 'A');
+			expect(nav.itemIds).toEqual([2, 'c', 'a']);
+			expect(before).toEqual(['a', 2, 'c']);
+		});
+
+		it('copies no list for each item that comes or goes', () => {
+			const nav = useVirtualFocus({ instanceId: 'vf-many' });
+			const filter = vi.spyOn(Array.prototype, 'filter');
+			const includes = vi.spyOn(Array.prototype, 'includes');
+			try {
+				for (let id = 0; id < 200; id++) nav.register(id, String(id));
+				for (let id = 0; id < 200; id++) nav.unregister(id);
+				expect(filter.mock.calls.length + includes.mock.calls.length).toBe(0);
+			} finally {
+				filter.mockRestore();
+				includes.mockRestore();
+			}
+			expect(nav.itemIds).toEqual([]);
 		});
 
 		it('clears the focus when the focused item unregisters', () => {
