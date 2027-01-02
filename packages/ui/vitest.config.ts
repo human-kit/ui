@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
 import { resolve } from 'path';
-import { compileForServer, renderOnServer, renderPageOnServer } from './vitest.commands';
+import { compileForServer, renderOnServer, renderPageOnServer } from './vitest.commands.ts';
 
 // `TEST_BROWSER=webkit` or `TEST_BROWSER=firefox` runs the tests in that browser. The default is
 // Chromium. CI runs the positioning parity tests in the other two (see ci.yml).
@@ -47,11 +47,11 @@ export default defineConfig({
 		},
 		alias: {
 			// The demos of the docs import the package by its name.
-			'@human-kit/ui': resolve(__dirname, './src/lib'),
-			$lib: resolve(__dirname, './src/lib'),
-			'$app/environment': resolve(__dirname, './src/lib/test-mocks/app-environment.ts'),
-			'$app/navigation': resolve(__dirname, './src/lib/test-mocks/app-navigation.ts'),
-			'$app/stores': resolve(__dirname, './src/lib/test-mocks/app-stores.ts')
+			'@human-kit/ui': resolve(import.meta.dirname, './src/lib'),
+			$lib: resolve(import.meta.dirname, './src/lib'),
+			'$app/environment': resolve(import.meta.dirname, './src/lib/test-mocks/app-environment.ts'),
+			'$app/navigation': resolve(import.meta.dirname, './src/lib/test-mocks/app-navigation.ts'),
+			'$app/stores': resolve(import.meta.dirname, './src/lib/test-mocks/app-stores.ts')
 		},
 		coverage: {
 			provider: 'v8',
