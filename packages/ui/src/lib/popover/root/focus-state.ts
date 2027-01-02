@@ -8,7 +8,7 @@ import {
 
 export { addTriggerBlurCleanup, clearTriggerFocusState, focusFellToBody };
 
-// Per APG/React Aria/Radix, focus returns to the trigger only for keyboard or
+// Per the ARIA patterns, focus returns to the trigger only for keyboard or
 // imperative closes. User-directed dismissals ('outside-press', 'focus-out',
 // 'scroll') must leave focus where the user just put it (e.g. the caret in an
 // outside input, or the element tabbed to). The one exception, an outside press

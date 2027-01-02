@@ -21,8 +21,8 @@
 	 * .Indent[data-swiping] { transition: none; }
 	 * ```
 	 *
-	 * Unlike Base UI this needs no provider around it: the drawer stack is already
-	 * module-global, so there is nothing left for one to coordinate.
+	 * It needs no provider around it: the drawer stack is already module-global, so there is
+	 * nothing left for one to coordinate.
 	 */
 	type DrawerIndentProps = {
 		/** The application UI that moves back while a drawer is open. */
