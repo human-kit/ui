@@ -100,9 +100,13 @@
 	// defines it, and the component would then re-adopt the echo of its own change.
 	const adoptsValueProp = untrack(() => keptValue.value !== undefined);
 
-	if (adoptsValueProp) {
+	// Controlled tabs move only by the prop, thus they also follow a value that comes later.
+	if (adoptsValueProp || isValueControlled) {
 		$effect(() => {
-			tabs.setSelectedValue(keptValue.value ?? null);
+			const value = keptValue.value;
+			// Before a first value, the tab that the component selected stays.
+			if (value === undefined && !adoptsValueProp) return;
+			tabs.setSelectedValue(value ?? null);
 		});
 	}
 

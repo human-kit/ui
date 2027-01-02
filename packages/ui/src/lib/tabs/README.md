@@ -29,6 +29,7 @@
 
 - Provide a unique `value` for every `Tabs.Tab` and matching `Tabs.Panel`.
 - Use `value` / `onChange` for controlled state and `defaultValue` for uncontrolled state.
+- With `controlledValue`, the tabs show only `value`. To refuse a change, do not send the new value down.
 - Set `defaultValue={null}` when no tab should be active initially.
 - Use `keyboardActivation="manual"` when panel activation is expensive or should wait for Enter/Space.
 - Use `orientation="vertical"` for vertical tab lists.

@@ -1,3 +1,4 @@
+import { restingRectOf } from '../resting-rect.js';
 import type { Frame, Rect, ReferenceElement, State } from './types.js';
 
 type Size = { width: number; height: number; rounded: boolean };
@@ -187,7 +188,7 @@ export function frameOf(state: State): Frame {
 export function measure(state: Pick<State, 'reference' | 'floating' | 'frame'>): State['rects'] {
 	const frame = (state.frame ??= readFrame(state.floating));
 	const reference = state.reference as ReferenceElement;
-	const rect = reference.getBoundingClientRect();
+	const rect = isElement(reference) ? restingRectOf(reference) : reference.getBoundingClientRect();
 	const { width, height } = sizeOf(state.floating);
 	const own = windowOf(state.floating);
 	let view = windowOf(isElement(reference) ? reference : reference.contextElement);
