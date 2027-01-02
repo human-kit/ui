@@ -249,10 +249,10 @@ export type DataGridCellProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'>
 	 */
 	columnIndex?: number;
 	/**
-	 * Makes the cell a filler for this many columns, starting at `columnIndex`: one element in
-	 * place of a cell each, for the columns a row does not draw. It is as wide as those columns
-	 * are together, and stays so while one of them is resized. It is hidden from assistive
-	 * technology, takes no focus and has no content. Read once: key it by its columns.
+	 * Makes the cell a filler for this many columns, from `columnIndex`. It is one element in place
+	 * of a cell for each column that a row does not draw. It is as wide as those columns are
+	 * together, and stays so while one of them is resized. It is hidden from assistive technology,
+	 * takes no focus and has no content. Read once: key it by its columns.
 	 */
 	span?: number;
 };

@@ -29,25 +29,22 @@
 		class?: ClassValue;
 		disabled?: boolean;
 		/**
-		 * Forwarded to the hidden file input's `accept` and used to filter
-		 * dropped/pasted files. MIME tokens (`image/png`, `image/*`) match against
-		 * `File.type`; files with an empty MIME type (common for uncommon
-		 * extensions or OS-level drops) can only match extension tokens (`.ext`),
-		 * so include the extensions you care about alongside MIME types.
+		 * The types of file, as in the `accept` attribute of an input. It also applies to a drop and a
+		 * paste. Put extensions in it too: some systems give no MIME type for a drop.
 		 */
 		accept?: string;
-		/** Allow selecting or dropping more than one file. */
+		/** Takes more than one file. */
 		multiple?: boolean;
 		/**
-		 * Called with all of the files of one action, before `accept` and `multiple` apply. A drop also
+		 * Receives all of the files of one action, before `accept` and `multiple` apply. A drop also
 		 * gives its data, which has the folders.
 		 */
 		onFiles?: (files: File[], data?: DataTransfer) => void;
-		/** Emitted with the accepted files picked via click or drop. */
+		/** Receives the files that agree with `accept`. */
 		onFilesPicked?: (files: File[]) => void;
-		/** Emitted with the files filtered out by `accept` (click or drop), so rejections aren't silent. */
+		/** Receives the files that do not agree with `accept`. */
 		onFilesRejected?: (files: File[]) => void;
-		/** Visually-hidden polite live-region message (announce results or errors after a pick). */
+		/** A text that a screen reader reads when it changes, for example the result of a drop. */
 		announcement?: string;
 		element?: HTMLButtonElement | null;
 	};
