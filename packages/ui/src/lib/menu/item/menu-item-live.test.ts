@@ -12,11 +12,12 @@ type Live = {
 
 async function open() {
 	const onAction = vi.fn();
-	const screen = await render(MenuItemLiveTest, { onAction });
+	const onHighlightReader = vi.fn();
+	const screen = await render(MenuItemLiveTest, { onAction, onHighlightReader });
 	await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 	await expect.element(screen.getByRole('menu')).toHaveFocus();
 	const { component } = screen as unknown as { component: Live };
-	return { screen, onAction, component };
+	return { screen, onAction, onHighlightReader, component };
 }
 
 describe('Menu items that change while the menu is open', () => {
@@ -56,5 +57,29 @@ describe('Menu items that change while the menu is open', () => {
 		flushSync();
 		await expect.element(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
 		expect(document.querySelector('[role="menu"]')).toBeNull();
+	});
+
+	it('tells only two items of a move of the highlight', async () => {
+		const { screen, onHighlightReader, component } = await open();
+		onHighlightReader.mockClear();
+		component.setKeyed(Array.from({ length: 50 }, (_, index) => `item ${index}.`));
+		flushSync();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		await expect.element(screen.getByRole('menuitem', { name: 'item 1.' })).toHaveFocus();
+		expect(document.querySelectorAll('[data-highlighted]')).toHaveLength(1);
+		// The items do not read the store, each on its own.
+		expect(onHighlightReader.mock.calls.length).toBeLessThan(10);
+	});
+
+	it('does not read the whole menu again for each item that changes', async () => {
+		const { screen, component } = await open();
+		component.setKeyed(Array.from({ length: 200 }, (_, index) => `item ${index}`));
+		flushSync();
+		const menu = screen.getByRole('menu').element();
+		const query = vi.spyOn(menu, 'querySelectorAll');
+
+		component.setAllDisabled(true);
+		flushSync();
+		expect(query.mock.calls.length).toBeLessThan(5);
 	});
 });

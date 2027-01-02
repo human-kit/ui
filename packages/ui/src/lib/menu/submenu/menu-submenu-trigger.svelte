@@ -52,8 +52,7 @@
 	const itemId = $derived(value ?? generatedId);
 	const idType = $derived(typeof itemId === 'number' ? 'number' : undefined);
 
-	const focusedId = parentCtx.keyboardNav.state.focusedId;
-	const isHighlighted = $derived($focusedId !== null && String($focusedId) === String(itemId));
+	let isHighlighted = $state(false);
 
 	let triggerRef: HTMLElement | null = $state(null);
 
@@ -113,10 +112,10 @@
 			element: triggerRef ?? undefined,
 			disabled,
 			closeOnSelect: false,
-			onSelect: () => openSubmenu('first')
+			onSelect: () => openSubmenu('first'),
+			onHighlight: (is: boolean) => (isHighlighted = is)
 		};
 		parentCtx.registerItem(id, data);
-		parentCtx.keyboardNav.updateItems();
 		return () => {
 			untrack(() => parentCtx.unregisterItem(id, data));
 		};

@@ -1,9 +1,14 @@
 <script lang="ts">
-	import { Menu } from '../index.js';
+	import Probe from '../../test-utils/kept-element-probe.svelte';
+	import { getMenuContext, Menu } from '../index.js';
 
-	type Props = { onAction?: (value: string) => void };
+	type Props = {
+		onAction?: (value: string) => void;
+		/** Counts who reads each move of the highlight. */
+		onHighlightReader?: () => void;
+	};
 
-	let { onAction }: Props = $props();
+	let { onAction, onHighlightReader }: Props = $props();
 
 	let keyed = $state(['copy', 'paste', 'delete']);
 	// With no key, the parts stay and only their values move.
@@ -24,6 +29,17 @@
 <Menu.Root closeOnSelect={false}>
 	<Menu.Trigger>Open</Menu.Trigger>
 	<Menu.Content>
+		<Probe
+			get={getMenuContext}
+			take={(ctx) => {
+				const store = ctx!.keyboardNav.state.focusedId;
+				const { subscribe } = store;
+				store.subscribe = (...args) => {
+					onHighlightReader?.();
+					return subscribe(...args);
+				};
+			}}
+		/>
 		{#each keyed as value (value)}
 			<Menu.Item {value} disabled={allDisabled} onAction={() => onAction?.(value)}>
 				{value}

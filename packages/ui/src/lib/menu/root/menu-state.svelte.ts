@@ -1,4 +1,3 @@
-import { SvelteMap } from 'svelte/reactivity';
 import {
 	focusWithModality,
 	resolveCloseInteractionModality
@@ -71,7 +70,8 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 	const isControlled = $derived(options.getOpen() !== undefined);
 	const isOpen = $derived(isControlled ? options.getOpen()! : isOpenInternal);
 
-	const items = new SvelteMap<string | number, MenuItemData>();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only the handlers read it
+	const items = new Map<string | number, MenuItemData>();
 
 	function selectItem(id: string | number, event?: Event) {
 		const data = items.get(id);
@@ -94,6 +94,15 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		onSelect: (id, element) => {
 			selectItem(id, new CustomEvent('menuitemselect', { detail: { element } }));
 		}
+	});
+
+	// Only the item that loses the highlight and the one that gets it run. When each item reads the
+	// store, all of them run, for each key and for each row that the pointer goes over.
+	let highlighted: string | number | null = null;
+	keyboardNav.state.focusedId.subscribe((id) => {
+		if (highlighted !== null) items.get(highlighted)?.onHighlight?.(false);
+		highlighted = id;
+		if (id !== null) items.get(id)?.onHighlight?.(true);
 	});
 
 	function setOpenWithDetails(
@@ -258,6 +267,7 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 
 	function registerItem(id: string | number, data: MenuItemData) {
 		items.set(id, data);
+		data.onHighlight?.(isHighlighted(id));
 	}
 
 	function unregisterItem(id: string | number, data?: MenuItemData) {
@@ -333,9 +343,7 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 	}
 
 	function isHighlighted(id: string | number) {
-		let current: string | number | null = null;
-		keyboardNav.state.focusedId.subscribe((value) => (current = value))();
-		return current !== null && (current === id || String(current) === String(id));
+		return highlighted !== null && String(highlighted) === String(id);
 	}
 
 	const ctx: MenuContext = {
