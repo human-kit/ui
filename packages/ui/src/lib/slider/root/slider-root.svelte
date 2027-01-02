@@ -284,6 +284,8 @@
 	function startDrag(event: PointerEvent, index?: number) {
 		if (sliderContext.isDisabled || readonly || event.button !== 0 || !trackRef) return;
 		if (dragPointerId !== null) return;
+		// The browser disables the native inputs in this fieldset, and the track is not one of them.
+		if (trackRef.closest('fieldset:disabled')) return;
 
 		// The press must not move the focus to the track or select text on the page; the thumb
 		// takes the focus below, with the pointer modality.

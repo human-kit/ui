@@ -7,6 +7,7 @@ import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { mountInDisabledFieldset } from '../../test-utils/disabled-fieldset.js';
 import type { SliderChangeDetails, SliderValue } from '../types.js';
 import SliderFormTest from './slider-form-test.svelte';
 import SliderTest from './slider-test.svelte';
@@ -648,6 +649,21 @@ describe('Slider', () => {
 			expect(input().value).toBe('25');
 			expect(changes).toEqual([]);
 			expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+		});
+
+		it('does not move in a disabled fieldset', async () => {
+			const fieldset = mountInDisabledFieldset(SliderTest, { value: 20 });
+			const press = async () => {
+				await pointer(byTestId('track'), 'pointerdown', at(byTestId('track'), 0.75));
+				await pointer(byTestId('track'), 'pointerup', at(byTestId('track'), 0.75));
+			};
+
+			await press();
+			expect(boundValue()).toBe(20);
+
+			fieldset.disabled = false;
+			await press();
+			expect(boundValue()).toBe(75);
 		});
 
 		it('marks an invalid value on the input and the parts', async () => {
