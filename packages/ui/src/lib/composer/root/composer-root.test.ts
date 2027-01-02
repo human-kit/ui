@@ -3,7 +3,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createComposerSchema, mentionNodeSpec } from '../core/schema.js';
-import { byTestId, setupComposer, textDoc } from '../../test-utils/composer.js';
+import { byTestId, clipboardEvent, setupComposer, textDoc } from '../../test-utils/composer.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerSubmitDetail, ComposerValue } from './context.svelte.js';
 import { mod } from '../../test-utils/keys.js';
@@ -188,6 +188,21 @@ describe('Composer.Root', () => {
 
 			await userEvent.keyboard('{Backspace}');
 			expect(composer.text).toBe('abcd');
+		});
+
+		it('cuts no emoji in two when a paste is too long', async () => {
+			const { composer, content } = await setupComposer(ComposerTest, { maxLength: 6 });
+			await userEvent.click(content);
+			const paste = (text: string) => {
+				const data = new DataTransfer();
+				data.setData('text/plain', text);
+				content.dispatchEvent(clipboardEvent('paste', data));
+			};
+			paste('abc😀😀');
+			expect(composer.text).toBe('abc😀');
+			composer.clear();
+			paste('abcd😀😀');
+			expect(composer.text).toBe('abcd😀');
 		});
 
 		it('counts a break between blocks as one character', async () => {
