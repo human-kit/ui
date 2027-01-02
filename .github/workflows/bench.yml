@@ -1,0 +1,162 @@
+name: Bench
+#
+# Manual runs of the benchmark. See bench/README.md.
+#
+#   compare    two builds, all metrics by default, in the same browser on each runner.
+#              The artifact `bench-result` has `history.json` (of the head version) and
+#              `summary.md`.
+#   backfill   measures versions on npm and adds them to the history. The artifact
+#              `bench-history` is the new content of bench/history/: a person commits it.
+#              With `fresh`, it starts from an empty folder and the artifact has only the
+#              versions of the run: this is how old versions move to a new toolchain.
+#
+# It reads only: nothing here can push or publish.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        options: [compare, backfill]
+        default: compare
+      base:
+        description: 'compare: the build to compare with, such as npm:1.23.2'
+        type: string
+        default: npm:latest
+      head:
+        description: 'compare: the build to measure. Empty: packages/ui of this branch'
+        type: string
+        required: false
+      versions:
+        description: 'backfill: all, a list (1.22.0,1.23.0) or a range (1.20.0..1.23.2)'
+        type: string
+        default: all
+      metrics:
+        description: 'Metric groups: weight,dom,ram,leak,cpu,ssr. Empty: all to compare, cpu,ssr to backfill'
+        type: string
+        required: false
+      fresh:
+        description: 'backfill: ignore the stored history and measure all groups again (new toolchain)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: Run
+    # Pinned for the browser, as the tests are.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The commit of each version comes from its tag.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run build
+
+      - name: Install Playwright Chromium
+        timeout-minutes: 10
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Compare
+        if: inputs.mode == 'compare'
+        env:
+          BASE: ${{ inputs.base }}
+          HEAD: ${{ inputs.head }}
+          METRICS: ${{ inputs.metrics }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node bench/run.mjs compare --base "$BASE" --head "${HEAD:-packages/ui}" \
+            ${METRICS:+--metrics "$METRICS"} --shard "$SHARD/8" \
+            --out "$RUNNER_TEMP/bench/part-$SHARD.json" --summary "$GITHUB_STEP_SUMMARY" --no-gate
+
+      # The step stops before the job does, so that what is measured is still uploaded. Each
+      # version is written when it is done, and a later run skips it.
+      - name: Backfill
+        if: inputs.mode == 'backfill'
+        timeout-minutes: 330
+        env:
+          VERSIONS: ${{ inputs.versions }}
+          METRICS: ${{ inputs.metrics }}
+          DEFAULT_METRICS: ${{ inputs.fresh && 'weight,dom,ram,leak,cpu,ssr' || 'cpu,ssr' }}
+          FRESH: ${{ inputs.fresh }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench"
+          if [[ "$FRESH" != "true" ]]; then
+            cp bench/history/*.json "$RUNNER_TEMP/bench/" 2> /dev/null || true
+          fi
+          node bench/run.mjs backfill --versions "$VERSIONS" --metrics "${METRICS:-$DEFAULT_METRICS}" \
+            --shard "$SHARD/8" --history "$RUNNER_TEMP/bench"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-part-${{ matrix.shard }}
+          path: ${{ runner.temp }}/bench
+          if-no-files-found: ignore
+          retention-days: 7
+
+  result:
+    name: Result
+    needs: run
+    if: '!cancelled()'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bench-part-*
+          path: ${{ runner.temp }}/parts
+
+      - name: Merge the shards of the comparison
+        if: inputs.mode == 'compare'
+        run: |
+          node bench/run.mjs merge --in "$RUNNER_TEMP/parts" \
+            --out "$RUNNER_TEMP/result/history.json" --summary "$RUNNER_TEMP/result/summary.md"
+          cat "$RUNNER_TEMP/result/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Merge the shards of the backfill
+        if: inputs.mode == 'backfill'
+        env:
+          FRESH: ${{ inputs.fresh }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/result"
+          if [[ "$FRESH" == "true" ]]; then
+            node bench/run.mjs merge-history --in "$RUNNER_TEMP/parts" --history "$RUNNER_TEMP/result"
+          else
+            node bench/run.mjs merge-history --in "$RUNNER_TEMP/parts"
+            cp bench/history/*.json "$RUNNER_TEMP/result/"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.mode == 'compare' && 'bench-result' || 'bench-history' }}
+          path: ${{ runner.temp }}/result
+          if-no-files-found: error
+          retention-days: 30

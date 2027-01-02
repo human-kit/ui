@@ -10,6 +10,7 @@ This file is for an agent that changes this repository. To use the library in a 
 - `docs` is the documentation site. It imports the source of the library, not the build output.
 - `docs/src/content/<page>/index.md` is one page of the site. Its demos are in `demos/`, and `api.json` is its API table.
 - `rfcs` holds the design documents.
+- `bench` holds the benchmark of each component. `bench/README.md` gives its rules.
 
 ## Commands
 
@@ -38,6 +39,13 @@ Before a pull request with new demos, also run `pnpm --filter docs build`. The b
 - The tests run in a real browser. Drive real events with `userEvent`, and assert what the user can see or hear: the focus, the ARIA attributes, the text. An assert on an internal value only is not a test of the behavior.
 - Use `expect.poll` for content in a portal or content that changes after an animation frame.
 - A test that passes alone and fails in CI after a different file can be the mouse. The real cursor stays where an earlier file left it, over your component. Move it away with `userEvent.hover` in the setup.
+
+## Benchmarks
+
+- A new component needs its demo in `bench/demos` and its entry in `bench/components.mjs`. `pnpm run lint` fails without them.
+- **Do not add an entry to `bench/accepted.json`, and do not change `bench/budgets.json`.** Only the owner of the project accepts a regression. Report the regression and its size.
+- Do not add a waiver to `bench/waivers.json` for a component. A waiver is for an export without a UI of its own.
+- A failed `Bench` job in CI means that the change makes a component worse. Make the component lighter, or tell the owner why it cannot be.
 
 ## Prose
 

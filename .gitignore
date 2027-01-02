@@ -43,6 +43,9 @@ yarn.lock
 # Local skills of coding agents. They hold third-party licenses, which GitHub shows next to the MIT license.
 .agents/
 
+# The generated benchmark report and partial results
+bench/out/
+
 # Coverage reports
 coverage/
 coverage-ssr/

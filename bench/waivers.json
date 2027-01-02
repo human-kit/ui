@@ -1,0 +1,9 @@
+{
+	"waivers": {
+		".": "The root export is a barrel of the components. Each one has its own demo.",
+		"./locale-provider": "Infrastructure: a context provider without a UI of its own.",
+		"./portal": "Infrastructure: measured inside the overlays that use it.",
+		"./primitives": "Infrastructure: measured inside the components that are built on them.",
+		"./utils": "Infrastructure: helper functions, measured inside the components that use them."
+	}
+}

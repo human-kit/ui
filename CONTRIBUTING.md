@@ -26,6 +26,7 @@ pnpm run dev        # start the docs/demo app
 - `docs/` — documentation site and interactive playground.
 - `.changeset/` — versioning and release notes.
 - `scripts/` — repo automation (PR workflow, changeset helpers, TODO linting).
+- `bench/` — the benchmark of each component and the history of each version.
 
 ## Development workflow
 
@@ -97,6 +98,27 @@ releases page of the documentation site.
   shape. New components should follow the conventions of existing ones.
 - Keep components accessible (keyboard navigation, ARIA, focus management).
 - Formatting is handled by Prettier; do not hand-format.
+
+## Benchmarks
+
+Each public export of `@human-kit/ui` has a benchmark. A new component needs two things:
+
+1. The demo `bench/demos/<name>.svelte`. It imports the component from its subpath. A change of
+   its `tick` prop changes props of the component.
+2. Its entry in `bench/components.mjs`, with the main interaction of the component.
+
+`pnpm run lint` fails until both exist. If an export needs no benchmark, write the reason in
+`bench/waivers.json`.
+
+CI compares the weight and the DOM of each pull request with the last version on npm. The release
+workflow also compares the memory, the CPU time and the server render. A version with a
+regression is not published.
+
+Only the owner of the project accepts a regression, with an entry in `bench/accepted.json`. Do
+not add an entry there, and do not raise a number in `bench/budgets.json`, without the decision
+of the owner.
+
+`bench/README.md` has the commands, the metrics and the rules of the gate.
 
 ## Documentation style
 
