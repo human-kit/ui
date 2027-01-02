@@ -10,6 +10,7 @@ import type { ContentHost } from '../../primitives/content-host.svelte.js';
 import {
 	crossesBoundary,
 	hiddenInputOf,
+	isNativeDisabled,
 	requestHiddenInputLabels
 } from '../../primitives/hidden-input.js';
 import {
@@ -168,7 +169,11 @@ export class RadioItemState implements RadioGroupItemContext, ContentHost, RestO
 	}
 
 	#isBlocked(): boolean {
-		return this.group.isRadioDisabled(this.props.value) || this.group.isReadOnly;
+		return (
+			this.group.isRadioDisabled(this.props.value) ||
+			this.group.isReadOnly ||
+			isNativeDisabled(this.element)
+		);
 	}
 
 	select(event?: Event) {

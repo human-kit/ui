@@ -4,6 +4,7 @@
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import { isNativeDisabled } from '../../primitives/hidden-input.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import type { RadioGroupContext, RadioGroupOrientation } from './context.svelte.js';
@@ -137,7 +138,7 @@
 
 			trackInteractionModality(event, radio as HTMLElement | null);
 
-			if (group.isDisabled) return;
+			if (group.isDisabled || isNativeDisabled(radio as Element | null)) return;
 
 			const currentValue = group.focusedValue ?? group.selectedValue;
 			// In horizontal orientation the arrows are physical: under RTL the visual "next" radio is

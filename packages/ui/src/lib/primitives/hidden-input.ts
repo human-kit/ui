@@ -23,6 +23,11 @@ export function hiddenInputOf(root: Element | null | undefined): HTMLInputElemen
 	return input instanceof HTMLInputElement ? input : null;
 }
 
+/** Whether the browser disables the control `root`, also with a `<fieldset disabled>` around it. */
+export function isNativeDisabled(root: Element | null | undefined): boolean {
+	return !!hiddenInputOf(root)?.matches(':disabled');
+}
+
 /** Focus that lands on the hidden input (a click on its `<label>`) belongs to the control. */
 export function forwardHiddenInputFocus(event: FocusEvent) {
 	const input = event.currentTarget as HTMLInputElement;

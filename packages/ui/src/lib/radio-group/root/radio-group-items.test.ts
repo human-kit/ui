@@ -68,6 +68,27 @@ it('leaves a read-only group with one Tab, also from a radio that is not checked
 	expect(focused()).toBe('c');
 });
 
+it('keeps its value in a disabled fieldset, as a native radio does', async () => {
+	const changes: string[] = [];
+	const screen = await render(RadioGroupItemsTest, {
+		items: ['a', 'b'],
+		value: 'a',
+		fieldsetDisabled: true,
+		onChange: (value) => changes.push(value)
+	});
+	const radio = document.querySelector<HTMLElement>('[data-testid="b"]')!;
+
+	await userEvent.click(radio);
+	radio.focus();
+	await userEvent.keyboard(' {ArrowUp}{ArrowDown}');
+	expect(checked()).toEqual(['a']);
+	expect(changes).toEqual([]);
+
+	await screen.rerender({ fieldsetDisabled: false });
+	await userEvent.click(radio);
+	expect(changes).toEqual(['b']);
+});
+
 describe('a radio that takes the place of another one with the same value', () => {
 	it.each(['branch', 'keys'] as const)('keeps the value and the keyboard: %s', async (kind) => {
 		const screen = await render(RadioGroupReplaceTest, { kind });
