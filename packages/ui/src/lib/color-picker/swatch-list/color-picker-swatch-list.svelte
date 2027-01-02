@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
-	import { SvelteMap } from 'svelte/reactivity';
 	import { COLOR_PICKER_SWATCHES, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
@@ -31,7 +30,23 @@
 	let focusedIndex = $state<number | null>(null);
 
 	type SwatchRegistration = { elementRef: () => HTMLElement | null; color: () => string };
-	const swatches = new SvelteMap<number, SwatchRegistration>();
+	// Each swatch gets a number of its own. The order comes from the page (see `inOrder`).
+	let registered = 0;
+	// Not reactive: each swatch reads the tab stop as it mounts, and a palette would look through
+	// all of its colors for each one. `version` tells of the changes one time for all of them.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const swatches = new Map<number, SwatchRegistration>();
+	let version = $state(0);
+	let announced = true;
+
+	function announce() {
+		if (!announced) return;
+		announced = false;
+		queueMicrotask(() => {
+			announced = true;
+			version += 1;
+		});
+	}
 
 	const listId = $derived(ctx.getPartId('swatches'));
 	const defaultLabel = $derived(localize($localeStore, COLOR_PICKER_SWATCHES));
@@ -46,8 +61,26 @@
 		return colorsAreEqual(parsed, ctx.hasAlpha ? ctx.color : { ...ctx.color, a: parsed.a });
 	}
 
+	/** The swatches in the order of the page: a new one can come before the others. */
+	function inOrder(): number[] {
+		return [...swatches]
+			.sort(([a, left], [b, right]) => {
+				const node = left.elementRef();
+				const other = right.elementRef();
+				if (!node || !other) return a - b;
+				return node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+			})
+			.map(([index]) => index);
+	}
+
+	const firstIndex = $derived.by(() => {
+		void version;
+		return inOrder()[0];
+	});
+
 	/** The swatch of the color, or the first one: the tab order holds one swatch. */
 	const selectedIndex = $derived.by(() => {
+		void version;
 		for (const [index, swatch] of swatches) {
 			if (isSelected(swatch.color())) return index;
 		}
@@ -66,25 +99,22 @@
 			return listId;
 		},
 		register(options) {
-			let index = 0;
-			while (swatches.has(index)) index += 1;
+			const index = registered++;
 			swatches.set(index, options);
-			const registeredIndex = index;
+			announce();
 			return {
-				index: registeredIndex,
+				index,
 				unregister: () => {
-					if (swatches.get(registeredIndex)?.elementRef === options.elementRef) {
-						swatches.delete(registeredIndex);
-					}
+					swatches.delete(index);
+					announce();
 				}
 			};
 		},
 		isTabStop(index) {
-			const stop = focusedIndex ?? selectedIndex ?? Math.min(...swatches.keys());
-			return index === stop;
+			return index === (focusedIndex ?? selectedIndex ?? firstIndex);
 		},
 		moveFocus(from, step) {
-			const indexes = [...swatches.keys()].sort((a, b) => a - b);
+			const indexes = inOrder();
 			if (indexes.length === 0) return;
 			if (step === 'first') {
 				focusIndex(indexes[0]);

@@ -275,6 +275,27 @@ describe('ColorPicker', () => {
 		expect(byTestId('swatch-1').tabIndex).toBe(0);
 	});
 
+	it('follows the order of the page when a swatch comes before the others', async () => {
+		const screen = await render(ColorPickerTest, {
+			defaultValue: '#123456',
+			swatches: ['#00ff00', '#0000ff']
+		});
+		const swatch = (name: string) => screen.getByRole('option', { name });
+
+		// A list of the last colors gets a new one at its start.
+		await screen.rerender({ swatches: ['#ff0000', '#00ff00', '#0000ff'] });
+		await expect.element(swatch('#ff0000')).toHaveAttribute('tabindex', '0');
+		await expect.element(swatch('#00ff00')).toHaveAttribute('tabindex', '-1');
+
+		(swatch('#ff0000').element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.element(swatch('#00ff00')).toHaveFocus();
+		await userEvent.keyboard('{End}');
+		await expect.element(swatch('#0000ff')).toHaveFocus();
+		await userEvent.keyboard('{Home}');
+		await expect.element(swatch('#ff0000')).toHaveFocus();
+	});
+
 	it('hides the eye dropper of a browser that has none', async () => {
 		await render(ColorPickerTest);
 
