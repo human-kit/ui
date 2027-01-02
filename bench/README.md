@@ -60,7 +60,7 @@ run are compared by the gate.
 | timings                | the median is more than 10 % and an absolute floor worse, p < 0.01 |
 | budget                 | the net gzip weight is over its number in `budgets.json`           |
 
-A timing that looks worse is measured again on its own. It fails only when the second
+A timing or a leak that looks worse is measured again on its own. It fails only when the second
 measurement says the same, and is a warning otherwise. The test is an exact Mann-Whitney U.
 
 ### Budgets
@@ -99,9 +99,9 @@ reports the regression, and the owner decides.
 2. Add its entry to `components.mjs`: the copies to mount and the main interaction.
 
 `pnpm run lint` fails until both exist, or until `waivers.json` says why the export needs no
-benchmark. A version on npm that does not have a component, or a prop as a part, is stored as
-`absent`, never as zero. A prop that an old version does not know is ignored by it: set `since`
-in the entry when that makes the result wrong.
+benchmark. A version on npm that does not have a component, or a part of it that the demo uses,
+stores it as `absent`, never as zero. An old version ignores a prop that it does not know: set
+`since` in the entry when that makes its result wrong.
 
 ## History and releases
 
