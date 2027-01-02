@@ -260,10 +260,11 @@ export class MessageListState implements MessageListContext {
 		const placeOf = (index: number) => places[index] ?? -1;
 		/** The place of the first message from `index` on that did not go away. */
 		const nextOf = (index: number) => places.slice(index).find((place) => place >= 0);
-		const top = placeOf(this.#top);
-		this.#top = Math.max(0, top);
+		/** A top row or a selection that went away is at the start until the next read of the page. */
+		const placeOrStart = (index: number) => Math.max(0, placeOf(index));
 		// The row that held the view went away: there is nothing to hold.
-		if (top < 0) this.#topEdge = this.#edge(0);
+		if (placeOf(this.#top) < 0) this.#topEdge = this.#edge(0);
+		this.#top = placeOrStart(this.#top);
 		this.#anchor = placeOf(this.#anchor);
 		if (this.#target) this.#target.index = placeOf(this.#target.index);
 		const focused = placeOf(this.#focused);
@@ -272,8 +273,7 @@ export class MessageListState implements MessageListContext {
 		this.#unseen = nextOf(this.#unseen) ?? Math.min(end, count);
 		this.#firstUnread = nextOf(this.#firstUnread) ?? Infinity;
 		if (this.#selected) {
-			const [first, last] = this.#selected;
-			this.#selected = [Math.max(0, placeOf(first)), Math.max(0, placeOf(last))];
+			this.#selected = [placeOrStart(this.#selected[0]), placeOrStart(this.#selected[1])];
 		}
 	}
 
@@ -380,12 +380,11 @@ export class MessageListState implements MessageListContext {
 		const document = viewport.ownerDocument;
 		const controller = new AbortController();
 		const { signal } = controller;
-		const release = () => this.#stop();
-		viewport.addEventListener('scroll', () => this.#onScroll(), { passive: true, signal });
-		viewport.addEventListener('wheel', release, { passive: true, signal });
-		viewport.addEventListener('touchstart', release, { passive: true, signal });
-		viewport.addEventListener('pointerdown', release, { passive: true, signal });
-		viewport.addEventListener('keydown', release, { signal });
+		const options = { passive: true, signal };
+		viewport.addEventListener('scroll', () => this.#onScroll(), options);
+		for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+			viewport.addEventListener(type, () => this.#stop(), options);
+		}
 		viewport.addEventListener('click', (event) => this.#onClick(event), { capture: true, signal });
 		document.addEventListener('selectionchange', () => this.#onSelect(), { signal });
 		// The user can scroll the page of the server before it hydrates.
@@ -669,9 +668,7 @@ export class MessageListState implements MessageListContext {
 		this.#heir = null;
 		if (this.#isOther) {
 			this.#isOther = false;
-			this.#stop();
-			this.#follow(true);
-			this.#jump(0);
+			this.scrollToLatest({ behavior: 'instant' });
 		}
 		this.#layout();
 		this.#correct();
@@ -851,7 +848,7 @@ export class MessageListState implements MessageListContext {
 	}
 
 	/** The index of the row that holds a node of the page, or -1. */
-	#rowOf(node: Node | null): number {
+	#rowOf(node: Node | null | undefined): number {
 		const element = node instanceof Element ? node : node?.parentElement;
 		const row = element?.closest('[data-message-list-row]');
 		return row ? this.#indexOf(row) : -1;
@@ -895,12 +892,10 @@ export class MessageListState implements MessageListContext {
 	#onSelect() {
 		const selection = this.viewport?.ownerDocument.getSelection();
 		const before = this.#selected;
-		let next: readonly [number, number] | null = null;
-		if (selection && !selection.isCollapsed) {
-			const a = this.#rowOf(selection.anchorNode);
-			const b = this.#rowOf(selection.focusNode);
-			if (a >= 0 && b >= 0) next = a < b ? [a, b] : [b, a];
-		}
+		const anchor = this.#rowOf(selection?.anchorNode);
+		const focus = this.#rowOf(selection?.focusNode);
+		const isInRows = !selection?.isCollapsed && anchor >= 0 && focus >= 0;
+		const next = isInRows ? ([Math.min(anchor, focus), Math.max(anchor, focus)] as const) : null;
 		this.#selected = next;
 		if (next && !before) this.#locate();
 		if (before && !next && (this.atBottom || this.#paused)) this.scrollToLatest();
