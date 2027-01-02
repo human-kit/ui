@@ -476,11 +476,11 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	let focusedCellKey = $state<string | null>(null);
 	let focusedRowTarget = $state<{ rowToken: string; edge: TableRowFocusEdge } | null>(null);
 	let focusVisible = $state(false);
-	const initialSelectedKeys = new SvelteSet<TableSelectionKey>(options.initialSelectedKeys ?? []);
-	let selectedKeys = $state(initialSelectedKeys);
-	let selectionAnchorKey = $state<TableSelectionKey | null>(
-		initialSelectedKeys.values().next().value ?? null
+	let selectedKeys = $state.raw<ReadonlySet<TableSelectionKey>>(
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see above
+		new Set(options.initialSelectedKeys)
 	);
+	let selectionAnchorKey = $state<TableSelectionKey | null>(null);
 	const disabledKeys = new SvelteSet<TableSelectionKey>(options.disabledKeys ?? []);
 	const hiddenColumnIds = new SvelteSet<string>(options.initialHiddenColumns ?? []);
 	let resizingColumnId = $state<string | null>(null);
@@ -565,10 +565,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see the note above: reactive here cost 58% of mount time.
 	const instanceCounters = new Map<string, number>();
 	const selectionUnavailableDescriptionId = `${options.instanceId ?? createInstanceToken('root')}-selection-unavailable`;
-	setSelectedKeys(
-		new SvelteSet(initialSelectedKeys),
-		initialSelectedKeys.values().next().value ?? null
-	);
+	setSelectedKeys(selectedKeys);
 
 	function createInstanceToken(prefix: string) {
 		const nextCount = (instanceCounters.get(prefix) ?? 0) + 1;
@@ -2221,10 +2218,22 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return sorted;
 	}
 
+	/**
+	 * `isRowSelectionDisabled` for a pass over all the `items`. It reads the keys of the disabled
+	 * rows and of the sections one time, and not once for each item.
+	 */
+	function createSelectableCheck() {
+		const excluded = [disabledKeys, declaredSectionRowKeys, registeredSectionRowKeys].flatMap(
+			(keys) => [...keys]
+		);
+		if (excluded.length === 0) return () => true;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway lookup, not state
+		const lookup = new Set(excluded);
+		return (id: TableSelectionKey) => !lookup.has(id);
+	}
+
 	function getOrderedSelectableRowIds() {
-		if (logicalBodyRowIds) {
-			return logicalBodyRowIds.filter((id) => !isRowSelectionDisabled(id));
-		}
+		if (logicalBodyRowIds) return logicalBodyRowIds.filter(createSelectableCheck());
 
 		const rowIds: TableSelectionKey[] = [];
 		for (const token of getOrderedRowTokens('body')) {
@@ -2291,24 +2300,13 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function getSelectionCheckboxState(): TableSelectionCheckboxState {
 		const orderedIds = getOrderedSelectableRowIds();
-		if (orderedIds.length === 0) {
-			return selectedKeys.size > 0 ? 'some' : 'none';
-		}
+		if (orderedIds.length === 0) return selectedKeys.size > 0 ? 'some' : 'none';
+		if (selectedKeys.size === 0) return 'none';
 
-		if (selectedKeys.size === 0) {
-			return 'none';
-		}
-
-		let selectedCount = 0;
-		for (const id of orderedIds) {
-			if (selectedKeys.has(id)) {
-				selectedCount += 1;
-			}
-		}
-
-		if (selectedCount === 0) return 'none';
-		if (selectedCount === orderedIds.length) return 'all';
-		return 'some';
+		// Up to the first two rows that differ: after them the answer is `some`.
+		const isFirstSelected = selectedKeys.has(orderedIds[0]);
+		if (orderedIds.some((id) => selectedKeys.has(id) !== isFirstSelected)) return 'some';
+		return isFirstSelected ? 'all' : 'none';
 	}
 
 	function hasSelectableRows() {
@@ -2316,7 +2314,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return selectionMode === 'multiple' || selectedKeys.size > 0;
 		}
 		if (logicalBodyRowIds) {
-			return getOrderedSelectableRowIds().length > 0 || selectedKeys.size > 0;
+			return selectedKeys.size > 0 || logicalBodyRowIds.some(createSelectableCheck());
 		}
 		return selectableBodyRowCount > 0 || selectedKeys.size > 0;
 	}
@@ -2622,7 +2620,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return null;
 	}
 
-	function hasSameSelection(left: Set<TableSelectionKey>, right: Set<TableSelectionKey>) {
+	function hasSameSelection(
+		left: ReadonlySet<TableSelectionKey>,
+		right: ReadonlySet<TableSelectionKey>
+	) {
 		if (left.size !== right.size) return false;
 		for (const key of left) {
 			if (!right.has(key)) return false;
@@ -2630,14 +2631,21 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		return true;
 	}
 
-	function setSelectedKeys(next: Set<TableSelectionKey>, anchor?: TableSelectionKey | null) {
-		const previousSelectedKeys = new SvelteSet(selectedKeys);
+	// The selection is a new set for each change, thus plain sets do: the state is the set itself. A
+	// set of this function is its own from then on. A reactive set made a signal for each key that
+	// a comparison read, and with a list of 100,000 rows each click did that several times.
+	/* eslint-disable svelte/prefer-svelte-reactivity */
+	function setSelectedKeys(
+		next: ReadonlySet<TableSelectionKey>,
+		anchor?: TableSelectionKey | null
+	) {
+		const previousSelectedKeys = selectedKeys;
 		selectedKeys =
 			selectionMode === 'none'
-				? new SvelteSet()
+				? new Set()
 				: selectionMode === 'single' && next.size > 1
-					? new SvelteSet([next.values().next().value as TableSelectionKey])
-					: new SvelteSet(next);
+					? new Set([next.values().next().value as TableSelectionKey])
+					: next;
 
 		if (selectionMode !== 'none' && disallowEmptySelection && selectedKeys.size === 0) {
 			const fallbackKey =
@@ -2651,7 +2659,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 				fallbackKey !== null &&
 				!isRowSelectionDisabled(fallbackKey)
 			) {
-				selectedKeys = new SvelteSet([fallbackKey]);
+				selectedKeys = new Set([fallbackKey]);
 			}
 		}
 
@@ -2666,7 +2674,7 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function replaceSelectionWithRow(id: TableSelectionKey | undefined) {
 		if (id === undefined || isRowSelectionDisabled(id)) return;
-		const next = new SvelteSet([id]);
+		const next = new Set([id]);
 		if (hasSameSelection(selectedKeys, next)) {
 			setSelectedKeys(next, id);
 			notifySelection();
@@ -2676,8 +2684,11 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		emitSelectionChange();
 	}
 
-	function applySelectionChange(next: Set<TableSelectionKey>, anchor?: TableSelectionKey | null) {
-		const previousSelection = new SvelteSet(selectedKeys);
+	function applySelectionChange(
+		next: ReadonlySet<TableSelectionKey>,
+		anchor?: TableSelectionKey | null
+	) {
+		const previousSelection = selectedKeys;
 		const previousAnchor = selectionAnchorKey;
 		setSelectedKeys(next, anchor);
 		if (!hasSameSelection(previousSelection, selectedKeys)) {
@@ -2694,12 +2705,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		if (selectionMode === 'single') {
 			const wasSelected = selectedKeys.has(id);
 			applySelectionChange(
-				selectionBehavior !== 'replace' && wasSelected ? new SvelteSet() : new SvelteSet([id]),
+				selectionBehavior !== 'replace' && wasSelected ? new Set() : new Set([id]),
 				selectionBehavior !== 'replace' && wasSelected ? null : id
 			);
 			return;
 		}
-		const next = new SvelteSet(selectedKeys);
+		const next = new Set(selectedKeys);
 		if (next.has(id)) {
 			next.delete(id);
 		} else {
@@ -2737,8 +2748,10 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 		const start = Math.min(anchorIndex, targetIndex);
 		const end = Math.max(anchorIndex, targetIndex);
-		applySelectionChange(new SvelteSet(orderedIds.slice(start, end + 1)), anchor);
+		applySelectionChange(new Set(orderedIds.slice(start, end + 1)), anchor);
 	}
+
+	/* eslint-enable svelte/prefer-svelte-reactivity */
 
 	function performRowAction(id: TableSelectionKey | undefined) {
 		if (!onRowAction || id === undefined) return;
@@ -3282,8 +3295,9 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		focusCellByKey(rowCells[rowCells.length - 1]?.key ?? null);
 	}
 
+	/* eslint-disable svelte/prefer-svelte-reactivity */
 	function emitSelectionChange() {
-		options.onSelectionChange?.(new SvelteSet(selectedKeys));
+		options.onSelectionChange?.(new Set(selectedKeys));
 		notifySelection();
 	}
 
@@ -3292,14 +3306,11 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 		if (selectionMode === 'single') {
 			const wasSelected = selectedKeys.has(id);
-			applySelectionChange(
-				wasSelected ? new SvelteSet() : new SvelteSet([id]),
-				wasSelected ? null : id
-			);
+			applySelectionChange(wasSelected ? new Set() : new Set([id]), wasSelected ? null : id);
 			return;
 		}
 
-		const next = new SvelteSet(selectedKeys);
+		const next = new Set(selectedKeys);
 		if (next.has(id)) {
 			next.delete(id);
 		} else {
@@ -3310,19 +3321,19 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function selectAllRows() {
 		if (selectionMode !== 'multiple') return;
-		const next = new SvelteSet<TableSelectionKey>(getOrderedSelectableRowIds());
+		const next = new Set<TableSelectionKey>(getOrderedSelectableRowIds());
 		applySelectionChange(next, next.values().next().value ?? null);
 	}
 
 	function deselectAllRows() {
 		if (selectedKeys.size === 0) return;
-		applySelectionChange(new SvelteSet(), null);
+		applySelectionChange(new Set(), null);
 	}
 
 	function setSelection(keys: Iterable<TableSelectionKey>) {
-		const previousSelection = new SvelteSet(selectedKeys);
+		const previousSelection = selectedKeys;
 		const previousAnchor = selectionAnchorKey;
-		const next = new SvelteSet(keys);
+		const next = new Set(keys);
 		const preservedAnchor =
 			selectionAnchorKey !== null && next.has(selectionAnchorKey) ? selectionAnchorKey : undefined;
 		setSelectedKeys(next, preservedAnchor);
@@ -3335,11 +3346,13 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		}
 	}
 
+	/* eslint-enable svelte/prefer-svelte-reactivity */
+
 	function setSelectionMode(mode: TableSelectionMode) {
-		const previousSelectedKeys = new SvelteSet(selectedKeys);
+		const previousSelectedKeys = selectedKeys;
 		const previousAnchor = selectionAnchorKey;
 		selectionMode = mode;
-		setSelectedKeys(new SvelteSet(selectedKeys), selectionAnchorKey);
+		setSelectedKeys(selectedKeys, selectionAnchorKey);
 		if (
 			!hasSameSelection(previousSelectedKeys, selectedKeys) ||
 			previousAnchor !== selectionAnchorKey
@@ -3385,8 +3398,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 
 	function setDisallowEmptySelection(disallow: boolean) {
 		disallowEmptySelection = disallow;
-		const previousSelection = new SvelteSet(selectedKeys);
-		setSelectedKeys(new SvelteSet(selectedKeys), selectionAnchorKey);
+		const previousSelection = selectedKeys;
+		setSelectedKeys(selectedKeys, selectionAnchorKey);
 		if (!hasSameSelection(previousSelection, selectedKeys)) {
 			emitSelectionChange();
 			return;
@@ -3395,13 +3408,12 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 	}
 
 	function setDisabledKeys(keys?: Iterable<TableSelectionKey>) {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway comparison, not state
+		const next = new Set(keys);
+		if (hasSameSelection(disabledKeys, next)) return;
 		const previousSelectableBodyRowCount = selectableBodyRowCount;
 		disabledKeys.clear();
-		if (keys) {
-			for (const key of keys) {
-				disabledKeys.add(key);
-			}
-		}
+		for (const key of next) disabledKeys.add(key);
 		recomputeSelectableBodyRowCount();
 		invalidateLayoutCaches();
 		reconcileFocusAfterDisabledStateChange();

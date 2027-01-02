@@ -143,7 +143,7 @@
 				onHiddenColumnsChange?.([...columnIds]);
 			},
 			onSelectionChange: (keys) => {
-				pendingControlledSelection = new Set(keys);
+				pendingControlledSelection = keys;
 				keptSelectedKeys.value = new Set(keys);
 				onSelectionChange?.(new Set(keys));
 			},

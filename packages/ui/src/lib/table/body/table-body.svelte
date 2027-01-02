@@ -30,9 +30,6 @@
 
 	$effect(() => {
 		table.setLogicalBodyRows(items?.map((item) => item.id));
-		return () => {
-			table.setLogicalBodyRows(undefined);
-		};
 	});
 
 	$effect(() => {
@@ -41,9 +38,13 @@
 				? items.filter((item) => isSectionItem(item)).map((item) => item.id)
 				: undefined
 		);
-		return () => {
-			table.setSectionRowKeys(undefined);
-		};
+	});
+
+	// Apart from the two effects above: a change of a cell gives new items with the same keys, and
+	// to forget the keys first made the table work out all its rows again.
+	$effect(() => () => {
+		table.setLogicalBodyRows(undefined);
+		table.setSectionRowKeys(undefined);
 	});
 
 	const itemList = $derived(items ?? []);

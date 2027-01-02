@@ -8,6 +8,9 @@
 		manual?: boolean;
 		header?: boolean;
 		resizer?: boolean;
+		virtual?: boolean;
+		/** A checkbox for all the rows in the first header cell. */
+		checkbox?: boolean;
 	};
 	let {
 		count = 3,
@@ -15,6 +18,8 @@
 		manual = false,
 		header = true,
 		resizer = false,
+		virtual = false,
+		checkbox = false,
 		...root
 	}: Props = $props();
 
@@ -40,7 +45,10 @@
 				{#each columns as column (column)}
 					<DataGrid.Column id={column}>
 						<DataGrid.ColumnHeaderCell data-testid="header-{column}">
-							{column}{#if resizer}<DataGrid.ColumnResizer data-testid="resizer-{column}" />{/if}
+							{#if checkbox && column === 'name'}<DataGrid.Checkbox
+								/>{/if}{column}{#if resizer}<DataGrid.ColumnResizer
+									data-testid="resizer-{column}"
+								/>{/if}
 						</DataGrid.ColumnHeaderCell>
 					</DataGrid.Column>
 				{/each}
@@ -52,12 +60,13 @@
 			{#each rows as item (item.id)}{@render row(item)}{/each}
 		</DataGrid.Body>
 	{:else}
-		<DataGrid.Body items={rows}>
+		<DataGrid.Body items={rows} virtualizer={virtual ? { rowHeight: 24 } : undefined}>
 			{#snippet children(item)}{@render row(item)}{/snippet}
 		</DataGrid.Body>
 	{/if}
 </DataGrid.Root>
 
 <button type="button" onclick={() => (rows = [...rows].reverse())}>Reverse</button>
+<button type="button" onclick={() => (rows = rows.map((row) => ({ ...row })))}>Edit</button>
 <button type="button" onclick={() => (rows = rows.slice(1))}>Remove first</button>
 <button type="button" onclick={() => (rows = [{ id: 1000 }, ...rows])}>Add first</button>
