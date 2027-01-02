@@ -397,8 +397,8 @@ export class PreviewCardContext {
 		if (isDismissKey(event)) {
 			// One `Escape` closes one thing: a dialog under the card stays.
 			if (openCard !== this) return;
-			event.preventDefault();
 			this.close('escape-key', event);
+			if (!this.isOpen) event.preventDefault();
 			return;
 		}
 		if (event.key !== 'Tab' || !this.content || !this.trigger) return;
