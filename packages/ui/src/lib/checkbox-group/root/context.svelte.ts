@@ -1,11 +1,8 @@
 /* eslint-disable svelte/prefer-svelte-reactivity --
- * The plain Map and Sets below are either scratch copies of the selection, handed to
- * `setSelection`, or the registry, which nothing renders from: the selection is a
- * `VersionedSet`, and `orderVersion` tracks who joins or leaves the group.
- */
-import { getContext, setContext } from 'svelte';
+ * The plain Sets below are the selection, which a change replaces as a whole, and scratch copies. */
+import { getContext, setContext, untrack } from 'svelte';
+import { GroupOptions, type GroupOption } from '../../primitives/group-options.svelte.js';
 import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
-import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 import { browser } from '../../internal/environment.js';
 import { asCommand } from '../../internal/as-command.js';
 
@@ -15,14 +12,6 @@ import { asCommand } from '../../internal/as-command.js';
 // dedicated numeric-string test to pin down.
 export type CheckboxGroupValue = string;
 export type CheckboxGroupOrientation = 'horizontal' | 'vertical';
-
-type CheckboxRegistration = {
-	value: CheckboxGroupValue;
-	isDisabled: boolean;
-	form?: string;
-	element?: HTMLElement | null;
-	owner?: symbol;
-};
 
 export type CreateCheckboxGroupContextOptions = {
 	id?: string;
@@ -62,6 +51,8 @@ export type CheckboxGroupContext = {
 	) => void;
 	unregisterCheckbox: (value: CheckboxGroupValue) => void;
 	setLive: (live: boolean) => void;
+	/** Takes the values of the removed checkboxes out of the selection, at the end of an update. */
+	settle: () => void;
 	setName: (name: string | undefined) => void;
 	setDisabled: (disabled: boolean) => void;
 	setReadOnly: (readonly: boolean) => void;
@@ -88,8 +79,9 @@ export function valuesToArray(
 	values: Set<CheckboxGroupValue>,
 	order: CheckboxGroupValue[]
 ): CheckboxGroupValue[] {
+	const known = new Set(order);
 	const orderedValues = order.filter((value) => values.has(value));
-	const unknownValues = Array.from(values).filter((value) => !order.includes(value));
+	const unknownValues = Array.from(values).filter((value) => !known.has(value));
 	return [...orderedValues, ...unknownValues];
 }
 
@@ -102,53 +94,26 @@ export function createCheckboxGroupContext(
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
 	const labels = new IdRegistry();
-	// Mutated in place and tracked as a whole by one signal: a signal per value would cost every
-	// checkbox of the page one more at mount, for a selection that changes a click at a time.
-	const selectedValues = new VersionedSet<CheckboxGroupValue>();
 	const initialValues = [...(options.initialValue ?? [])];
-	for (const value of initialValues) selectedValues.add(value);
+	// Replaced as a whole and tracked by one signal: a signal per value would cost every checkbox of
+	// the page one more at mount, for a selection that changes a click at a time. One write for each
+	// change, because each write goes through all of the checkboxes.
+	let selectedValues = $state.raw<Set<CheckboxGroupValue>>(new Set(initialValues));
 	// Whether the group is mounted and interactive. Plain `let`, not `$state`: nothing renders
 	// from it, and the reads happen while checkboxes register and unregister, where a reactive
 	// read would only add a dependency.
 	let isLive = false;
 
-	// Plain collections: they are read when a person acts, and the only reads that render (the
-	// `allSelected` and `someSelected` of a parent checkbox) follow `orderVersion`, which moves
-	// when a checkbox joins or leaves the group or changes its props, not when one re-registers with
-	// its element.
-	const checkboxes = new Map<CheckboxGroupValue, CheckboxRegistration>();
-	const checkboxOrder: CheckboxGroupValue[] = [];
-	let orderVersion = $state(0);
-	// The count behind the signal, written without being read: a registration from an effect
-	// must not make that effect depend on the order.
-	let orderChanges = 0;
+	const checkboxes = new GroupOptions<CheckboxGroupValue>(
+		'Checkbox.Root values must be unique within a CheckboxGroup.Root.'
+	);
 
 	function getOrderedValues() {
-		const connected: { value: CheckboxGroupValue; element: HTMLElement }[] = [];
-		const detachedValues: CheckboxGroupValue[] = [];
-
-		for (const value of checkboxOrder) {
-			const element = checkboxes.get(value)?.element;
-			if (element?.isConnected) {
-				connected.push({ value, element });
-			} else {
-				detachedValues.push(value);
-			}
-		}
-
-		connected.sort((left, right) =>
-			left.element.compareDocumentPosition(right.element) & Node.DOCUMENT_POSITION_FOLLOWING
-				? -1
-				: 1
-		);
-
-		return [...connected.map((entry) => entry.value), ...detachedValues];
+		return checkboxes.sorted.map((checkbox) => checkbox.value);
 	}
 
 	function getEnabledValues() {
-		return getOrderedValues().filter(
-			(value) => checkboxes.has(value) && !isCheckboxDisabled(value)
-		);
+		return isDisabled ? [] : checkboxes.enabled;
 	}
 
 	function getValue() {
@@ -165,10 +130,7 @@ export function createCheckboxGroupContext(
 
 		if (!didChange) return false;
 
-		selectedValues.clear();
-		for (const value of nextValue) {
-			selectedValues.add(value);
-		}
+		selectedValues = new Set(nextValue);
 
 		if (changeOptions?.notify !== false) {
 			options.onValueChange?.(nextValue);
@@ -180,62 +142,25 @@ export function createCheckboxGroupContext(
 	// Unlike `ToggleGroup`, a disabled checkbox keeps its selection: a checked and disabled
 	// checkbox is a real state the platform supports, and dropping it would silently rewrite
 	// the value a form was seeded with. Only a checkbox that leaves the tree leaves the value.
-	function reconcileSelection(
-		removedValue?: CheckboxGroupValue,
-		changeOptions?: { notify?: boolean }
-	) {
-		if (removedValue === undefined || checkboxes.has(removedValue)) return;
-		if (!selectedValues.has(removedValue)) return;
+	// The ones that leave in one update are one change.
+	const removedValues = new Set<CheckboxGroupValue>();
 
-		const nextValues = new Set(selectedValues);
-		nextValues.delete(removedValue);
-		setSelection(nextValues, changeOptions);
+	function settle() {
+		void checkboxes.all;
+		if (removedValues.size === 0) return;
+		untrack(() => {
+			const nextValues = new Set(selectedValues);
+			for (const value of removedValues) if (!checkboxes.all.has(value)) nextValues.delete(value);
+			removedValues.clear();
+			setSelection(nextValues);
+		});
 	}
 
 	function registerCheckbox(
 		value: CheckboxGroupValue,
-		registerOptions: {
-			isDisabled?: boolean;
-			form?: string;
-			element?: HTMLElement | null;
-			owner?: symbol;
-		}
+		options: Omit<Partial<GroupOption<CheckboxGroupValue>>, 'value'>
 	) {
-		const existingCheckbox = checkboxes.get(value);
-		if (
-			existingCheckbox !== undefined &&
-			existingCheckbox.owner !== undefined &&
-			registerOptions.owner !== undefined &&
-			existingCheckbox.owner !== registerOptions.owner
-		) {
-			throw new Error('Checkbox.Root values must be unique within a CheckboxGroup.Root.');
-		}
-
-		// The same checkbox again, with its element now: the element only orders the values, and
-		// nothing renders from it, so it is written in place. A `set` would wake every reader of
-		// the entry while the whole group mounts.
-		const isDisabled = Boolean(registerOptions.isDisabled);
-		const { form } = registerOptions;
-		if (
-			existingCheckbox !== undefined &&
-			existingCheckbox.owner === registerOptions.owner &&
-			existingCheckbox.isDisabled === isDisabled &&
-			existingCheckbox.form === form
-		) {
-			existingCheckbox.element = registerOptions.element;
-			return;
-		}
-
-		checkboxes.set(value, {
-			value,
-			isDisabled,
-			form,
-			element: registerOptions.element,
-			owner: registerOptions.owner
-		});
-
-		if (existingCheckbox === undefined) checkboxOrder.push(value);
-		orderVersion = ++orderChanges;
+		checkboxes.register({ ...options, value, isDisabled: Boolean(options.isDisabled) });
 	}
 
 	// Turned on by the root as it renders and off as it goes away, which is the only way to
@@ -247,21 +172,12 @@ export function createCheckboxGroupContext(
 	}
 
 	function unregisterCheckbox(value: CheckboxGroupValue) {
-		if (!checkboxes.has(value)) return;
-		checkboxes.delete(value);
-
-		const index = checkboxOrder.indexOf(value);
-		if (index >= 0) {
-			checkboxOrder.splice(index, 1);
-			orderVersion = ++orderChanges;
-		}
+		if (!checkboxes.unregister(value)) return;
 
 		// Outside the live window the checkbox is leaving because the group is — on the client
 		// while it unmounts, on the server as the markup closes — and reporting a value change
 		// there would tell a consumer already on its way out that the user cleared a box.
-		if (!isLive) return;
-
-		reconcileSelection(value);
+		if (isLive) removedValues.add(value);
 	}
 
 	function setName(nextName: string | undefined) {
@@ -334,14 +250,11 @@ export function createCheckboxGroupContext(
 	}
 
 	function isCheckboxDisabled(value: CheckboxGroupValue) {
-		return isDisabled || Boolean(checkboxes.get(value)?.isDisabled);
+		return isDisabled || !!checkboxes.all.get(value)?.isDisabled;
 	}
 
 	function enabledRegistration() {
-		void orderVersion;
-		return checkboxOrder
-			.map((value) => checkboxes.get(value))
-			.find((checkbox) => checkbox && !checkbox.isDisabled);
+		return [...checkboxes.all.values()].find((checkbox) => !checkbox.isDisabled);
 	}
 
 	return {
@@ -368,19 +281,18 @@ export function createCheckboxGroupContext(
 			return selectedValues;
 		},
 		get allSelected() {
-			void orderVersion;
-			return checkboxOrder.length > 0 && checkboxOrder.every((value) => selectedValues.has(value));
+			const values = [...checkboxes.all.keys()];
+			return values.length > 0 && values.every(isSelected);
 		},
 		get someSelected() {
-			void orderVersion;
-			const selectedCount = checkboxOrder.filter((value) => selectedValues.has(value)).length;
-			return selectedCount > 0 && selectedCount < checkboxOrder.length;
+			const values = [...checkboxes.all.keys()];
+			return values.some(isSelected) && !values.every(isSelected);
 		},
 		get isMissing() {
 			if (!isRequired || isReadOnly || isDisabled) return false;
 			// The server renders the group before its boxes: it knows only the value.
 			if (!browser) return selectedValues.size === 0;
-			return !!enabledRegistration() && !checkboxOrder.some((value) => selectedValues.has(value));
+			return !!enabledRegistration() && ![...checkboxes.all.keys()].some(isSelected);
 		},
 		get form() {
 			return enabledRegistration()?.form;
@@ -389,6 +301,7 @@ export function createCheckboxGroupContext(
 		registerCheckbox: asCommand(registerCheckbox),
 		unregisterCheckbox: asCommand(unregisterCheckbox),
 		setLive: asCommand(setLive),
+		settle,
 		setName: asCommand(setName),
 		setDisabled: asCommand(setDisabled),
 		setReadOnly: asCommand(setReadOnly),
@@ -404,7 +317,7 @@ export function createCheckboxGroupContext(
 		isCheckboxDisabled,
 		getValue,
 		getEnabledValues,
-		getFirstEnabled: () => checkboxes.get(getEnabledValues()[0])?.element
+		getFirstEnabled: () => checkboxes.all.get(getEnabledValues()[0])?.element
 	};
 }
 
