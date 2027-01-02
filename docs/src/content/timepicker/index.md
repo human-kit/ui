@@ -119,7 +119,7 @@ This order needs `display: flex` or `inline-flex` on `TimePicker.Input`. Separat
 - The `granularity` prop sets the units that the user can edit: `'hour'`, `'minute'` (the default), or `'second'`. With `granularity="hour"`, the value is `HH:00`.
 - Use `hourStep`, `minuteStep`, and `secondStep` to limit the values to given increments.
 - Use `open`, `defaultOpen`, and `onOpenChange` to control the popover. When a wheel stops on a value, the component immediately makes that value the new value.
-- `TimePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom-start`), `offset`, and `shouldFlip`. The popover hangs from the start edge of `TimePicker.Input`. If there is no input, it hangs from the trigger. Use `anchorRef` to choose another element.
+- `TimePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom-start`), `offset`, and `shouldFlip`. The popover hangs from `TimePicker.Input`. When the trigger is beside the input, the two together are the field. A `start` placement starts where the field starts, and an `end` placement ends where it ends. If there is no input, it hangs from the trigger. Use `anchorRef` to choose another element, for example the box with the border.
 - Put the picker in a `LocaleProvider` to localize the sequence of the segments, the day-period names, and the default hour cycle.
 
 ## Accessibility

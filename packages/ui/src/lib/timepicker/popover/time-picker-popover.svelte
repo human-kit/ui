@@ -5,6 +5,7 @@
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
 	import { composeEventHandlers, sanitizeTimePickerProps } from '../internal/strict-props.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import { fieldAnchor } from '../../internal/field-anchor.js';
 
 	type ForbiddenPopoverProp = 'open' | 'triggerRef' | 'onOpenChange' | 'id';
 	type TimePickerPopoverProps = Omit<ComponentProps<typeof Popover.Content>, ForbiddenPopoverProp>;
@@ -21,6 +22,8 @@
 		children,
 		'aria-label': ariaLabel = 'Time picker',
 		initialFocus,
+		placement = 'bottom-start',
+		anchorRef,
 		onmousedown: onMouseDownExternal,
 		onkeydowncapture: onKeydownCaptureExternal,
 		...unsafeRestProps
@@ -37,6 +40,7 @@
 			) as Omit<ComponentProps<typeof Popover.Content>, ForbiddenPopoverProp>
 	);
 
+	const anchor = $derived(anchorRef ?? fieldAnchor(timePicker.inputRef, timePicker.triggerRef));
 	const resolvedInitialFocus = $derived.by(() => {
 		if (typeof initialFocus === 'function') {
 			return () => initialFocus() ?? resolveInitialWheelFocus();
@@ -73,8 +77,8 @@
 >
 	<Popover.Content
 		id={dialogId}
-		placement="bottom-start"
-		anchorRef={timePicker.inputRef}
+		{placement}
+		anchorRef={anchor}
 		class={className}
 		aria-label={ariaLabel}
 		onmousedown={composeEventHandlers(handlePointerDown, onMouseDownExternal ?? undefined)}
