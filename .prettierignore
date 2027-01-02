@@ -3,6 +3,10 @@ dist
 build
 node_modules
 
+# Written by bench/run.mjs, one line per component
+bench/history/
+bench/out/
+
 # Generated lockfile
 pnpm-lock.yaml
 

@@ -12,7 +12,8 @@ export default defineConfig(
 			'**/.svelte-kit/**',
 			'**/dist/**',
 			'**/node_modules/**',
-			'**/.vercel/**'
+			'**/.vercel/**',
+			'bench/out/**'
 		]
 	},
 	js.configs.recommended,
