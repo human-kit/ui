@@ -1,5 +1,5 @@
 import { toAsciiDigits } from '../../internal/ascii-digits.js';
-import { getNumberFormat } from '../../internal/intl-cache.js';
+import { getNumberFormat, resolveLocale } from '../../internal/intl-cache.js';
 import { decimalPlaces, roundToPrecision } from '../../internal/number-precision.js';
 export type NumberFieldStep = number | 'any';
 
@@ -191,7 +191,7 @@ export function roundNumberValueToFormat(
 }
 
 export function resolveNumberFieldLocale(locale: string | undefined): string | undefined {
-	return locale ?? getRuntimeLocale();
+	return locale === undefined ? getRuntimeLocale() : resolveLocale(locale);
 }
 
 export function formatNumberValue(
