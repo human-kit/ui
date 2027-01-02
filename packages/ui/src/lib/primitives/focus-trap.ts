@@ -4,7 +4,11 @@
  */
 
 import { deepActiveElement } from '../internal/active-element.js';
-import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, isTargetInTopLayerAbove } from './click-outside.js';
+import {
+	HIDE_OUTSIDE_EXEMPT_ATTRIBUTE,
+	isTargetInTopLayerAbove,
+	TOP_LAYER_SELECTOR
+} from './click-outside.js';
 import { focusWithModality, getInteractionModality, returnFocusTo } from './input-modality.js';
 import { waitForPage } from './page-release.js';
 
@@ -147,23 +151,31 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	let pendingInitialFocusFrame: number | undefined;
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Tab') return;
+		if (event.key !== 'Tab' || event.defaultPrevented) return;
 		// Only the topmost active trap arbitrates Tab; ancestor traps under a
 		// nested overlay must not intercept it.
 		if (!isTopmost()) return;
 		// A surface that stays reachable behind the modal, such as a toast viewport, manages its
 		// own Tab while the focus is in it, and sends the focus back on its own.
-		if (document.activeElement?.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`)) return;
+		const focused = document.activeElement;
+		if (focused?.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`)) return;
+
+		// A layer with no trap above the panel, such as a menu or a non-modal popover, is in a portal.
+		// `Tab` moves in it, and comes back to the panel after its last stop. The layer can have its
+		// own rule for the key, thus the trap waits until the event gets to the window.
+		const layer =
+			focused && isTargetInTopLayerAbove(node, focused) && focused.closest(TOP_LAYER_SELECTOR);
+		if (layer && event.currentTarget === document) return;
 
 		// By place: a press can put the focus on an element that `Tab` does not reach, and after the
 		// last stop (or before the first one) the browser leaves the trap.
 		const active = deepActiveElement();
-		const stops = addStops(node.children, [], active).filter(isRadioStop);
+		const stops = addStops(layer ? [layer] : node.children, [], active).filter(isRadioStop);
 		const at = stops.indexOf(active as HTMLElement);
 		const next = event.shiftKey ? -1 : 0;
 		if (at === -1 || at === (next ? 0 : stops.length - 1)) {
 			event.preventDefault();
-			(stops.at(next) ?? node).focus();
+			(getFocusableElements(node).at(next) ?? node).focus();
 		}
 	}
 
@@ -221,6 +233,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		});
 
 		document.addEventListener('keydown', handleKeydown, true);
+		window.addEventListener('keydown', handleKeydown);
 	}
 
 	function deactivate() {
@@ -235,6 +248,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		}
 
 		document.removeEventListener('keydown', handleKeydown, true);
+		window.removeEventListener('keydown', handleKeydown);
 
 		// A modal marks the page `inert` until its own cleanup runs, which can come after this one in
 		// the same update, and `focus()` on an inert element does nothing. The retry costs nothing
