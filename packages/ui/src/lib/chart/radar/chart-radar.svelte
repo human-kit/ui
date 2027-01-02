@@ -1,12 +1,11 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { polar } from '../internal/arc.js';
 	import type { Channel } from '../internal/channel.js';
 	import { circlePath, fraction, namedCircle, plotCircle } from '../internal/circle.js';
 	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
+	import { groupRows, ownExtent, withMissing } from '../internal/series.js';
 	import {
 		getChartPoints,
 		useChartContext,
@@ -72,15 +71,10 @@
 	const layouts = $derived(groups.map((s) => s.points.map((p) => at(ctx.toX(p.x), ctx.toY(p.y)))));
 
 	// A mark with data or channels of its own adds its values to the domains.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own
-			? () => ({
-					x: inDataOrder(rows).map((p) => p.x),
-					y: inDataOrder(rows).map((p) => p.y)
-				})
-			: undefined,
+		extent: () => ownExtent(own, rows),
 		anchor(si, i) {
 			const [px, py] = layouts[si][i];
 			return [circle.cx + px, circle.cy + py];

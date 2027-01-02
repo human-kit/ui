@@ -55,14 +55,17 @@ function polyline(
 	// of its parts, about five times the size of the text of a long line.
 	const parts: string[] = [];
 	let open = false;
+	// The breaks are in order, thus a long line with many of them needs no search for each point.
+	let next = 0;
 	for (let i = 0; i < n; i++) {
+		while (breaks[next] < i) next++;
 		const x = xOf(i);
 		const y = yOf(i);
 		if (!Number.isFinite(x) || !Number.isFinite(y)) {
 			open = false;
 			continue;
 		}
-		parts.push(`${open && !breaks.includes(i) ? 'L' : 'M'}${round(x)},${round(y)}`);
+		parts.push(`${open && breaks[next] !== i ? 'L' : 'M'}${round(x)},${round(y)}`);
 		open = true;
 	}
 	return parts.join('');

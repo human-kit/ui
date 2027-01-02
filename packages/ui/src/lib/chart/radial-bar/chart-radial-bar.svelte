@@ -1,12 +1,11 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import type { Channel } from '../internal/channel.js';
 	import { fraction, plotCircle } from '../internal/circle.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, withMissing } from '../internal/series.js';
+	import { groupRows, ownExtent, withMissing } from '../internal/series.js';
 	import {
 		getChartPoints,
 		useChartContext,
@@ -89,16 +88,11 @@
 	);
 
 	// A mark with data or channels of its own adds its values to the domains.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		// All of the values, not only the ones with a bar: the domain decides which ones have a bar.
-		extent: own
-			? () => {
-					const all = rows.flatMap((s) => s.points);
-					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
-				}
-			: undefined,
+		extent: () => ownExtent(own, rows),
 		anchor(_, i) {
 			const [r0, r1] = radii(i);
 			const [px, py] = polar((r0 + r1) / 2, (angles[i][0] + angles[i][1]) / 2);

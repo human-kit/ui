@@ -8,10 +8,12 @@
 	let {
 		radius = 0,
 		labels = false,
+		layout = 'grouped',
 		vertical = false
 	}: {
 		radius?: number;
 		labels?: ChartBarProps<Row>['labels'];
+		layout?: ChartBarProps<Row>['layout'];
 		vertical?: boolean;
 	} = $props();
 
@@ -37,7 +39,7 @@
 		aria-label="Balance by age"
 	>
 		<Chart.Plot>
-			<Chart.Bar {radius} {labels} />
+			<Chart.Bar {radius} {labels} {layout} />
 		</Chart.Plot>
 	</Chart.Root>
 {:else}
@@ -52,7 +54,7 @@
 		aria-label="Balance by age"
 	>
 		<Chart.Plot>
-			<Chart.Bar {radius} {labels} />
+			<Chart.Bar {radius} {labels} {layout} />
 			<Chart.Axis position="left" tickSize={0} />
 		</Chart.Plot>
 	</Chart.Root>

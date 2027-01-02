@@ -3,8 +3,9 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { hasModifier, move } from '../internal/navigation.js';
-	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
+	import { focusFromPointer, isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
+	import { drawingOf } from '../internal/drawing.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { onResize } from '../internal/resize.js';
 	import { isValue } from '../internal/series.js';
@@ -567,6 +568,9 @@
 	let focusedId: string | null = $state(null);
 	let focusVisible = $state(false);
 	let plotElement: SVGSVGElement | null = $state(null);
+	/** The element of a point. In a shadow root, the document does not find it. */
+	const elementOf = (id: string | null) =>
+		plotElement?.getElementById(id ?? '') as SVGElement | null | undefined;
 
 	function pointAt(id: string | null): ChartPoint | null {
 		const found = locate(id);
@@ -604,8 +608,8 @@
 	 */
 	function nearest(clientX: number, clientY: number): string | null {
 		if (!plotElement) return null;
-		const box = plotElement.getBoundingClientRect();
-		const [px, py] = [clientX - box.left, clientY - box.top];
+		const [left, top, size] = drawingOf(plotElement, width, height);
+		const [px, py] = [(clientX - left) / size, (clientY - top) / size];
 		let best: string | null = null;
 		let distance = 40 * 40;
 		// By index: to take an array apart runs an iterator, and this is for each point at each move.
@@ -652,36 +656,43 @@
 	});
 
 	// A mark keeps the element of a point by its key, but the id of a point is its place. Thus
-	// after a data update, the root finds the element of the tab stop again and reads its new id.
-	// A move of the focused element moves the focus to the body, thus the root gives it back. When
-	// the element is not in the data, the tab stop goes to the same place, or to the first point.
-	let tab: Element | null = null;
-	let hadFocus = false;
-	$effect.pre(() => {
-		void entries();
-		untrack(() => {
-			tab = document.getElementById(activeId ?? '');
-			hadFocus = !!focusedId;
-		});
-	});
+	// after a data update, the root reads the id of the element of the tab stop again. When the
+	// element is not in the data, the tab stop goes to the same place, or to the first point.
+	let tab: EventTarget | null = null;
+	// An update that moves or removes the focused element moves the focus to the body, and the root
+	// gives it back. This is whether that focus had a ring, until the end of the update.
+	let lost: boolean | undefined;
 	$effect(() => {
 		void entries();
-		const element =
-			tab && (document.getElementById(tab.id) ?? document.getElementById(tabStopId()!));
-		tab = null;
-		if (!element) return;
-		activeId = element.id;
-		if (hadFocus) {
-			focusedId = element.id;
-			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
-			(element as HTMLElement).focus();
-		}
+		untrack(() => {
+			if (!activeId) return;
+			const ring = focusedId ? focusVisible : lost;
+			const element = (tab as SVGElement | null)?.isConnected
+				? (tab as SVGElement)
+				: (elementOf(activeId) ?? elementOf(tabStopId()));
+			// A browser can remove the focused element without an event.
+			if (!element) return leave();
+			tab = element;
+			activeId = element.id;
+			if (ring === undefined) return;
+			focusedId = activeId;
+			keptFocused.value = pointAt(activeId) as ChartPoint<T> | null;
+			// The user did not ask to go to the point: the page does not scroll, and no ring comes.
+			if (ring) element.focus({ preventScroll: true });
+			else focusFromPointer(element);
+		});
 	});
+	/** Clears the state of the focus. */
+	function leave() {
+		focusedId = null;
+		focusVisible = false;
+		keptFocused.value = null;
+	}
 
 	$effect(() => {
 		if (!focusedId) return;
 		return onModalityChange(() => {
-			focusVisible = isFocusVisible(document.activeElement);
+			focusVisible = isFocusVisible(elementOf(focusedId));
 		});
 	});
 
@@ -720,11 +731,12 @@
 			if (!next) return;
 			const entry = entries()[next.series];
 			activeId = pointId(entry.mark, entry.series, next.index);
-			document.getElementById(activeId)?.focus();
+			elementOf(activeId)?.focus();
 		},
 		onfocusin(event) {
 			const id = targetId(event);
 			if (!id) return;
+			tab = event.target;
 			activeId = id;
 			focusedId = id;
 			focusVisible = isFocusVisible(event.target as Element);
@@ -734,9 +746,11 @@
 			// A move to another point keeps the state, and focusin changes it. A move to another
 			// element, in the plot or out of it, clears the state.
 			if (locate((event.relatedTarget as Element | null)?.id)) return;
-			focusedId = null;
-			focusVisible = false;
-			keptFocused.value = null;
+			if (!event.relatedTarget) {
+				lost = focusVisible;
+				queueMicrotask(() => (lost = undefined));
+			}
+			leave();
 		},
 		onpointerup(event) {
 			lifted = event;

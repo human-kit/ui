@@ -1,10 +1,9 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
 	import { read, type Channel } from '../internal/channel.js';
 	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance } from '../internal/rect.js';
-	import { groupRows, inDataOrder, stackKey, withMissing } from '../internal/series.js';
+	import { groupRows, ownExtent, stackKey, withMissing } from '../internal/series.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import {
 		getChartPoints,
@@ -109,15 +108,10 @@
 	const shapeOf = (si: number) => (symbol === 'auto' ? SYMBOLS[si % SYMBOLS.length] : symbol);
 
 	// A mark with data or channels of its own adds its values to the domains.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own
-			? () => ({
-					x: inDataOrder(rows).map((p) => p.x),
-					y: inDataOrder(rows).map((p) => p.y)
-				})
-			: undefined,
+		extent: () => ownExtent(own, rows),
 		anchor(si, i) {
 			const [px, py] = at(spots[si][i]);
 			return [px, py];

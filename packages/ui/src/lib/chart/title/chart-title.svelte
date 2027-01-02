@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartTitleProps } from '../types.js';
 
-	let { children, class: className = '', ...restProps }: ChartTitleProps = $props();
+	let { children, id: idProp, class: className = '', ...restProps }: ChartTitleProps = $props();
 
 	const ctx = useChartContext('Chart.Title');
-	const id = `chart-${ctx.instanceId}-title`;
-	ctx.titleId = id;
-	$effect(() => () => {
-		if (ctx.titleId === id) ctx.titleId = null;
+	// The plot and the data table take their name from this id.
+	const id = $derived(idProp ?? `chart-${ctx.instanceId}-title`);
+	ctx.titleId = untrack(() => id);
+	$effect(() => {
+		const shown = id;
+		ctx.titleId = shown;
+		return () => {
+			if (ctx.titleId === shown) ctx.titleId = null;
+		};
 	});
 </script>
 

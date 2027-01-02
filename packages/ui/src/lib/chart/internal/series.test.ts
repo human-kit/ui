@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { areaPath, linePath } from './path.js';
+import { areaPath, layout, layoutPath, linePath } from './path.js';
 import { groupRows, isValue } from './series.js';
 
 describe('isValue', () => {
@@ -91,5 +91,18 @@ describe('paths', () => {
 		const bottom = points.map(([x]): [number, number] => [x, 9]);
 		expect(areaPath(points, bottom, [2])).toBe('M0,0L1,1L1,9L0,9ZM2,2L3,3L3,9L2,9Z');
 		expect(areaPath([], [])).toBe('');
+	});
+
+	it('breaks a long line at each of its many gaps, without a search for each point', () => {
+		const rows = Array.from({ length: 300_000 }, (_, x) => ({ x, y: x % 3 === 2 ? null : x % 7 }));
+		const [{ points, breaks }] = groupRows(rows, 'x', 'y', undefined);
+		expect(breaks).toHaveLength(99_999);
+		const places = layout(points.length, (i) => [+points[i].x, +points[i].y]);
+		const start = performance.now();
+		const d = layoutPath(places, breaks);
+		// A search in the breaks for each point takes more than a second.
+		expect(performance.now() - start).toBeLessThan(500);
+		expect(d.match(/M/g)).toHaveLength(100_000);
+		expect(d.slice(0, 33)).toBe('M0,0L1,1M3,3L4,4M6,6L7,0M9,2L10,3');
 	});
 });

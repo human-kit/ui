@@ -63,7 +63,7 @@
 	});
 
 	// The domains must include the ends of a stack, and the data of a mark with its own data.
-	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
+	const own = $derived(data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent() {
@@ -112,10 +112,10 @@
 	// has that end, thus a stack keeps square bars and no labels.
 	const ends = $derived(layout === 'grouped');
 	const rounded = $derived(ends && radius > 0);
+	const labelled = $derived(ends && !!labels);
 
 	/** The text of the label of a point, or an empty string for no label. */
 	function labelText(p: ChartPoint<T>, box: Box) {
-		if (!ends || !labels) return '';
 		// On a server, a bar can have no place yet: see `env/series.svelte`.
 		if (!browser && isNaN(box.x + box.y)) return '';
 		if (typeof labels === 'function') return labels(p);
@@ -160,15 +160,17 @@
 
 	// The labels ask for the space that they need after the plot, as an axis does for its ticks.
 	const reservation = untrack(() =>
-		labels ? ctx.reserve(horizontal ? { right: 48 } : { top: 16 }) : null
+		ctx.reserve(labelled ? (horizontal ? { right: 48 } : { top: 16 }) : {})
 	);
-	$effect(() => () => reservation?.unregister());
+	$effect(() => reservation.unregister);
 
 	$effect(() => {
+		// The labels can come and go after the mount.
+		if (!labelled) return reservation.update({});
 		// Measure again after each change of the bars and of the scales. Before the bars are drawn,
 		// there is no label to measure.
 		void [spans, ctx.xScale, ctx.yScale];
-		if (!reservation || !drawn.length || ctx.fluid) return;
+		if (!drawn.length || ctx.fluid) return;
 		const widths: Record<string, number> = {};
 		for (const text of labelsGroup.querySelectorAll<SVGTextElement>('text')) {
 			widths[text.dataset.key ?? ''] = text.getComputedTextLength();
@@ -267,7 +269,7 @@
 	{#each drawn as s, si (s.name)}
 		<Series name={s.name} index={si} {points} />
 	{/each}
-	{#if ends && labels}
+	{#if labelled}
 		<!-- The names of the bars already say their values: the labels are for the eye only. -->
 		<g
 			{@attach (node: SVGGElement) => {

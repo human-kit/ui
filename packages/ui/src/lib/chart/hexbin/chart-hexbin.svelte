@@ -192,7 +192,8 @@
 </script>
 
 <g class={className} data-mark="hexbin" fill="currentColor">
-	{#each groups as group, row (group[0].point.key)}
+	<!-- The key of a hexagon ends with its row in the grid. -->
+	{#each groups as group, row (`${group[0].point.key}`.split(',')[1])}
 		<g data-row="">
 			{#each group as cell, i (cell.point.key)}
 				{@render point(

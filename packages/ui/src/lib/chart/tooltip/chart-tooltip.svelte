@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { drawingOf } from '../internal/drawing.js';
 	import { onResize } from '../internal/resize.js';
 	import {
 		useChartContext,
@@ -46,12 +47,16 @@
 	function nearestInRow(px: number, py: number) {
 		let best: string | null = null;
 		let least = Infinity;
+		// The scale is read once, not once for each point.
+		const [place, along] = [scale, flat ? py : px];
 		for (const { mark, series, points } of ctx.entries) {
 			points.forEach((point, index) => {
+				const away = Math.abs(place(keyOf(point)) - along);
+				// Most of the points are in a row that is farther away.
+				if (away > least) return;
 				const [x, y] = ctx.anchor(mark, series, index) ?? [NaN, NaN];
-				const [along, across] = flat ? [py, x - px] : [px, y - py];
 				// The distance across the axis is so small that it decides only in one row.
-				const distance = Math.abs(scale(keyOf(point)) - along) + Math.abs(across) / 1e6;
+				const distance = away + Math.abs(flat ? x - px : y - py) / 1e6;
 				if (distance < least) [best, least] = [ctx.pointId(mark, series, index), distance];
 			});
 		}
@@ -72,10 +77,9 @@
 		// one series, as a line on an area: the first one gives the value.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 		const inRow = new Map<string, ChartPoint>();
+		const key = keyOf(point);
 		for (const p of row ? ctx.entries.flatMap((entry) => entry.points) : [point]) {
-			if (p === point || (keyOf(p) === keyOf(point) && !inRow.has(p.series))) {
-				inRow.set(p.series, p);
-			}
+			if (p === point || (keyOf(p) === key && !inRow.has(p.series))) inRow.set(p.series, p);
 		}
 		// A tooltip that follows the pointer goes along with it, at the height of the point under it.
 		// The point that has the keyboard focus has no pointer, thus its tooltip stays at the point.
@@ -154,11 +158,13 @@
 	const open = $derived(!!tip);
 
 	// A move of the focus to another point opens the tooltip again. Escape after a tap only makes the
-	// focus visible, and that is not a move: this looks at the id alone.
+	// focus visible, and that is not a move: this looks at the id alone. After a move with the
+	// keyboard, the tooltip leaves the point of a pointer that rests on the plot.
 	const focusId = $derived(ctx.focus.id);
 	$effect(() => {
 		void focusId;
 		dismissed = false;
+		if (untrack(() => ctx.focus.visible)) hoveredId = null;
 	});
 
 	// What the box under the pointer showed when Escape closed it. The box stays closed there: it
@@ -191,22 +197,21 @@
 		plot.style.touchAction ||= 'pan-y pinch-zoom';
 		// One signal removes all of the listeners.
 		const controller = new AbortController();
-		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
-			target.addEventListener(type, handler as (event: Event) => void, controller);
+		const on = <E extends Event>(type: string, handler: (event: E) => void) =>
+			plot.addEventListener(type, handler as (event: Event) => void, controller);
 		const onPointer = (event: PointerEvent) => {
-			const { left, top } = plot.getBoundingClientRect();
+			const [left, top, size] = drawingOf(plot, ctx.width, ctx.height);
+			const x = (event.clientX - left) / size;
 			const next = row
-				? nearestInRow(event.clientX - left, event.clientY - top)
+				? nearestInRow(x, (event.clientY - top) / size)
 				: ctx.nearest(event.clientX, event.clientY);
 			if (closedAt !== null && contentOf(next) === closedAt) return;
 			closedAt = null;
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
-			pointerX = event.clientX - left;
+			pointerX = x;
 			finger = event.pointerType === 'touch' ? event : null;
 		};
-		// Each tap enters too, thus a second tap at a point opens its box again.
-		on('pointerenter', () => (closedAt = null));
 		on('pointermove', onPointer);
 		on('pointerdown', onPointer);
 		// Each tap enters too, thus a second tap at a point opens its tooltip again.
@@ -217,15 +222,20 @@
 		});
 		// A finger that scrolls the page cancels its pointer: that is not a tap.
 		on('pointercancel', () => (hoveredId = null));
-		// A tap out of the plot closes the tooltip of a tap.
-		on(
-			'pointerdown',
-			(event) => {
-				if (!plot.contains(event.target as Node)) hoveredId = null;
-			},
-			document
-		);
 		return () => controller.abort();
+	});
+
+	// A tap out of the plot closes the tooltip of a tap. A page can have many charts, thus each one
+	// listens to the page only while it needs it. In a shadow root, the target of the event is the host.
+	const hovered = $derived(hoveredId !== null);
+	$effect(() => {
+		const plot = ctx.plotElement;
+		if (!hovered || !plot) return;
+		const onPress = (event: Event) => {
+			if (!event.composedPath().includes(plot)) hoveredId = null;
+		};
+		plot.ownerDocument.addEventListener('pointerdown', onPress);
+		return () => plot.ownerDocument.removeEventListener('pointerdown', onPress);
 	});
 
 	// Two numbers, not an array: a tooltip that opens again with the same size then changes nothing.
@@ -278,8 +288,9 @@
 		animate(node, 'data-entering', entered);
 		$effect(() => {
 			if (open) {
-				document.addEventListener('keydown', onEscape, true);
-				return () => document.removeEventListener('keydown', onEscape, true);
+				const page = node.ownerDocument;
+				page.addEventListener('keydown', onEscape, true);
+				return () => page.removeEventListener('keydown', onEscape, true);
 			}
 			const point = last;
 			entered();
@@ -316,8 +327,14 @@
 				if (getComputedStyle(box).overflow !== 'visible') clips.push(box);
 			}
 		}
-		// Each box is four distances from the point: to its top, bottom, right and left.
-		const origin = plot.getBoundingClientRect();
+		const [plotLeft, plotTop, size] = drawingOf(plot, ctx.width, ctx.height);
+		/** How many pixels of the screen a pixel in a box has: CSS can scale the page. */
+		const zoomOf = (box: Element) => {
+			const [shown, own] = [box.getBoundingClientRect().width, (box as HTMLElement).offsetWidth];
+			// `offsetWidth` is a whole number: less than a pixel is its rounding.
+			return Math.abs(shown - own) < 1 ? 1 : shown / own || 1;
+		};
+		const zoom = zoomOf(figure);
 		// The box of a row is at one height: at the top of the plot, beside the rule. The one of
 		// horizontal bars is below the bars, at the end of the plot.
 		const middle = scale(keyOf(tip.point));
@@ -326,18 +343,17 @@
 			: flat
 				? [Math.max(...ctx.xScale.range), middle]
 				: [follow && hoveredId ? tip.x : middle, Math.min(...ctx.yScale.range)];
-		const [x, y] = [origin.left + px, origin.top + py];
-		const from = (left: number, top: number, right: number, bottom: number) => [
-			y - top,
-			bottom - y,
-			right - x,
-			x - left
-		];
-		const inside = (box: Element, left = 0, top = 0) =>
-			from(left, top, left + box.clientWidth, top + box.clientHeight);
+		const [x, y] = [plotLeft + px * size, plotTop + py * size];
+		// Each box is four distances from the point, in pixels of the figure: to its top, bottom, right
+		// and left.
+		const from = (left: number, top: number, right: number, bottom: number) =>
+			[y - top, bottom - y, right - x, x - left].map((distance) => distance / zoom);
+		const inside = (box: Element, left = 0, top = 0, k = 1) =>
+			from(left, top, left + box.clientWidth * k, top + box.clientHeight * k);
 		const within = (box: Element) => {
 			const { left, top } = box.getBoundingClientRect();
-			return inside(box, left + box.clientLeft, top + box.clientTop);
+			const k = zoomOf(box);
+			return inside(box, left + box.clientLeft * k, top + box.clientTop * k, k);
 		};
 
 		// The space to keep free: the sides and the bottom of the shape of the point, and what the
@@ -345,11 +361,11 @@
 		// tooltip starts there. A bar stays free: a horizontal one, or one that ends at its bottom.
 		// A bar of zero and the point of an area have no size, and Firefox and WebKit then give the
 		// corner of the plot as their place: the anchor is their place.
-		const own = document.getElementById(id!)?.getBoundingClientRect();
+		const own = plot.getElementById(id!)?.getBoundingClientRect();
 		const shape = own && own.width + own.height ? own : new DOMRect(x, y);
-		const down = shape.bottom - y < 2;
+		const down = (shape.bottom - y) / zoom < 2;
 		// A row keeps the band of its category free.
-		const band = [scale.bandwidth / 2, 0];
+		const band = [((scale.bandwidth / 2) * size) / zoom, 0];
 		const mark = row
 			? [0, 0, 1, 1].map((i) => band[flat ? i : 1 - i])
 			: from(shape.left, tip.horizontal || down ? shape.top : y, shape.right, shape.bottom);
@@ -362,7 +378,7 @@
 		// The tooltip stays in the window, in each box that cuts it, and in the width of the figure.
 		// One that is wider than the figure or that follows the pointer can go past the figure.
 		const frame = within(figure);
-		const boxes = [inside(document.documentElement), ...clips.map(within)];
+		const boxes = [inside(plot.ownerDocument.documentElement), ...clips.map(within)];
 		if (!follow && width <= figure.clientWidth) boxes.push([1e5, 1e5, frame[2], frame[3]]);
 		// A box without the point in it does not cut the chart, or it hides the point too.
 		const room = gap.map((_, i) =>

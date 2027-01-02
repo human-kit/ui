@@ -53,6 +53,12 @@ describe('Chart: the names of very small and very close values', () => {
 		expect(cells()).toEqual(['1,000.0001', '1,000.0002', '1,000.0003']);
 	});
 
+	it('shows values that differ only by the error of a calculation', async () => {
+		await render(ValuesTest, { data: data([0.3, 0.1 + 0.2, 0.3]), yScale: { zero: false } });
+		expect(names()).toEqual(['X 1, Y 0.3', 'X 2, Y 0.3', 'X 3, Y 0.3']);
+		expect(labels('left')).toEqual(['0.3']);
+	});
+
 	it('names one small value on an axis with no length', async () => {
 		await render(ValuesTest, { mark: 'Dot', data: [{ k: 0.00025, v: 5 }] });
 		expect(names()).toEqual(['X 0.00025, Y 5']);

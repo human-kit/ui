@@ -6,7 +6,7 @@
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath } from '../internal/rect.js';
 	import { uniqueKeys } from '../internal/series.js';
-	import { hasModifier } from '../internal/navigation.js';
+	import { focusPoint, hasModifier } from '../internal/navigation.js';
 	import { numberFormatter, pointName } from '../internal/texts.js';
 	import {
 		getChartPoints,
@@ -211,7 +211,7 @@
 		if (to === null) return;
 		event.preventDefault();
 		event.stopPropagation();
-		if (to >= 0) document.getElementById(prefix + to)?.focus();
+		if (to >= 0) focusPoint(ctx, prefix + to);
 	}
 </script>
 
