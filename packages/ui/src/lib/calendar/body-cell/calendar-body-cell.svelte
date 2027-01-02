@@ -49,7 +49,13 @@
 	const monthIndex = getCalendarMonthIndex();
 
 	const parsedDate = $derived(parseCalendarDate(date));
-	const dayLabel = $derived(parsedDate ? String(parsedDate.getUTCDate()) : '');
+	// Only the part of the day: some locales add a word to it, as the `日` of Japanese.
+	const dayLabel = $derived(
+		parsedDate &&
+			getGridFormat(calendar.locale, { day: 'numeric' })
+				.formatToParts(parsedDate)
+				.find((part) => part.type === 'day')?.value
+	);
 	// A disabled/readonly calendar must still SHOW its selection; only mutation
 	// is blocked (the context re-checks disabled/readonly in selectDate).
 	const isSelected = $derived(calendar.isSelected(date));

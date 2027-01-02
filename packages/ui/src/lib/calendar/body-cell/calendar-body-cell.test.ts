@@ -40,6 +40,17 @@ describe('Calendar.BodyCell', () => {
 			.toBeTruthy();
 	});
 
+	it.each([
+		['ar-EG', '١٥'],
+		['fa-IR', '۱۵'],
+		['ja-JP', '15'],
+		['en-US', '15']
+	])('writes the number of the day in the digits of %s', async (locale, expected) => {
+		await render(CalendarRootTest, { locale, defaultValue: '2026-02-10' });
+		const day = document.querySelector('[role="button"][data-date="2026-02-15"]')!;
+		expect(day.textContent?.trim()).toBe(expected);
+	});
+
 	it('updates selected date on click', async () => {
 		await render(CalendarRootTest, { defaultValue: '2026-02-10' });
 		const nextDate = getDayButton('2026-02-12');
