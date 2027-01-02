@@ -198,6 +198,10 @@
 			isBorderBox
 		);
 
+		// The margin takes the height of the field for the measurement. Without it the page is shorter for
+		// a moment, and the browser moves the scroll position of the page up.
+		const { marginBottom } = textArea.style;
+		textArea.style.marginBottom = style.height;
 		textArea.style.height = 'auto';
 
 		const scrollHeight = isBorderBox
@@ -208,6 +212,7 @@
 			maxHeight === undefined ? desiredHeight : Math.min(desiredHeight, maxHeight);
 
 		textArea.style.height = `${resolvedHeight}px`;
+		textArea.style.marginBottom = marginBottom;
 		textArea.style.overflowY =
 			maxHeight !== undefined && desiredHeight > maxHeight ? 'auto' : 'hidden';
 	}

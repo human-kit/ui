@@ -21,3 +21,24 @@ it('keeps the height of the consumer, and the one that the user gave with a drag
 	expect(textArea.style.height).toBe('260px');
 	expect(textArea.style.overflowY).toBe('');
 });
+
+it('keeps the scroll position of the page while it measures a tall text', async () => {
+	const lines = (count: number) => Array.from({ length: count }, (_, index) => index).join('\n');
+	const props = { autoResize: true, spaceAbove: 1500, value: lines(120) };
+	const screen = await render(TextAreaSizeTest, props);
+	const textArea = getTextArea();
+	await expect.poll(() => textArea.clientHeight).toBeGreaterThan(1500);
+	window.scrollTo(0, document.documentElement.scrollHeight);
+	const before = window.scrollY;
+	expect(before).toBeGreaterThan(2000);
+
+	await screen.rerender({ value: lines(121) });
+	await expect.poll(() => textArea.value).toContain('120');
+	expect(window.scrollY).toBeGreaterThanOrEqual(before);
+
+	textArea.focus();
+	textArea.setSelectionRange(textArea.value.length, textArea.value.length);
+	await userEvent.keyboard('a');
+	expect(window.scrollY).toBeGreaterThanOrEqual(before);
+	expect(textArea.style.marginBottom).toBe('');
+});
