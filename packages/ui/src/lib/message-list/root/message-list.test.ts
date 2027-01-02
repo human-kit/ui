@@ -104,6 +104,31 @@ describe('MessageList.Root', () => {
 		expect(context.firstUnreadKey).toBeUndefined();
 	});
 
+	it('does not count an unread message that goes away', async () => {
+		const list = makeMessages(50);
+		const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id, from: 'agent' as const, text: id }));
+		const { rerender, context } = await setup({ items: list });
+		const unread = () => [context.unread, context.firstUnreadKey];
+		await scrollTo(1000);
+		await rerender({ items: [...list, a, b, c] });
+		await frames();
+		expect(unread()).toEqual([3, 'a']);
+		// The first one goes away, and one of them gets another id.
+		await rerender({ items: [...list, b, c] });
+		await rerender({ items: [...list, b, { ...c, id: 'server' }] });
+		await frames();
+		expect(unread()).toEqual([2, 'b']);
+		expect(byId('latest')!.textContent).toContain('2 new messages');
+		// An older message goes away: nothing changes for the unread ones.
+		await rerender({ items: [...list.slice(0, -1), b, { ...c, id: 'server' }] });
+		await frames();
+		expect(unread()).toEqual([2, 'b']);
+		await rerender({ items: list.slice(0, -1) });
+		await frames();
+		expect(unread()).toEqual([0, undefined]);
+		expect(byId('latest')!.textContent).toContain('Scroll to the latest message');
+	});
+
 	it('forgets the first unread message in another conversation', async () => {
 		const { rerender, context } = await setup({ items: makeMessages(50), isOwn: undefined });
 		await scrollTo(500);
@@ -321,6 +346,30 @@ describe('MessageList.Root', () => {
 		expect(context.unread).toBe(0);
 	});
 
+	it('goes to a message that got another id, in the window and out of it', async () => {
+		const list = makeMessages(50);
+		const { rerender, context } = await setup({ items: list });
+		const rename = (...indexes: number[]) =>
+			list.map((message, index) =>
+				indexes.includes(index) ? { ...message, id: `s${index}` } : message
+			);
+		// The question gets the id of the server while the answer after it grows.
+		await rerender({ items: rename(48), streaming: true });
+		await frames();
+		expect(context.scrollToMessage('m48')).toBe(false);
+		expect(context.scrollToMessage('s48', { align: 'end', behavior: 'instant' })).toBe(true);
+		await frames();
+		expect(bottomOf('s48')).toBeCloseTo(0, 0);
+
+		await rerender({ items: rename(48, 10), streaming: true });
+		await frames();
+		expect(context.scrollToMessage('s10', { behavior: 'instant' })).toBe(true);
+		await frames();
+		expect(topOf('s10')).toBeCloseTo(0, 0);
+		expect(context.firstVisibleKey).toBe('s10');
+		expect(context.scrollToMessage('none')).toBe(false);
+	});
+
 	it('shows another conversation at its end', async () => {
 		const { rerender } = await setup({ items: makeMessages(30) });
 		await scrollTo(500);
@@ -407,6 +456,52 @@ describe('MessageList context', () => {
 	});
 });
 
+describe('MessageList that is not displayed, as in a closed tab', () => {
+	const show = async (shown: boolean) => {
+		byId('root')!.hidden = !shown;
+		await frames();
+	};
+
+	it('keeps the text in place when new messages come', async () => {
+		const list = makeMessages(60);
+		const { rerender, context } = await setup({ items: list });
+		await scrollTo(1500);
+		const id = firstVisible();
+		const top = topOf(id);
+		await show(false);
+		const answers = makeMessages(5, 60).map((message) => ({ ...message, from: 'agent' as const }));
+		await rerender({ items: [...makeMessages(20, -20), ...list, ...answers] });
+		await show(true);
+		expect(firstVisible()).toBe(id);
+		expect(topOf(id)).toBeCloseTo(top, 0);
+		expect(context.unread).toBe(5);
+	});
+
+	it('shows another conversation at its end', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(60) });
+		await scrollTo(1500);
+		await show(false);
+		await rerender({ items: makeMessages(60, 1000) });
+		await show(true);
+		expect(context.atBottom).toBe(true);
+		expect(bottomOf('m1059')).toBeCloseTo(0, 0);
+	});
+
+	it('goes to a message, and to a new message of the user', async () => {
+		const list = makeMessages(200);
+		const { rerender, context } = await setup({ items: list });
+		await show(false);
+		context.scrollToMessage('m50');
+		await show(true);
+		expect(context.firstVisibleKey).toBe('m50');
+		expect(topOf('m50')).toBeCloseTo(0, 0);
+		await show(false);
+		await rerender({ items: [...list, { id: 'q', from: 'user', text: 'Question' }] });
+		await show(true);
+		expect(bottomOf('q')).toBeCloseTo(0, 0);
+	});
+});
+
 describe('MessageList messages of the user', () => {
 	it('scrolls to a new message of the user from any place', async () => {
 		const { rerender, context } = await setup({ items: makeMessages(50) });
@@ -440,6 +535,25 @@ describe('MessageList messages of the user', () => {
 		await page.getByTestId('latest').click();
 		await expect.poll(() => Math.abs(Math.round(bottomOf('a')))).toBe(0);
 		expect(context.atBottom).toBe(true);
+	});
+
+	it('keeps the question at the top when it gets the id of the server', async () => {
+		const list = makeMessages(50);
+		const { rerender } = await setup({ items: list, anchor: 'start' });
+		const question = { id: 'q', from: 'user' as const, text: 'Question', height: 40 };
+		const answer = { id: 'a', from: 'agent' as const, text: 'word\nword', height: 0 };
+		await rerender({ items: [...list, question] });
+		await expect.poll(() => Math.abs(Math.round(topOf('q')))).toBe(0);
+		// Before the answer, with its first words, and while it grows.
+		await rerender({ items: [...list, { ...question, id: 's1' }] });
+		await frames();
+		expect(topOf('s1')).toBeCloseTo(0, 0);
+		await rerender({ items: [...list, { ...question, id: 's2' }, answer], streaming: true });
+		await frames();
+		expect(topOf('s2')).toBeCloseTo(0, 0);
+		await rerender({ items: [...list, { ...question, id: 's3' }, answer], streaming: true });
+		await frames();
+		expect(topOf('s3')).toBeCloseTo(0, 0);
 	});
 });
 

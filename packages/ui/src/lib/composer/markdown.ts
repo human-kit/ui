@@ -63,7 +63,7 @@ function escapeText(text: string): string {
 /** Escapes what would start a block at the start of a line. */
 function escapeLineStart(line: string): string {
 	return line
-		.replace(/^(\s*)([>#+-])(?=\s|$)/, '$1\\$2')
+		.replace(/^(\s*)(>|[#+-](?=\s|$))/, '$1\\$2')
 		.replace(/^(\s*)(\d+)([.)])(?=\s|$)/, '$1$2\\$3');
 }
 
@@ -150,30 +150,45 @@ function inlineLeaf(node: MarkdownNode, options: ToMarkdownOptions): string {
 	}
 }
 
+/**
+ * The spaces at the edges of a marked text go out of its marks: `**word **` is no bold text. A
+ * double click on a word also selects the space after it on Windows, thus it is a common case.
+ */
 function serializeInline(nodes: MarkdownNode[], options: ToMarkdownOptions): string {
 	let out = '';
+	/** The spaces and the hard breaks after the last text, until a mark ends or the next text. */
+	let space = '';
 	const active: MarkJSON[] = [];
 	for (const node of nodes) {
+		const { type, text = '' } = node;
+		const isPlain = type === 'text' && !node.marks?.some((mark) => mark.type === 'code');
+		if (type === 'hardBreak' || (isPlain && !text.trim())) {
+			space += text || inlineLeaf(node, options);
+			continue;
+		}
 		const marks = sortedMarks(node).filter((mark) => mark.type !== 'code');
 		let keep = 0;
 		while (keep < active.length && keep < marks.length && sameMark(active[keep], marks[keep])) {
 			keep++;
 		}
 		while (active.length > keep) out += closeMark(active.pop() as MarkJSON);
+		out += space;
+		space = '';
+		if (isPlain) {
+			out += text.slice(0, -text.trimStart().length);
+			space = text.slice(text.trimEnd().length);
+		}
 		for (let i = keep; i < marks.length; i++) {
+			// `![a](b)` is an image, and `@[a](b)` a mention: a link after such a character stays one.
+			if (marks[i].type === 'link') out = out.replace(/[!@#]$/, '\\$&');
 			out += openMark(marks[i]);
 			active.push(marks[i]);
 		}
-		if (node.type === 'text') {
-			const text = node.text ?? '';
-			const code = node.marks?.some((mark) => mark.type === 'code');
-			out += code ? codeSpan(text) : escapeText(text);
-		} else {
-			out += inlineLeaf(node, options);
-		}
+		if (isPlain) out += escapeText(text.trim());
+		else out += type === 'text' ? codeSpan(text) : inlineLeaf(node, options);
 	}
 	while (active.length) out += closeMark(active.pop() as MarkJSON);
-	return out;
+	return out + space;
 }
 
 function indent(text: string, prefix: string, first = prefix): string {

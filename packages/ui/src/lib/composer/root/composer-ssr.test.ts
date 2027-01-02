@@ -98,7 +98,7 @@ describe('Composer SSR', () => {
 
 	it('converts Markdown and HTML on the server', () => {
 		const markdown = toMarkdown(value);
-		expect(markdown).toContain('**there*');
+		expect(markdown).toContain('**there *& ');
 		expect(fromMarkdown('**a** b').content?.[0].content?.[0]).toEqual({
 			type: 'text',
 			text: 'a',

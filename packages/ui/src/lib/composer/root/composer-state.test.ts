@@ -11,13 +11,18 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-async function setup(initial?: ComposerValue, mode: 'bind' | 'controlled' = 'bind') {
+async function setup(
+	initial?: ComposerValue,
+	mode: 'bind' | 'controlled' = 'bind',
+	keep?: (next: ComposerValue) => ComposerValue
+) {
 	const warn = vi.spyOn(console, 'warn');
 	let context: ComposerContext | undefined;
 	const values: (ComposerValue | undefined)[] = [];
 	const screen = await render(ComposerStateTest, {
 		initial,
 		mode,
+		...(keep && { keep }),
 		onContext: (next: ComposerContext) => (context = next),
 		onValue: (next: ComposerValue | undefined) => values.push(next)
 	});
@@ -99,6 +104,46 @@ describe.each(['bind', 'controlled'] as const)(
 			flushSync();
 			expect(instance.get()?.content?.[0].content?.[1]).toEqual({ type: 'text', text: '!' });
 			expect(warnings()).toEqual([]);
+		});
+
+		it('shows what the parent makes of the text, and keeps the caret in its place', async () => {
+			const upper = (next: ComposerValue) =>
+				JSON.parse(JSON.stringify(next), (key, item) =>
+					key === 'text' ? item.toUpperCase() : item
+				) as ComposerValue;
+			const { composer, content, instance, warnings } = await setup(textDoc('AC'), mode, upper);
+			await userEvent.click(content);
+			composer.dispatch(
+				composer.state.tr.setSelection(TextSelection.create(composer.state.doc, 2))
+			);
+			await userEvent.keyboard('b');
+			expect(composer.text).toBe('ABC');
+			expect(content.textContent).toBe('ABC');
+			expect(instance.get()).toEqual(textDoc('ABC'));
+			expect(composer.state.selection.head).toBe(3);
+			await userEvent.keyboard('b');
+			expect(composer.text).toBe('ABBC');
+			expect(composer.state.selection.head).toBe(4);
+			expect(warnings()).toEqual([]);
+		});
+
+		it('leaves nothing of its own on the value, and takes a frozen one', async () => {
+			const keys: PropertyKey[] = [];
+			const given: ComposerValue[] = [];
+			const { composer, content, instance } = await setup(textDoc('a'), mode, (next) => {
+				keys.push(...Reflect.ownKeys(next));
+				given.push(next);
+				return Object.freeze(next);
+			});
+			await userEvent.click(content);
+			composer.dispatch(composer.state.tr.setSelection(TextSelection.atEnd(composer.state.doc)));
+			await userEvent.keyboard('bc');
+			flushSync();
+			expect(composer.text).toBe('abc');
+			expect(instance.get()).toEqual(textDoc('abc'));
+			// A serializer of a server call can refuse an object with a symbol.
+			for (const value of given) keys.push(...Reflect.ownKeys(value));
+			expect(new Set(keys)).toEqual(new Set(['type', 'content']));
 		});
 
 		it('empties the editor when the bound value becomes an empty document', async () => {

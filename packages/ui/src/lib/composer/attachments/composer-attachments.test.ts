@@ -74,6 +74,23 @@ describe('Composer.Attachments', () => {
 		expect(changes.length).toBeGreaterThanOrEqual(3);
 	});
 
+	it('gives the focus to the editor when the button that the user pressed goes away', async () => {
+		const { upload, pending } = fakeUpload();
+		const { composer, content } = await setupComposer(ComposerTest, { upload });
+		composer.uploadFiles([imageFile('a.png'), imageFile('b.png')]);
+		await expect.poll(() => pending.length).toBe(2);
+		const remove = () => document.querySelector<HTMLElement>('[data-testid="remove"]')!;
+		await userEvent.tab();
+		remove().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => attachmentRows().length).toBe(1);
+		await expect.poll(() => document.activeElement).toBe(content);
+		// A press of the pointer does not open the keyboard of a phone.
+		await userEvent.click(remove());
+		await expect.poll(() => attachmentRows().length).toBe(0);
+		expect(document.activeElement).not.toBe(content);
+	});
+
 	it('shows an error, and uploads again on retry', async () => {
 		const { upload, pending } = fakeUpload();
 		const { composer } = await setupComposer(ComposerTest, { upload });

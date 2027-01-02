@@ -27,6 +27,8 @@
 		highlight?: boolean;
 		/** More styles for the field, after the ones of the harness. */
 		fieldStyle?: string;
+		/** More attributes for the field, such as `disabled`. */
+		fieldProps?: { disabled?: boolean; form?: string };
 		disabledId?: string;
 		name?: string;
 		onSelect?: (details: MentionSelectDetails<any>) => void;
@@ -48,6 +50,7 @@
 		autoHighlight = true,
 		highlight = false,
 		fieldStyle = '',
+		fieldProps = {},
 		disabledId,
 		name,
 		onSelect,
@@ -76,6 +79,7 @@
 				{defaultValue}
 				{atomicDelete}
 				{name}
+				{...fieldProps}
 				{onValueChange}
 				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid; {fieldStyle}"
 			/>
@@ -86,6 +90,7 @@
 				{defaultValue}
 				{atomicDelete}
 				{name}
+				{...fieldProps}
 				{onValueChange}
 				rows={3}
 				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid; {fieldStyle}"

@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import ReasoningSpreadTest from './reasoning-spread-test.svelte';
 import ReasoningTest from './reasoning-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -277,6 +278,20 @@ describe('Reasoning.Root, auto open and collapse', () => {
 				expect(document.activeElement).toBe(trigger());
 			}
 		);
+
+		it('keeps the focus when the parent spreads its props', async () => {
+			const props = { autoOpen: true, autoCollapse: true, collapseDelay: 500, streaming: true };
+			const screen = await render(ReasoningSpreadTest, props);
+			const target = byTestId<HTMLElement>('inside')!;
+			target.focus();
+			await screen.rerender({ streaming: false });
+			await advance(2000);
+			expect(isOpen()).toBe(true);
+			expect(document.activeElement).toBe(target);
+			trigger().focus();
+			await advance(0);
+			expect(isOpen()).toBe(false);
+		});
 
 		it('does not close for a focus that moves inside the content', async () => {
 			await endTheRunWithTheFocusOn('step-retry-s1');

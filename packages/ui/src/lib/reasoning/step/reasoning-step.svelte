@@ -60,11 +60,22 @@
 		(next) => (keptOpen.value = next),
 		() => onOpenChange
 	);
-	const mountedAt = Date.now();
 
-	const start = () => toTime(startedAt) ?? mountedAt;
+	// The run of the step, for when the props do not give its times.
+	const running = $derived(status === 'running');
+	let ranAt = $state(Date.now());
+	let stoppedAt = $state<number>();
+	let wasRunning = untrack(() => running);
+	$effect.pre(() => {
+		if (running === wasRunning) return;
+		wasRunning = running;
+		if (running) ranAt = Date.now();
+		else stoppedAt = Date.now();
+	});
 
-	const state: ReasoningStepState = {
+	const start = () => toTime(startedAt) ?? ranAt;
+
+	const step: ReasoningStepState = {
 		get kind() {
 			return kind;
 		},
@@ -106,10 +117,10 @@
 	// region: the status line of the root tells the running step.
 	setShimmerContext({
 		get active() {
-			return status === 'running';
+			return running;
 		},
 		get settled() {
-			return status !== 'running';
+			return !running;
 		},
 		get reducedMotion() {
 			return reasoning?.reducedMotion ?? false;
@@ -119,10 +130,10 @@
 			return start();
 		},
 		get endedAt() {
-			if (status === 'running') return null;
+			if (running) return null;
 			const end = toTime(endedAt);
 			if (end !== undefined) return end;
-			return duration !== undefined ? start() + duration : start();
+			return duration !== undefined ? start() + duration : (stoppedAt ?? start());
 		}
 	});
 
@@ -133,7 +144,7 @@
 			}
 		};
 		$effect(() => {
-			if (status !== 'running') return;
+			if (!running) return;
 			return untrack(() => reasoning.addRunningStep(entry));
 		});
 	}
@@ -150,5 +161,5 @@
 	data-kind={kind}
 	data-status={status}
 >
-	{@render children?.(state)}
+	{@render children?.(step)}
 </CollapsibleRoot>

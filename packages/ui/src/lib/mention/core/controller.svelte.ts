@@ -150,6 +150,8 @@ export class MentionController<T = unknown> {
 	#abort: AbortController | undefined;
 	#request = 0;
 	#searchedKey: string | null = null;
+	/** The array of `items` of the last search, and its length. */
+	#searched: readonly [unknown, number] = [null, 0];
 	#wasOpen = false;
 	/** The `Enter` that is down was pressed while the suggestions were on their way. */
 	#keyWaited = false;
@@ -335,10 +337,20 @@ export class MentionController<T = unknown> {
 		this.#request += 1;
 	}
 
+	/** Searches again when the array of `items` changed while the suggestions show. */
+	refresh() {
+		const source = this.trigger?.items;
+		if (!Array.isArray(source)) return;
+		const { length } = source;
+		const [searched, count] = this.#searched;
+		if (source !== searched || length !== count) untrack(() => this.#search(this.match!));
+	}
+
 	#search(match: MentionMatch) {
 		this.#cancel();
 		const trigger = this.trigger;
 		const source = trigger?.items;
+		this.#searched = [source, source?.length ?? 0];
 		if (!trigger || source === undefined) {
 			this.#setItems([]);
 			return;

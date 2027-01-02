@@ -36,6 +36,21 @@ describe('Mention.Highlight', () => {
 		await expect.poll(() => layer().querySelector('[data-mention-token]')).toBeNull();
 	});
 
+	it('keeps the element of each token while the user types before it', async () => {
+		await render(MentionTest, {
+			highlight: true,
+			defaultValue: 'Hi @[Ana Gómez](user:1) and #[design](topic:1)'
+		});
+		const tokens = () => Array.from(layer().querySelectorAll('[data-mention-token]'));
+		const before = tokens();
+		await userEvent.click(field());
+		field().setSelectionRange(0, 0);
+		await userEvent.keyboard('Oh ');
+		await expect.poll(() => layer().textContent).toBe('Oh Hi @Ana Gómez and #design\u200b');
+		// A new element would play the animation of the token again at each key.
+		expect(tokens().map((token, index) => token === before[index])).toEqual([true, true]);
+	});
+
 	it('copies the text layout of the field and follows its scroll', async () => {
 		await render(MentionTest, {
 			highlight: true,

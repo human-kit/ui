@@ -117,6 +117,8 @@ export class MessageListState implements MessageListContext {
 	#topEdge = 0;
 	/** The line at the top edge, inside that row, while the list does not follow. */
 	#line: (ReadingLine & { edge: number }) | null = null;
+	/** The list is not displayed, as in a tab that is closed. */
+	#hidden = false;
 	/** The width of the viewport at its last measure. */
 	#width = 0;
 	/** The height of the viewport for which `#room` was computed. */
@@ -126,6 +128,8 @@ export class MessageListState implements MessageListContext {
 	#joint = -1;
 
 	#appended: number[] = [];
+	/** The messages before some of them went away, until `settle` counts the unread ones again. */
+	#before: MessageKey[] | null = null;
 	/** The messages that came live, until their rows are in the page. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #arriving = new Set<MessageKey>();
@@ -134,6 +138,8 @@ export class MessageListState implements MessageListContext {
 	#settled: 'no' | 'empty' | 'yes' = 'no';
 	#wasStreaming = false;
 	#focused: MessageKey | null = null;
+	/** The message that had the focus before the last render. */
+	#lost: MessageKey | null = null;
 	#selected: readonly [number, number] | null = null;
 	/** Only the text selection stopped the list: it follows again when the selection goes. */
 	#paused = false;
@@ -175,25 +181,22 @@ export class MessageListState implements MessageListContext {
 	/**
 	 * Follows a change of `items`. It writes no signal: `view` calls it from a derived.
 	 *
-	 * A token of an answer can come with a new array. Two keys tell that the messages are the same
-	 * ones, thus the cost of a token does not grow with the list.
+	 * A token of an answer can come with a new array. The keys at the ends and in the window tell
+	 * that the messages are the same ones, thus the cost of a token does not grow with the list.
 	 */
 	#sync(items: readonly unknown[]) {
 		const before = this.#keys.length;
 		const count = items.length;
 		const keyAt = (index: number) => this.keyOf(items[index]);
-		const matches = (shift: number) =>
-			count >= before + shift &&
-			keyAt(shift) === this.#keys[0] &&
-			keyAt(shift + before - 1) === this.#keys[before - 1];
 
 		let added = 0;
-		if (before && !(count && matches(0))) {
+		if (before) {
 			while (added < count && keyAt(added) !== this.#keys[0]) added++;
-			if (added === count || !matches(added)) {
-				this.#rebuild(items);
-				return;
-			}
+			const isSame = (index: number) =>
+				added + index < count && keyAt(added + index) === this.#keys[index];
+			let index = this.#from;
+			while (index <= this.#to && isSame(index)) index++;
+			if (index <= this.#to || !isSame(before - 1)) return this.#rebuild(items);
 		}
 
 		const estimate = this.#estimate();
@@ -231,6 +234,7 @@ export class MessageListState implements MessageListContext {
 	/** Messages went away, or moved: each one that stays keeps its height. */
 	#rebuild(items: readonly unknown[]) {
 		const before = this.#keys;
+		this.#before ??= before;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const known = new Map(before.map((key, index) => [key, this.#heights[index]]));
 		const top = before[this.#top];
@@ -246,12 +250,24 @@ export class MessageListState implements MessageListContext {
 		const added = last ? Math.min(keys.length - last, keys.length - before.length) : 0;
 		this.#appended = [];
 		for (let index = keys.length - added; index < keys.length; index++) this.#appended.push(index);
+		if (this.#anchor !== null) this.#anchor = this.#keyNow(before, this.#anchor) ?? null;
 		const index = keys.indexOf(top);
 		this.#top = Math.max(0, index);
 		// The row that held the view went away: there is nothing to hold.
 		if (index < 0) this.#topEdge = this.#edge(0);
-		this.#loading = false;
+		// A message that goes away while older ones load is not their arrival.
+		if (keys[0] !== before[0]) this.#loading = false;
 		this.#to = this.#joint = -1;
+	}
+
+	/**
+	 * The key that a message of `before` has now. A new key in its place is its own: the message got
+	 * the id of the server. The search starts at the end, where such a message is.
+	 */
+	#keyNow(before: MessageKey[], key: MessageKey): MessageKey | undefined {
+		if (this.#keys.lastIndexOf(key) >= 0) return key;
+		const took = this.#keys[before.lastIndexOf(key)];
+		return before.includes(took) ? undefined : took;
 	}
 
 	// --- The window -----------------------------------------------------------
@@ -295,6 +311,7 @@ export class MessageListState implements MessageListContext {
 	/** The rows to render now. Called from a derived, which tracks `items` and `#version`. */
 	view(items: readonly unknown[]): MessageListView {
 		void this.#version;
+		this.#lost = this.#focused;
 		this.#sync(items);
 		const count = this.#keys.length;
 		const indexes: number[] = [];
@@ -411,7 +428,10 @@ export class MessageListState implements MessageListContext {
 	#measure(entries: ResizeObserverEntry[]) {
 		const viewport = this.viewport;
 		// A list that is not displayed has no sizes.
-		if (!viewport?.clientHeight) return;
+		if (!viewport?.clientHeight) {
+			this.#hidden = true;
+			return;
+		}
 		/** The height that the viewport lost together with a change of its width. */
 		let turned: number | undefined;
 		for (const { target, borderBoxSize } of entries) {
@@ -444,6 +464,9 @@ export class MessageListState implements MessageListContext {
 		}
 		this.#joint = -1;
 		this.#layout();
+		// The position of a list that was not displayed changed only here.
+		if (this.#hidden) viewport.scrollTo({ top: -this.#distance, behavior: 'instant' });
+		this.#hidden = false;
 		this.#correct(turned);
 		this.#checkStart();
 		// New rows wait for the next frame: the observer cannot report them in this one.
@@ -487,8 +510,11 @@ export class MessageListState implements MessageListContext {
 	 * difference of less than a pixel is that rounding, and it must not add up token by token.
 	 */
 	#read(expected: number) {
+		const viewport = this.viewport!;
+		// A list that is not displayed has no position.
+		if (!viewport.clientHeight) return expected;
 		// A browser can scroll past the end.
-		const distance = Math.max(0, -this.viewport!.scrollTop);
+		const distance = Math.max(0, -viewport.scrollTop);
 		return Math.abs(distance - expected) < 1 ? expected : distance;
 	}
 
@@ -646,6 +672,25 @@ export class MessageListState implements MessageListContext {
 		this.#settled = count ? 'yes' : 'empty';
 		const appended = this.#appended;
 		this.#appended = [];
+		const before = this.#before ?? [];
+		this.#before = null;
+		const lost = this.#lost;
+		this.#lost = null;
+		const page = this.viewport?.ownerDocument;
+		// The focus of a message that went away is on the body now, unless the app moved it.
+		if (lost !== null && !this.#keys.includes(lost) && page?.activeElement === page?.body) {
+			const from = before.slice(before.indexOf(lost));
+			const next = from.find((key) => this.#keyNow(before, key) !== undefined);
+			if (this.#isOther) this.viewport?.focus({ preventScroll: true });
+			else this.#focus(this.#keys.indexOf(this.#keyNow(before, next!)!));
+		}
+		const first = before.indexOf(this.firstUnreadKey!);
+		if (first >= 0) {
+			const left = before.slice(first).map((key) => this.#keyNow(before, key));
+			const seen = left.length - this.unread;
+			this.unread = left.filter((key, i) => key !== undefined && i >= seen).length;
+			this.firstUnreadKey = left.find((key) => key !== undefined);
+		}
 
 		const own = appended.findLast((index) => this.isOwn(items[index]));
 		if (own !== undefined && anchor === 'start') this.#anchor = this.#keys[own];
@@ -726,7 +771,9 @@ export class MessageListState implements MessageListContext {
 	// --- The actions ----------------------------------------------------------
 
 	#behavior(behavior: 'smooth' | 'instant' = 'smooth') {
-		return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior;
+		return !this.viewport!.clientHeight || matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 'instant'
+			: behavior;
 	}
 
 	#stopEnding() {
@@ -783,7 +830,13 @@ export class MessageListState implements MessageListContext {
 
 	scrollToMessage = (key: MessageKey, options: ScrollToMessageOptions = {}) => {
 		const { align = 'start', behavior, focus = false } = options;
-		const index = this.#keys.indexOf(key);
+		let index = this.#keys.indexOf(key);
+		const { items } = this.options;
+		if (index < 0 && items.length === this.#keys.length) {
+			// A message that is not in the page can get another key with no `#rebuild`.
+			this.#rebuild(items);
+			index = this.#keys.indexOf(key);
+		}
 		if (index < 0 || !this.viewport) return false;
 		const distance = this.#place(index, align);
 		const rendered = index >= this.#from && index <= this.#to;
@@ -837,9 +890,12 @@ export class MessageListState implements MessageListContext {
 		return null;
 	}
 
-	/** Gives the focus to a message, which can come into the page with the next render. */
+	/**
+	 * Gives the focus to a message, which can come into the page with the next render. -1 is the
+	 * last one.
+	 */
 	#focus(index: number, options?: { focusVisible: true }) {
-		const key = this.#keys[index];
+		const key = this.#keys.at(index)!;
 		void tick().then(() => {
 			this.#itemElement(this.#keys.indexOf(key))?.focus({ preventScroll: true, ...options });
 		});
@@ -889,6 +945,16 @@ export class MessageListState implements MessageListContext {
 		if (event.shiftKey || (!step && key !== 'Home' && key !== 'End')) return;
 		// A text field in a message uses these keys.
 		if (target.isContentEditable || target.closest('input, textarea, select')) return;
+		// A part of a message that scrolls, such as the text of a reasoning, scrolls to its end first.
+		const { scrollTop, scrollHeight, clientHeight } = target;
+		const rest = step < 0 || key === 'Home' ? scrollTop : scrollHeight - clientHeight - scrollTop;
+		if (
+			rest > 1 &&
+			target !== this.viewport &&
+			/auto|scroll/.test(getComputedStyle(target).overflowY)
+		) {
+			return;
+		}
 
 		const last = this.#keys.length - 1;
 		const end = this.#distance + this.#height;

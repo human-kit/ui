@@ -67,6 +67,25 @@ describe('Shimmer.Status', () => {
 		expect(status?.textContent).toBe('Searching');
 	});
 
+	it('goes on when the parent gives the same labels in a new array', async () => {
+		const props = () => ({ text: null, labels: [...LABELS], interval: 1000 });
+		const { rerender } = await render(ShimmerTest, props());
+		const seen: (string | null | undefined)[] = [];
+		for (let i = 0; i < 4; i++) {
+			await advance(500);
+			seen.push(byTestId('status')?.textContent);
+			await rerender(props());
+		}
+		expect(seen).toEqual(['Searching', 'Reading', 'Reading', 'Writing']);
+		// A new label in its place stays for its own interval.
+		await advance(500);
+		await rerender({ labels: ['Searching', 'Reading', 'Drawing'] });
+		await advance(999);
+		expect(byTestId('status')?.textContent).toBe('Drawing');
+		await advance(1);
+		expect(byTestId('status')?.textContent).toBe('Searching');
+	});
+
 	it('uses an interval of 3000 milliseconds by default', async () => {
 		await render(ShimmerTest, { text: null, labels: LABELS });
 		await advance(2999);

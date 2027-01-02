@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	const MARK = Symbol();
+
+	/**
+	 * Whether `value` is `target` or a proxy of it, and not a copy. A mark that a proxy shows too
+	 * tells it. It goes at once: the value belongs to the parent, and some serializers refuse a symbol.
+	 */
+	function isSame(value: object | undefined, target: object): boolean {
+		Reflect.defineProperty(target, MARK, { value: target, configurable: true });
+		const same = !!value && Reflect.get(value, MARK) === target;
+		Reflect.deleteProperty(target, MARK);
+		return same;
+	}
+</script>
+
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import type { ComposerRootProps } from '../types.js';
@@ -68,8 +83,10 @@
 				keptValue.value = next;
 				onValueChange?.(next);
 				// Read back: a parent `$state` gives a proxy of `next`, not `next`. Compared with
-				// the proxy, the effect below knows its own write with no warning and no parse.
-				written = untrack(() => keptValue.value);
+				// the proxy, the effect below knows its own write with no warning and no parse. A
+				// parent can also give another value back, such as a shorter text: the editor takes it.
+				const back = untrack(() => keptValue.value);
+				if (isSame(back, next)) written = back;
 			}
 		}))
 	);

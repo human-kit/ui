@@ -3,7 +3,8 @@
 	import { Reasoning } from '../../reasoning/index.js';
 
 	const messages = Array.from({ length: 30 }, (_, index) => ({ id: index }));
-	let { items = messages }: { items?: { id: number }[] } = $props();
+	let { items = messages, contentStyle }: { items?: { id: number }[]; contentStyle?: string } =
+		$props();
 </script>
 
 <MessageList.Root style="width: 300px">
@@ -17,7 +18,7 @@
 			<MessageList.Item style="min-height: 60px">
 				<Reasoning.Root>
 					<Reasoning.Trigger data-testid="trigger-{message.id}">Thought</Reasoning.Trigger>
-					<Reasoning.Content>
+					<Reasoning.Content style={contentStyle} data-testid="content-{message.id}">
 						<div style="height: 250px">Reasoning {message.id}</div>
 					</Reasoning.Content>
 				</Reasoning.Root>

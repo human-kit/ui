@@ -115,6 +115,20 @@ describe('MessageList.Viewport onReachStart', () => {
 		expect(onReachStart).toHaveBeenCalledTimes(2);
 	});
 
+	it('does not ask again when a message goes away while the older ones load', async () => {
+		const onReachStart = vi.fn(() => new Promise<void>(() => {}));
+		const list = makeMessages(50);
+		const { rerender } = await render(MessageListTest, { items: list, onReachStart });
+		viewport().scrollTop = -100000;
+		await expect.poll(() => onReachStart.mock.calls.length).toBe(1);
+		await rerender({ items: list.filter((message) => message.id !== 'm20') });
+		await frames();
+		expect(onReachStart).toHaveBeenCalledTimes(1);
+		// The older messages come: the next one can be asked for.
+		await rerender({ items: [...makeMessages(3, -3), ...list] });
+		await expect.poll(() => onReachStart.mock.calls.length).toBe(2);
+	});
+
 	it('does not take the end of an older load for the end of the next one', async () => {
 		const ends: (() => void)[] = [];
 		const onReachStart = vi.fn(() => new Promise<void>((done) => ends.push(done)));
@@ -290,6 +304,34 @@ describe('MessageList.Viewport keyboard', () => {
 		viewport().focus();
 		await scrollTo(12_000);
 		expect(byId('m299')).toBeNull();
+	});
+
+	it('gives the focus of a message that goes away to the next one', async () => {
+		const list = makeMessages(60);
+		const { rerender } = await render(MessageListTest, { items: list });
+		await frames();
+		const focused = () => document.activeElement?.getAttribute('data-testid');
+		byId('m57')!.focus();
+		await rerender({ items: list.filter((message) => message.id !== 'm57') });
+		await expect.poll(focused).toBe('m58');
+		// Another id is the same message.
+		await rerender({ items: [...list.slice(0, 57), { ...list[58], id: 'server' }, list[59]] });
+		await expect.poll(focused).toBe('server');
+		await rerender({ items: list.slice(0, 57) });
+		await expect.poll(focused).toBe('m56');
+		// Another conversation, and the focus that the app gave to another element.
+		await rerender({ items: makeMessages(40, 1000) });
+		await expect.poll(focused).toBe('viewport');
+		byId('m1038')!.focus();
+		byId('viewport')!.focus();
+		await rerender({ items: makeMessages(38, 1000) });
+		await frames();
+		expect(focused()).toBe('viewport');
+		byId('m1037')!.focus();
+		byId('m1037')!.blur();
+		await rerender({ items: makeMessages(37, 1000) });
+		await frames();
+		expect(document.activeElement).toBe(document.body);
 	});
 
 	it('leaves the keys with a modifier to the browser', async () => {

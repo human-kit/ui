@@ -87,7 +87,8 @@ function isBlockOn(state: EditorState, type: NodeType): boolean {
 	state.doc.nodesBetween(from, to, (node, _pos, parent, index) => {
 		if (!node.isTextblock) return !other;
 		if (node.type === type) has = true;
-		else if (parent!.canReplaceWith(index, index + 1, type)) other = true;
+		// Asked one time: the answer reads all the blocks before this one.
+		else if (!other && parent!.canReplaceWith(index, index + 1, type)) other = true;
 		return false;
 	});
 	return has && !other;

@@ -233,6 +233,21 @@ function nodeFromValue(schema: Schema, value: ComposerValue): ProseMirrorNode {
 	return schema.nodeType(value.type).create(plainAttrs(value.attrs), content, marks);
 }
 
+/**
+ * Makes the document `next`. It replaces only the range that changed: the rest keeps its nodes, and
+ * the caret stays in it.
+ */
+function replaceChange(tr: Transaction, next: ProseMirrorNode) {
+	const { doc } = tr;
+	const start = doc.content.findDiffStart(next.content);
+	const end = doc.content.findDiffEnd(next.content);
+	if (start === null || !end) return;
+	const overlap = Math.max(0, start - Math.min(end.a, end.b));
+	tr.replace(start, end.a + overlap, next.slice(start, end.b + overlap));
+	// A change of the blocks can have no such range.
+	if (!tr.doc.eq(next)) tr.replaceWith(0, tr.doc.content.size, next.content);
+}
+
 let attachmentCount = 0;
 
 /**
@@ -528,11 +543,9 @@ export class ComposerContext {
 	setValue(value: ComposerValue | undefined) {
 		const doc = this.#parse(value) ?? (this.schema.topNodeType.createAndFill() as ProseMirrorNode);
 		if (doc.eq(this.#state.doc)) return;
-		const tr = this.#state.tr
-			.replaceWith(0, this.#state.doc.content.size, doc.content)
-			.setMeta(EXTERNAL_CHANGE, true)
-			.setMeta('addToHistory', false);
-		this.dispatch(tr);
+		const { tr } = this.#state;
+		replaceChange(tr, doc);
+		this.dispatch(tr.setMeta(EXTERNAL_CHANGE, true).setMeta('addToHistory', false));
 	}
 
 	/**
@@ -709,14 +722,7 @@ export class ComposerContext {
 		const selected = ends.some(({ pos }) => pos !== undefined);
 		if (early || focused || selected) {
 			const tr = this.#state.tr;
-			const before = this.#state.doc.content;
-			const start = early ? before.findDiffStart(early.content) : null;
-			const end = early && start !== null ? before.findDiffEnd(early.content) : null;
-			if (early && start !== null && end) {
-				// Only the changed range: the rest of the document keeps its nodes as they are.
-				const overlap = Math.max(0, start - Math.min(end.a, end.b));
-				tr.replace(start, end.a + overlap, early.slice(start, end.b + overlap));
-			}
+			if (early) replaceChange(tr, early);
 			const [anchor, head] = ends.map(({ pos }) =>
 				pos === undefined ? null : tr.doc.resolve(Math.min(pos, tr.doc.content.size))
 			);

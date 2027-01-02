@@ -366,7 +366,11 @@ export type MaxLengthOptions = { maxLength: () => number | undefined };
 
 /** Turns a slice into paragraphs of plain text, cut to `limit` characters. */
 function truncateSlice(schema: Schema, slice: Slice, limit: number): Slice {
-	const text = slice.content.textBetween(0, slice.content.size, '\n').slice(0, Math.max(0, limit));
+	const text = slice.content
+		.textBetween(0, slice.content.size, '\n')
+		.slice(0, Math.max(0, limit))
+		// An emoji is two characters: the first one alone is no text.
+		.replace(/[\ud800-\udbff]$/, '');
 	const lines = text.split('\n');
 	const paragraphs = lines.map((line) =>
 		schema.nodes.paragraph.create(null, line ? schema.text(line) : null)

@@ -226,6 +226,19 @@ describe('Composer: a list button next to a list that starts at 5', () => {
 });
 
 // A list item starts with a paragraph: a quote or a code block cannot be its first block.
+describe('Composer: the state of a block toggle after Select all', () => {
+	it('does not ask each paragraph of a long text', async () => {
+		const blocks = Array.from({ length: 200 }, (_, index) => paragraph(`Line ${index}`));
+		const { composer } = await setup(doc(...blocks));
+		await selectAll();
+		expect(byTestId('codeBlock').getAttribute('aria-pressed')).toBe('false');
+		// Each answer reads all the blocks before the one it is about.
+		const asked = vi.spyOn(composer.state.doc, 'canReplaceWith');
+		expect(composer.isActive('codeBlock')).toBe(false);
+		expect(asked).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe('Composer: a list button after Select all on a quote or a code block', () => {
 	const quote = (...content: Block[]): Block => ({ type: 'blockquote', content });
 	const item = (text: string): Block => ({ type: 'listItem', content: [paragraph(text)] });

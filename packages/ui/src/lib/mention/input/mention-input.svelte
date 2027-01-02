@@ -129,5 +129,11 @@
 	{...restProps}
 />
 {#if name}
-	<input type="hidden" {name} value={host.value} />
+	<input
+		type="hidden"
+		{name}
+		form={restProps.form}
+		disabled={restProps.disabled}
+		value={host.value}
+	/>
 {/if}

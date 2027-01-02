@@ -12,6 +12,7 @@ const t = (
 		node.marks = marks.map((mark) => (typeof mark === 'string' ? { type: mark } : mark));
 	return node;
 };
+const link = { type: 'link', attrs: { href: '/b', title: null } };
 const doc = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'doc', content });
 const item = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'listItem', content });
 
@@ -100,6 +101,9 @@ describe('toMarkdown and fromMarkdown', () => {
 			'1\\. not a list \\*or\\* \\[link\\] # x'
 		],
 		['a line that starts like a quote', doc(p(t('> no'))), '\\> no'],
+		['a line that starts with `>` and no space', doc(p(t('>100 people'))), '\\>100 people'],
+		['a link right after an exclamation mark', doc(p(t('Look!'), t('a', link))), 'Look\\![a](/b)'],
+		['a link right after a trigger', doc(p(t('by @'), t('a', link))), 'by \\@[a](/b)'],
 		['a snake_case word', doc(p(t('a snake_case word'))), 'a snake_case word']
 	];
 
@@ -109,6 +113,24 @@ describe('toMarkdown and fromMarkdown', () => {
 
 	it.each(cases)('reads %s back', (_name, value, markdown) => {
 		expect(valid(fromMarkdown(markdown))).toEqual(value);
+	});
+
+	const line: MarkdownNode = { type: 'hardBreak', marks: [{ type: 'bold' }] };
+	it.each([
+		['after it', [t('bold ', 'bold'), t('text')], '**bold** text'],
+		['before it', [t('a'), t(' b', 'strike')], 'a ~~b~~'],
+		['in two marks', [t('a ', 'bold'), t('b ', 'bold', 'italic'), t('c')], '**a *b*** c'],
+		['that go on in the next text', [t('a ', 'bold'), t('b', 'bold', 'italic')], '**a *b***'],
+		['before one more mark', [t('a ', 'italic'), t('b', 'bold', 'italic')], '*a* ***b***'],
+		['and nothing else', [t('a'), t(' ', 'bold'), t('b')], 'a b'],
+		['and a line break', [t('a ', 'bold'), line, t('b')], '**a** \\\nb'],
+		['in code', [t('a ', 'code'), t('b')], '`a `b']
+	] as [string, MarkdownNode[], string][])('keeps marked text with spaces %s', (_, nodes, text) => {
+		const value = valid(doc(p(...nodes)));
+		expect(toMarkdown(value)).toBe(text);
+		const words = (node: MarkdownNode) =>
+			node.content![0].content!.map((part) => part.text ?? '\n').join('');
+		expect(words(fromMarkdown(text))).toBe(words(value));
 	});
 
 	it('reads the Markdown that people type', () => {
