@@ -191,8 +191,8 @@
 		plot.style.touchAction ||= 'pan-y pinch-zoom';
 		// One signal removes all of the listeners.
 		const controller = new AbortController();
-		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
-			target.addEventListener(type, handler as (event: Event) => void, controller);
+		const on = <E extends Event>(type: string, handler: (event: E) => void) =>
+			plot.addEventListener(type, handler as (event: Event) => void, controller);
 		const onPointer = (event: PointerEvent) => {
 			const { left, top } = plot.getBoundingClientRect();
 			const next = row
@@ -205,8 +205,6 @@
 			pointerX = event.clientX - left;
 			finger = event.pointerType === 'touch' ? event : null;
 		};
-		// Each tap enters too, thus a second tap at a point opens its box again.
-		on('pointerenter', () => (closedAt = null));
 		on('pointermove', onPointer);
 		on('pointerdown', onPointer);
 		// Each tap enters too, thus a second tap at a point opens its tooltip again.
@@ -217,15 +215,20 @@
 		});
 		// A finger that scrolls the page cancels its pointer: that is not a tap.
 		on('pointercancel', () => (hoveredId = null));
-		// A tap out of the plot closes the tooltip of a tap.
-		on(
-			'pointerdown',
-			(event) => {
-				if (!plot.contains(event.target as Node)) hoveredId = null;
-			},
-			document
-		);
 		return () => controller.abort();
+	});
+
+	// A tap out of the plot closes the tooltip of a tap. A page can have many charts, thus each one
+	// listens to the page only while it needs it. In a shadow root, the target of the event is the host.
+	const hovered = $derived(hoveredId !== null);
+	$effect(() => {
+		const plot = ctx.plotElement;
+		if (!hovered || !plot) return;
+		const onPress = (event: Event) => {
+			if (!event.composedPath().includes(plot)) hoveredId = null;
+		};
+		plot.ownerDocument.addEventListener('pointerdown', onPress);
+		return () => plot.ownerDocument.removeEventListener('pointerdown', onPress);
 	});
 
 	// Two numbers, not an array: a tooltip that opens again with the same size then changes nothing.
@@ -278,8 +281,9 @@
 		animate(node, 'data-entering', entered);
 		$effect(() => {
 			if (open) {
-				document.addEventListener('keydown', onEscape, true);
-				return () => document.removeEventListener('keydown', onEscape, true);
+				const page = node.ownerDocument;
+				page.addEventListener('keydown', onEscape, true);
+				return () => page.removeEventListener('keydown', onEscape, true);
 			}
 			const point = last;
 			entered();
@@ -345,7 +349,7 @@
 		// tooltip starts there. A bar stays free: a horizontal one, or one that ends at its bottom.
 		// A bar of zero and the point of an area have no size, and Firefox and WebKit then give the
 		// corner of the plot as their place: the anchor is their place.
-		const own = document.getElementById(id!)?.getBoundingClientRect();
+		const own = plot.getElementById(id!)?.getBoundingClientRect();
 		const shape = own && own.width + own.height ? own : new DOMRect(x, y);
 		const down = shape.bottom - y < 2;
 		// A row keeps the band of its category free.
@@ -362,7 +366,7 @@
 		// The tooltip stays in the window, in each box that cuts it, and in the width of the figure.
 		// One that is wider than the figure or that follows the pointer can go past the figure.
 		const frame = within(figure);
-		const boxes = [inside(document.documentElement), ...clips.map(within)];
+		const boxes = [inside(plot.ownerDocument.documentElement), ...clips.map(within)];
 		if (!follow && width <= figure.clientWidth) boxes.push([1e5, 1e5, frame[2], frame[3]]);
 		// A box without the point in it does not cut the chart, or it hides the point too.
 		const room = gap.map((_, i) =>

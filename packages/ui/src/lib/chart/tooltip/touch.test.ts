@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TouchTest from './touch-test.svelte';
 
@@ -91,5 +91,23 @@ describe('a finger on the chart', () => {
 		const style = getComputedStyle(plot());
 		expect(style.touchAction).toBe('auto');
 		expect(style.userSelect ?? style.webkitUserSelect).toBe('text');
+	});
+
+	it('listens to the page for a tap outside only while the tooltip is open', async () => {
+		const [add, remove] = (['addEventListener', 'removeEventListener'] as const).map((name) =>
+			vi.spyOn(document, name)
+		);
+		const count = () =>
+			[add, remove].map((spy) => spy.mock.calls.filter(([type]) => type === 'pointerdown').length);
+		await render(TouchTest);
+		expect(count()).toEqual([0, 0]);
+		await tap(50, 80);
+		expect(count()).toEqual([1, 0]);
+		document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		await tick();
+		expect(series()).toBeUndefined();
+		expect(count()).toEqual([1, 1]);
+		add.mockRestore();
+		remove.mockRestore();
 	});
 });

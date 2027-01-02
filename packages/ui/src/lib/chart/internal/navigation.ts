@@ -1,3 +1,5 @@
+import type { ChartContext } from '../root/context.js';
+
 /** The place of a point: the index of its series, and its index in that series. */
 export type Position = { series: number; index: number };
 
@@ -6,6 +8,10 @@ export const PAGE = 10;
 
 /** A key with a modifier is for the browser: Alt and ArrowLeft goes to the page before. */
 export const hasModifier = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey;
+
+/** Focuses the point with the id. In a shadow root, the document does not find its element. */
+export const focusPoint = (ctx: ChartContext, id: string) =>
+	(ctx.plotElement?.getElementById(id) as SVGElement | null | undefined)?.focus();
 
 /** The position of a point: its value along the series, and its value across the series. */
 export type Place = readonly [number, number];

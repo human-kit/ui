@@ -46,7 +46,7 @@ export function onModalityChange(listener: () => void): () => void {
 }
 
 /** Whether the element must show `data-focus-visible`. */
-export function isFocusVisible(element: Element | null): boolean {
+export function isFocusVisible(element: Element | null | undefined): boolean {
 	install();
 	return !!element && modality !== 'pointer' && element.matches(':focus-visible');
 }

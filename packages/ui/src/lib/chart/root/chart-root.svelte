@@ -567,6 +567,9 @@
 	let focusedId: string | null = $state(null);
 	let focusVisible = $state(false);
 	let plotElement: SVGSVGElement | null = $state(null);
+	/** The element of a point. In a shadow root, the document does not find it. */
+	const elementOf = (id: string | null) =>
+		plotElement?.getElementById(id ?? '') as SVGElement | null | undefined;
 
 	function pointAt(id: string | null): ChartPoint | null {
 		const found = locate(id);
@@ -655,33 +658,32 @@
 	// after a data update, the root finds the element of the tab stop again and reads its new id.
 	// A move of the focused element moves the focus to the body, thus the root gives it back. When
 	// the element is not in the data, the tab stop goes to the same place, or to the first point.
-	let tab: Element | null = null;
+	let tab: ReturnType<typeof elementOf>;
 	let hadFocus = false;
 	$effect.pre(() => {
 		void entries();
 		untrack(() => {
-			tab = document.getElementById(activeId ?? '');
+			tab = elementOf(activeId);
 			hadFocus = !!focusedId;
 		});
 	});
 	$effect(() => {
 		void entries();
-		const element =
-			tab && (document.getElementById(tab.id) ?? document.getElementById(tabStopId()!));
+		const element = tab && (elementOf(tab.id) ?? elementOf(tabStopId()));
 		tab = null;
 		if (!element) return;
 		activeId = element.id;
 		if (hadFocus) {
 			focusedId = element.id;
 			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
-			(element as HTMLElement).focus();
+			element.focus();
 		}
 	});
 
 	$effect(() => {
 		if (!focusedId) return;
 		return onModalityChange(() => {
-			focusVisible = isFocusVisible(document.activeElement);
+			focusVisible = isFocusVisible(elementOf(focusedId));
 		});
 	});
 
@@ -720,7 +722,7 @@
 			if (!next) return;
 			const entry = entries()[next.series];
 			activeId = pointId(entry.mark, entry.series, next.index);
-			document.getElementById(activeId)?.focus();
+			elementOf(activeId)?.focus();
 		},
 		onfocusin(event) {
 			const id = targetId(event);

@@ -3,7 +3,7 @@ import type { ChartContext, ChartPoint, ChartTable, ChartTexts } from '../root/c
 import type { ChartHierarchyProps } from '../types.js';
 import { channelName } from './channel.js';
 import { hierarchy, hierarchyMove, hierarchyPoints } from './hierarchy.js';
-import { hasModifier } from './navigation.js';
+import { focusPoint, hasModifier } from './navigation.js';
 import { shareFormat } from './number.js';
 import { numberFormatter, pointName } from './texts.js';
 
@@ -105,7 +105,7 @@ export function createTree<T>(ctx: ChartContext, part: string, props: () => Tree
 			if (next === null) return;
 			event.preventDefault();
 			event.stopPropagation();
-			if (next >= 0) document.getElementById(prefix + next)?.focus();
+			if (next >= 0) focusPoint(ctx, prefix + next);
 		}
 	};
 }
