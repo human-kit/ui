@@ -7,8 +7,16 @@
 		firstId?: number;
 		manual?: boolean;
 		header?: boolean;
+		resizer?: boolean;
 	};
-	let { count = 3, firstId = 1, manual = false, header = true, ...root }: Props = $props();
+	let {
+		count = 3,
+		firstId = 1,
+		manual = false,
+		header = true,
+		resizer = false,
+		...root
+	}: Props = $props();
 
 	// Raw: a row that changes its place keeps its object, as in most tables.
 	let rows = $state.raw(
@@ -31,7 +39,9 @@
 			<DataGrid.Row>
 				{#each columns as column (column)}
 					<DataGrid.Column id={column}>
-						<DataGrid.ColumnHeaderCell>{column}</DataGrid.ColumnHeaderCell>
+						<DataGrid.ColumnHeaderCell data-testid="header-{column}">
+							{column}{#if resizer}<DataGrid.ColumnResizer data-testid="resizer-{column}" />{/if}
+						</DataGrid.ColumnHeaderCell>
 					</DataGrid.Column>
 				{/each}
 			</DataGrid.Row>

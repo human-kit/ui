@@ -160,7 +160,7 @@
 		if (!headerCell || !headerRow) return false;
 
 		const headerCells = Array.from(
-			headerRow.querySelectorAll<HTMLElement>('th[role="columnheader"]')
+			headerRow.querySelectorAll<HTMLElement>('th[role="columnheader"]:not([aria-hidden])')
 		);
 		const currentIndex = headerCells.indexOf(headerCell);
 		if (currentIndex < 0) return false;

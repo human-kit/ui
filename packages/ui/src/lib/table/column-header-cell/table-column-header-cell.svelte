@@ -144,7 +144,7 @@
 		if (!headerRow || !element) return null;
 
 		const headerCells = Array.from(
-			headerRow.querySelectorAll<HTMLElement>('th[role="columnheader"]')
+			headerRow.querySelectorAll<HTMLElement>('th[role="columnheader"]:not([aria-hidden])')
 		);
 		const currentIndex = headerCells.indexOf(element);
 		if (currentIndex < 0) return null;

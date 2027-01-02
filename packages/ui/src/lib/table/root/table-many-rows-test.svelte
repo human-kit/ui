@@ -7,8 +7,16 @@
 		firstId?: number;
 		manual?: boolean;
 		header?: boolean;
+		resizer?: boolean;
 	};
-	let { count = 3, firstId = 1, manual = false, header = true, ...root }: Props = $props();
+	let {
+		count = 3,
+		firstId = 1,
+		manual = false,
+		header = true,
+		resizer = false,
+		...root
+	}: Props = $props();
 
 	// Raw: a row that changes its place keeps its object, as in most tables.
 	let rows = $state.raw(
@@ -31,7 +39,9 @@
 			<Table.Row>
 				{#each columns as column (column)}
 					<Table.Column id={column}>
-						<Table.ColumnHeaderCell>{column}</Table.ColumnHeaderCell>
+						<Table.ColumnHeaderCell data-testid="header-{column}">
+							{column}{#if resizer}<Table.ColumnResizer data-testid="resizer-{column}" />{/if}
+						</Table.ColumnHeaderCell>
 					</Table.Column>
 				{/each}
 			</Table.Row>
