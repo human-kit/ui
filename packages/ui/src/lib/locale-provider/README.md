@@ -37,10 +37,22 @@ the user's saved preference) and pass it explicitly so both passes agree:
 
 ```ts
 // hooks.server.ts / +layout.server.ts
+function localeOf(header: string | null) {
+	try {
+		// Many clients that are not a browser send `*`, which is not a locale.
+		return Intl.getCanonicalLocales(header?.split(/[,;]/)[0] ?? 'en-US')[0];
+	} catch {
+		return 'en-US';
+	}
+}
+
 export const load = ({ request }) => ({
-	locale: request.headers.get('accept-language')?.split(',')[0] ?? 'en-US'
+	locale: localeOf(request.headers.get('accept-language'))
 });
 ```
+
+Give the provider only a valid tag. `Intl` throws an error for a tag that is not valid, such as `*`, and
+then the page does not render. The date and time components use the default of the runtime in that case.
 
 ```svelte
 <!-- +layout.svelte -->

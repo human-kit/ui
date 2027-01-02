@@ -2,7 +2,7 @@
 	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
-	import { getSystemLocale } from '../../internal/intl-cache.js';
+	import { resolveLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDateRangePickerContext, type DateRangePickerContext } from './context.js';
 	import type {
@@ -31,10 +31,8 @@
 		createDateSegmentEngine
 	} from '../../datepicker/root/segment-engine.js';
 	import { evaluateDatePickerDraft } from '../../datepicker/root/draft-evaluation.js';
-	import {
-		applyTriggerSelectionCloseState,
-		computeDatePickerFocusWithin
-	} from '../../datepicker/root/focus-controller.js';
+	import { applyTriggerSelectionCloseState } from '../../datepicker/root/focus-controller.js';
+	import { hasFocusWithin } from '../../internal/focus-within.js';
 	import { getInteractionModality } from '../../primitives/input-modality.js';
 	import { resolveDatePickerOpenChangeDetails } from '../../datepicker/root/open-controller.js';
 	import { normalizeDateRangePickerValue } from './value-commit.js';
@@ -134,8 +132,10 @@
 	const disabled = $derived(disabledProp || !!field?.disabled);
 	const required = $derived(requiredProp || !!field?.required);
 
+	let rootRef: HTMLElement | null = null;
 	let triggerRef: HTMLElement | null = $state(null);
 	let inputRef: HTMLElement | null = $state(null);
+	let endInputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -176,7 +176,7 @@
 		if (!localeStore) return undefined;
 		return $localeStore;
 	});
-	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
+	const resolvedLocale = $derived(resolveLocale(localeFromContext));
 
 	$effect(() => {
 		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
@@ -448,9 +448,9 @@
 		) {
 			return;
 		}
-		// A range crossing an unavailable interior day is not committable, no
-		// matter whether it was typed or (defensively) selected in the calendar.
-		if (hasUnavailableInteriorDay(normalizedNextValue)) {
+		// A range crossing an unavailable interior day is not committable. A typed
+		// one has no such day (see `maybeCommitDrafts`), and the walk can be long.
+		if (source === 'calendar' && hasUnavailableInteriorDay(normalizedNextValue)) {
 			return;
 		}
 		if (disabled || readonly) return;
@@ -497,9 +497,9 @@
 		setOpen(!openInternal, { reason, event });
 	}
 
-	function setInputRef(element: HTMLElement | null) {
-		if (untrack(() => inputRef) === element) return;
-		inputRef = element;
+	function setInputRef(element: HTMLElement | null, part: DateRangePickerRangePart = 'start') {
+		if (part === 'start') inputRef = element;
+		else endInputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -515,7 +515,7 @@
 	}
 
 	function syncFocusWithin() {
-		const nextWithin = computeDatePickerFocusWithin(instanceId);
+		const nextWithin = hasFocusWithin(rootRef);
 		if (!nextWithin && focusVisible) {
 			focusVisible = false;
 		}
@@ -543,38 +543,17 @@
 	}
 
 	function maybeCommitDrafts() {
-		const startEvaluation = evaluateDatePickerDraft(startSegmentDraft, {
-			isDateOutOfRange,
-			isDateUnavailable: isDateUnavailableInternal
-		});
-		const endEvaluation = evaluateDatePickerDraft(endSegmentDraft, {
-			isDateOutOfRange,
-			isDateUnavailable: isDateUnavailableInternal
-		});
-
-		if (
-			startEvaluation.isCommitable &&
-			startEvaluation.value &&
-			endEvaluation.isCommitable &&
-			endEvaluation.value
-		) {
-			const nextRange = {
-				start: startEvaluation.value,
-				end: endEvaluation.value
-			};
-			// A typed range must validate the whole path, not just the endpoints:
-			// when an interior day is unavailable the draft is treated as invalid
-			// (both parts flag it, see `isDraftRangePathUnavailable`) and the
-			// public value clears below instead of committing. The same holds for an
-			// end before the start (`isDraftRangeReversed`): the text is never swapped,
-			// so the value never shows another range than the text does.
-			if (
-				compareDatePickerValues(nextRange.start, nextRange.end) <= 0 &&
-				!hasUnavailableInteriorDay(nextRange)
-			) {
-				setValue(nextRange, 'input');
-				return;
-			}
+		const start = startDraftEvaluation.value;
+		const end = endDraftEvaluation.value;
+		// A typed range must validate the whole path, not just the endpoints:
+		// when an interior day is unavailable the draft is treated as invalid
+		// (both parts flag it, see `isDraftRangePathUnavailable`) and the
+		// public value clears below instead of committing. The same holds for an
+		// end before the start (`isDraftRangeReversed`): the text is never swapped,
+		// so the value never shows another range than the text does.
+		if (start && end && !isInvalidDraft) {
+			setValue({ start, end }, 'input');
+			return;
 		}
 
 		publishCommittedValue(null, true);
@@ -754,6 +733,9 @@
 		get inputRef() {
 			return inputRef;
 		},
+		get endInputRef() {
+			return endInputRef;
+		},
 		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
@@ -791,6 +773,7 @@
 </script>
 
 <div
+	bind:this={rootRef}
 	use:onFormReset={reset}
 	id={instanceId}
 	class={className}

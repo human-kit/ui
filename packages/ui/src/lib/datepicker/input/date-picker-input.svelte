@@ -54,7 +54,7 @@
 
 	const datePicker = useDatePickerContext();
 
-	// The popover hangs from the whole input, not from the small trigger button.
+	// The popover hangs from the input, not from the small trigger button.
 	$effect(() => {
 		const element = groupRef;
 		if (!element) return;
@@ -121,8 +121,8 @@
 		if (related && group && group.contains(related)) {
 			return;
 		}
-		// Keyboard entry (Tab) and programmatic focus land on the first segment, as in the
-		// RAC and Bits date fields. A click on the empty area goes through handleMouseDown.
+		// Keyboard entry (Tab) and programmatic focus land on the first segment.
+		// A click on the empty area goes through handleMouseDown.
 		datePicker.focusFirstSegment();
 	}
 
@@ -148,10 +148,7 @@
 	function handleFocusOut(event: FocusEvent) {
 		queueMicrotask(() => {
 			datePicker.syncFocusWithin();
-			const root = document.getElementById(datePicker.id);
-			const activeElement = document.activeElement;
-			if (root && activeElement && root.contains(activeElement)) return;
-			onblur?.(event);
+			if (!datePicker.focusWithin) onblur?.(event);
 		});
 	}
 
@@ -217,7 +214,7 @@
 	onfocusout={handleFocusOut}
 	onkeydown={handleKeydown}
 >
-	{#each segments as segment, index (index)}
+	{#each segments as segment, index (segment.type === 'literal' ? `literal-${index}` : segment.type)}
 		{#if children}
 			{@render children(segment)}
 		{:else}

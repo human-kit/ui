@@ -57,7 +57,7 @@
 
 	const timePicker = useTimePickerContext();
 
-	// The popover hangs from the whole input, not from the small trigger button.
+	// The popover hangs from the input, not from the small trigger button.
 	$effect(() => {
 		const element = groupRef;
 		if (!element) return;
@@ -126,8 +126,8 @@
 		if (related && group && group.contains(related)) {
 			return;
 		}
-		// Keyboard entry (Tab) and programmatic focus land on the first segment, as in the
-		// RAC and Bits date fields. A click on the empty area goes through handleMouseDown.
+		// Keyboard entry (Tab) and programmatic focus land on the first segment.
+		// A click on the empty area goes through handleMouseDown.
 		timePicker.focusFirstSegment();
 	}
 

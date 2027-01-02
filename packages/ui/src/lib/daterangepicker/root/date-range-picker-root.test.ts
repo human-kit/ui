@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DateRangePickerTest from './date-range-picker-test.svelte';
@@ -200,7 +200,7 @@ describe('DateRangePicker.Root', () => {
 		await render(DateRangePickerTest, { defaultValue: null });
 
 		// 35 overflows the day maximum, so 5 starts a new entry instead of
-		// silently clamping to 31 (React Aria behavior).
+		// silently clamping to 31.
 		await typeSegment('start', 'day', '35');
 
 		await expect.poll(() => segmentText('start', 'day')).toBe('5');
@@ -524,6 +524,22 @@ describe('DateRangePicker.Root', () => {
 		await expect.poll(() => document.activeElement).toBe(first);
 		before.remove();
 	});
+
+	it('asks for each day of a typed range one time for each key', async () => {
+		const isDateUnavailable = vi.fn(() => false);
+		await render(DateRangePickerTest, {
+			defaultValue: { start: '2016-01-01', end: '2025-12-31' },
+			isDateUnavailable
+		});
+		getSegment('end', 'day').element().focus();
+		isDateUnavailable.mockClear();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect
+			.poll(() => document.querySelector('[data-testid="date-range-picker-value"]')?.textContent)
+			.toBe('2016-01-01/2025-12-30');
+		// The range has 3,652 days. Each walk takes time, and a user feels three of them.
+		expect(isDateUnavailable.mock.calls.length).toBeLessThan(3_700);
+	});
 });
 
 describe('DateRangePicker placeholders by locale', () => {
@@ -547,5 +563,23 @@ describe('DateRangePicker placeholders by locale', () => {
 
 		await screen.rerender({ locale: 'de' });
 		await expect.poll(allSegmentTexts).toEqual(['TT', 'MM', 'JJJJ', 'TT', 'MM', 'JJJJ']);
+	});
+
+	it('types a range in the new order after the locale changes at runtime', async () => {
+		const screen = await render(DateRangePickerLocaleTest, { locale: 'en-US' });
+		await screen.rerender({ locale: 'en-GB' });
+		await expect.poll(allSegmentTexts).toEqual(['dd', 'mm', 'yyyy', 'dd', 'mm', 'yyyy']);
+
+		await userEvent.click(getSegment('start', 'day').element());
+		await userEvent.keyboard('2412202625122026');
+		await expect.poll(allSegmentTexts).toEqual(['24', '12', '2026', '25', '12', '2026']);
+	});
+
+	it('names the Gregorian month in a locale that has another calendar', async () => {
+		await render(DateRangePickerLocaleTest, { locale: 'fa-IR' });
+		const month = getSegment('end', 'month').element();
+		month.focus();
+		await userEvent.keyboard('1');
+		await expect.poll(() => month.getAttribute('aria-valuetext')).toBe('1 - ژانویه');
 	});
 });

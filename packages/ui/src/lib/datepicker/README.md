@@ -68,7 +68,7 @@
 - `openOnTouch`: a finger on the input opens the panel, and no segment gets the focus, thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and the press of a screen reader (it has no size) use the segments as before. Set it when the panel is a sheet in a `Drawer`. A disabled or read-only picker ignores it.
 - `DatePicker.Trigger` has a bindable `element`. Give it to the `triggerRef` of a `Drawer`, thus the focus goes back to the trigger when the sheet closes.
 - Null-first empty contract: when `value` and `defaultValue` are omitted, the empty state is `null`.
-- `DatePicker.Input` exposes `aria-invalid` and `data-invalid` when the current segment draft is not committeable.
+- `DatePicker.Input` gets `data-invalid` when its segments make a full date that the picker rejects. Each segment gets `aria-invalid` then.
 - `required`: a form refuses a submit while there is no date, as it does for an empty required `Select`. The message of the browser is at the input, and the focus goes to the first empty segment. Each segment gets `aria-required`. With `required`, the hidden input for the form is there also without `id` and `name`. A disabled or read-only picker never refuses a form. A date that the limits refuse is a value, and the form does not refuse it.
 
 ## Popover API
@@ -76,7 +76,7 @@
 - `DatePicker.Popover` forwards `Popover.Content` props (for example `placement`, `offset`, `shouldFlip`, `boundaryElement`, `nonModal`, and close behavior props).
 - The following are controlled internally by `DatePicker` and are not accepted on `DatePicker.Popover`: `open`, `triggerRef`, `onOpenChange`, `id`.
 - Defaults:
-  - `placement` defaults to `bottom-start`, against the input. Without an input, the anchor is the trigger. `anchorRef` sets another anchor.
+  - `placement` defaults to `bottom-start`, against the input. The anchor is as wide as the input and the trigger together, thus an `end` placement ends at the trigger. Without an input, the anchor is the trigger. `anchorRef` sets another anchor.
   - `aria-label` defaults to `Calendar`.
   - `initialFocus` defaults to focusing the current active day cell in the calendar grid.
 
@@ -100,7 +100,7 @@ This order needs `display: flex` or `inline-flex` on `DatePicker.Input`. Separat
 
 ## UX Decisions
 
-- **No Date Auto-Correction:** The user can type a date out of the limits of `minValue` and `maxValue`, or an unavailable date. The DatePicker does not correct that date, and it does not remove it. It exposes `aria-invalid="true"` and `data-invalid` on the input, so the user sees what they typed and that it is refused. Auto-correcting input without explicit user consent is an inaccessible anti-pattern.
+- **No Date Auto-Correction:** The user can type a date out of the limits of `minValue` and `maxValue`, or an unavailable date. The DatePicker does not correct that date, and it does not remove it. The segments get `aria-invalid="true"` and the input gets `data-invalid`, so the user sees what they typed and that it is refused. Auto-correcting input without explicit user consent is an inaccessible anti-pattern.
 - A refused date is still a value: the component sends the date through `onChange` and `value`, also when the limits refuse it. With `null`, the input would show a date and your code would read an empty field. That is how a form prints "required" below a control that has a value. A refusal travels as an invalid state, and not as an absent value. Thus the layer with the rule, usually a form schema, writes the error text. Typing bypasses the bounds this way; the Calendar does not — a disabled day is never selectable by pointer or keyboard.
 - Disabled dates keep the focus: in the Calendar, the keyboard still goes to a disabled date. Thus the ARIA grid navigation stays complete. A screen reader announces each cell and says "disabled". Without this, the focus would go past those cells and confuse the user.
 

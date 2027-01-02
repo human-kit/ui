@@ -9,7 +9,7 @@ Description: Popover content wrapper integrated with `TimePicker.Root` controlle
 
 | Prop           | Type                                     | Default         | Description                                                      |
 | -------------- | ---------------------------------------- | --------------- | ---------------------------------------------------------------- |
-| `aria-label`   | `string`                                 | `'Time picker'` | Accessible name for the popover dialog content.                  |
+| `aria-label`   | `string`                                 | `'Time picker'` | The name of the dialog, in the language of the locale.           |
 | `initialFocus` | `() => HTMLElement \| null \| undefined` | `first wheel`   | Optional initial focus resolver for popover open.                |
 | `class`        | `string`                                 | `''`            | CSS class names applied to popover content.                      |
 | `...restProps` | `ComponentProps<typeof Popover.Content>` | `-`             | Forwarded popover content props, excluding root-controlled keys. |

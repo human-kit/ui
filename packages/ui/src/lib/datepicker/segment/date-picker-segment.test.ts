@@ -1,8 +1,9 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DatePickerTest from '../root/date-picker-test.svelte';
 import DatePickerEmptyTest from '../root/date-picker-empty-test.svelte';
+import DatePickerLocaleTest from '../root/date-picker-locale-test.svelte';
 import DatePickerLocaleTypingTest from '../root/date-picker-locale-typing-test.svelte';
 import DatePickerBindableTest from '../root/date-picker-bindable-test.svelte';
 
@@ -356,7 +357,7 @@ describe('DatePicker.Segment', () => {
 		await userEvent.keyboard('5');
 
 		// 35 overflows the day maximum, so 5 starts a new entry instead of
-		// silently clamping to 31 (React Aria behavior).
+		// silently clamping to 31.
 		expect(daySegment.element()?.textContent).toBe('5');
 		expect(document.activeElement?.getAttribute('data-type')).toBe('month');
 	});
@@ -640,8 +641,7 @@ describe('DatePicker.Segment', () => {
 	});
 
 	// The modality can change while the element already holds focus, and no focus event fires
-	// to report it. A key that the component ignores must bring the ring back, the same as in
-	// React Aria and Base UI.
+	// to report it. A key that the component ignores must bring the ring back.
 	it('shows the focus ring when a key press follows a pointer press', async () => {
 		await render(DatePickerTest);
 		const segment = getSegment('day').element();
@@ -652,5 +652,35 @@ describe('DatePicker.Segment', () => {
 
 		await userEvent.keyboard('{F9}');
 		await expect.poll(() => segment.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	it('steps an empty year from the year of the user, not from the one of UTC', async () => {
+		// The browser of the tests is in UTC. Here it is 1 January for the user, and not for UTC yet.
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T12:00:00Z') });
+		const localYear = vi.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2027);
+		try {
+			await render(DatePickerEmptyTest);
+			const year = getSegment('year').element();
+			year.focus();
+			await userEvent.keyboard('{ArrowUp}{ArrowDown}');
+			await expect.poll(() => year.textContent).toBe('2027');
+		} finally {
+			localYear.mockRestore();
+			vi.useRealTimers();
+		}
+	});
+
+	// The value is a date of the Gregorian calendar, in each locale.
+	it('names the Gregorian month in a locale that has another calendar', async () => {
+		await render(DatePickerLocaleTest, { locale: 'fa-IR', defaultValue: '2026-01-05' });
+		expect(getSegment('month').element().getAttribute('aria-valuetext')).toBe('1 - ژانویه');
+	});
+
+	it('has the three segments in a locale with a calendar that has no number for the year', async () => {
+		await render(DatePickerLocaleTest, { locale: 'zh-CN-u-ca-chinese' });
+		const types = [...document.querySelectorAll<HTMLElement>('[role="spinbutton"]')].map(
+			(segment) => segment.dataset.type
+		);
+		expect(types).toEqual(['year', 'month', 'day']);
 	});
 });

@@ -60,14 +60,15 @@
 
 	const dateRangePicker = useDateRangePickerContext();
 
-	// The popover hangs from the start of the field, so the start input is the anchor. It is not the
-	// small trigger button.
+	// The popover hangs from the start input, and the end input is a part of the width of the field.
 	$effect(() => {
 		const element = groupRef;
-		if (!element || part !== 'start') return;
-		dateRangePicker.setInputRef(element);
+		const own = part;
+		if (!element) return;
+		dateRangePicker.setInputRef(element, own);
 		return () => {
-			if (dateRangePicker.inputRef === element) dateRangePicker.setInputRef(null);
+			const current = own === 'start' ? dateRangePicker.inputRef : dateRangePicker.endInputRef;
+			if (current === element) dateRangePicker.setInputRef(null, own);
 		};
 	});
 	$effect(() => {
@@ -135,8 +136,8 @@
 		if (related && group && group.contains(related)) {
 			return;
 		}
-		// Keyboard entry (Tab) and programmatic focus land on the first segment, as in the
-		// RAC and Bits date fields. A click on the empty area goes through handleMouseDown.
+		// Keyboard entry (Tab) and programmatic focus land on the first segment.
+		// A click on the empty area goes through handleMouseDown.
 		dateRangePicker.focusFirstSegment(part);
 	}
 
@@ -162,10 +163,7 @@
 	function handleFocusOut(event: FocusEvent) {
 		queueMicrotask(() => {
 			dateRangePicker.syncFocusWithin();
-			const root = document.getElementById(dateRangePicker.id);
-			const activeElement = document.activeElement;
-			if (root && activeElement && root.contains(activeElement)) return;
-			onblur?.(event);
+			if (!dateRangePicker.focusWithin) onblur?.(event);
 		});
 	}
 
@@ -236,7 +234,7 @@
 	onfocusout={handleFocusOut}
 	onkeydown={handleKeydown}
 >
-	{#each segments as segment, index (index)}
+	{#each segments as segment, index (segment.type === 'literal' ? `literal-${index}` : segment.type)}
 		{#if children}
 			{@render children(segment)}
 		{:else}

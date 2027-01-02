@@ -28,7 +28,6 @@ type DatePickerSegmentTemplatePart =
 			placeholder: string;
 	  };
 
-const segmentsFormatterCache = new Map<string, Intl.DateTimeFormat>();
 const segmentTemplateCache = new Map<string, DatePickerSegmentTemplatePart[]>();
 const segmentLabelCache = new Map<string, Record<DatePickerEditableSegmentType, string>>();
 
@@ -109,25 +108,18 @@ function getPlaceholder(type: DatePickerEditableSegmentType, locale: string): st
 	return letters[type === 'day' ? 0 : type === 'month' ? 1 : 2];
 }
 
-function getFormatter(locale: string): Intl.DateTimeFormat {
-	let formatter = segmentsFormatterCache.get(locale);
-	if (!formatter) {
-		formatter = new Intl.DateTimeFormat(locale, {
-			timeZone: 'UTC',
-			year: 'numeric',
-			month: '2-digit',
-			day: '2-digit'
-		});
-		segmentsFormatterCache.set(locale, formatter);
-	}
-	return formatter;
-}
-
 function getSegmentTemplate(locale: string): DatePickerSegmentTemplatePart[] {
 	let template = segmentTemplateCache.get(locale);
 	if (template) return template;
 
-	const formatter = getFormatter(locale);
+	const formatter = new Intl.DateTimeFormat(locale, {
+		// The value is a date of the Gregorian calendar. Another calendar can have other parts.
+		calendar: 'gregory',
+		timeZone: 'UTC',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	});
 	const sample = new Date(Date.UTC(2030, 10, 22));
 	const parts = formatter.formatToParts(sample);
 

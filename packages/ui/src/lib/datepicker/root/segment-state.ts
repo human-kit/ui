@@ -172,7 +172,7 @@ export function getSegmentNumericValue(
 		return Number(year);
 	}
 
-	if (type === 'year') return new Date().getUTCFullYear();
+	if (type === 'year') return new Date().getFullYear();
 	return 1;
 }
 

@@ -51,9 +51,11 @@ export type DateRangePickerContext = {
 	maxValue: DatePickerDateValue | undefined;
 	triggerRef: HTMLElement | null;
 	setTriggerRef: (element: HTMLElement | null) => void;
-	/** The element of the input. The popover hangs from it. */
+	/** The element of the start input. The popover hangs from it. */
 	inputRef: HTMLElement | null;
-	setInputRef: (element: HTMLElement | null) => void;
+	/** The element of the end input, which is a part of the width of the field. */
+	endInputRef: HTMLElement | null;
+	setInputRef: (element: HTMLElement | null, part?: DateRangePickerRangePart) => void;
 	setFocusVisible: (visible: boolean) => void;
 	syncFocusWithin: () => void;
 	setActiveSegment: (

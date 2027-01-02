@@ -1,25 +1,10 @@
-<script module lang="ts">
-	const monthFormatterCache: Record<string, Intl.DateTimeFormat> = Object.create(null);
-
-	function getMonthFormatter(locale: string): Intl.DateTimeFormat {
-		let formatter = monthFormatterCache[locale];
-		if (!formatter) {
-			formatter = new Intl.DateTimeFormat(locale, {
-				month: 'long',
-				timeZone: 'UTC'
-			});
-			monthFormatterCache[locale] = formatter;
-		}
-		return formatter;
-	}
-</script>
-
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { getDateTimeFormat } from '../../internal/intl-cache.js';
 	import type { DatePickerSegmentPart, DateRangePickerRangePart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isComposingKey } from '../../internal/composition.js';
-	import { segmentText } from '../../internal/segment-text.js';
+	import { segmentText, toDigit } from '../../internal/segment-text.js';
 	import { useDateRangePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -109,9 +94,11 @@
 			return localize(dateRangePicker.locale, SEGMENT_EMPTY);
 		}
 		if (segment.type === 'month' && currentNumericValue) {
-			const monthLabel = getMonthFormatter(dateRangePicker.locale).format(
-				new Date(Date.UTC(2030, currentNumericValue - 1, 1))
-			);
+			const monthLabel = getDateTimeFormat(dateRangePicker.locale, {
+				month: 'long',
+				calendar: 'gregory',
+				timeZone: 'UTC'
+			}).format(new Date(Date.UTC(2030, currentNumericValue - 1, 1)));
 			return `${currentNumericValue} - ${monthLabel}`;
 		}
 		return segment.text;
@@ -190,12 +177,24 @@
 	function insertText(data: string) {
 		if (segment.type === 'literal' || dateRangePicker.isDisabled || dateRangePicker.isReadOnly)
 			return;
-		if (!/^\d$/.test(data)) return;
-		const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, data);
+		const digit = toDigit(data);
+		if (!digit) return;
+		const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, digit);
 		if (didComplete) {
 			dateRangePicker.focusNextSegment(part, segment.type);
 		}
 		return true;
+	}
+
+	/** Takes the last character away. In an empty segment, `goesBack` moves the focus. */
+	function erase(goesBack = true) {
+		if (segment.type === 'literal') return;
+		const currentValue = dateRangePicker.getSegmentValue(part, segment.type);
+		if (currentValue.length > 0) {
+			dateRangePicker.setSegmentValue(part, segment.type, currentValue.slice(0, -1));
+		} else if (goesBack) {
+			dateRangePicker.focusPreviousSegment(part, segment.type);
+		}
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -271,20 +270,14 @@
 
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
-			const currentValue = dateRangePicker.getSegmentValue(part, segment.type);
-			if (currentValue.length === 0) {
-				if (event.key === 'Backspace') {
-					dateRangePicker.focusPreviousSegment(part, segment.type);
-				}
-				return;
-			}
-			dateRangePicker.setSegmentValue(part, segment.type, currentValue.slice(0, -1));
+			erase(event.key === 'Backspace');
 			return;
 		}
 
-		if (event.key.length === 1 && /\d/.test(event.key)) {
+		const digit = toDigit(event.key);
+		if (digit) {
 			event.preventDefault();
-			const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, event.key);
+			const didComplete = dateRangePicker.typeSegmentDigit(part, segment.type, digit);
 			if (didComplete) {
 				dateRangePicker.focusNextSegment(part, segment.type);
 			}
@@ -313,7 +306,7 @@
 
 	function bindSegment(node: HTMLSpanElement | null) {
 		segmentRef = node;
-		if (node) segmentText(node, { text: () => segment.text, insert: insertText });
+		if (node) segmentText(node, { text: () => segment.text, insert: insertText, erase });
 	}
 </script>
 

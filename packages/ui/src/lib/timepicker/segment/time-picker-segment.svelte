@@ -3,8 +3,9 @@
 	import type { TimePickerSegmentPart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isComposingKey } from '../../internal/composition.js';
-	import { segmentText } from '../../internal/segment-text.js';
+	import { segmentText, toDigit } from '../../internal/segment-text.js';
 	import { useTimePickerContext } from '../root/context.js';
+	import { getDayPeriodOfLetter } from '../../clock/root/time-utils.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -170,17 +171,29 @@
 	function insertText(data: string) {
 		if (segment.type === 'literal' || timePicker.isDisabled || timePicker.isReadOnly) return;
 		if (segment.type === 'dayPeriod') {
-			const character = data.toLowerCase();
-			if (character === 'a') timePicker.setSegmentValue('dayPeriod', 'AM');
-			if (character === 'p') timePicker.setSegmentValue('dayPeriod', 'PM');
-			return character === 'a' || character === 'p';
+			const period = getDayPeriodOfLetter(timePicker.locale, data);
+			if (period) timePicker.setSegmentValue('dayPeriod', period);
+			return !!period;
 		}
-		if (!/^\d$/.test(data)) return;
-		const didComplete = timePicker.typeSegmentDigit(segment.type, data);
+		const digit = toDigit(data);
+		if (!digit) return;
+		const didComplete = timePicker.typeSegmentDigit(segment.type, digit);
 		if (didComplete) {
 			timePicker.focusNextSegment(segment.type);
 		}
 		return true;
+	}
+
+	/** Takes the last character away. In an empty segment, `goesBack` moves the focus. */
+	function erase(goesBack = true) {
+		if (segment.type === 'literal') return;
+		const currentValue = timePicker.getSegmentValue(segment.type);
+		if (currentValue.length > 0) {
+			// Erasing is on the way to typing: the limits do not hold it.
+			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
+		} else if (goesBack) {
+			timePicker.focusPreviousSegment(segment.type);
+		}
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -193,14 +206,10 @@
 		timePicker.setFocusVisible(true);
 
 		if (segment.type === 'dayPeriod') {
-			if (event.key.toLowerCase() === 'a') {
+			const period = getDayPeriodOfLetter(timePicker.locale, event.key);
+			if (period) {
 				event.preventDefault();
-				timePicker.setSegmentValue('dayPeriod', 'AM');
-				return;
-			}
-			if (event.key.toLowerCase() === 'p') {
-				event.preventDefault();
-				timePicker.setSegmentValue('dayPeriod', 'PM');
+				timePicker.setSegmentValue('dayPeriod', period);
 				return;
 			}
 		}
@@ -277,21 +286,14 @@
 
 		if (event.key === 'Delete' || event.key === 'Backspace') {
 			event.preventDefault();
-			const currentValue = timePicker.getSegmentValue(segment.type);
-			if (currentValue.length === 0) {
-				if (event.key === 'Backspace') {
-					timePicker.focusPreviousSegment(segment.type);
-				}
-				return;
-			}
-			// Erasing is on the way to typing: the limits do not hold it.
-			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
+			erase(event.key === 'Backspace');
 			return;
 		}
 
-		if (event.key.length === 1 && /\d/.test(event.key)) {
+		const digit = toDigit(event.key);
+		if (digit) {
 			event.preventDefault();
-			const didComplete = timePicker.typeSegmentDigit(segment.type, event.key);
+			const didComplete = timePicker.typeSegmentDigit(segment.type, digit);
 			if (didComplete) {
 				timePicker.focusNextSegment(segment.type);
 			}
@@ -318,7 +320,7 @@
 
 	function bindSegment(node: HTMLSpanElement | null) {
 		segmentRef = node;
-		if (node) segmentText(node, { text: () => segment.text, insert: insertText });
+		if (node) segmentText(node, { text: () => segment.text, insert: insertText, erase });
 	}
 </script>
 

@@ -1,9 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import TimePickerTest from '../root/time-picker-test.svelte';
 import TimePickerEmptyTest from '../root/time-picker-empty-test.svelte';
 import TimePicker12hTest from '../root/time-picker-12h-test.svelte';
+import TimePickerLocaleTest from '../root/time-picker-locale-test.svelte';
 
 function getSegment(type: 'hour' | 'minute' | 'second' | 'dayPeriod') {
 	const elements = document.querySelectorAll<HTMLElement>(
@@ -194,6 +195,41 @@ describe('TimePicker.Segment', () => {
 		await userEvent.keyboard('a');
 
 		await expect.poll(() => getLatestTestIdText('bind-value')).toBe('02:30');
+	});
+
+	it.each([
+		['el', 'π', 'μ'],
+		['ar-EG', 'ص', 'م'],
+		['ja-JP', '前', '後'],
+		['zh-TW', '上', '下'],
+		// A Latin keyboard works in each locale.
+		['el', 'a', 'p']
+	])('takes the letters of the day period in %s: %s and %s', async (locale, am, pm) => {
+		await render(TimePickerLocaleTest, { locale });
+		const value = () => getLatestTestIdText('time-picker-value');
+		const segment = getSegment('dayPeriod').element();
+		segment.focus();
+		const press = async (key: string) => {
+			if (server.browser !== 'firefox') return userEvent.keyboard(key);
+			// For a letter that is not on a US keyboard, the driver of Firefox commits a composition. A
+			// keyboard that has the letter sends it as the `key`.
+			segment.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+		};
+		await press(am);
+		await expect.poll(value).toBe('02:30');
+		await press(pm);
+		await expect.poll(value).toBe('14:30');
+	});
+
+	it.each([
+		['55', '14:45'],
+		['{End}', '14:45'],
+		['{End}{ArrowUp}', '14:00']
+	])('keeps the minute on a step of the wheel after %s', async (keys, expected) => {
+		await render(TimePickerTest, { minuteStep: 15, defaultValue: '14:30' });
+		getSegment('minute').element().focus();
+		await userEvent.keyboard(keys);
+		await expect.poll(() => getLatestTestIdText('time-picker-value')).toBe(expected);
 	});
 
 	it('clears dayPeriod on backspace and auto-sets AM when editing hour again', async () => {

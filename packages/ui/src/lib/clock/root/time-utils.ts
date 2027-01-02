@@ -141,6 +141,21 @@ export function getLocalizedDayPeriod(locale: string, period: 'AM' | 'PM'): stri
 	return dayPeriod ? dayPeriod.replace(/\s+/g, ' ') : period;
 }
 
+/**
+ * The half of the day that a letter of the keyboard chooses: the first letter that is not the same
+ * in the two names of the locale (`π.μ.` and `μ.μ.`, `午前` and `午後`), or `a` and `p`.
+ */
+export function getDayPeriodOfLetter(locale: string, letter: string): 'AM' | 'PM' | undefined {
+	const typed = letter.toLowerCase();
+	const am = getLocalizedDayPeriod(locale, 'AM').toLowerCase();
+	const pm = getLocalizedDayPeriod(locale, 'PM').toLowerCase();
+	let index = 0;
+	while (index < am.length && am[index] === pm[index]) index++;
+	if (typed === am[index]) return 'AM';
+	if (typed === pm[index]) return 'PM';
+	return typed === 'a' ? 'AM' : typed === 'p' ? 'PM' : undefined;
+}
+
 function getDayPeriodPlaceholder(locale: string): string {
 	return getLocalizedDayPeriod(locale, 'AM');
 }
@@ -314,8 +329,9 @@ export function clampToStep(value: number, step: number, min: number, max: numbe
 	const clamped = clamp(value, min, max);
 	// Anchor the step grid at `min` so results stay aligned with the wheel
 	// options generated in wheel-options.ts (e.g. 1, 4, 7, 10 for step 3 in 12h).
-	const stepped = min + Math.round((clamped - min) / safeStep) * safeStep;
-	return clamp(stepped, min, max);
+	// The last option of the wheel is the last one: 55 minutes with a step of 15 are 45.
+	const last = Math.floor((max - min) / safeStep);
+	return min + Math.min(Math.round((clamped - min) / safeStep), last) * safeStep;
 }
 
 function wrapCircular(value: number, min: number, max: number): number {

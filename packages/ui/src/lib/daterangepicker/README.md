@@ -65,7 +65,7 @@
 - Use `minValue` / `maxValue` (`YYYY-MM-DD`) to constrain both the calendar and the typed inputs, and `isDateUnavailable` to mark specific days as non-selectable.
 - `required`: a form refuses a submit while there is no range, as it does for an empty required `Select`. The message of the browser is at the input, and the focus goes to the first empty segment. Each segment gets `aria-required`. With `required`, the hidden input for the form is there also without `id` and `name`. A disabled or read-only picker never refuses a form. With only one of the two dates, the message is at the other input.
 - Set `visibleMonths` on `DateRangePicker.Calendar` to show more than one month, which makes range selection easier.
-- `DateRangePicker.Popover` forwards `Popover.Content` props (`placement`, `offset`, `shouldFlip`, …). `placement` defaults to `bottom-start`, against the start input. `anchorRef` sets another anchor. The component controls `open`, `triggerRef`, `onOpenChange`, and `id` itself.
+- `DateRangePicker.Popover` forwards `Popover.Content` props (`placement`, `offset`, `shouldFlip`, …). `placement` defaults to `bottom-start`, against the start input. The anchor is as wide as the two inputs and the trigger together, thus an `end` placement ends at the trigger. `anchorRef` sets another anchor. The component controls `open`, `triggerRef`, `onOpenChange`, and `id` itself.
 - `DateRangePicker.Calendar` forwards `Calendar.Root` props except those controlled by `DateRangePicker.Root` (`selectionMode`, `value`, `defaultValue`, `onChange`, `disabled`, `readonly`, `isDateUnavailable`).
 
 ## Accessibility

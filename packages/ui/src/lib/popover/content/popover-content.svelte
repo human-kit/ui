@@ -26,7 +26,11 @@
 	import { attachActions } from '../../primitives/attach-actions.svelte.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
-	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
+	import {
+		floating,
+		type ExtendedPlacement,
+		type VirtualElement
+	} from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
 	import { allowScrollWithin } from '../../primitives/scroll-lock.js';
 	import {
@@ -127,9 +131,10 @@
 		open?: boolean;
 		/**
 		 * The element that the panel is positioned against. The default is the trigger. Use it when the
-		 * panel must hang from a larger element, for example the whole field.
+		 * panel must hang from a larger element, for example the whole field. An object that has a
+		 * `getBoundingClientRect` method is also an anchor.
 		 */
-		anchorRef?: HTMLElement | null;
+		anchorRef?: HTMLElement | VirtualElement | null;
 		/** The reference to the trigger element, when you use the part alone. */
 		triggerRef?: HTMLElement | null;
 		/** The component calls it when the open state changes, when you use the part alone. */

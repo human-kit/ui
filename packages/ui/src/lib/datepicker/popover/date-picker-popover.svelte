@@ -5,7 +5,13 @@
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
 	import { composeEventHandlers, sanitizeDatePickerProps } from '../internal/strict-props.js';
 	import { DATE_PICKER_CALENDAR, localize } from '../../internal/localized-strings.js';
-	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import {
+		getInteractionModality,
+		trackInteractionModality
+	} from '../../primitives/input-modality.js';
+	import { fieldAnchor } from '../../internal/field-anchor.js';
+	import { keepFocusInPanel } from '../../internal/panel-focus.svelte.js';
+	import { applyTriggerSelectionCloseState } from '../root/focus-controller.js';
 
 	type ForbiddenPopoverProp = 'open' | 'triggerRef' | 'onOpenChange' | 'id';
 
@@ -23,6 +29,8 @@
 		children,
 		'aria-label': ariaLabel,
 		initialFocus,
+		placement = 'bottom-start',
+		anchorRef,
 		onmousedown: onMouseDownExternal,
 		onkeydowncapture: onKeydownCaptureExternal,
 		...unsafeRestProps
@@ -41,6 +49,7 @@
 				forbiddenPopoverProps
 			) as Omit<ComponentProps<typeof Popover.Content>, ForbiddenPopoverProp>
 	);
+	const anchor = $derived(anchorRef ?? fieldAnchor(datePicker.inputRef, datePicker.triggerRef));
 	const resolvedInitialFocus = $derived.by(() => {
 		if (typeof initialFocus === 'function') {
 			return () => initialFocus() ?? resolveInitialCalendarFocus();
@@ -53,7 +62,17 @@
 
 	function handleOpenChange(nextOpen: boolean, details: PopoverOpenChangeDetails) {
 		datePicker.onOpenChange(nextOpen, details);
+		// A read-only picker has no trigger: the focus goes back to the input. After a scroll it would
+		// move the page to the input again.
+		if (!nextOpen && !datePicker.triggerRef && details.reason !== 'scroll') {
+			applyTriggerSelectionCloseState(datePicker.inputRef, getInteractionModality());
+		}
 	}
+
+	keepFocusInPanel(
+		() => datePicker.open && datePicker.isDisabled,
+		() => document.getElementById(dialogId)
+	);
 
 	function resolveInitialCalendarFocus(): HTMLElement | null {
 		const dialog = document.getElementById(dialogId);
@@ -79,8 +98,8 @@
 >
 	<Popover.Content
 		id={dialogId}
-		placement="bottom-start"
-		anchorRef={datePicker.inputRef}
+		{placement}
+		anchorRef={anchor}
 		class={className}
 		aria-label={resolvedAriaLabel}
 		onmousedown={composeEventHandlers(handlePointerDown, onMouseDownExternal ?? undefined)}

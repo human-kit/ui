@@ -448,4 +448,19 @@ describe('DatePicker placeholders by locale', () => {
 		await screen.rerender({ locale: 'de' });
 		await expect.poll(segmentTexts).toEqual(['TT', 'MM', 'JJJJ']);
 	});
+
+	it('goes through the segments in the new order after the locale changes at runtime', async () => {
+		const screen = await render(DatePickerLocaleTest, { locale: 'en-US' });
+		expect(segmentTexts()).toEqual(['mm', 'dd', 'yyyy']);
+		await screen.rerender({ locale: 'en-GB' });
+		await expect.poll(segmentTexts).toEqual(['dd', 'mm', 'yyyy']);
+
+		await userEvent.click(getSegment('year').element());
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(document.activeElement).toBe(getSegment('month').element());
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(document.activeElement).toBe(getSegment('day').element());
+		await userEvent.keyboard('25122026');
+		await expect.poll(segmentTexts).toEqual(['25', '12', '2026']);
+	});
 });

@@ -372,6 +372,8 @@
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (clock.isDisabled) return;
+		// `Alt` or `Command` and an arrow go back in the history of the browser.
+		if ((event.altKey || event.metaKey) && event.key.startsWith('Arrow')) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		if (focusWithin) {
 			focusVisible = true;
