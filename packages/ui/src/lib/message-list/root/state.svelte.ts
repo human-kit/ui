@@ -54,9 +54,12 @@ const TARGET_TIME = 1000;
 const MAX_ANNOUNCEMENT = 500;
 
 const pixels = (value: string) => parseFloat(value) || 0;
-/** The indexes from `from` to the one before `to`. */
-const range = (from: number, to: number) =>
-	Array.from({ length: to - from }, (_, index) => from + index);
+/** The indexes from `from` to the one before `to`. A loop: `Array.from` is slow with many. */
+function range(from: number, to: number) {
+	const indexes: number[] = [];
+	for (let index = from; index < to; index++) indexes.push(index);
+	return indexes;
+}
 
 /**
  * The geometry and the state of a message list.
@@ -195,37 +198,32 @@ export class MessageListState implements MessageListContext {
 			while (index <= this.#to && isAt(added + index, index)) index++;
 			if (index <= this.#to || !isAt(added + before - 1, before - 1)) return this.#move(items);
 		}
-		if (count > before) this.#move(items, added);
+		if (count > before) this.#move(items, added, before);
 	}
 
 	/**
 	 * Takes the new messages. All that the list knows by index goes to the new place of its message.
 	 *
-	 * `added` is the number of older messages that came, when the others only moved down by it.
-	 * Without it, messages went away or changed their place, and the keys tell where each one is.
+	 * The first `added` messages are older ones that came, and the `kept` ones after them did not
+	 * change. With none, messages went away or changed their place, and the keys tell where each is.
 	 */
-	#move(items: readonly unknown[], added?: number) {
+	#move(items: readonly unknown[], added = 0, kept = 0) {
 		const before = this.#keys;
 		const count = items.length;
-		const keys = range(0, count).map(
-			(index) =>
-				(added === undefined ? undefined : before[index - added]) ?? this.keyOf(items[index])
-		);
-		/** The new index of each message of `before`, or -1 when it went away. */
-		let places: number[];
-		if (added === undefined) {
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const indexes = new Map(keys.map((key, index) => [key, index]));
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const known = new Set(before);
-			const isOther = (this.#isOther = !keys.some((key) => known.has(key)));
-			// A new key in the place of a message that went away is its own: the message got the id of
-			// the server.
-			const isRenamed = (index: number) => !isOther && index < count && !known.has(keys[index]);
-			places = before.map((key, index) => indexes.get(key) ?? (isRenamed(index) ? index : -1));
-			this.#to = this.#joint = -1;
-		} else {
-			places = before.map((_, index) => index + added);
+		const estimate =
+			this.options.estimatedHeight ??
+			(this.#measured.size ? this.#measuredTotal / this.#measured.size : DEFAULT_HEIGHT);
+		let end = added + kept;
+		// The kept values stay together, with no step for each one: older messages come in a scroll.
+		const keysOf = (from: number, to: number) =>
+			items.slice(from, to).map((item) => this.keyOf(item));
+		const heightsOf = (length: number) => new Array<number>(length).fill(estimate);
+		const keys = keysOf(0, added).concat(kept ? before : [], keysOf(end, count));
+		const heights = heightsOf(added).concat(kept ? this.#heights : [], heightsOf(count - end));
+		let total = (kept && this.#total) + estimate * (count - kept);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const old = new Map<MessageKey, number>();
+		if (kept === before.length) {
 			this.#from += added;
 			this.#to += added;
 			if (added) {
@@ -233,22 +231,33 @@ export class MessageListState implements MessageListContext {
 				// The user went to the oldest message, and it is not at the start now.
 				if (!this.#smooth && this.#target?.index === 0) this.#target = null;
 			}
+		} else {
+			before.forEach((key, index) => old.set(key, index));
+			keys.forEach((key, index) => {
+				const height = this.#heights[old.get(key)!];
+				if (height === undefined) return;
+				heights[index] = height;
+				total += height - estimate;
+				end = index + 1;
+			});
+			this.#isOther = !end;
+			// The messages after the last one that stays are new, and only when there are more than before.
+			end = Math.max(end, before.length);
+			this.#to = this.#joint = -1;
 		}
-
-		const heights = new Array<number>(count).fill(
-			this.options.estimatedHeight ??
-				(this.#measured.size ? this.#measuredTotal / this.#measured.size : DEFAULT_HEIGHT)
-		);
-		// The messages after the last one that stays are new, and only when there are more than before.
-		let end = before.length;
-		places.forEach((place, index) => {
-			if (place < 0) return;
-			heights[place] = this.#heights[index];
-			end = Math.max(end, place + 1);
-		});
+		/** The new index of a message of `before`, or -1 when it went away. */
+		const placeOf = (index: number) => {
+			if (!(index in before)) return -1;
+			// From the end: the user is there most of the time.
+			const place = keys.lastIndexOf(before[index]);
+			// A new key in the place of a message that went away is its own: the message got the id of
+			// the server.
+			const isGone = this.#isOther || index >= count || old.has(keys[index]);
+			return place >= 0 || isGone ? place : index;
+		};
 		this.#keys = keys;
 		this.#heights = heights;
-		this.#total = heights.reduce((sum, height) => sum + height, 0);
+		this.#total = total;
 		// The first message of an empty chat is a new one. A long list that comes to an empty chat is
 		// its history.
 		const isLive = before.length ? !this.#isOther : this.#isLive && count <= 2;
@@ -257,21 +266,24 @@ export class MessageListState implements MessageListContext {
 		// A message that goes away while older ones load is not their arrival.
 		if (keys[0] !== before[0]) this.#load = null;
 
-		const placeOf = (index: number) => places[index] ?? -1;
-		/** The place of the first message from `index` on that did not go away. */
-		const nextOf = (index: number) => places.slice(index).find((place) => place >= 0);
+		/** The place of the first message from `index` on that did not go away, or `none`. */
+		const nextOf = (index: number, none: number) => {
+			for (; index < before.length; index++) if (placeOf(index) >= 0) return placeOf(index);
+			return none;
+		};
 		/** A top row or a selection that went away is at the start until the next read of the page. */
 		const placeOrStart = (index: number) => Math.max(0, placeOf(index));
+		const top = placeOrStart(this.#top);
 		// The row that held the view went away: there is nothing to hold.
-		if (placeOf(this.#top) < 0) this.#topEdge = this.#edge(0);
-		this.#top = placeOrStart(this.#top);
+		if (keys[top] !== before[this.#top]) this.#topEdge = this.#edge(top);
+		this.#top = top;
 		this.#anchor = placeOf(this.#anchor);
 		if (this.#target) this.#target.index = placeOf(this.#target.index);
 		const focused = placeOf(this.#focused);
-		if (keys[focused] !== before[this.#focused]) this.#heir = nextOf(this.#focused) ?? -1;
+		if (keys[focused] !== before[this.#focused]) this.#heir = nextOf(this.#focused, -1);
 		this.#focused = focused;
-		this.#unseen = nextOf(this.#unseen) ?? Math.min(end, count);
-		this.#firstUnread = nextOf(this.#firstUnread) ?? Infinity;
+		this.#unseen = nextOf(this.#unseen, Math.min(end, count));
+		this.#firstUnread = nextOf(this.#firstUnread, Infinity);
 		if (this.#selected) {
 			this.#selected = [placeOrStart(this.#selected[0]), placeOrStart(this.#selected[1])];
 		}

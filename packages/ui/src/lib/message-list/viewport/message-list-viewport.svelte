@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { useMessageListContext } from '../root/context.js';
 	import type { MessageListOptions } from '../root/state.svelte.js';
 	import type { MessageListViewportProps } from '../types.js';
@@ -37,46 +38,26 @@
 	}: MessageListViewportProps<T> = $props();
 
 	const list = useMessageListContext('MessageList.Viewport');
-	// Getters: the state reads the current value on each use, and it holds no copy.
-	const options = {
-		get items() {
-			return items;
-		},
-		get getItemKey() {
-			return getItemKey;
-		},
-		get isOwn() {
-			return isOwn;
-		},
-		get anchor() {
-			return anchor;
-		},
-		get streaming() {
-			return streaming;
-		},
-		get getAnnouncement() {
-			return getAnnouncement;
-		},
-		get onReachStart() {
-			return onReachStart;
-		},
-		get onAtBottomChange() {
-			return onAtBottomChange;
-		},
-		get threshold() {
-			return threshold;
-		},
-		get estimatedHeight() {
-			return estimatedHeight;
-		},
-		get overscan() {
-			return overscan;
-		},
-		get virtualized() {
-			return virtualized;
-		}
-	};
-	list.options = options as MessageListOptions;
+	// The state reads the current value on each use. In the browser it reads the props object itself:
+	// Svelte compiles a member read on the rest object to a read on that object (see `Button.Root`).
+	// The server renders one time, with the values.
+	// svelte-ignore state_referenced_locally
+	list.options = browser
+		? (restProps.valueOf() as MessageListOptions)
+		: ({
+				items,
+				getItemKey,
+				isOwn,
+				anchor,
+				streaming,
+				getAnnouncement,
+				onReachStart,
+				onAtBottomChange,
+				threshold,
+				estimatedHeight,
+				overscan,
+				virtualized
+			} as MessageListOptions);
 
 	const view = $derived(list.view(items));
 	const rendered = $derived(view.indexes.map((index) => items[index]));
