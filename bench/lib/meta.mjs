@@ -17,10 +17,12 @@ const versionOf = (name) => {
 	}
 };
 
+// The model of the processor is kept for the runners of CI only: history files are public, and
+// the computer of a person is not part of them.
 export const machine = () => ({
 	os: platform(),
 	arch: arch(),
-	cpu: cpus()[0]?.model.trim() ?? null,
+	cpu: process.env.CI ? (cpus()[0]?.model.trim() ?? null) : null,
 	cores: cpus().length,
 	ci: Boolean(process.env.CI)
 });
