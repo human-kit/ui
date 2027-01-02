@@ -95,7 +95,7 @@
 	function registry<K, V>() {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `version` makes it reactive.
 		const map = new Map<K, V>();
-		let version = $state(0);
+		let version = $state.raw(0);
 		return {
 			get all() {
 				void version;
@@ -138,7 +138,7 @@
 	 * on a phone of 412 px. CSS takes the drawing to the width of the box, with no script.
 	 */
 	const DEFAULT_WIDTH = 320;
-	let measuredWidth = $state(0);
+	let measuredWidth = $state.raw(0);
 	const width = $derived(widthProp ?? (measuredWidth || DEFAULT_WIDTH));
 	const fluid = $derived(widthProp === undefined && !measuredWidth);
 
@@ -158,7 +158,7 @@
 	// effects that moves no margin: they are made once, at their final place, and the measures read
 	// a plot without their points. A chart from the markup of a server has its marks already.
 	// `pass` is 0 when the margins are settled.
-	let pass = $state(0);
+	let pass = $state.raw(0);
 	let seen: string | undefined;
 	$effect(() => {
 		// The effects of the axes run before this one. Look again after their next pass.
@@ -560,14 +560,14 @@
 	}
 
 	// The point that has the tab stop. Without a valid one, the first point has it.
-	let activeId: string | null = $state(null);
+	let activeId: string | null = $state.raw(null);
 	const tabStopId = live(() => {
 		const [first] = entries();
 		return locate(activeId) ? activeId : first ? pointId(first.mark, first.series, 0) : null;
 	});
-	let focusedId: string | null = $state(null);
-	let focusVisible = $state(false);
-	let plotElement: SVGSVGElement | null = $state(null);
+	let focusedId: string | null = $state.raw(null);
+	let focusVisible = $state.raw(false);
+	let plotElement: SVGSVGElement | null = $state.raw(null);
 	/** The element of a point. In a shadow root, the document does not find it. */
 	const elementOf = (id: string | null) =>
 		plotElement?.getElementById(id ?? '') as SVGElement | null | undefined;
@@ -767,7 +767,7 @@
 		}
 	};
 
-	let titleId: string | null = $state(null);
+	let titleId: string | null = $state.raw(null);
 	// A name from the root wins over the title, as `aria-label` wins over `aria-labelledby`.
 	const labels = live(() => ({
 		'aria-label': ariaLabel,

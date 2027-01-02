@@ -196,8 +196,8 @@
 				)
 			: []
 	);
-	let labelsGroup: SVGGElement | null = $state(null);
-	let labelSize = $state([0, 0]);
+	let labelsGroup: SVGGElement | null = $state.raw(null);
+	let labelSize = $state.raw([0, 0]);
 	$effect(() => {
 		if (!labelsGroup) return;
 		let longest = 0;

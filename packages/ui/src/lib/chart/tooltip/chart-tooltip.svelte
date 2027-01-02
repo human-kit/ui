@@ -22,13 +22,13 @@
 
 	const ctx = useChartContext('Chart.Tooltip');
 
-	let hoveredId: string | null = $state(null);
+	let hoveredId: string | null = $state.raw(null);
 	// Where the pointer is in the plot, for a tooltip that follows it.
-	let pointerX = $state(0);
+	let pointerX = $state.raw(0);
 	// The last event of a finger, or `null` for a pointer that hides nothing.
 	let finger: PointerEvent | null = $state.raw(null);
 	// Escape closes the tooltip until the user moves to another point.
-	let dismissed = $state(false);
+	let dismissed = $state.raw(false);
 
 	// The tooltip shows the point under the pointer, or the point that has the keyboard focus.
 	const id = $derived(dismissed ? null : (hoveredId ?? (ctx.focus.visible ? ctx.focus.id : null)));
@@ -239,8 +239,8 @@
 	});
 
 	// Two numbers, not an array: a tooltip that opens again with the same size then changes nothing.
-	let width = $state(0);
-	let height = $state(0);
+	let width = $state.raw(0);
+	let height = $state.raw(0);
 	// The figure and the boxes around it that can cut the tooltip, while it is open.
 	let clips: Element[] | undefined;
 	// The side of the point that the tooltip is on: 0 above, 1 below, 2 right and 3 left.

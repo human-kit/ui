@@ -84,7 +84,7 @@
 
 	const axes = $derived(ctx.xScale.kind === 'band' ? ctx.xScale.ticks() : []);
 	const step = $derived((2 * Math.PI) / Math.max(axes.length, 1));
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement | null = $state.raw(null);
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
 		() => (labels ? axes.map((index) => ctx.formatX(index)) : [])

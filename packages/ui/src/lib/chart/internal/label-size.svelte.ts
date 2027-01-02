@@ -13,7 +13,7 @@ export function createLabelWidths(
 ) {
 	let widths = $state.raw<number[]>([]);
 	// A web font that loads after the first measure changes the widths.
-	let fonts = $state(0);
+	let fonts = $state.raw(0);
 	$effect(() => {
 		const set = document.fonts;
 		if (!set) return;
@@ -41,9 +41,9 @@ export function createLabelWidths(
 export function createLabelSize(group: () => SVGGElement | null, texts: () => readonly string[]) {
 	// How much wider the text of the chart is than the guess of `textWidth`, from the last measure.
 	// Until then, and on a server, it is the guess: thus the two differ by the font only.
-	let ratio = $state(1);
+	let ratio = $state.raw(1);
 	// The height of a line of a text of 12 px.
-	let height = $state(14);
+	let height = $state.raw(14);
 	$effect(() => {
 		let longest = 0;
 		const all = texts();

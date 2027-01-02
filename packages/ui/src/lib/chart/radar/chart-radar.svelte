@@ -56,7 +56,7 @@
 	// The categories come from the band scale of x, and the radius from the domain of y.
 	const axes = $derived(ctx.xScale.kind === 'band' ? ctx.xScale.ticks() : []);
 	const angle = (index: number) => (2 * Math.PI * index) / Math.max(axes.length, 1);
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement | null = $state.raw(null);
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
 		() => (labels ? axes.map((index) => ctx.formatX(index)) : [])

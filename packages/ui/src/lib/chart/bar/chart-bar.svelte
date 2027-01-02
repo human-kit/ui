@@ -127,7 +127,7 @@
 	const LABEL_GAP = 4;
 	let labelsGroup: SVGGElement;
 	// The width of each label, from the last measure. Until then, a label goes out of its bar.
-	let labelWidths = $state<Record<string, number>>({});
+	let labelWidths = $state.raw<Record<string, number>>({});
 
 	/**
 	 * The place of the label of a horizontal bar. A label goes after the end of its bar. The label

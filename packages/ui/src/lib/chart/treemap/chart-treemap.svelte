@@ -58,7 +58,7 @@
 				)
 			: []
 	);
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement | null = $state.raw(null);
 	const labelSize = createLabelSize(
 		() => labelsGroup,
 		() => labelTexts

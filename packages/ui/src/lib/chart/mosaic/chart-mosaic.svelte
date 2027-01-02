@@ -200,7 +200,7 @@
 
 	// The names of the categories are below the columns: an x axis has bands of one width.
 	const labelTexts = $derived([...columns.keys()].map((index) => ctx.formatX(index)));
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement | null = $state.raw(null);
 	const size = createLabelSize(
 		() => labelsGroup,
 		() => labelTexts

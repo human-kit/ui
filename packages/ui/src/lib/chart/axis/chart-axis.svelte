@@ -50,15 +50,15 @@
 	// Another font, or another size of the text at a breakpoint, changes the width of the first one.
 	let widths: Map<string, number> | undefined;
 	// The size of the tick labels across the axis. The axis label goes after it.
-	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
+	let depth = $state.raw(untrack(() => (horizontal ? 16 : 32)));
 
 	// Two names of categories must not touch: then the axis shows only one of `every` ticks.
-	let every = $state(1);
+	let every = $state.raw(1);
 
 	// A web font that loads after the first measure changes the size of the labels. The event comes
 	// for each font, also for one that the labels start to load. `document.fonts.ready` says the
 	// same, but to read it makes the browser do a layout.
-	let measures = $state(0);
+	let measures = $state.raw(0);
 	$effect(() => {
 		const set = document.fonts;
 		const remeasure = () => measures++;

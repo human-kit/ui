@@ -52,7 +52,7 @@
 	const middle = ([start, end]: ChordEnd) => (start + end) / 2;
 
 	// A long name takes room from the circle.
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement | null = $state.raw(null);
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
 		// Not the nodes: they change with the radius, which comes from these widths.
