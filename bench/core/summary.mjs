@@ -74,7 +74,7 @@ export function verdictMarkdown(verdict, metrics, title = 'Benchmark verdict') {
 		]),
 		section('Warnings', verdict.warnings, metrics, [
 			'why',
-			(row) => (row.status === 'missing' ? 'not measured in this build' : 'not significant')
+			(row) => row.error ?? (row.status === 'missing' ? 'not measured' : 'not significant')
 		]),
 		section('Improvements', verdict.improved ?? [], metrics)
 	);
