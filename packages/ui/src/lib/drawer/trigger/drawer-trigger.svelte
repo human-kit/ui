@@ -66,6 +66,8 @@
 		if (handle) {
 			handle.toggle(payload, element);
 		} else {
+			// A root can have more triggers: the focus goes back to this one.
+			ctx?.setTriggerRef(event.currentTarget);
 			ctx?.toggle();
 		}
 		onClickExternal?.(event);

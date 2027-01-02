@@ -35,6 +35,8 @@
 	const dialogCtx = ctx;
 
 	function handleClick(event: DialogTriggerMouseEvent) {
+		// A root can have more triggers: the focus goes back to this one.
+		dialogCtx.setTriggerRef(event.currentTarget);
 		dialogCtx.toggle();
 		onClickExternal?.(event);
 	}

@@ -35,6 +35,8 @@
 	let buttonRef: HTMLButtonElement | null = $state(null);
 
 	function handleClick(event: MenuTriggerMouseEvent) {
+		// A root can have more triggers: the panel goes at this one.
+		menuCtx.setTriggerRef(event.currentTarget);
 		menuCtx.toggle('trigger-press', event);
 		onClickExternal?.(event);
 	}
@@ -42,16 +44,17 @@
 	function handleKeydown(
 		event: KeyboardEvent & { currentTarget: EventTarget & HTMLButtonElement }
 	) {
-		if (!menuCtx.isOpen) {
-			if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-				event.preventDefault();
-				menuCtx.requestOpenFocus('first');
-				menuCtx.open('trigger-press', event);
-			} else if (event.key === 'ArrowUp') {
-				event.preventDefault();
-				menuCtx.requestOpenFocus('last');
-				menuCtx.open('trigger-press', event);
-			}
+		const intent =
+			event.key === 'ArrowUp'
+				? 'last'
+				: ['ArrowDown', 'Enter', ' '].includes(event.key)
+					? 'first'
+					: null;
+		if (intent && !menuCtx.isOpen) {
+			event.preventDefault();
+			menuCtx.setTriggerRef(event.currentTarget);
+			menuCtx.requestOpenFocus(intent);
+			menuCtx.open('trigger-press', event);
 		}
 		onKeydownExternal?.(event);
 	}
