@@ -456,6 +456,52 @@ describe('MessageList context', () => {
 	});
 });
 
+describe('MessageList that is not displayed, as in a closed tab', () => {
+	const show = async (shown: boolean) => {
+		byId('root')!.hidden = !shown;
+		await frames();
+	};
+
+	it('keeps the text in place when new messages come', async () => {
+		const list = makeMessages(60);
+		const { rerender, context } = await setup({ items: list });
+		await scrollTo(1500);
+		const id = firstVisible();
+		const top = topOf(id);
+		await show(false);
+		const answers = makeMessages(5, 60).map((message) => ({ ...message, from: 'agent' as const }));
+		await rerender({ items: [...makeMessages(20, -20), ...list, ...answers] });
+		await show(true);
+		expect(firstVisible()).toBe(id);
+		expect(topOf(id)).toBeCloseTo(top, 0);
+		expect(context.unread).toBe(5);
+	});
+
+	it('shows another conversation at its end', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(60) });
+		await scrollTo(1500);
+		await show(false);
+		await rerender({ items: makeMessages(60, 1000) });
+		await show(true);
+		expect(context.atBottom).toBe(true);
+		expect(bottomOf('m1059')).toBeCloseTo(0, 0);
+	});
+
+	it('goes to a message, and to a new message of the user', async () => {
+		const list = makeMessages(200);
+		const { rerender, context } = await setup({ items: list });
+		await show(false);
+		context.scrollToMessage('m50');
+		await show(true);
+		expect(context.firstVisibleKey).toBe('m50');
+		expect(topOf('m50')).toBeCloseTo(0, 0);
+		await show(false);
+		await rerender({ items: [...list, { id: 'q', from: 'user', text: 'Question' }] });
+		await show(true);
+		expect(bottomOf('q')).toBeCloseTo(0, 0);
+	});
+});
+
 describe('MessageList messages of the user', () => {
 	it('scrolls to a new message of the user from any place', async () => {
 		const { rerender, context } = await setup({ items: makeMessages(50) });

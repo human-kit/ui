@@ -117,6 +117,8 @@ export class MessageListState implements MessageListContext {
 	#topEdge = 0;
 	/** The line at the top edge, inside that row, while the list does not follow. */
 	#line: (ReadingLine & { edge: number }) | null = null;
+	/** The list is not displayed, as in a tab that is closed. */
+	#hidden = false;
 	/** The width of the viewport at its last measure. */
 	#width = 0;
 	/** The height of the viewport for which `#room` was computed. */
@@ -423,7 +425,10 @@ export class MessageListState implements MessageListContext {
 	#measure(entries: ResizeObserverEntry[]) {
 		const viewport = this.viewport;
 		// A list that is not displayed has no sizes.
-		if (!viewport?.clientHeight) return;
+		if (!viewport?.clientHeight) {
+			this.#hidden = true;
+			return;
+		}
 		/** The height that the viewport lost together with a change of its width. */
 		let turned: number | undefined;
 		for (const { target, borderBoxSize } of entries) {
@@ -456,6 +461,9 @@ export class MessageListState implements MessageListContext {
 		}
 		this.#joint = -1;
 		this.#layout();
+		// The position of a list that was not displayed changed only here.
+		if (this.#hidden) viewport.scrollTo({ top: -this.#distance, behavior: 'instant' });
+		this.#hidden = false;
 		this.#correct(turned);
 		this.#checkStart();
 		// New rows wait for the next frame: the observer cannot report them in this one.
@@ -499,8 +507,11 @@ export class MessageListState implements MessageListContext {
 	 * difference of less than a pixel is that rounding, and it must not add up token by token.
 	 */
 	#read(expected: number) {
+		const viewport = this.viewport!;
+		// A list that is not displayed has no position.
+		if (!viewport.clientHeight) return expected;
 		// A browser can scroll past the end.
-		const distance = Math.max(0, -this.viewport!.scrollTop);
+		const distance = Math.max(0, -viewport.scrollTop);
 		return Math.abs(distance - expected) < 1 ? expected : distance;
 	}
 
@@ -747,7 +758,9 @@ export class MessageListState implements MessageListContext {
 	// --- The actions ----------------------------------------------------------
 
 	#behavior(behavior: 'smooth' | 'instant' = 'smooth') {
-		return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior;
+		return !this.viewport!.clientHeight || matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 'instant'
+			: behavior;
 	}
 
 	#stopEnding() {
