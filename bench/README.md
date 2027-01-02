@@ -1,0 +1,145 @@
+# The benchmark of @human-kit/ui
+
+Each component has a benchmark, each published version has a stored result, and a release that
+makes a component worse stops before it reaches npm.
+
+## Commands
+
+```bash
+pnpm run bench compare --base npm:latest --head packages/ui   # build the package first
+pnpm run bench backfill --versions all --metrics weight,dom,ram
+pnpm run bench:report      # bench/out/report.html and report.md
+pnpm run bench:check       # each export has a demo or a waiver (part of `pnpm run lint`)
+pnpm run bench:test        # the unit tests
+node bench/check-release.mjs <version>
+```
+
+A build is `npm:<version>`, `npm:latest`, a `.tgz` of `pnpm pack`, or a package folder with
+`dist/`. The browser is the Chromium of Playwright. No server listens: the pages are served from
+memory.
+
+Options of `compare` and `backfill`:
+
+- `--only button,menu`: only these components.
+- `--metrics weight,dom,ram,leak,cpu,ssr`: only these groups.
+- `--shard 2/8`: one part of the components.
+- `--rounds 7`: the rounds of each timing. With fewer than 7, no timing can fail.
+- `--jobs 4`: the builds that run in parallel. Timings never run in parallel.
+
+`compare` also takes `--out` (the result as JSON), `--summary` (Markdown), `--version` and
+`--no-gate`.
+
+## What is measured
+
+| group    | values                                                                         |
+| -------- | ------------------------------------------------------------------------------ |
+| `weight` | net gzip, net brotli and own minified bytes of the demo                        |
+| `dom`    | elements and listeners of one copy                                             |
+| `ram`    | heap after the mount of the copies                                             |
+| `leak`   | heap, DOM nodes and listeners that stay after repeated mount, use and unmount  |
+| `cpu`    | mount, update, interaction (cold and warm, 4x slower CPU), script time at rest |
+| `ssr`    | time of the server render and bytes of HTML                                    |
+
+The net weight is the weight of the demo minus the weight of the same demo with the library
+swapped for stubs, so the markup and the data of the demo do not count. The Svelte runtime that
+only the library needs does count.
+
+Machines differ. Each run also times `demos/_calibration.svelte`, which does not use the
+library, and the history keeps each timing as measured and divided by it. Only timings of one
+run are compared by the gate.
+
+## The gate
+
+| values                 | a component fails when                                             |
+| ---------------------- | ------------------------------------------------------------------ |
+| weight                 | more than 2 % and more than 0.1 kB heavier                         |
+| heap                   | more than 5 % (and 64 kB) more                                     |
+| elements and listeners | any increase                                                       |
+| leak                   | any growth above the noise of the measurement                      |
+| server HTML            | more than 5 % more                                                 |
+| timings                | the median is more than 10 % and an absolute floor worse, p < 0.01 |
+| budget                 | the net gzip weight is over its number in `budgets.json`           |
+
+A timing that looks worse is measured again on its own. It fails only when the second
+measurement says the same, and is a warning otherwise. The test is an exact Mann-Whitney U.
+
+### Budgets
+
+`budgets.json` holds the largest net gzip weight of a component, in bytes:
+`{ "button": 5500 }`. The owner of the project writes it.
+
+### Accepted regressions
+
+`accepted.json` is how the owner accepts a loss. An entry covers one component, one metric, one
+version and one amount:
+
+```json
+{
+	"component": "button",
+	"metric": "weight.gzip",
+	"version": "1.24.0",
+	"upTo": 300,
+	"reason": "The button got a loading state.",
+	"approvedBy": "<owner>"
+}
+```
+
+`upTo` is a growth in the unit of the metric (bytes, milliseconds, elements) or a percent such
+as `"8%"`. A timing takes a percent. The three weight metrics are separate: accept each one that
+failed.
+
+**Agents must never add entries to `accepted.json` or raise a budget on their own.** An agent
+reports the regression, and the owner decides.
+
+## A new component
+
+1. Add `demos/<name>.svelte`. It imports the component from `@human-kit/ui/<name>`, by name,
+   and takes `let { tick = 0 } = $props();`. A change of `tick` must change props of the
+   component: that is the update measurement.
+2. Add its entry to `components.mjs`: the copies to mount and the main interaction.
+
+`pnpm run lint` fails until both exist, or until `waivers.json` says why the export needs no
+benchmark. A version on npm that does not have a component, or a prop as a part, is stored as
+`absent`, never as zero. A prop that an old version does not know is ignored by it: set `since`
+in the entry when that makes the result wrong.
+
+## History and releases
+
+`history/<version>.json` has one line for each component, and the verdict against the version
+before. Backfilled files compare only the values that do not depend on the machine
+(`fromHistory: true`): they inform, and cannot allow a release.
+
+The flow of a release:
+
+1. A pull request measures `weight` and `dom` against the last version on npm (`Bench` in CI).
+2. While changesets wait on `main`, `release.yml` measures all groups in 8 shards and puts
+   `history/<version>.json` in the release commit. The summary of the run shows the verdict.
+3. `Release benchmark` is red on the release pull request while a regression is not accepted.
+   An entry in `accepted.json` on `main` starts the benchmark again.
+4. The publish refuses a version with no complete history file, with a source that changed after
+   the benchmark, or with a regression that is not accepted.
+
+To publish against the benchmark, run the Release workflow by hand with
+`bench_override_reason`. The reason stays in the summary of the run.
+
+A branch that corrects a published version has no history file. Run the `Bench` workflow on it
+(compare, with that version as `base`), commit `history.json` of the artifact as
+`history/<version>.json`, or publish with the override.
+
+Pushes of the workflow token start no workflow. Thus the checks of the release pull request run
+when a person opens it or pushes to it, not when the workflow makes the branch again. The publish
+checks the file in all cases.
+
+### Backfill of the timings
+
+The weight, DOM and heap of all versions can be measured on any machine. For the timings, run
+the `Bench` workflow (`backfill`) with a range of versions: all versions at once do not fit in
+the time limit of a job. Commit the files of the artifact `bench-history`.
+
+## Layout
+
+- `core/`: statistics, gate, history, budgets and report. Generic over the subject and the
+  metric, with no import from outside: another repository can copy the folder.
+- `lib/`: what is specific to this package: builds, browser, server render.
+- `demos/`, `components.mjs`, `metrics.mjs`: what is measured.
+- `run.mjs`, `report.mjs`, `check-coverage.mjs`, `check-release.mjs`: the commands.

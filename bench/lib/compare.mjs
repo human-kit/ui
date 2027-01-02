@@ -1,0 +1,79 @@
+// Turns the two sides of a session into judged cells of the gate.
+
+import { confirmSuspect, judge } from '../core/index.mjs';
+import { metrics } from '../metrics.mjs';
+
+const firstOf = (group) => metrics.find((metric) => metric.group === group).id;
+
+function sideOf(entry, metric) {
+	const samples = entry.samples[metric];
+	if (samples?.length) return { samples };
+	return entry.values[metric] ?? null;
+}
+
+const cellsOfGroup = (name, group, base, head) => {
+	// A component that the base does not have is new: only its budget applies.
+	const had = base && !base.absent ? base : null;
+	const cells = [];
+	const error = head.errors[group];
+	if (error) {
+		cells.push({
+			component: name,
+			metric: firstOf(group),
+			// Something that neither build can do is a problem of the demo, not a regression.
+			status: had?.errors[group] ? 'warn' : 'broken',
+			base: null,
+			head: null,
+			error: `${group}: ${error}`
+		});
+	}
+	for (const metric of metrics.filter((item) => item.group === group)) {
+		const after = sideOf(head, metric.id);
+		const before = had ? sideOf(had, metric.id) : null;
+		// What could not be measured is said once, above.
+		if (after == null && (before == null || error)) continue;
+		cells.push({ component: name, metric: metric.id, ...judge(metric, before, after) });
+	}
+	return cells;
+};
+
+export function buildCells(names, groups, base, head) {
+	return names.flatMap((name) => {
+		if (head[name].absent) {
+			if (base[name].absent) return [];
+			const metric = firstOf(groups[0]);
+			return [
+				{
+					component: name,
+					metric,
+					status: 'missing',
+					base: null,
+					head: null,
+					error: head[name].absent
+				}
+			];
+		}
+		return groups.flatMap((group) => cellsOfGroup(name, group, base[name], head[name]));
+	});
+}
+
+/** The components and groups with a timing that looks worse. */
+export function suspects(cells) {
+	const found = new Map();
+	for (const cell of cells.filter((c) => c.status === 'suspect')) {
+		const group = cell.metric.split('.')[0];
+		if (!found.has(group)) found.set(group, new Set());
+		found.get(group).add(cell.component);
+	}
+	return found;
+}
+
+/** Replaces each suspect with the result of `second`, the cells of the second measurement. */
+export function confirm(cells, second) {
+	const again = new Map(second.map((cell) => [`${cell.component} ${cell.metric}`, cell]));
+	return cells.map((cell) => confirmSuspect(cell, again.get(`${cell.component} ${cell.metric}`)));
+}
+
+/** The cells worth keeping: the ones that say something changed or could not be measured. */
+export const notable = (cells) =>
+	cells.filter((cell) => !['pass', 'new', 'info'].includes(cell.status));

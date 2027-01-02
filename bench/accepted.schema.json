@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Accepted regressions",
+	"description": "Losses that the owner of the project accepts. An entry covers one version and one amount. Agents never add entries on their own.",
+	"type": "object",
+	"required": ["accepted"],
+	"additionalProperties": false,
+	"properties": {
+		"$schema": { "type": "string" },
+		"accepted": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": ["component", "metric", "version", "upTo", "reason", "approvedBy"],
+				"additionalProperties": false,
+				"properties": {
+					"component": { "type": "string", "minLength": 1 },
+					"metric": { "type": "string", "minLength": 1 },
+					"version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+					"upTo": {
+						"description": "The largest growth that is accepted: an amount in the unit of the metric, or a percent such as \"15%\". A timing takes a percent.",
+						"oneOf": [
+							{ "type": "number", "exclusiveMinimum": 0 },
+							{ "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?%$" }
+						]
+					},
+					"reason": { "type": "string", "minLength": 1 },
+					"approvedBy": { "type": "string", "minLength": 1 }
+				}
+			}
+		}
+	}
+}

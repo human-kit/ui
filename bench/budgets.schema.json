@@ -1,0 +1,10 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "Weight budgets",
+	"description": "The largest net gzip weight of a component, in bytes. One plain number per component name of bench/components.mjs. A component without a number has no budget.",
+	"type": "object",
+	"properties": {
+		"$schema": { "type": "string" }
+	},
+	"additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+}
