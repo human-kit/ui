@@ -30,9 +30,12 @@
 		collapseDelay = 1000,
 		disabled = false,
 		children,
-		element = $bindable(),
+		element: elementProp = $bindable(),
 		...restProps
 	}: ReasoningRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const keptOpen = keptProp(
 		() => [restProps.valueOf(), restProps],
@@ -203,7 +206,7 @@
 
 <CollapsibleRoot
 	{...restProps}
-	bind:element
+	bind:element={() => element, (node) => (elementProp = element = node ?? null)}
 	open={openState.current}
 	controlledOpen
 	onOpenChange={userSetOpen}
