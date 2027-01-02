@@ -125,6 +125,9 @@
 		if (disabled) untrack(() => controller.close());
 	});
 
+	// The items can come after the trigger: a list that loads, or a new member of the chat.
+	$effect(() => controller.refresh());
+
 	onDestroy(() => controller.destroy());
 
 	// The field can come after the part that shows its text: the server then renders again.

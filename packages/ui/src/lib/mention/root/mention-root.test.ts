@@ -102,6 +102,28 @@ describe('Mention.Root', () => {
 			expect(onQueryChange).toHaveBeenLastCalledWith({ trigger: '@', query: 'c' });
 		});
 
+		it('shows the items that come after the trigger', async () => {
+			const [ana, bruno, carla] = ['Ana', 'Bruno', 'Carla'].map((label) => ({ id: label, label }));
+			const people = (...items: object[]) => ({ triggers: [{ char: '@', items }] });
+			const { rerender } = await render(MentionTest, people());
+			await userEvent.click(field());
+			await userEvent.keyboard('@');
+			const empty = () => document.querySelector('[data-mention-empty]')?.textContent?.trim();
+			await expect.poll(empty).toBe('Nothing to show');
+			await rerender(people(ana, bruno));
+			await expect.poll(options).toEqual(['Ana', 'Bruno']);
+			expect(activeText()).toBe('Ana');
+			// The active option stays, and the query filters the new items.
+			await userEvent.keyboard('{ArrowDown}');
+			await rerender(people(ana, bruno, carla));
+			await expect.poll(options).toEqual(['Ana', 'Bruno', 'Carla']);
+			expect(activeText()).toBe('Bruno');
+			await userEvent.keyboard('c');
+			await expect.poll(options).toEqual(['Carla']);
+			await rerender(people(ana, bruno));
+			await expect.poll(empty).toBe('No match for c');
+		});
+
 		it('opens again when the caret moves back into a query', async () => {
 			await render(MentionTest);
 			await userEvent.click(field());
