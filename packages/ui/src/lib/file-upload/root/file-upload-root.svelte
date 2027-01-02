@@ -106,6 +106,12 @@
 	setFileUpload(uploads);
 	onDestroy(uploads.destroy);
 
+	// The parent can take a file out of the list too.
+	$effect(() => {
+		void uploads.files;
+		untrack(uploads.sync);
+	});
+
 	// With no `upload` the form sends the files: an input can take them from a script.
 	const unsent = $derived(
 		uploads.files.flatMap((item) => (item.file && statusOf(item) !== 'done' ? [item.file] : []))
